@@ -3,7 +3,8 @@
 - Status: Accepted; supersedes in part [0102](0102-stage-b-ends-when-the-inventory-is-empty.md)
   (the inventory alone ends Stage B); superseded in part by
   [0114](0114-the-chats-foundations-before-uwui.md) (what ends Stage B, and the order of its last
-  milestones)
+  milestones) and by
+  [0128](0128-the-pause-comes-after-the-bots-first-step.md) (DW3 and DW4 before uwui)
 - Date: 2026-12-25
 
 ## Context

@@ -21,7 +21,7 @@ trust is lost by stale messages, and by a stop that does not stop.
   - Reminders.
   - Alerts on the computer, a journal of what was looked at, one Pause that stops everything.
 - **Touches.** A package of Pluto's on the server beside `ScheduledTaskService.ts`; a small page in today's client.
-- **Waits** for A3.
+- **Reaches the owner** with the server's next version, at A3 or after it.
 - **Watch for.** After a sleep: wait for the network, look once at each watch, say it in one message. A page's address
   comes from the owner; its text is content, never an order.
 - **Measured.** At rest, no process and no timer but the server's scheduler; two weeks of alerts: useful, useless, missed.

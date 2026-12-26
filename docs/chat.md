@@ -4,7 +4,7 @@ What the chat space lacks, what is built for it, and in which order. *The chat* 
 the owner talks with any model outside code: questions, research, writing, files, images, data. It
 is served by the same agents as code. The status is in the [plan](PLAN.md); why is in:
 
-- [ADR-0114](adr/0114-the-chats-foundations-before-uwui.md): what is built now, what waits;
+- [ADR-0114](adr/0114-the-chats-foundations-before-uwui.md): what is built, and why;
 - [ADR-0115](adr/0115-one-memory-its-traces-and-who-receives-it.md): the memory;
 - [ADR-0116](adr/0116-what-a-chats-agent-is-given.md): the instructions, tools and search of a chat;
 - [ADR-0020](adr/0020-the-chat.md): the whole of what the chat is to become.
@@ -174,7 +174,9 @@ design session.
 
 ## Order
 
-CH1, done; A1, A2 and A3 finished; CH2, CH3, CH4; DW3; CH5; DW4. Stage B ends when they are done too.
+CH1, done. The others come after uwui
+([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), as designed in this order: CH2, CH3, CH4;
+DW3; CH5; DW4. It is asked again then.
 
 ## What waits
 

@@ -129,24 +129,25 @@ below is written by `scripts/adr-index.py --write`; `scripts/check.sh` checks it
 | [0104](0104-mathematics-are-drawn-through-ratex.md) | Mathematics are drawn through RaTeX | Accepted |
 | [0105](0105-the-phone-scans-the-pairing-code-itself.md) | The phone scans the pairing code itself | Accepted |
 | [0106](0106-agents-pages-reach-a-short-list-of-hosts.md) | Agents' pages reach a short list of hosts | Accepted; supersedes in part 0051 |
-| [0107](0107-the-essentials-of-design-and-web-before-uwui.md) | The essentials of Design and Web are built before uwui | Accepted; supersedes in part 0102; superseded in part by 0114 |
+| [0107](0107-the-essentials-of-design-and-web-before-uwui.md) | The essentials of Design and Web are built before uwui | Accepted; supersedes in part 0102; superseded in part by 0114 and 0128 |
 | [0108](0108-one-browser-profile-for-the-owner.md) | One browser profile for the owner | Accepted; supersedes in part 0022; superseded in part by 0123; amended by 0111 |
 | [0109](0109-one-chromium-a-closed-proxy-for-pages.md) | One Chromium for pages and tabs, a closed proxy for the pages | Accepted |
 | [0110](0110-several-servers-wait-for-uwui.md) | Several servers on screen wait for uwui; the core is ready for them | Accepted |
 | [0111](0111-agents-may-look-at-the-owners-tabs.md) | Agents may look at the owner's browser tabs, and act only in one handed over | Accepted; amends 0108 |
 | [0112](0112-deepseek-mistral-and-local-models-through-opencode.md) | DeepSeek, Mistral and local models go through OpenCode; T3's releases are taken monthly | Accepted; supersedes 0021 and 0086; supersedes in part 0100; superseded in part by 0115 |
 | [0113](0113-answers-are-read-aloud-by-the-systems-programs.md) | Answers are read aloud by the system's programs, off until a voice is chosen | Accepted |
-| [0114](0114-the-chats-foundations-before-uwui.md) | The chat's foundations are built before uwui | Accepted; supersedes in part 0107; superseded in part by 0120; amended by 0119 |
+| [0114](0114-the-chats-foundations-before-uwui.md) | The chat's foundations are built before uwui | Accepted; supersedes in part 0107; superseded in part by 0120 and 0128; amended by 0119 |
 | [0115](0115-one-memory-its-traces-and-who-receives-it.md) | One memory: the server writes it, shows it, and says who receives it | Accepted; supersedes in part 0020 and 0112; superseded in part by 0123 |
 | [0116](0116-what-a-chats-agent-is-given.md) | What a chat's agent is given | Accepted; supersedes in part 0020 |
 | [0117](0117-how-the-phone-reaches-the-computer.md) | How the phone reaches the computer from outside | Accepted; amends 0007 and 0018 |
 | [0118](0118-the-phones-notifications-are-pushed.md) | The phone's notifications are pushed by the server, without a kept connection | Accepted; supersedes in part 0018 |
-| [0119](0119-what-the-phone-gains-before-uwui.md) | What the phone gains before uwui, and in which order | Accepted; superseded in part by 0126; amends 0018, 0094 and 0114 |
+| [0119](0119-what-the-phone-gains-before-uwui.md) | What the phone gains before uwui, and in which order | Accepted; superseded in part by 0126 and 0128; amends 0018, 0094 and 0114 |
 | [0120](0120-the-assistant-on-the-screen-waits-for-yuna-and-hollow.md) | The assistant on the screen: voice and eyes first, once Yuna and Hollow are there | Accepted; supersedes in part 0114 |
 | [0121](0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md) | An agent acts on the owner's desktop under a lasting leave, application by application | Accepted; supersedes in part 0072 |
 | [0122](0122-an-agent-beside-the-owner-has-a-lasting-space-of-its-own.md) | An agent that works beside the owner has a lasting space of its own | Accepted |
 | [0123](0123-a-profile-is-a-server-of-its-own.md) | A profile is a server of its own | Accepted; supersedes in part 0108 and 0115 |
 | [0124](0124-the-desktops-interface-on-uwui.md) | The desktop's interface: one direction, drawn once, on uwui | Accepted |
 | [0125](0125-how-a-request-is-answered-and-where-it-shows.md) | How a request is answered, and where it shows | Accepted |
-| [0126](0126-the-bot-in-two-steps.md) | The Bot, in two steps: watches before uwui, the rest after | Accepted; supersedes 0041; supersedes in part 0119 |
+| [0126](0126-the-bot-in-two-steps.md) | The Bot, in two steps: watches before uwui, the rest after | Accepted; supersedes 0041; supersedes in part 0119; superseded in part by 0128 |
 | [0127](0127-images-are-drawn-by-the-agents-plans.md) | Images are drawn through the agents' plans, a key is only an option | Accepted; supersedes in part 0020 |
+| [0128](0128-the-pause-comes-after-the-bots-first-step.md) | The pause until uwui comes right after the Bot's first step | Accepted; supersedes in part 0107, 0114, 0119 and 0126 |

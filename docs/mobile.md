@@ -1,7 +1,6 @@
 # The phone
 
-What Pluto's Android app must do, how it is organised, and in which order it is built until it moves
-to uwui. The status is in the [plan](PLAN.md); why is in:
+What Pluto's Android app must do, how it is organised, and in which order it is built. The status is in the [plan](PLAN.md); why is in:
 
 - [ADR-0117](adr/0117-how-the-phone-reaches-the-computer.md): reaching the computer from outside;
 - [ADR-0118](adr/0118-the-phones-notifications-are-pushed.md): notifications;
@@ -174,19 +173,17 @@ A session is one agent's work on one milestone; the sizes are rough.
   sharing to Pluto and the shortcut; dictation; a conversation aloud
   if [the trial](chat.md#what-waits) says it is worth it.
 - **Waits** for that session, for CH4, and for the desktop's reading aloud.
-- **Drawn again on uwui**: kept plain for that reason. If uwui's phone work is near by then, it goes there
-  instead.
 
 The rest of the chat on the phone (mathematics, search in messages, versions grouped, sources,
 memories, research) comes with [CH3 to CH5](chat.md#what-the-chat-asks-of-the-phone).
 
 ## Order
 
-PH1 once A2's lots are merged, before the switch (A3). After A3, two tracks at once: the chat (CH2 to
-CH4, then as [planned](chat.md#order)) and the phone (PH2, PH3, PH4). PH4 and CH4 follow each other. PH5
-comes last.
+PH1, done. The others come after uwui
+([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), as designed: PH2, PH3, PH4, beside the
+chat's milestones, PH4 and CH4 one after the other; PH5 last. It is asked again then.
 
-## Today's app or uwui
+## What a client on uwui keeps
 
 | Wish | Where | Kept by uwui |
 |---|---|---|
@@ -194,7 +191,7 @@ comes last.
 | From outside | `pluto-link` and `pluto-core` | All |
 | Alerts | Server; Android's part in Kotlin | The server's part, the rules |
 | Offline, messages that wait | `pluto-core` | All but the drawing |
-| Organisation, actions, sharing, shortcut | Kotlin, plain | Nothing but the choices |
+| Organisation, actions, sharing, shortcut | The app | Nothing but the choices |
 | Motion, glass, two panes on large screens, live notifications refined | uwui alone | — |
 
 ## What waits

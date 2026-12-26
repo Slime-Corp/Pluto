@@ -146,25 +146,25 @@ out, and Pluto keeps what T3 lacks.
      (done);
   9. the essentials of Design and Web
      ([ADR-0107](adr/0107-the-essentials-of-design-and-web-before-uwui.md)): the browser and the
-     safety of pages, then versions, comments, export and the list of designs, then three directions
-     ([milestones](design-and-web.md));
+     safety of pages ([DW1 and DW2](design-and-web.md));
   10. the chat's foundations ([ADR-0114](adr/0114-the-chats-foundations-before-uwui.md)): small
-     repairs, a chat with its own instructions and tools, one memory, answers that show what they
-     used, research whose quotes are checked ([milestones](chat.md));
+     repairs ([CH1](chat.md)) (done);
   11. what makes the phone work everywhere
-     ([ADR-0119](adr/0119-what-the-phone-gains-before-uwui.md)): the computer reached from outside,
-     alerts pushed, reading and preparing without it, then its screens ([milestones](mobile.md)).
-     After A3 its agent works beside the chat's;
-  12. the Bot's first step ([ADR-0126](adr/0126-the-bot-in-two-steps.md)), right after A3: threads
+     ([ADR-0119](adr/0119-what-the-phone-gains-before-uwui.md)): a message sent once, a light
+     opening ([PH1](mobile.md)) (done);
+  12. the Bot's first step ([ADR-0126](adr/0126-the-bot-in-two-steps.md)): threads
      followed, watches, reminders, without a model ([BT1](bot.md)).
 - The rows the owner cut since are in the inventory's group 5 with their ADRs: 1Password, guest
   links, the interface's language, the issues of Linear and Jira. No other waits for uwui, but several servers on screen
   ([ADR-0092](adr/0092-workflows-issues-and-webhooks-before-uwui.md)).
 - What the inventory marks as cut stays cut, unless the owner says otherwise.
 
-**Exit.** No row of the inventory waits: each is done, or cut by the owner; BT1, CH1 to CH5 and DW1 to DW4 are done, and PH1 to PH5 are done or given to uwui.
-Then the stage audit ([ADR-0102](adr/0102-stage-b-ends-when-the-inventory-is-empty.md),
-[ADR-0126](adr/0126-the-bot-in-two-steps.md)).
+**Exit.** No row of the inventory waits: each is done, or cut by the owner; DW1, DW2, CH1, PH1 and BT1 are done. Then the stage audit
+([ADR-0102](adr/0102-stage-b-ends-when-the-inventory-is-empty.md),
+[ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)).
+
+**Then the pause**, until uwui can draw the client: the clients take fixes only, and the server T3's
+stable releases.
 
 ### Stage C — The client on uwui
 
@@ -207,7 +207,10 @@ beside them, and acts in the applications they entrusted to it.
 
 ### After
 
-The Bot itself ([BT2](bot.md)), once the client is on uwui.
+Once the client is on uwui: the chat's foundations ([CH2 to CH5](chat.md)), the rest of Design
+([DW3 and DW4](design-and-web.md)), what the phone lacks ([PH2 to PH5](mobile.md)), then the Bot itself
+([BT2](bot.md)). Their order is the owner's, asked when that work opens
+([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)).
 
 Not planned, kept in [`ideas.md`](ideas.md): going public.
 
