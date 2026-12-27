@@ -136,10 +136,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ([its memory](measurements.md#the-servers-browser-on-the-graphics-card)): T3 stops only the agents'
   one, after five minutes. Stopping it would sign the owner out of the sites whose log-in lasts as
   long as the browser.
-- A site over plain `http` opens in neither browser, `localhost` apart: Chromium 159 refuses it, with
-  `ERR_BLOCKED_BY_CLIENT` and no way on. Its own notice, with a button to go on, would show if its
-  automatic HTTPS were turned off and the client drew the page of that error. The machine's own
-  Chromium policies apply to both browsers, and refuse more.
+- The machine's own Chromium policies apply to both browsers. One that asks for HTTPS has them ask
+  before every site over plain `http`, a device of the home's network included; without it, they ask
+  before public sites only.
+- An address typed without its scheme is asked by `https`, except on this machine and at an address
+  of the home's network: a device named by a word, such as `nas`, needs its `http://` when it has no
+  certificate.
 - The server's browser, rare and not repaired: an animated tab may stay on its first picture when it
   opens in a new browser (5 times in 424), until the page is reloaded; a tab that opens while the
   profile is cleared may stay on "Loading". Both are in T3's code too.
