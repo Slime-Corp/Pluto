@@ -7,6 +7,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use pluto_core::bot::teller::Opens;
+
 use crate::model::{Detail, Thread, Threads, run_status_is_active};
 use crate::ui::queue::latest_executed_run;
 use crate::ui::toasts::{Action, Toast};
@@ -49,8 +51,9 @@ impl Told {
             "Input needed" => Request::Input.words(),
             _ => return false,
         };
+        let alert = toast.action.as_ref().map(|(_, action)| action);
         let opens =
-            matches!(&toast.action, Some((_, Action::OpenThread(id))) if *id == self.thread.id);
+            matches!(alert, Some(Action::OpenAlert(Opens::Thread(id))) if *id == self.thread.id);
         opens && words == self.words
     }
 
@@ -628,7 +631,8 @@ mod tests {
         use crate::ui::toasts::Kind;
         let toast = |title: &str, thread: &str| {
             let mut toast = Toast::new(Kind::Info, title).description("Fix login");
-            toast.action = Some(("Open thread".into(), Action::OpenThread(thread.into())));
+            let open = Action::OpenAlert(Opens::Thread(thread.into()));
+            toast.action = Some(("Open thread".into(), open));
             toast
         };
         let events = [

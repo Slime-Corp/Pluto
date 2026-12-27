@@ -59,7 +59,7 @@ fn a_frame_where_nothing_changed_reads_no_thread_list() {
         .collect();
     let config = json!({"type": "snapshot", "config": {"scratchWorkspaceRoot": "/fixture/scratch", "providers": [], "settings": {},
         "environment": {"environmentId": "e", "capabilities": {"threadGroups": true,
-            "threadPinning": true, "threadSettlement": true, "threadSnooze": true}}}});
+            "threadPinning": true, "threadSettlement": true, "threadSnooze": true, "bot": true}}}});
     let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 1,
         "projects": [{"id": "p", "title": "Demo", "workspaceRoot": "/fixture/demo"},
             {"id": "c", "title": "Chats", "workspaceRoot": "/fixture/chats"}],
@@ -71,7 +71,7 @@ fn a_frame_where_nothing_changed_reads_no_thread_list() {
         pluto_core::protocol::Connection::fake(crate::repaint(&harness.ctx));
     harness.state_mut().use_connection_for_tests(connection);
     let mut found = std::collections::BTreeMap::<(&str, String), usize>::new();
-    let pages: [(&str, Open); 9] = [
+    let pages: [(&str, Open); 10] = [
         ("a new thread", |app| app.select_thread(None)),
         ("an open thread", |app| app.select_thread(Some("t1".into()))),
         ("a new chat", |app| app.set_chat_mode(true)),
@@ -80,6 +80,15 @@ fn a_frame_where_nothing_changed_reads_no_thread_list() {
         ("pull requests", |app| app.page = Some(Page::PullRequests)),
         ("issues", |app| app.page = Some(Page::Issues)),
         ("workflows", |app| app.page = Some(Page::Workflows)),
+        ("the Bot", |app| {
+            app.bot_result(
+                "bot:live",
+                &Ok(json!({"follows": [{"id": "f", "state": "waiting",
+                "watch": {"type": "thread", "threadId": "t1"}}], "notices": [{"id": "n", "seq": 1,
+                "kind": "thread", "threadId": "t1"}]})),
+            );
+            app.open_bot();
+        }),
         ("settings", |app| app.settings_page = Some(0)),
     ];
     for (page, open) in pages {

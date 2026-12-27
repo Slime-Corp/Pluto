@@ -1,0 +1,3 @@
+- The Bot has a page: it follows threads, web pages, prices, releases and tests, and reminds you. It says what it found, by day, and keeps a journal of what it looked at. Pause stops it all. Its row in the sidebar counts what is new. It needs a server that has the Bot (ADR-0126).
+- "Follow with the Bot" in a thread's menu, and "Undo" after "Stop following".
+- What the Bot finds comes as a notification of the desktop, in the mode chosen for the threads, and only once when Pluto already told you of that thread.

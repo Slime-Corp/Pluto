@@ -9,13 +9,18 @@
 //! by default, paused while hovered or while the window is in the
 //! background), loading ones never. Plain status messages become toasts
 //! without an icon.
+//!
+//! The time of a toast counts from the first frame that draws its words: one
+//! that comes while nothing is drawn, behind another or for a thread that is
+//! not open is still there to be read.
 use std::collections::HashMap;
 
 use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use pluto_core::bot::teller::Opens;
 
 use crate::theme::{self, Weight, font};
 use crate::ui::git_actions::Run;
-use crate::ui::widgets;
+use crate::ui::{request_wait, widgets};
 
 const WIDTH: f32 = 360.0; // max-w-90
 const INSET: f32 = 32.0; // sm:--toast-inset
@@ -43,8 +48,12 @@ pub(crate) enum Action {
     /// Runs a stacked git action (`GitRunStackedActionToastCta.run_action`).
     GitAction(Box<Run>),
     OpenUrl(String),
-    /// Opens a thread (`ThreadNotificationCoordinator`'s "Open thread").
+    /// Opens a thread (a side chat's "Open").
     OpenThread(String),
+    /// Opens what an alert tells of (`crate::ui::thread_notifications`): a thread, or the Bot.
+    OpenAlert(Opens),
+    /// Asks something of the Bot: to follow again what it was just told to leave.
+    AskBot(Box<pluto_core::bot::Call>),
     /// Opens a file in the preferred editor (`shell.openInEditor`).
     OpenInEditor(String),
     /// The permission notice answered: Open Connections (`true`) or Dismiss.
@@ -70,6 +79,24 @@ pub(crate) enum Action {
     Dismiss,
 }
 
+impl Action {
+    /// Whether it means nothing on another server than the one it was offered on: it would ask that
+    /// one something, or open what an alert told of the former.
+    fn is_of_its_server(&self) -> bool {
+        matches!(
+            self,
+            Self::OpenAlert(_)
+                | Self::AskBot(_)
+                | Self::GitAction(_)
+                | Self::Clone { .. }
+                | Self::OpenProject(_)
+                | Self::ReviewLayout(_)
+                | Self::SaveDownload(..)
+                | Self::DropDownloads(_)
+        )
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct Toast {
     pub kind: Kind,
@@ -89,6 +116,8 @@ pub(crate) struct Toast {
     pub hide_copy: bool,
     /// Seconds left before it closes (None: until dismissed).
     pub timeout: Option<f64>,
+    /// Its words were drawn: its time counts.
+    seen: bool,
 }
 
 impl Toast {
@@ -104,6 +133,7 @@ impl Toast {
             thread: None,
             hide_copy: false,
             timeout: (kind != Kind::Loading).then_some(DEFAULT_TIMEOUT),
+            seen: false,
         }
     }
 
@@ -140,8 +170,8 @@ pub(crate) struct Toasts {
     /// Oldest first.
     list: Vec<(u64, Toast)>,
     next_id: u64,
-    /// The time of the last pass, to count timeouts down.
-    last_time: Option<f64>,
+    /// The time of the last pass, if the timeouts count down since.
+    counted: Option<f64>,
     /// The title each toast had when a screen reader heard it; `None` while none listens.
     heard: Option<HashMap<u64, String>>,
     /// Where the cards were drawn last.
@@ -156,6 +186,11 @@ impl Toasts {
             .iter()
             .map(|(_, toast)| toast.title.as_str())
             .collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn newest(&self) -> Option<&Toast> {
+        self.list.last().map(|(_, toast)| toast)
     }
 
     pub(crate) fn add(&mut self, toast: Toast) -> u64 {
@@ -218,6 +253,16 @@ impl Toasts {
         self.list.retain(|(other, _)| *other != id);
     }
 
+    /// Another server: the notices whose buttons are for the last one go with it.
+    pub(crate) fn forget_server(&mut self) {
+        let stays = |toast: &Toast| {
+            toast
+                .buttons()
+                .all(|(_, action, _)| !action.is_of_its_server())
+        };
+        self.list.retain(|(_, toast)| stays(toast));
+    }
+
     /// A status message, once: repeating the newest one restarts its timer.
     pub(crate) fn status(&mut self, message: String) {
         self.notice(Kind::Plain, message);
@@ -236,6 +281,7 @@ impl Toasts {
             && (&last.title, &last.description) == (&toast.title, &toast.description)
         {
             last.timeout = toast.timeout;
+            last.seen = false;
             return;
         }
         self.add(toast);
@@ -245,27 +291,27 @@ impl Toasts {
     /// one) and those of no thread; returns the action clicked.
     pub(crate) fn show(&mut self, ui: &mut Ui, area: Rect, thread: Option<&str>) -> Option<Action> {
         let now = ui.input(|i| i.time);
-        let elapsed = self.last_time.map_or(0.0, |last| (now - last).max(0.0));
-        self.last_time = Some(now);
+        if let Some(last) = self.counted.take() {
+            let elapsed = (now - last).max(0.0);
+            for (_, toast) in self.list.iter_mut().filter(|(_, toast)| toast.seen) {
+                toast.timeout = toast.timeout.map(|left| left - elapsed);
+            }
+            let stays = |toast: &Toast| toast.timeout.is_none_or(|left| left > 0.0);
+            self.list.retain(|(_, toast)| stays(toast));
+        }
         let right = area.right() - INSET;
         let top = INSET + TOPBAR;
         // Hovering the stack spreads it out (`data-expanded`).
         let pointer = ui.input(|i| i.pointer.hover_pos());
         let expanded_id = egui::Id::new("toasts-expanded");
         let was_expanded = ui.data(|d| d.get_temp::<bool>(expanded_id).unwrap_or(false));
-        let shown_heights = |list: &[(u64, Toast)]| -> Vec<(usize, f32)> {
-            (0..list.len())
-                .filter(|&i| {
-                    list[i]
-                        .1
-                        .thread
-                        .as_deref()
-                        .is_none_or(|t| Some(t) == thread)
-                })
-                .map(|i| (i, card_height(ui, &list[i].1, list[i].0)))
-                .collect()
-        };
-        let shown = shown_heights(&self.list);
+        let list = self.list.iter().enumerate();
+        let shown = list.filter(|(_, (_, toast))| {
+            let of = toast.thread.as_deref();
+            of.is_none_or(|of| Some(of) == thread)
+        });
+        let shown = shown.map(|(place, (id, toast))| (place, card_height(ui, toast, *id)));
+        let shown: Vec<(usize, f32)> = shown.collect();
         let front_height = shown.last().map_or(0.0, |(_, h)| *h);
         let stack_rect = Rect::from_min_size(
             Pos2::new(right - WIDTH, top - 8.0),
@@ -293,27 +339,33 @@ impl Toasts {
                 }
             });
         ui.data_mut(|d| d.insert_temp(expanded_id, expanded));
+        // Only the card in front has its words, unless the stack is spread out.
+        let read = if expanded { 3 } else { 1 };
+        for &(place, _) in shown.iter().rev().take(read) {
+            self.list[place].1.seen = true;
+        }
         // Timers wait while the stack is hovered or the window is away.
-        let focused = ui.input(|i| i.focused);
-        if !expanded && focused {
-            for (_, toast) in &mut self.list {
-                if let Some(left) = &mut toast.timeout {
-                    *left -= elapsed;
-                }
+        if !expanded && ui.input(|i| i.focused) {
+            self.counted = Some(now);
+            let counts = self.list.iter().filter(|(_, toast)| toast.seen);
+            let next = counts.filter_map(|(_, toast)| toast.timeout);
+            if let Some(left) = next.min_by(f64::total_cmp) {
+                widgets::draw_again_in(ui.ctx(), left as f32);
             }
         }
-        self.list
-            .retain(|(_, toast)| toast.timeout.is_none_or(|left| left > 0.0));
-        if self.list.iter().any(|(_, t)| t.timeout.is_some()) {
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_millis(250));
-        }
-        let shown = shown_heights(&self.list);
         self.drawn.clear();
         if shown.is_empty() {
             return None;
         }
-        let front_height = shown.last().map_or(0.0, |(_, h)| *h);
+        // They come over each other, and change, by themselves. What a progress says goes on.
+        let offers = shown.iter().rev().take(3).map(|&(index, _)| {
+            let (id, toast) = &self.list[index];
+            let title = (toast.kind != Kind::Loading).then_some(&toast.title);
+            let labels: Vec<_> = toast.buttons().map(|(label, ..)| label).collect();
+            (id, title, labels)
+        });
+        let offers: Vec<_> = offers.collect();
+        let ready = request_wait::takes_presses(ui.ctx(), "toasts", offers);
 
         let painter = ui.ctx().layer_painter(egui::LayerId::new(
             egui::Order::Foreground,
@@ -367,7 +419,7 @@ impl Toasts {
                     .layer_id(painter.layer_id())
                     .max_rect(rect),
             );
-            if let Some(action) = paint_card(&mut child, rect, toast, *id) {
+            if let Some(action) = paint_card(&mut child, rect, toast, *id, ready) {
                 clicked = Some((*id, action));
             }
             // The corner dismiss orb (`-top-1.5 -right-1.5`).
@@ -523,7 +575,7 @@ fn card_height(ui: &Ui, toast: &Toast, id: u64) -> f32 {
 
 /// The card's icon, title, description, details and buttons; returns a
 /// button's action.
-fn paint_card(ui: &mut Ui, rect: Rect, toast: &Toast, id: u64) -> Option<Action> {
+fn paint_card(ui: &mut Ui, rect: Rect, toast: &Toast, id: u64, ready: bool) -> Option<Action> {
     let width = column_width(ui, toast);
     let left = rect.left() + 14.0;
     let top = rect.top() + if toast.stacked() { 10.0 } else { 12.0 };
@@ -633,42 +685,46 @@ fn paint_card(ui: &mut Ui, rect: Rect, toast: &Toast, id: u64) -> Option<Action>
             Pos2::new(right - button_width, row_top),
             Vec2::new(button_width, 24.0),
         );
-        let response = ui.interact(
-            button,
-            egui::Id::new(("toast-action", id, label.as_str())),
-            Sense::click(),
-        );
-        if primary {
-            ui.painter().rect_filled(
+        let pressed = request_wait::button(ui, ready, |ui| {
+            let response = ui.interact(
                 button,
-                CornerRadius::same(6),
-                if response.hovered() {
-                    theme::primary_hover()
+                egui::Id::new(("toast-action", id, label.as_str())),
+                Sense::click(),
+            );
+            widgets::name_button(&response, label);
+            if primary {
+                ui.painter().rect_filled(
+                    button,
+                    CornerRadius::same(6),
+                    if response.hovered() {
+                        theme::primary_hover()
+                    } else {
+                        theme::primary()
+                    },
+                );
+            } else {
+                ui.painter().rect(
+                    button,
+                    CornerRadius::same(6),
+                    theme::alpha(theme::input(), if response.hovered() { 0.64 } else { 0.32 }),
+                    Stroke::new(1.0, theme::input()),
+                    egui::StrokeKind::Inside,
+                );
+            }
+            widgets::text_in(
+                ui,
+                Rect::from_center_size(button.center(), Vec2::new(button_width - 13.0, 24.0)),
+                label,
+                font(12.0, Weight::Medium),
+                if primary {
+                    theme::primary_foreground()
                 } else {
-                    theme::primary()
+                    theme::foreground()
                 },
             );
-        } else {
-            ui.painter().rect(
-                button,
-                CornerRadius::same(6),
-                theme::alpha(theme::input(), if response.hovered() { 0.64 } else { 0.32 }),
-                Stroke::new(1.0, theme::input()),
-                egui::StrokeKind::Inside,
-            );
-        }
-        widgets::text_in(
-            ui,
-            Rect::from_center_size(button.center(), Vec2::new(button_width - 13.0, 24.0)),
-            label,
-            font(12.0, Weight::Medium),
-            if primary {
-                theme::primary_foreground()
-            } else {
-                theme::foreground()
-            },
-        );
-        if response.clicked() {
+            response
+        });
+        if pressed {
             clicked = Some(action.clone());
         }
         right = button.left() - 6.0;
@@ -692,7 +748,146 @@ fn paint_card(ui: &mut Ui, rect: Rect, toast: &Toast, id: u64) -> Option<Action>
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
+    use crate::ui::settings_parts::testing::Client;
+
+    /// A client of 1280 by 800 on a page where nothing moves.
+    fn client() -> Client {
+        let mut client = Client::new("bot:", Vec2::new(1280.0, 800.0), None);
+        client.app().page = Some(crate::app::Page::Workflows);
+        client.steps(3);
+        client
+    }
+
+    /// Draws only the frames that the client asks for, for `seconds`. Returns for how long one
+    /// showed each of `texts`, and how many frames it took.
+    fn seen_within<const N: usize>(
+        client: &mut Client,
+        texts: [&str; N],
+        seconds: f64,
+    ) -> ([f64; N], u32) {
+        let (mut left, mut frames, mut seen) = (seconds, 0, [0.0; N]);
+        let mut wait = client.frame(0.0).as_secs_f64();
+        loop {
+            let next = wait.max(1.0 / 60.0).min(left);
+            for (seen, text) in seen.iter_mut().zip(texts) {
+                *seen += if client.shows(text) { next } else { 0.0 };
+            }
+            left -= next;
+            if left <= 0.0 {
+                return (seen, frames);
+            }
+            frames += 1;
+            wait = client.frame(next).as_secs_f64();
+        }
+    }
+
+    /// For how long an alert is shown when `idle` seconds went by without a frame before the Bot
+    /// said something of `kind`.
+    fn in_front(kind: &str, idle: f64) -> f64 {
+        const STREAM: &str = "bot:live";
+        let mut client = client();
+        client.app().state.config["environment"]["capabilities"]["bot"] = json!(true);
+        client.app().client_settings["inAppNotificationsEnabled"] = json!(true);
+        client.app().client_settings["notificationMode"] = json!("notifications");
+        client.answer(STREAM, Ok(json!({"notices": [], "readThrough": 0})));
+        client.rest();
+        let now = client.harness.ctx.input(|i| i.time);
+        client.harness.input_mut().time = Some(now + idle);
+        client.app().bot_result(
+            STREAM,
+            &Ok(
+                json!({"notices": [{"id": "n", "seq": 1, "kind": kind, "threadId": "t",
+                "title": "Found", "text": "It changed."}], "readThrough": 0}),
+            ),
+        );
+        seen_within(&mut client, ["Found"], 20.0).0[0]
+    }
+
+    fn is_whole(seen: f64) -> bool {
+        (seen - DEFAULT_TIMEOUT).abs() < 0.1
+    }
+
+    /// Pluto in front and at rest shows the toast that stands for the notification.
+    #[test]
+    fn a_toast_that_comes_at_rest_is_seen() {
+        let seen = in_front("page", 20.0);
+        assert!(is_whole(seen), "{seen}");
+    }
+
+    /// The same for a thread's notice, which waits six seconds without a frame.
+    #[test]
+    fn a_toast_that_waited_is_seen() {
+        let seen = in_front("thread", 1.0);
+        assert!(is_whole(seen), "{seen}");
+    }
+
+    #[test]
+    fn a_toast_that_comes_soon_after_a_frame_is_seen() {
+        let seen = in_front("page", 1.0);
+        assert!(is_whole(seen), "{seen}");
+    }
+
+    /// Two that come together: the words of the first are behind the second.
+    #[test]
+    fn a_toast_behind_another_is_seen_after_it() {
+        let mut client = client();
+        client.rest();
+        for title in ["First", "Second"] {
+            client.app().toasts.add(Toast::new(Kind::Info, title));
+        }
+        let ([first, second], frames) = seen_within(&mut client, ["First", "Second"], 20.0);
+        assert!(is_whole(first) && is_whole(second), "{first}, {second}");
+        assert_eq!(client.toasts(), [""; 0]);
+        // The frames of their buttons and of their ends, and nothing in between.
+        assert!(frames < 12, "{frames}");
+        // One that was read a while in front goes on behind the next.
+        client.app().toasts.add(Toast::new(Kind::Info, "First"));
+        client.steps(1);
+        client.pass(3.0);
+        client.app().toasts.add(Toast::new(Kind::Info, "Second"));
+        client.pass(2.5);
+        assert_eq!(client.toasts(), ["Second"]);
+    }
+
+    /// Its time waits for its thread, for the window to be used, and starts over when it changes.
+    #[test]
+    fn the_time_of_a_toast_waits_with_it() {
+        let mut client = client();
+        let mut of_a_thread = Toast::new(Kind::Info, "Of a thread");
+        of_a_thread.thread = Some("t".into());
+        client.app().toasts.add(of_a_thread);
+        let ([seen], frames) = seen_within(&mut client, ["Of a thread"], 300.0);
+        assert_eq!(seen, 0.0);
+        assert!(frames < 20, "nothing is drawn for it: {frames}");
+        assert_eq!(client.toasts(), ["Of a thread"]);
+
+        let mut client = self::client();
+        let changing = client.app().toasts.add(Toast::new(Kind::Info, "Before"));
+        client.pass(4.0);
+        // Another window has the keyboard, for longer than its time.
+        client.harness.input_mut().focused = false;
+        client.pass(0.5);
+        let ([seen], _) = seen_within(&mut client, ["Before"], 600.0);
+        assert!((seen - 600.0).abs() < 0.1, "{seen}");
+        client.harness.input_mut().focused = true;
+        client.steps(1);
+        assert_eq!(client.toasts(), ["Before"]);
+        let after = Toast::new(Kind::Info, "After");
+        client.app().toasts.update(changing, after);
+        let ([seen], _) = seen_within(&mut client, ["After"], 20.0);
+        assert!(is_whole(seen), "{seen}");
+        // The same said again is there to be read again.
+        client.app().toasts.notice(Kind::Info, "Again".into());
+        client.steps(1);
+        let now = client.harness.ctx.input(|i| i.time);
+        client.harness.input_mut().time = Some(now + 4.0);
+        client.app().toasts.notice(Kind::Info, "Again".into());
+        let ([seen], _) = seen_within(&mut client, ["Again"], 20.0);
+        assert!(is_whole(seen), "{seen}");
+    }
 
     /// What is said twice in a row shows once; the same about something else is another notice.
     #[test]

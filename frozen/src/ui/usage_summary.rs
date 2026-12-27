@@ -109,7 +109,7 @@ fn paint_mark(ui: &Ui, provider: &str, min: Pos2, size: f32, current: Color32) {
 /// `makeWindow`: the last `days` calendar days in the local zone, or the
 /// rolling 24 hours in hourly buckets.
 pub(crate) fn make_window(days: u32, now: DateTime<Utc>) -> Value {
-    let time_zone = iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".into());
+    let time_zone = crate::ui::chat::read_time_zone().unwrap_or_else(|| "UTC".into());
     let local_day = |t: DateTime<Utc>| t.with_timezone(&Local).date_naive();
     let day = |d: NaiveDate| d.format("%Y-%m-%d").to_string();
     if days == 1 {

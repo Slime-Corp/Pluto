@@ -26,8 +26,67 @@ const CARD_HEIGHT: f32 = 78.0; // h-[4.875rem]
 // Pluto: header (52), Code | Chat (36 + 12), New (34) and, in chat mode, its
 // search (34); then the project scope row (28 + 8).
 pub(crate) const NEW_TOP: f32 = 100.0;
+/// Under a server that has a Bot, the Bot's row is above both, which stand lower by its height.
 const SCOPE_TOP: f32 = 138.0;
 const LIST_TOP: f32 = 174.0;
+/// Of a row under Code | Chat.
+const ROW: f32 = 34.0;
+
+/// A row under Code | Chat, over the list.
+struct TopRow<'a> {
+    id: &'a str,
+    icon: &'a str,
+    label: &'a str,
+    /// Muted words at its right.
+    aside: Option<&'a str>,
+    /// What it leads to is open.
+    open: bool,
+}
+
+impl TopRow<'_> {
+    /// Draws it in the sidebar `rect`; whether it was clicked.
+    fn show(&self, ui: &mut Ui, rect: Rect, top: f32) -> bool {
+        let left = rect.left();
+        let width = rect.width() - 1.0 - 16.0;
+        let row = Rect::from_min_size(Pos2::new(left + 8.0, top), Vec2::new(width, ROW));
+        let response = ui.interact(row, ui.id().with(self.id), Sense::click());
+        match self.aside {
+            Some(aside) => widgets::name_button(&response, &format!("{}, {aside}", self.label)),
+            None => widgets::name_button(&response, self.label),
+        }
+        if response.hovered() || self.open {
+            ui.painter()
+                .rect_filled(row, widgets::radius(8.0), theme::accent());
+        }
+        show_focus(ui, &response, row, 8);
+        theme::paint_icon(
+            ui,
+            self.icon,
+            Rect::from_min_size(Pos2::new(left + 18.0, top + 9.0), Vec2::splat(16.0)),
+            16.0,
+            theme::sidebar_icon(),
+        );
+        let mut words = Rect::from_min_max(Pos2::new(left + 44.0, top), row.max);
+        if let Some(aside) = self.aside {
+            let small = font(12.0, Weight::Regular);
+            let own = widgets::text_width(ui, aside, small.clone()).ceil() + 1.0;
+            let place = Rect::from_min_max(
+                Pos2::new(row.right() - 10.0 - own, top),
+                Pos2::new(row.right() - 10.0, row.bottom()),
+            );
+            widgets::text_in(ui, place, aside, small, theme::sidebar_muted());
+            words.max.x = place.left() - 8.0;
+        }
+        widgets::text_in(
+            ui,
+            words,
+            self.label,
+            font(14.0, Weight::Medium),
+            theme::sidebar_foreground(),
+        );
+        response.clicked()
+    }
+}
 /// The range the sidebar can be dragged to.
 const SIDEBAR_MIN_WIDTH: f32 = 220.0;
 const SIDEBAR_MAX_WIDTH: f32 = 420.0;
@@ -591,6 +650,8 @@ impl App {
         if Self::sidebar_new_row(ui, rect, "New thread") {
             self.start_draft(None);
         }
+        let below = self.sidebar_bot_row(ui, rect);
+        let (scope_top, list_top) = (SCOPE_TOP + below, LIST_TOP + below);
 
         // Project scope: the scoped project (or "All projects") and its menu,
         // with Add project at the right.
@@ -603,7 +664,7 @@ impl App {
         let room = rect.width() - 1.0 - 20.0 - 36.0;
         let label_width = widgets::text_width(ui, &label, label_font.clone()).min(room - 50.0);
         let scope_button = Rect::from_min_size(
-            Pos2::new(left + 10.0, SCOPE_TOP),
+            Pos2::new(left + 10.0, scope_top),
             Vec2::new((label_width + 50.0).min(room), 28.0),
         );
         let scope_open = self.open_menu.as_deref() == Some(project_scope::MENU_ID);
@@ -621,7 +682,7 @@ impl App {
         }
         show_focus(ui, &scope_response, scope_button, theme::CONTROL_RADIUS);
         let icon_rect = Rect::from_min_size(
-            Pos2::new(scope_button.left() + 8.0, SCOPE_TOP + 6.0),
+            Pos2::new(scope_button.left() + 8.0, scope_top + 6.0),
             Vec2::splat(16.0),
         );
         match &scoped {
@@ -637,8 +698,8 @@ impl App {
         widgets::text_in(
             ui,
             Rect::from_min_max(
-                Pos2::new(text_left, SCOPE_TOP),
-                Pos2::new(text_left + label_width + 1.0, SCOPE_TOP + 28.0),
+                Pos2::new(text_left, scope_top),
+                Pos2::new(text_left + label_width + 1.0, scope_top + 28.0),
             ),
             &label,
             label_font,
@@ -648,7 +709,7 @@ impl App {
             ui,
             "chevron-down",
             Rect::from_min_size(
-                Pos2::new(text_left + label_width + 6.0, SCOPE_TOP + 8.0),
+                Pos2::new(text_left + label_width + 6.0, scope_top + 8.0),
                 Vec2::splat(12.0),
             ),
             12.0,
@@ -659,7 +720,7 @@ impl App {
         }
         let add = widgets::icon_button(
             ui,
-            Rect::from_min_size(Pos2::new(rect.right() - 39.0, SCOPE_TOP), Vec2::splat(28.0)),
+            Rect::from_min_size(Pos2::new(rect.right() - 39.0, scope_top), Vec2::splat(28.0)),
             "sidebar-add-project",
             "folder-plus",
             16.0,
@@ -684,7 +745,7 @@ impl App {
             rect.bottom() - FOOTER_HEIGHT,
         );
         let list_rect = Rect::from_min_max(
-            Pos2::new(left, LIST_TOP),
+            Pos2::new(left, list_top),
             Pos2::new(rect.right() - 1.0, rect.bottom() - FOOTER_HEIGHT - notice),
         );
         self.thread_list(ui, list_rect);
@@ -695,31 +756,34 @@ impl App {
     /// Pluto: the New row under Code | Chat, shared by both modes; returns
     /// whether it was clicked.
     pub(crate) fn sidebar_new_row(ui: &mut Ui, rect: Rect, new_label: &str) -> bool {
-        let left = rect.left();
-        let width = rect.width() - 1.0 - 16.0;
-        let new_row = Rect::from_min_size(Pos2::new(left + 8.0, NEW_TOP), Vec2::new(width, 34.0));
-        let response = ui.interact(new_row, ui.id().with("sidebar-new"), Sense::click());
-        widgets::name_button(&response, new_label);
-        if response.hovered() {
-            ui.painter()
-                .rect_filled(new_row, widgets::radius(8.0), theme::accent());
+        let row = TopRow {
+            id: "sidebar-new",
+            icon: "square-pen",
+            label: new_label,
+            aside: None,
+            open: false,
+        };
+        row.show(ui, rect, NEW_TOP)
+    }
+
+    /// The Bot's row under the New row, on a server that has one, shared by both modes: how it
+    /// stands, or how much is new. Returns its height, 0 without it.
+    pub(crate) fn sidebar_bot_row(&mut self, ui: &mut Ui, rect: Rect) -> f32 {
+        if !self.has_bot() {
+            return 0.0;
         }
-        show_focus(ui, &response, new_row, 8);
-        theme::paint_icon(
-            ui,
-            "square-pen",
-            Rect::from_min_size(Pos2::new(left + 18.0, NEW_TOP + 9.0), Vec2::splat(16.0)),
-            16.0,
-            theme::sidebar_icon(),
-        );
-        widgets::text_in(
-            ui,
-            Rect::from_min_max(Pos2::new(left + 44.0, NEW_TOP), new_row.max),
-            new_label,
-            font(14.0, Weight::Medium),
-            theme::sidebar_foreground(),
-        );
-        response.clicked()
+        let badge = self.bot.badge();
+        let row = TopRow {
+            id: "sidebar-bot",
+            icon: "bot",
+            label: "Bot",
+            aside: badge.as_deref(),
+            open: self.page == Some(crate::app::Page::Bot),
+        };
+        if row.show(ui, rect, NEW_TOP + ROW) {
+            self.open_bot();
+        }
+        ROW
     }
 
     /// Footer shortcuts; the usage page swaps them for Back.

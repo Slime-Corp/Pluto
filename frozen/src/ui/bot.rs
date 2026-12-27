@@ -1,0 +1,435 @@
+//! The Bot (ADR-0126, docs/bot.md): what it follows, what it said and what it looked at, on a page
+//! of its own; a row in the sidebar; and its alerts on the desktop.
+//!
+//! The server sends the whole state again at each change, for as long as the client is connected,
+//! whatever page shows: the row counts what is new, and the alerts come from it. Nothing asks for it
+//! in between, and nothing of the Bot is there on a server that has none (`CAPABILITY`).
+//!
+//! `page` draws the header and what the Bot said, `lists` what it follows and its journal, `form`
+//! the dialog that has it follow something, and `alerts` says what the desktop is told.
+//! `pluto_core::bot` reads the state and holds the rules.
+//!
+//! When the connection drops, what is known stays, and what would ask the server something waits
+//! for the state to come again. A request that was on its way is said to have been cut, since the
+//! server may have done it: none is sent twice by itself.
+//!
+//! When the state alone stops coming, the row says that the Bot is not heard, and the client asks
+//! for it again, less and less often (`pluto_core::server_link::retry_delay`), at once on a new
+//! connection. A server that does not know the request is asked again only then.
+
+mod alerts;
+mod form;
+mod lists;
+mod page;
+mod parts;
+#[cfg(test)]
+mod tests;
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use eframe::egui::{self, Id};
+use pluto_core::bot::teller::Teller;
+use pluto_core::bot::{CAPABILITY, Call, Follow, SUBSCRIBE, State};
+use pluto_core::forge::one_line;
+use pluto_core::server_link::{STABLE, retry_delay};
+use serde_json::{Value, json};
+
+use crate::app::{App, Page, Screen};
+use crate::protocol::{Action, UNKNOWN_REQUEST};
+use crate::ui::context_menu::Item;
+use crate::ui::toasts::{self, Kind, Toast};
+use crate::ui::widgets::draw_again_in;
+use form::Form;
+
+const PREFIX: &str = "bot:";
+const LIVE: &str = "bot:live";
+const LOST: &str =
+    "The connection dropped before the server answered, which may have done it all the same.";
+const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
+const ENDED: &str = "The server stopped telling what the Bot does.";
+const NOT_HEARD: &str = "Pluto does not hear the Bot for now. Try again once it does.";
+/// How long a notice offers to follow again what was just left, in seconds.
+const UNDO: f64 = 10.0;
+
+/// What a client knows of the Bot of the server that it is on.
+#[derive(Default)]
+pub(crate) struct Bot {
+    stream: Stream,
+    /// How many times in a row the stream ended soon after it was asked for.
+    failures: u32,
+    /// Since when the stream says something, on egui's clock.
+    heard_since: Option<f64>,
+    /// As the server last said it.
+    state: Option<Arc<State>>,
+    /// It came on the connection that stands: until then, nothing is asked from it.
+    fresh: bool,
+    /// Why the state does not come, or could not be read.
+    failure: Option<String>,
+    /// What the desktop was told.
+    teller: Teller,
+    /// The last notice that the server was told is read.
+    marked: u64,
+    /// The list that shows beside what the Bot said.
+    list: List,
+    /// Where the last frame drew what the Bot said, to start from its end when the page opens.
+    said: Option<Id>,
+    /// The menu of what is followed: its id, the menu, and the button that opened it.
+    menu: Option<(String, crate::ui::forge::Menu, Id)>,
+    form: Option<Form>,
+    calls: BTreeMap<u64, Sent>,
+    /// How many requests were sent, for each to have a number of its own.
+    sent: u64,
+}
+
+/// The stream of the state.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Stream {
+    /// To be asked for as soon as there is a connection.
+    #[default]
+    Wanted,
+    /// Asked for. A connection that comes back opens it again by itself.
+    Open,
+    /// The server ended it.
+    Ended,
+    /// To be asked for again at this time, on egui's clock.
+    Later(f64),
+    /// The server does not know the request.
+    Refused,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum List {
+    #[default]
+    Follows,
+    Journal,
+}
+
+/// A request on its way.
+struct Sent {
+    call: Call,
+    /// What it is about, as it was then.
+    about: Option<Follow>,
+}
+
+impl Bot {
+    /// Another server: nothing of the last one's stays, nor the answers to come from it.
+    pub(crate) fn forget_server(&mut self) {
+        *self = Self {
+            sent: self.sent,
+            ..Self::default()
+        };
+    }
+
+    /// What the sidebar's row says beside its name.
+    pub(crate) fn badge(&self) -> Option<String> {
+        if self.failure.is_some() {
+            return Some("Not heard".into());
+        }
+        self.state.as_ref()?.badge()
+    }
+
+    /// The state comes no more: what is known may be old.
+    fn cut(&mut self) {
+        self.fresh = false;
+        self.teller.cut();
+    }
+
+    /// The server ended the stream, for the reason `why`.
+    fn ended(&mut self, stream: Stream, why: &str) {
+        self.cut();
+        self.stream = stream;
+        self.failure = Some(why.to_owned());
+    }
+
+    /// Whether the stream is to be asked for at `now`; if not, `ctx` draws again when it is.
+    fn is_due(&mut self, ctx: &egui::Context, now: f64) -> bool {
+        if self.fresh {
+            self.heard_since.get_or_insert(now);
+        }
+        if self.stream == Stream::Ended {
+            let since = self.heard_since.take();
+            let lasted = since.is_some_and(|since| now - since >= STABLE.as_secs_f64());
+            self.failures = if lasted { 1 } else { self.failures + 1 };
+            self.stream = Stream::Later(now + retry_delay(self.failures).as_secs_f64());
+        }
+        match self.stream {
+            Stream::Wanted => true,
+            Stream::Later(at) if at <= now => true,
+            Stream::Later(at) => {
+                draw_again_in(ctx, (at - now) as f32);
+                false
+            }
+            Stream::Open | Stream::Ended | Stream::Refused => false,
+        }
+    }
+
+    fn is_asking(&self, wanted: impl Fn(&Call) -> bool) -> bool {
+        self.calls.values().any(|sent| wanted(&sent.call))
+    }
+
+    fn take_state(&mut self, result: &Result<Value, String>) {
+        match result.as_ref().map(State::read).map_err(String::as_str) {
+            Ok(Some(state)) => {
+                self.state = Some(Arc::new(state));
+                self.fresh = true;
+                self.failure = None;
+            }
+            // What was known before stays, with the reason over it. The stream ends with nothing.
+            Ok(None) if matches!(result, Ok(Value::Null)) => self.ended(Stream::Ended, ENDED),
+            Ok(None) => self.failure = Some(UNREADABLE.into()),
+            Err(UNKNOWN_REQUEST) => {
+                let why = "This version of the server cannot say.";
+                self.ended(Stream::Refused, why);
+            }
+            Err(error) => self.ended(Stream::Ended, error),
+        }
+    }
+}
+
+impl App {
+    pub(crate) fn open_bot(&mut self) {
+        self.page = Some(Page::Bot);
+        self.open_menu = None;
+        // It opens at the last thing it said, wherever it was read before.
+        if let Some((area, ctx)) = self.bot.said.take().zip(self.egui_ctx.as_ref()) {
+            ctx.data_mut(|data| data.remove::<eframe::egui::scroll_area::State>(area));
+        }
+    }
+
+    /// Whether the server has a Bot: without one, nothing says a word of it.
+    pub(crate) fn has_bot(&self) -> bool {
+        self.capability(CAPABILITY)
+    }
+
+    /// The page is on the screen, whether or not the window has the keyboard.
+    fn bot_in_sight(&self) -> bool {
+        let shows = self.page == Some(Page::Bot) && self.settings_page.is_none();
+        self.screen == Screen::Main && shows
+    }
+
+    /// Whether something can be asked of the Bot now.
+    fn bot_listens(&self) -> bool {
+        self.connected() && self.bot.fresh
+    }
+
+    /// Every frame: follows the state for as long as the server has a Bot, and says what was read.
+    pub(crate) fn watch_bot(&mut self, ctx: &egui::Context) {
+        let now = ctx.input(|i| i.time);
+        if !self.has_bot() {
+            if self.bot.stream != Stream::Wanted {
+                self.bot.forget_server();
+                self.send(Action::StopStream(LIVE.into()));
+            }
+        } else if self.connected() && self.bot.is_due(ctx, now) {
+            self.bot.stream = Stream::Open;
+            self.send(Action::Stream {
+                key: LIVE.into(),
+                method: SUBSCRIBE,
+                payload: json!({}),
+            });
+        }
+        if !self.bot_in_sight() {
+            self.bot.menu = None;
+        }
+        let read = self.focused && self.bot_in_sight() && self.bot_listens();
+        let Some(state) = self.bot.state.as_ref().filter(|_| read) else {
+            return;
+        };
+        let newest = state.newest();
+        if newest > state.read_through.max(self.bot.marked) {
+            self.bot.marked = newest;
+            self.ask_bot(Call::MarkRead(newest));
+        }
+    }
+
+    /// Follows the state again, once it failed.
+    fn retry_bot(&mut self) {
+        self.bot.failure = None;
+        if std::mem::take(&mut self.bot.stream) == Stream::Open {
+            self.send(Action::StopStream(LIVE.into()));
+        }
+    }
+
+    /// Asks what a notice still offers: to follow again what was left. While the Bot is not heard,
+    /// it says so, and the offer stays.
+    pub(crate) fn ask_bot_again(&mut self, call: Call) {
+        if self.bot_listens() {
+            self.ask_bot(call);
+        } else {
+            self.offer_again(call, NOT_HEARD);
+        }
+    }
+
+    /// Says that `call`, which puts back what was left, was not done, and offers to ask it again.
+    fn offer_again(&mut self, call: Call, why: &str) {
+        let title = format!("Could not follow{}", self.name_to_follow(&call));
+        let mut toast = Toast::new(Kind::Error, title).description(why);
+        toast.action = Some(("Try again".into(), toasts::Action::AskBot(Box::new(call))));
+        toast.timeout = None;
+        self.toasts.add(toast);
+    }
+
+    /// Says that a thread which something leads to is there no more.
+    pub(in crate::ui) fn thread_is_gone(&mut self) {
+        self.notify(Kind::Warning, "This thread is no longer in the list.");
+    }
+
+    /// Sends a request, whose answer says what came of it.
+    pub(crate) fn ask_bot(&mut self, call: Call) {
+        self.bot.sent += 1;
+        let number = self.bot.sent;
+        let (method, payload) = (call.method(), call.payload());
+        let about = match &call {
+            Call::Unfollow { id } | Call::Look { id } => {
+                let state = self.bot.state.as_ref();
+                state.and_then(|state| state.follow(id)).cloned()
+            }
+            _ => None,
+        };
+        self.bot.calls.insert(number, Sent { call, about });
+        self.send_request(format!("{PREFIX}call:{number}"), method, payload);
+    }
+
+    /// The answers to all that this module asks.
+    pub(crate) fn bot_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
+        let Some(rest) = key.strip_prefix(PREFIX) else {
+            return false;
+        };
+        match rest.strip_prefix("call:").map(str::parse) {
+            Some(Ok(number)) => self.bot_answered(number, result),
+            Some(Err(_)) => {}
+            None => {
+                self.bot.take_state(result);
+                if matches!(self.bot.stream, Stream::Ended | Stream::Refused) {
+                    // A new connection would open it twice.
+                    self.streams.retain(|(open, ..)| open != LIVE);
+                }
+            }
+        }
+        true
+    }
+
+    fn bot_answered(&mut self, number: u64, result: &Result<Value, String>) {
+        let Some(Sent { call, about }) = self.bot.calls.remove(&number) else {
+            return;
+        };
+        let failure = result.as_ref().err();
+        if let Some(form) = self.bot.form.as_mut().filter(|form| form.waits_for(number)) {
+            match failure {
+                None => self.bot.form = None,
+                Some(error) => form.refused(error),
+            }
+            return;
+        }
+        let named = match &about {
+            Some(follow) => format!(": {}", follow.title),
+            None => self.name_to_follow(&call),
+        };
+        let Some(error) = failure else {
+            self.bot_did(&call, about.as_ref(), &named);
+            return;
+        };
+        // What was left a moment ago can still be put back.
+        if let Call::Follow { id: Some(_), .. } = call {
+            self.offer_again(call, error);
+            return;
+        }
+        let title = match call {
+            Call::Follow { .. } => format!("Could not follow{named}"),
+            Call::Edit { .. } => "Could not save the change".into(),
+            Call::Unfollow { .. } => format!("Could not stop following{named}"),
+            Call::Look { .. } => format!("Could not look now{named}"),
+            Call::SetPaused(true) => "Could not pause the Bot".into(),
+            Call::SetPaused(false) => "Could not resume the Bot".into(),
+            // The next notice, or the next connection, marks them again.
+            Call::MarkRead(_) => return,
+        };
+        self.toasts
+            .add(Toast::new(Kind::Error, title).description(error.clone()));
+    }
+
+    /// Says what the server did, when the page may not be there to show it.
+    fn bot_did(&mut self, call: &Call, about: Option<&Follow>, named: &str) {
+        let title = match call {
+            Call::Follow { .. } => format!("The Bot follows{named}"),
+            Call::Unfollow { .. } => format!("No longer follows{named}"),
+            _ => return,
+        };
+        let mut toast = Toast::new(Kind::Success, title);
+        if let (Call::Unfollow { .. }, Some(follow)) = (call, about) {
+            let again = toasts::Action::AskBot(Box::new(follow.again()));
+            toast.action = Some(("Undo".into(), again));
+            toast.timeout = Some(UNDO);
+        }
+        self.toasts.add(toast);
+    }
+
+    /// The title of what `call` asks to follow, after a colon; nothing when it has none.
+    fn name_to_follow(&self, call: &Call) -> String {
+        let own = match call {
+            Call::Follow { title, .. } => title.as_deref(),
+            _ => None,
+        };
+        let thread = || self.listed_thread(call.thread()?);
+        let title = own.or_else(|| Some(thread()?.title.as_str()));
+        let title = title.map(one_line).filter(|title| !title.is_empty());
+        title.map(|title| format!(": {title}")).unwrap_or_default()
+    }
+
+    /// The connection dropped: nothing tells whether what was on its way arrived, until the state
+    /// comes again.
+    pub(crate) fn bot_lost(&mut self) {
+        self.bot.cut();
+        // One that had failed is asked for again with the next connection.
+        if self.bot.stream != Stream::Open {
+            self.bot.stream = Stream::Wanted;
+        }
+        self.bot.failures = 0;
+        self.bot.heard_since = None;
+        self.bot.failure = None;
+        self.bot.marked = 0;
+        let calls: Vec<u64> = self.bot.calls.keys().copied().collect();
+        for number in calls {
+            self.bot_answered(number, &Err(LOST.into()));
+        }
+    }
+
+    /// The item of a thread's menu that has the Bot follow it, or stop.
+    pub(crate) fn bot_thread_item(&self, thread: &str) -> Option<Item> {
+        if !self.has_bot() {
+            return None;
+        }
+        let state = self.bot.state.as_ref();
+        let follow = state.and_then(|state| state.follow_of_thread(thread));
+        let item = match follow {
+            Some(_) => Item::new("bot-unfollow", "Stop following"),
+            None => Item::new("bot-follow", "Follow with the Bot"),
+        };
+        let asked = self.bot.is_asking(|call| match (call, follow) {
+            (Call::Unfollow { id }, Some(follow)) => *id == follow.id,
+            (call, None) => call.thread() == Some(thread),
+            _ => false,
+        });
+        Some(Item {
+            disabled: asked || !self.bot_listens(),
+            ..item.icon("bot")
+        })
+    }
+
+    /// Runs the item of [`Self::bot_thread_item`] for `thread`; false for another one.
+    pub(crate) fn bot_thread_clicked(&mut self, clicked: &str, thread: &str) -> bool {
+        match clicked {
+            "bot-follow" => self.ask_bot(Call::follow_thread(thread)),
+            "bot-unfollow" => {
+                let state = self.bot.state.as_ref();
+                let follow = state.and_then(|state| state.follow_of_thread(thread));
+                if let Some(id) = follow.map(|follow| follow.id.clone()) {
+                    self.ask_bot(Call::Unfollow { id });
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
+}

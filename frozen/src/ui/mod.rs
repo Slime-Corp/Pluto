@@ -5,6 +5,7 @@ pub mod agent_requests;
 pub(crate) mod announcer;
 pub mod attachments;
 pub mod backdrop;
+pub mod bot;
 pub mod branch_picker;
 pub mod changed_files;
 pub mod chat;
@@ -117,6 +118,7 @@ pub mod regenerated_titles;
 pub mod request_card;
 #[cfg(test)]
 mod request_tests;
+pub(crate) mod request_wait;
 pub mod requests_panel;
 pub mod rewind;
 pub mod scheduled_tasks;

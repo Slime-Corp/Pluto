@@ -107,6 +107,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - Two long answers growing at once, one in each thread on screen, while scrolling: the frame bench
   gave 5.5 ms at p99 for a budget of 4.17. The two threads now take turns, which halves the most
   that one frame lays out; the bench has not run again on a quiet machine.
+- A request waits before it takes a press (`frozen/src/ui/request_wait.rs`) when it comes or when
+  another request moves it, not when the rows of an answer that grows push its card under a pointer
+  at rest. Once the last question is submitted, the composer's Stop may come under a second click:
+  it stops the turn, but answers nothing. The phone's wait ran on an emulator, never on a phone.
 - Context menus (`frozen/src/ui/context_menu.rs`) open from the keyboard but take no arrow keys: an
   entry is chosen with the pointer.
 - The client does not warn when an MCP app declares external origins, which the MCP Apps
@@ -287,6 +291,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   phone remembers only the last request told per thread: an earlier one that comes back is told again.
 - A damaged file of the chat space that holds bytes that are no text, or over 1 MB, cannot be copied
   through the server: Pluto never replaces it, and it must be moved by hand.
+- The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again after a
+  cut may be followed twice, since nothing tells the server that it is the same; the page then shows
+  both. A form that is not sent is lost when Pluto closes. The day and the hour of a reminder are
+  typed, without a calendar. Tab goes through each notice that opens something, 200 at most, before
+  it reaches the lists. An alert of a thread that was archived since says that it is gone, as of a
+  deleted one: the list of threads says the same of both.
+- A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
+  permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has
   no conditional write: two clients that write one file at the same instant can lose a change. A
   rename that the server refuses still reaches the chat project's `project.json`.
@@ -305,6 +317,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   without `sideChats`; one launched just before the client is killed shows as a separate chat, one
   killed between its fork and its message stays, cut short, and the text of one that waits is lost
   with the client, as that of any message being edited.
+- A search in the titles of threads tells accents apart: "theme" does not find "Thème sombre". Seen on
+  the phone; the desktop's lists compare in the same way, in lower case only.
 
 ## The server
 

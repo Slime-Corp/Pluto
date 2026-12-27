@@ -29,8 +29,8 @@ and say why they cannot go on.
 
 | Part | Where | What it is | Size |
 |---|---|---|---|
-| Desktop client | `frozen/src/` | The native client, on egui and eframe, for Linux | 297,000 lines of Rust |
-| Shared core | `frozen/crates/pluto-core` | The connection to the server, the model of its state, and the timeline built from it. No UI | 71,000 lines |
+| Desktop client | `frozen/src/` | The native client, on egui and eframe, for Linux | 310,000 lines of Rust |
+| Shared core | `frozen/crates/pluto-core` | The connection to the server, the model of its state, and the timeline built from it. No UI | 77,000 lines |
 | Android bindings | `frozen/crates/pluto-ffi` | The core wrapped for Kotlin with UniFFI, and the phone's screen data | 14,600 lines |
 | Bindings generator | `frozen/crates/uniffi-bindgen` | UniFFI's command line, which Gradle runs to write the Kotlin bindings | 3 lines |
 | Android app | `android/` | Kotlin and Compose over `pluto-ffi` ([ADR-0002](adr/0002-the-android-app-until-uwui.md)) | 10,500 lines of Kotlin |
@@ -142,6 +142,14 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
 - **One deciding key for each frame.** A slow frame receives several presses at once. What follows a
   shortcut, Enter, Escape or Tab waits for the next frame (`ui/key_order.rs`), where the keyboard is
   where that press put it: words typed after Ctrl+K never reach the composer.
+- **A request that has just come.** What asks the owner something takes no press for its first 0.6
+  seconds, nor before the press under way is let go (`ui/request_wait.rs`): the second click of a
+  double click, or a key held, would answer what nobody read. Every card whose answer leaves the
+  client asks `takes_presses`, with its place on screen and what there is to read in it. So does
+  whatever else comes or changes by itself and sends, gives an access or writes a setting: the
+  question on agents' usage, a notice, a toast, the voice dialog, the button that takes a page or
+  hands it over. A screen reader is told that their buttons are disabled meanwhile. The requests of
+  a thread are settled once a frame, before they are drawn (`App::settle_requests`).
 - **Two threads on screen.** A tab of the right panel may show a subagent, a side chat or another
   thread beside the main one (`frozen/src/app/panes.rs`), each with its own composer. `App` has one set of fields for the thread it draws; the
   panel's wait aside and are exchanged with them for the time it is drawn, so both threads share the
@@ -248,7 +256,7 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   (`ui/sidebar_keys.rs`), so that it stays the same line when the list moves; it takes the arrows only
   while it has the focus and nothing is open over it.
 - **One page at a time in the workspace.** `App::page` says which page stands in place of the open
-  thread: usage, pull requests, a new design or the workflows. While one does, `is_out_of_sight`
+  thread: usage, pull requests, a new design, the workflows or the Bot. While one does, `is_out_of_sight`
   (`ui/shortcuts.rs`) stops every shortcut that acts on the thread it hides.
 - **A pull request in the right panel.** Every read goes through the server, which asks the forge
   with its own sign-in: the client holds no forge's token. `pluto-core`'s `pull_requests/cache.rs`
@@ -286,6 +294,27 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   their page shows. An answer names the run, the question and when it was asked: a question asked
   again is another one. After a lost connection nothing is answered, saved or deleted before the page
   has been read again.
+- **[The Bot](bot.md) runs on the server** and looks at things there. The client follows its state for
+  as long as it is connected, whatever page shows (`bot.subscribe`, the whole state at each change): the
+  sidebar's row counts what is new, and its alerts come from it. A server without the `bot` capability
+  shows none of it. What it tells goes through `ui/thread_notifications.rs`, in the threads' own mode.
+  `pluto-core`'s `bot/teller.rs` keeps one event to one alert. A thread's notice waits up to 6 seconds
+  of its own for the client's own alert of that thread and is dropped when it comes; a cut makes the
+  wait start over. What the client told is known by its time: a notice that the server wrote before,
+  or up to 10 seconds after for clocks that differ, is the same news. A thread on the screen is never
+  told; one that the client keeps quiet about (another project is listed, its tag is hidden, it is
+  snoozed) is, since the owner asked the Bot for it. What is unread at the start, or came during a
+  cut, makes one alert. What the page shows while the window has the focus is marked as read. When the
+  state stops coming, the row says "Not heard" and the client asks for it again after a second or two,
+  then less and less often, up to every five minutes; at once on a new connection, and only then of a
+  server that does not know the request. After a cut, what is known stays on the page and nothing is
+  asked before the state comes again, Undo and "Try again" included; a request cut on its way is said,
+  and never sent twice by itself.
+- **An hour kept on the server goes with the name of its time zone** (a reminder of the Bot, the days
+  of the usage page). `chrono` reads the hours, by `TZ` first; `pluto-core`'s `time_zone.rs` finds the
+  name of that zone where `chrono` looks: in `TZ`, else in the system's setting. A `TZ` that names no
+  zone of the tz database gives none, and a reminder is refused with words. A reminder's hour and zone
+  are read together, when it is sent.
 
 - **A webhook task's secrets.** Its URL holds its token, and its signature a secret: the client keeps
   neither on disk nor in a log, and forgets a typed secret when the connection drops. An older server
@@ -317,7 +346,7 @@ The screens of `frozen/src/ui/`, by group:
 
 | Group | Files |
 |---|---|
-| Connection | `connect` (the connection screen), `requests_panel` (approvals and questions above the composer), `secret_request`, `agent_requests`, `thread_handoff` (a thread that goes to another machine), `prompt_links` (`pluto://` links), `quit_hold`, `mod` (the modules and shared helpers) |
+| Connection | `connect` (the connection screen), `requests_panel` (approvals and questions above the composer), `request_wait` (a request takes no press before it can be read), `secret_request`, `agent_requests`, `thread_handoff` (a thread that goes to another machine), `prompt_links` (`pluto://` links), `quit_hold`, `mod` (the modules and shared helpers) |
 | The conversation | `chat`, `chat_export`, `composer*` (and `composer/`: its commands, the fresh session, the suggested prompt, the message that declines an approval, the keys pasted in it), `composer_fold` (the composer folded to a line while the conversation is scrolled), `fallback_model`, `drafts`, `attachments` (and `attachments/`: `incoming` reads the files off the interface's thread, within bounds; `reduce` makes large images smaller), `mentions`, `pickers`, `prompt_editor`, `prompt_history`, `typing_guard`, `tasks`, `context_meter`, `timeline_view`, `live_activity`, `minimap`, `markdown`, `md_*`, `math` (and `math/`: finds the formulas of a text, has RaTeX typeset them behind limits, draws them and keeps the last ones), `cite*`, `citations`, `plan_card`, `side_chat` (a side chat's start, its tab and what becomes of it), `queue`, `rewind` (and `rewind/`: its dialog, the repositories that go back), `question_answers` (with their files), `question_previews`, `inspector`, `command_output` (and `command_output/`: a running command's output, live), `tool_images`, `tool_icons`, `proactive_panels`, `deleted_threads` (what is left of a thread deleted elsewhere: its words are kept, its panel goes), `thread_*` |
 | Navigation | `sidebar*`, `palette`, `command_menu` (the composer's `/`, `@`, `$` and `:`; `command_menu/workspace_catalog` asks the server for a folder's skills and commands, which it looks for only when asked), `content_search`, `recent_threads` (the switcher of the threads used last), `keybindings`, `shortcuts`, `toasts`, `lifecycle`, `park`, `undo`, `session_restart` (an agent's session taken out, to start again with the next message), `organize*` (groups, tags, order), `group_*`, `tags_dialog`, `snooze_*`, `context_menu`, `text_menu` |
 | Projects | `projects_page`, `project_folders` (a project's repositories, in its settings), `new_worktree` (what a new thread's worktree is made of), `worktree_layout` (a project's own commands for them, and their approval), `project_requests`, `project_removal` (its threads counted, and counted again when one joined), `project_move`, `project_missing`, `project_actions`, `project_grouping`, `project_icon`, `project_scope`, `favicon`, `scratch`, `open_in` |
@@ -325,6 +354,7 @@ The screens of `frozen/src/ui/`, by group:
 | Panels | `surfaces` (the right panel's launcher), `subagents`, `terminal_drawer`, `terminal_surface`, `preview`, `server_browser`, `thread_servers` (the local servers of a thread, and how to stop one), `html_render`, `mcp_apps`, `video`, `media`, `lightbox` |
 | Settings | `settings*`, `shown_items` (what the sidebar's rows and a thread's details show), `setting_inheritance`, `providers*` (and `providers/`), `server_settings` (and `server_settings/`), `access_settings`, `qr_code` (a pairing link drawn as a code), `links_settings`, `diagnostics_settings` (and their folders), `settings_parts`, `memory_settings`, `usage*`, `scheduled_tasks`, `custom_model_editor`, `action_editor` |
 | Workflows | `workflows` (and `workflows/`): the runs, the questions that wait, the files and their editor |
+| The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, its alerts |
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | Reading aloud | `read_aloud` (and `read_aloud/`): the reading, its player and its bar; `markdown/read_aloud`: the word marked in the text; `voice_settings/page/read_aloud`: its settings |
 | Chats | `chat_mode`, `chat_files` (the space's files read and changed), `chat_projects`, `chat_research`, `chat_image`, `chat_versions` |
@@ -348,6 +378,8 @@ The screens of `frozen/src/ui/`, by group:
 | `pasted_secrets.rs` | Finds the keys in a pasted text, and writes and reads the references to their files |
 | `spaces.rs` | The split between code projects and the chat space |
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
+| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); what is still to tell the desktop (`teller.rs`) |
+| `time_zone.rs` | The name of the time zone that this computer's hours are read in |
 | `local_servers.rs` | Which of the machine's local servers belong to a thread |
 | `repositories.rs` | A project's repositories and a thread's: what the server says of them, what may be shown, chosen and added |
 | `worktree_layout.rs` | A project's own worktree commands, and the exact text that is approved |
@@ -373,6 +405,9 @@ The desktop client re-exports most of these modules under its own name (`frozen/
 - **The Kotlin side holds no state.** `Model.kt` coalesces `changed()` onto the main thread and bumps
   a revision; Compose screens read it and ask `Core` for their data again. Screens are in
   `android/app/src/main/kotlin/app/pluto/mobile/ui/`.
+- **A request that has just come** takes no tap, as on the desktop. `ui/RequestWait.kt` holds one
+  wait for all the cards of a thread, which move together, and each card is given its result. The
+  question on agents' usage has its own.
 - **In the background.** `ConnectionService` is a foreground service that keeps the connection, and
   so notifications, alive when the setting asks it (`Notifications.kt`). Android may stop the app:
   what was notified (`notices.json`) and the composers' texts (`drafts.json`) are in the app's

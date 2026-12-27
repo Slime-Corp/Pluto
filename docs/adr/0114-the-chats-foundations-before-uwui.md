@@ -4,7 +4,7 @@
   (what ends Stage B, and the order of its last milestones); amended by
   [0119](0119-what-the-phone-gains-before-uwui.md) (the phone's milestones beside the chat's); superseded in part by
   [0120](0120-the-assistant-on-the-screen-waits-for-yuna-and-hollow.md) (the small window over the
-  desktop)
+  desktop) and by [0128](0128-the-pause-comes-after-the-bots-first-step.md) (CH2 to CH5 before uwui)
 - Date: 2026-12-26
 
 ## Context

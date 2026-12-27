@@ -4,6 +4,7 @@
   move), [0018](0018-the-markets-features-and-the-triage.md) (what waits for uwui) and
   [0114](0114-the-chats-foundations-before-uwui.md) (the order); superseded in part by
   [0126](0126-the-bot-in-two-steps.md) (the order after A3, and what ends Stage B)
+  and by [0128](0128-the-pause-comes-after-the-bots-first-step.md) (PH2 to PH5 before uwui)
 - Date: 2026-12-26
 
 ## Context

@@ -2,7 +2,8 @@
 
 - Status: Accepted; supersedes [0041](0041-the-assistant-on-every-plan-opened-to-third-parties.md);
   supersedes in part [0119](0119-what-the-phone-gains-before-uwui.md) (the order after A3, and what ends
-  Stage B)
+  Stage B); superseded in part by [0128](0128-the-pause-comes-after-the-bots-first-step.md) (the order after
+  BT1, and what ends Stage B)
 - Date: 2026-12-26
 
 ## Context

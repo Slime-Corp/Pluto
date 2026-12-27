@@ -904,6 +904,7 @@ mod tests {
             Page::Issues,
             Page::Design,
             Page::Workflows,
+            Page::Bot,
         ];
         for page in std::iter::once(None).chain(pages.map(Some)) {
             let hidden = page.is_some();

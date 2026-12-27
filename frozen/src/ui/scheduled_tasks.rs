@@ -27,7 +27,7 @@ mod draft;
 mod editor;
 #[cfg(test)]
 mod page_tests;
-mod parts;
+pub(super) mod parts;
 mod webhook;
 
 use eframe::egui::{Rect, Ui};
