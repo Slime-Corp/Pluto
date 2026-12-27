@@ -123,12 +123,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   does not tell of it; a PDF does not show; the search engine is T3's, DuckDuckGo, with no setting; a
   window opened by a page of the client's own browser is not followed; a link to write a mail shows
   an error there, since the profile it shares with agents' pages forbids `mailto:`.
-- The server's browser, by the server: a key let go comes without its `keyCode` and a repeated key
-  without `repeat`, so a game that counts on them believes the key still down; a tab may be opened
-  twice when the answer to its opening is lost; a tab that opened another may keep a wrong size until
-  a reload. DW2's branch of the server repairs them, and waits for A3
-  ([Design and Web](design-and-web.md#dw2--the-browser-and-the-pages-on-the-server-1-to-2-sessions)).
-  Even then, a new tab that the owner asks for may open twice when that answer is lost: only a tab
+- The server's browser: a new tab that the owner asks for may open twice when the answer to its
+  opening is lost: only a tab
   opened again after a restart is told apart.
 - The server's browser of the owner's profile goes on running once its last tab is closed
   ([its memory](measurements.md#the-servers-browser-on-the-graphics-card)): T3 stops only the agents'
@@ -313,8 +309,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - On the phone, an answer that starts a run ignores the agent picked, and its own damaged files are
   replaced without a copy (`pluto-ffi/src/store.rs`).
 - The desktop's settings still hold the forms of the agents that left (Ollama's addresses and Brave
-  key, two paths), and both clients Ollama's OpenCode companion: the older server runs them. They go
-  once the switch (A3) is made.
+  key, two paths), and both clients Ollama's OpenCode companion: the server before v0.1.17 ran
+  them. They can go, since the switch of 2026-12-27.
 - A message search that the server refuses shows as nothing found.
 - A terminal left open in a chat keeps running on the server, unseen, until the chat is deleted.
 - After a restart, a chat that only ever asked for images goes on with a new chat's default model.

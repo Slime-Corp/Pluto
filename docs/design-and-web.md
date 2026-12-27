@@ -69,9 +69,8 @@ A session is one agent's work on one milestone; the sizes are rough.
 - **Measured.** Scrolling at 30 frames a second or more, a click to its frame in 60 ms or less, at
   the panel's full definition, on the owner's machine; the memory of the server with a tab open, and
   five minutes after the last one closed.
-- **Where it stands.** Built. The server's part is in the branch `a3-switch`, which the owner's server
-  takes at A3 ([PLAN](PLAN.md#a3--the-switch)), with no migration of the database of its own; the client's
-  part is in this repository, and works with a server that has not the other. Its figures
+- **Where it stands.** Built. The owner's server has it since A3; the client's part is in this repository, and
+  works with a server that has not the other. Its figures
   are in the [measurements](measurements.md#the-servers-browser-on-the-graphics-card), what differs
   from T3's in the server's `PLUTO.md`.
 

@@ -427,7 +427,8 @@ on a migrated copy of the owner's database, cut off from the network and with no
 - **The migration**: 102 steps, from 62 to 164, in 1,096 s, the copy on the network disk and the
   machine loaded by builds. It is an upper bound for the switch, not its duration. Again on
   2026-12-27, with `a3-switch`, the database at 24.6 GB, the copy on the machine's own disk and other
-  sessions at work: 698 s. The same 3,036 threads and titles came out.
+  sessions at work: 698 s. The same 3,036 threads and titles came out. The switch itself, the same day with
+  nothing else at work: 368 s.
 - **What it starts by itself**: at its first start the new server sends "Continue where you left off"
   to each thread cut in the middle of a turn, as T3's does.
 - **The start**: ready in 12.9 s the first time after the migration, 1.3 to 1.4 s the next times.

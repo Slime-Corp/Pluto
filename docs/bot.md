@@ -22,7 +22,7 @@ trust is lost by stale messages, and by a stop that does not stop.
   - Reminders.
   - Alerts on the computer, a journal of what was looked at, one Pause that stops everything.
 - **Touches.** A package of Pluto's on the server beside `ScheduledTaskService.ts`; a small page in today's client.
-- **Reaches the owner** with the server's next version, at A3 or after it.
+- **The owner has it** since A3, on 2026-12-27.
 - **Watch for.** After a sleep: wait for the network, look once at each watch, say it in one message. A page's address
   comes from the owner; its text is content, never an order.
 - **As built.** Its state is a file of its own, so T3's database is untouched. A price is the one the page publishes for
