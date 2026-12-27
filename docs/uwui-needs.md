@@ -23,7 +23,7 @@ that of their numbers, since the owner made Pluto its first program on 2026-12-2
 | 4. Pluto on the desktop | what only a client like Pluto asks: see [the heavy components](#the-heavy-components); a sidebar, tabs, stacked screens, forms, a window's state kept. From Stages 2 and 3: text styled by ranges, images decoded aside, a texture updated at each frame, short motion, notifications, the tray, choosing files, one instance, the adapter for tokio |
 | 5. Pluto on Android phones | the phone's host, keyboard, gestures and notifications |
 | 5b. Pluto on the web | a host in a page, through WebGPU alone |
-| 2. A game's interface | the rest of motion, masks, and glass as a material |
+| 2. A game's interface | nothing more, once [five of its effects](adr/0133-plutos-whole-look-comes-with-its-port.md) come with Pluto |
 | 3. The launcher Slatty, then 6. Opium | nothing that Pluto waits for |
 
 It ships for Linux, Windows, Android phones and the web first. macOS comes after its 1.0. In the tables below, a stage
@@ -149,19 +149,19 @@ SlimeEngine's ADR-0202 does not script either case yet.
 | A view that leaves for a window of its own with its state, and comes back; both windows on one state *(design)* | The Dashboard on a second screen | Precision: each window has its own focus and frames; a view that moves is not named |
 | A dense table that sorts, its header staying, its rows folding to show others under them *(design)* | The Dashboard's agents and their subagents | Precision: tables are in its Stage 6, after Pluto's port |
 | A curve and bars over a time axis, whose last point changes four times a second and draws nothing else again *(design)* | Tokens per minute | Precision: its Stage 4 has one simple chart |
-| A very dark radial gradient as large as a 4K window, without visible steps, with a fine grain, drawn once *(design)* | The ground of the window | Yes: dithered radial gradients, its Stage 2; the grain is an image |
-| An element held under the finger: it lifts from where it is, drawn once and then only scaled, what is behind it blurred; the same finger slides to a line of the menu that came and lets go there; one that has not moved chooses nothing *(phone)* | A message or a row that is held ([ADR-0130](adr/0130-what-is-done-with-a-message-comes-by-holding-it.md)) | Precision: its Stage 1 has the long press; the blur and the groups kept as images are in its Stage 2, after Pluto, and a dimmed ground stands for them; a gesture that goes on from one element to another is not named |
+| A very dark radial gradient as large as a 4K window, without visible steps, with a fine grain, drawn once *(design)* | The ground of the window | Yes: dithered radial gradients, its Stage 2, to bring before the desktop (ADR-0133); the grain is an image |
+| An element held under the finger: it lifts from where it is, drawn once and then only scaled, what is behind it blurred; the same finger slides to a line of the menu that came and lets go there; one that has not moved chooses nothing *(phone)* | A message or a row that is held ([ADR-0130](adr/0130-what-is-done-with-a-message-comes-by-holding-it.md)) | Precision: its Stage 1 has the long press; the blur and the groups kept as images are in its Stage 2, to bring before the phone (ADR-0133); a gesture that goes on from one element to another is not named |
 | Actions of an element given to the screen reader, without a button on the screen *(phone)* | What the long press gives, by TalkBack | New |
 | The user's size of text over a list's rows too, up to 200 %, a row growing with its text *(phone)* | Every list of the phone | Precision: SlimeEngine's ADR-0237 leaves out a list's rows |
 | The system's keyboard followed in step by what stands on it; a menu opened over it without closing it; a press that makes it leave still reaches what was pressed, though that moves *(phone)* | The field, its model and its effort; Allow, after a word typed | Precision: its Stage 5 has the system's keyboard |
 | The second press of a double tap that never falls on another control, come under the finger since the first *(phone)* | Requests that follow each other | New: beside the control that takes no press for a moment, above |
-| A panel that follows the finger from the side of the screen and can be let go halfway, beside Android's own Back from both edges *(phone)* | The sidebar | Precision: Back is in its Stage 5; motion driven by gestures was read in its Stage 2, now after Pluto, and this panel cannot wait for it; who takes the edge is not said |
-| A list that fades out at its foot over a ground that is not one colour, without drawing the list apart at each frame *(phone)* | Every page, above the field | Later: masks are in its Stage 2, after Pluto; on the plain ground that comes first, a plain edge stands for it |
-| An effect that follows a level at a rate of its own, about 15 times a second, and stops with it *(phone)* | The bars of the voice; the sky of the fast effort | Precision: a rate capped for each animation was read in its Stage 2, now after Pluto. The bars need it with the phone; the sky can stand still until then |
+| A panel that follows the finger from the side of the screen and can be let go halfway, beside Android's own Back from both edges *(phone)* | The sidebar | Precision: Back is in its Stage 5; motion driven by gestures is in its Stage 2, to bring before the phone (ADR-0133); who takes the edge is not said |
+| A list that fades out at its foot over a ground that is not one colour, without drawing the list apart at each frame *(phone)* | Every page, above the field | Precision: masks are in its Stage 2, to bring before the desktop, which fades its lists too (ADR-0133); their cost is not said |
+| An effect that follows a level at a rate of its own, about 15 times a second, and stops with it *(phone)* | The bars of the voice; the sky of the fast effort | Precision: a rate capped for each animation is in its Stage 2, to bring before the desktop (ADR-0133) |
 | Android's web view inside an application's tree: cut, scrolled and covered as any element; asleep, it is a still picture *(phone)* | Pages that agents write, and the Library's previews. CEF and WPE, the engines weighed for the desktop, do not serve here | Precision: its Stage 4 has an image from outside; Android's view is not named |
 | From Android: the entry in the share sheet and the shortcuts, the camera's picture in place, a notification with another text on the locked screen, a store that the phone's lock protects *(phone)* | Sharing to Pluto, pairing, what waits, what is kept without the computer | Precision: its Stage 5 names notifications; the rest may stay in the little Kotlin that hosts it |
 
-All are indispensable but the modal navigation, the capsule's surface, the ground's gradient and the fade at a list's foot: the
+All are indispensable but the modal navigation and the capsule's surface: the
 port would lose a function Pluto has or is
 gaining, or an ADR asks for it. Three needs left the list on 2026-12-24, as nothing planned asks for
 them: the whole code editor ([ADR-0040](adr/0040-out-of-the-plan.md)), the 3D viewport, and the
@@ -234,9 +234,9 @@ keeps `Ctrl+W`, `Ctrl+T` and `Ctrl+N`.
 | 4 | What differs: shortcuts, files dropped and saved, the browser panel, notifications, the microphone |
 | 5 | The web's budgets, its lowest machine, and the trial in Chrome, Safari and Firefox |
 
-### What Pluto can do without uwui's Stage 2
+### What Pluto takes from uwui's Stage 2
 
-Stage 2 is a game's interface, and comes after Pluto. Of its first half, Pluto needs four things, which Stage 4 now holds:
+Stage 2 is a game's interface, and comes after Pluto. Of its first half, Pluto needs four things to work, which Stage 4 now holds:
 
 - **text styled by ranges**, from the slice on;
 - **images read from files or received**, decoded away from the interface's thread, in a cache bounded by memory:
@@ -245,10 +245,13 @@ Stage 2 is a game's interface, and comes after Pluto. Of its first half, Pluto n
 - **short motion**: a place, a size or an opacity that moves for 110 to 300 ms and stops without a jump. A panel that
   follows the finger is needed on the phone.
 
-It can wait for the rest, or do without it. No screen of [the desktop](desktop.md) needs glass, a blur, a mask that moves,
-shapes that morph or a blend mode. The ground's gradient and the blur behind a message held on the phone are looks: a
-plain colour and a dimmed ground stand for them until then. Pluto needs nothing of the second half: gamepads, focus by
-direction, several players, screens in files.
+It needs five more for its look, which the owner wants whole from the first client, on 2026-12-27: gradients, the fade at a
+list's edge, a lasting motion at a capped rate, the blur behind a message held on the phone, and motion that follows the finger
+([ADR-0133](adr/0133-plutos-whole-look-comes-with-its-port.md)). Their place in uwui's stages is asked of its planning. The thin
+slice above does without them.
+
+It needs no glass that bends light, no mask that moves, no shape that morphs, no blend mode, and nothing of the second half:
+gamepads, focus by direction, several players, screens in files.
 
 Of Stage 3, the desktop needs four things before it replaces today's client, which Stage 4 holds too: notifications, the tray, the choice of files,
 and one instance with its links. The slice needs none.

@@ -52,7 +52,8 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
   part of A1. T3 is updated about once a month from then on.
 - **On 2026-12-27 the owner decided that Pluto is the first program on uwui**, as soon as uwui has its common base: the
   desktop, then the phone, then the web, with the desktop's interface
-  ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)).
+  ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). Its look comes whole with it, gradients and blur included
+  ([ADR-0133](adr/0133-plutos-whole-look-comes-with-its-port.md)).
 - **The owner uses `main`'s client every day**, since 2026-12-27, on the old server until A3. After each lot,
   once CI is green, `target/release/pluto` in the main checkout is replaced by a fresh release build.
 - **The owner's steps**, which no agent can take: before A3, enter the keys for DeepSeek and

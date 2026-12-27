@@ -23,8 +23,7 @@ chooses nothing when it lets go: the menu stays.
 thread" in the sidebar holds those of the thread.
 
 **It stays light**: the blur is there only while something is held up. With less transparency the ground is plain, with less
-motion nothing moves. Until uwui has its blur, which comes after Pluto
-([ADR-0132](0132-pluto-is-uwuis-first-program.md)), the ground is dimmed instead.
+motion nothing moves.
 
 ## Alternatives considered
 

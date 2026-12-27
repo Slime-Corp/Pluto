@@ -154,4 +154,5 @@ below is written by `scripts/adr-index.py --write`; `scripts/check.sh` checks it
 | [0129](0129-the-phones-interface-one-thing-at-a-time.md) | The phone's interface: four places under the thumb, one thing at a time | Accepted; supersedes in part 0119 |
 | [0130](0130-what-is-done-with-a-message-comes-by-holding-it.md) | On the phone, what is done with a message comes by holding it | Accepted |
 | [0131](0131-an-image-is-asked-of-a-model-with-its-effort.md) | An image is asked of a model with its effort, as anything else | Accepted |
-| [0132](0132-pluto-is-uwuis-first-program.md) | Pluto is uwui's first program: the desktop, the phone, then the web | Accepted; supersedes in part 0003 and 0098; amends 0094 |
+| [0132](0132-pluto-is-uwuis-first-program.md) | Pluto is uwui's first program: the desktop, the phone, then the web | Accepted; supersedes in part 0003 and 0098; superseded in part by 0133; amends 0094 |
+| [0133](0133-plutos-whole-look-comes-with-its-port.md) | Pluto's whole look comes with its port, gradients and blur included | Accepted; supersedes in part 0132 |

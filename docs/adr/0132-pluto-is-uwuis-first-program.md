@@ -2,7 +2,8 @@
 
 - Status: Accepted; supersedes in part [0003](0003-what-pluto-is-to-become.md) (the web client,
   optional and later) and [0098](0098-the-heavy-components-are-plutos-own-on-uwui.md) (what the desktop
-  client waits for); amends [0094](0094-the-android-app-moves-to-uwui-too.md) (what follows the phone)
+  client waits for); amends [0094](0094-the-android-app-moves-to-uwui-too.md) (what follows the phone); superseded in part by
+  [0133](0133-plutos-whole-look-comes-with-its-port.md) (the gradient and the blur after Pluto)
 - Date: 2026-12-27
 
 ## Context

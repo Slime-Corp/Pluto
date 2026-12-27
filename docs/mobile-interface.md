@@ -87,19 +87,14 @@ milestone.
 | The Bot | [BT2](bot.md) |
 
 What the server does not send yet is [the desktop's list](desktop.md#what-the-server-does-not-send-yet), the request's words
-above all: the notification needs them too. What uwui must add is marked *(phone)* in
+above all: the notification needs them too. The look comes whole, gradients and blur included
+([ADR-0133](adr/0133-plutos-whole-look-comes-with-its-port.md)). What uwui must add is marked *(phone)* in
 [its needs](uwui-needs.md#general-needs).
 
 ## On a modest phone
 
 The floor is uwui's: an entry-level Android 14 phone with 4 GB. Detail goes first, never function: the horizon, then the
 blur behind a message that is held, then what moves while it lasts. The battery saver and reduced motion do the same.
-
-## Before uwui's Stage 2
-
-Pluto comes before uwui's gradients, masks and blur ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). The first app on
-uwui does without them, and loses no function: the ground is Plain, a dimmed one stands behind a message that is held, the
-foot of a page has a plain edge, and the sky of the effort is still. The page shows what they become after it.
 
 ## Left open
 

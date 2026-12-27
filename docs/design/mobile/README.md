@@ -69,9 +69,6 @@ right; on a rule, this file is. Threads, figures and answers are invented.
 | The blur behind a lifted message | The plain ground, a little dimmed |
 | The voice's bars, the sky, pages alive | Still |
 
-The first app on uwui begins without the first two rows and the sky: gradients and blur come to uwui
-[after Pluto](../../mobile-interface.md#before-uwuis-stage-2).
-
 ## Not measured
 
 The page was checked in a headless browser: no real phone, no frame's time, no battery, no TalkBack read aloud. What a lifted
