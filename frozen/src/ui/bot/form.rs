@@ -115,11 +115,7 @@ impl App {
             (false, true) => "Save",
             (false, false) => "Follow",
         };
-        let count = self
-            .bot
-            .state
-            .as_ref()
-            .map_or(0, |state| state.follows.len());
+        let count = self.bot.state.as_ref().map_or(0, |state| state.followed());
         let full =
             format!("The Bot follows {MOST} things at most: stop following one of them first.");
         let notice = match () {

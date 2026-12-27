@@ -1133,7 +1133,9 @@ impl App {
             settings_picker: None,
             page: None,
             workflows: crate::ui::workflows::Workflows::read(&drafts),
-            bot: Default::default(),
+            bot: crate::ui::bot::Bot::read(
+                &read_ui_state(options.client_settings_path.as_deref())["botNotices"],
+            ),
             discovery: Default::default(),
             providers_selected: None,
             providers_refreshing: false,
@@ -3259,6 +3261,7 @@ fn ui_state(app: &App) -> Option<(std::path::PathBuf, String)> {
         "terminalDrawers": crate::ui::terminal_drawer::drawers_to_json(&app.drawers),
         "panels": panels_to_json(&app.panels, &app.server_browser),
         "seenThreads": app.deleted_threads.saved(),
+        "botNotices": app.bot.kept(),
         "stickyModels": app.sticky_models,
         "pullRequestWords": app.prs.unsent(),
         "pullRequestMergeMethod": app.prs.merge_method(),

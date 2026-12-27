@@ -25,7 +25,9 @@ const ASIDE: f32 = 28.0;
 const ICON_BUTTON: f32 = 28.0;
 pub(super) const FOLLOW: &str = "Follow something";
 const CAN: &str = "It can watch a thread, a page, a price, releases or tests, and remind you. When \
-                   something happens, it says so here and on your desktop.";
+                   something happens, it says so here, and on your desktop if notifications are on.";
+const TRY_AGAIN: &str = "Try again";
+const SETTINGS: &str = "Open settings";
 
 /// What a line of what it said opens.
 enum Go {
@@ -137,7 +139,7 @@ impl App {
         } else if let Some(failure) = &self.bot.failure {
             let text = format!("What follows may be old. {failure}");
             let color = theme::warning_foreground();
-            notices.push(("triangle-alert", color, text, Some("Try again")));
+            notices.push(("triangle-alert", color, text, Some(TRY_AGAIN)));
         }
         if state.paused {
             let text =
@@ -145,13 +147,19 @@ impl App {
             let color = theme::muted_foreground();
             notices.push(("pause", color, text.to_owned(), None));
         }
+        if self.notifications_are_off() {
+            let text =
+                "Notifications are off: what the Bot finds shows here, and not on your desktop.";
+            let color = theme::muted_foreground();
+            notices.push(("info", color, text.to_owned(), Some(SETTINGS)));
+        }
         if notices.is_empty() {
             return body;
         }
         let place = body.shrink2(Vec2::new(16.0, 12.0));
         let mut child = ui.new_child(UiBuilder::new().max_rect(place).id_salt("bot-banners"));
         child.spacing_mut().item_spacing = Vec2::ZERO;
-        let mut again = false;
+        let mut clicked = None;
         for (icon, color, text, button) in &notices {
             let notice = Notice {
                 icon,
@@ -159,11 +167,15 @@ impl App {
                 text,
                 button: *button,
             };
-            again |= notice.show(&mut child, Id::new(("bot-banner", icon)), place.width());
+            if notice.show(&mut child, Id::new(("bot-banner", icon)), place.width()) {
+                clicked = *button;
+            }
             child.add_space(8.0);
         }
-        if again {
-            self.retry_bot();
+        match clicked {
+            Some(TRY_AGAIN) => self.retry_bot(),
+            Some(SETTINGS) => self.open_settings_result(0, "thread-notifications".into()),
+            _ => {}
         }
         Rect::from_min_max(Pos2::new(body.left(), child.cursor().top()), body.max)
     }
@@ -181,7 +193,7 @@ impl App {
                 "It came with a later version of it.",
                 &[],
             ),
-            Some(failure) => ("Could not read the Bot", failure, &["Try again"]),
+            Some(failure) => ("Could not read the Bot", failure, &[TRY_AGAIN]),
             None => ("Loading\u{2026}", "", &[]),
         };
         let blank = Blank {
@@ -289,19 +301,30 @@ impl App {
             },
         );
         self.bot.said = Some(drawn);
+        let Some((id, go)) = go else {
+            return;
+        };
+        // The press may come before the window has the keyboard, and lead out of it.
+        self.mark_read(|notice| notice.id == id);
         match go {
             // One that was deleted since would open on nothing.
-            Some(Go::Thread(id)) if self.listed_thread(&id).is_none() => self.thread_is_gone(),
-            Some(Go::Thread(id)) => self.open_thread_route(id),
-            Some(Go::Web(url)) => self.browse(&url),
-            None => {}
+            Go::Thread(id) if self.listed_thread(&id).is_none() => self.thread_is_gone(),
+            Go::Thread(id) => self.open_thread_route(id),
+            Go::Web(url) => self.browse(&url),
         }
     }
 }
 
 /// One thing that it said: where it comes from and its hour, its title, its text and what it opens.
-/// Returns its height.
-fn said(ui: &Ui, at: Pos2, width: f32, notice: &Said, source: &str, go: &mut Option<Go>) -> f32 {
+/// Returns its height; `go` is what was clicked in it, with its id.
+fn said(
+    ui: &Ui,
+    at: Pos2,
+    width: f32,
+    notice: &Said,
+    source: &str,
+    go: &mut Option<(String, Go)>,
+) -> f32 {
     let muted = theme::muted_foreground();
     let mut y = at.y + 8.0;
     let (left, mut right) = (at.x + ASIDE, at.x + width);
@@ -380,7 +403,7 @@ fn said(ui: &Ui, at: Pos2, width: f32, notice: &Said, source: &str, go: &mut Opt
             response = response.on_hover_text(tip);
         }
         if response.clicked() {
-            *go = Some(opens);
+            *go = Some((notice.id.clone(), opens));
         }
     }
     if x > left {

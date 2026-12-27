@@ -228,12 +228,13 @@ impl Draft {
             return Err(format!("A name has {LONGEST_TITLE} characters at most."));
         }
         let watch = self.watch(now, zone, name)?;
-        let title = (!title.is_empty()).then(|| title.to_owned());
         let Some(before) = self.editing() else {
+            let title = (!title.is_empty()).then(|| title.to_owned());
             let id = None;
             return Ok(Some(Call::Follow { id, title, watch }));
         };
-        let title = title.filter(|title| *title != before.title);
+        // Emptied, it is sent so: what is followed takes its own name again.
+        let title = (title != before.title).then(|| title.to_owned());
         let watch = (watch != before.watch).then_some(watch);
         let changes = title.is_some() || watch.is_some();
         let id = before.id.clone();
@@ -708,7 +709,8 @@ mod tests {
         let sent = call(&renamed).expect("nothing stops it").expect("a call");
         assert_eq!(sent.payload(), json!({"id": "f", "title": "Other"}));
         renamed.title = "  ".into();
-        assert_eq!(call(&renamed), Ok(None), "it keeps its name");
+        let sent = call(&renamed).expect("nothing stops it").expect("a call");
+        assert_eq!(sent.payload(), json!({"id": "f", "title": ""}));
         let mut changed = same;
         changed.when = When::Changes;
         let sent = call(&changed).expect("nothing stops it").expect("a call");

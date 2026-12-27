@@ -132,8 +132,6 @@ pub struct State {
     pub notices: Vec<Notice>,
     /// The newest first.
     pub journal: Vec<Entry>,
-    /// The number of the last notice that was read, on any client.
-    pub read_through: u64,
 }
 
 /// One thing that the Bot follows.
@@ -162,6 +160,8 @@ pub struct Notice {
     pub id: String,
     /// Its place among all: the higher, the later. 0 when the server left it out.
     pub seq: u64,
+    /// On any client, by itself or with all those up to a number.
+    pub read: bool,
     pub at: Option<DateTime<Utc>>,
     pub kind: Kind,
     pub follow: Option<String>,
@@ -190,7 +190,11 @@ impl State {
         let mut follows = objects(&value["follows"], Follow::read);
         let mut known = HashSet::new();
         follows.retain(|follow| follow.id.is_empty() || known.insert(follow.id.clone()));
+        let read_through = value["readThrough"].as_u64().unwrap_or_default();
         let mut notices = objects(&value["notices"], Notice::read);
+        for notice in &mut notices {
+            notice.read |= notice.seq <= read_through;
+        }
         let mut known = HashSet::new();
         notices.retain(|notice| known.insert(notice.id.clone()));
         notices.sort_by_key(|notice| notice.seq);
@@ -201,7 +205,6 @@ impl State {
             follows,
             notices,
             journal,
-            read_through: value["readThrough"].as_u64().unwrap_or_default(),
         })
     }
 
@@ -217,13 +220,17 @@ impl State {
 
     /// How many notices nobody has read.
     pub fn unread(&self) -> usize {
-        let unread = |notice: &&Notice| notice.seq > self.read_through;
-        self.notices.iter().filter(unread).count()
+        self.notices.iter().filter(|notice| !notice.read).count()
     }
 
-    /// "Follows 5 things". What has ended is still listed, and followed no more.
+    /// How many things it follows. What has ended is still listed, and followed no more.
+    pub fn followed(&self) -> usize {
+        self.follows.iter().filter(|one| !one.has_ended()).count()
+    }
+
+    /// "Follows 5 things".
     pub fn summary(&self) -> String {
-        match self.follows.iter().filter(|one| !one.has_ended()).count() {
+        match self.followed() {
             0 if self.follows.is_empty() => "Follows nothing yet".into(),
             0 => "Follows nothing now".into(),
             1 => "Follows 1 thing".into(),
@@ -347,6 +354,7 @@ impl Notice {
         Self {
             id: filled(&value["id"]).unwrap_or_else(|| format!("without an id, {place}")),
             seq: value["seq"].as_u64().unwrap_or_default(),
+            read: value["read"] == true,
             at: value["at"].as_str().and_then(parse_time),
             follow: filled(&value["followId"]),
             title: title(value, &kind),
@@ -390,7 +398,7 @@ pub enum Call {
         title: Option<String>,
         watch: Value,
     },
-    /// Changes what is not `None`.
+    /// Changes what is not `None`. An empty title gives back its own.
     Edit {
         id: String,
         title: Option<String>,
@@ -406,6 +414,8 @@ pub enum Call {
     SetPaused(bool),
     /// Every notice up to this number was read.
     MarkRead(u64),
+    /// The notice of this id was read, alone.
+    MarkOneRead(String),
 }
 
 impl Call {
@@ -416,7 +426,7 @@ impl Call {
             Self::Unfollow { .. } => "bot.unfollow",
             Self::Look { .. } => "bot.look",
             Self::SetPaused(_) => "bot.setPaused",
-            Self::MarkRead(_) => "bot.markRead",
+            Self::MarkRead(_) | Self::MarkOneRead(_) => "bot.markRead",
         }
     }
 
@@ -439,7 +449,9 @@ impl Call {
                 add("title", text(title));
                 add("watch", watch.clone());
             }
-            Self::Unfollow { id } | Self::Look { id } => add("id", Some(json!(id))),
+            Self::Unfollow { id } | Self::Look { id } | Self::MarkOneRead(id) => {
+                add("id", Some(json!(id)));
+            }
             Self::SetPaused(paused) => add("paused", Some(json!(paused))),
             Self::MarkRead(seq) => add("seq", Some(json!(seq))),
         }
@@ -737,6 +749,11 @@ mod tests {
                 json!({"paused": true}),
             ),
             (Call::MarkRead(9), "bot.markRead", json!({"seq": 9})),
+            (
+                Call::MarkOneRead("n".into()),
+                "bot.markRead",
+                json!({"id": "n"}),
+            ),
         ] {
             assert_eq!((call.method(), call.payload()), (method, payload));
         }

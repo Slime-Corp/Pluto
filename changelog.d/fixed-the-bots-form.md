@@ -1,0 +1,2 @@
+- What has ended no longer counts among the hundred things that the Bot can follow.
+- Emptying the name of something that the Bot follows gives it back its own name.

@@ -16,6 +16,9 @@
 //! When the state alone stops coming, the row says that the Bot is not heard, and the client asks
 //! for it again, less and less often (`pluto_core::server_link::retry_delay`), at once on a new
 //! connection. A server that does not know the request is asked again only then.
+//!
+//! What was told of each server's notices is kept on the disk (`App::keep_what_was_told`): the next
+//! run does not tell it again.
 
 mod alerts;
 mod form;
@@ -25,15 +28,15 @@ mod parts;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use eframe::egui::{self, Id};
 use pluto_core::bot::teller::Teller;
-use pluto_core::bot::{CAPABILITY, Call, Follow, SUBSCRIBE, State};
+use pluto_core::bot::{CAPABILITY, Call, Follow, Notice, SUBSCRIBE, State};
 use pluto_core::forge::one_line;
 use pluto_core::server_link::{STABLE, retry_delay};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::app::{App, Page, Screen};
 use crate::protocol::{Action, UNKNOWN_REQUEST};
@@ -66,10 +69,13 @@ pub(crate) struct Bot {
     fresh: bool,
     /// Why the state does not come, or could not be read.
     failure: Option<String>,
-    /// What the desktop was told.
+    /// What the desktop was told of the notices of a server, and the id of that one.
     teller: Teller,
-    /// The last notice that the server was told is read.
-    marked: u64,
+    told_of: Option<String>,
+    /// The same for the next run (`Teller::saved`), of every server, by its id.
+    kept: Map<String, Value>,
+    /// The notices that the server was told are read, by their ids, and does not call read yet.
+    marked: HashSet<String>,
     /// The list that shows beside what the Bot said.
     list: List,
     /// Where the last frame drew what the Bot said, to start from its end when the page opens.
@@ -113,10 +119,24 @@ struct Sent {
 }
 
 impl Bot {
+    /// What the last run kept.
+    pub(crate) fn read(kept: &Value) -> Self {
+        Self {
+            kept: kept.as_object().cloned().unwrap_or_default(),
+            ..Self::default()
+        }
+    }
+
+    /// What the next run reads.
+    pub(crate) fn kept(&self) -> &Map<String, Value> {
+        &self.kept
+    }
+
     /// Another server: nothing of the last one's stays, nor the answers to come from it.
     pub(crate) fn forget_server(&mut self) {
         *self = Self {
             sent: self.sent,
+            kept: std::mem::take(&mut self.kept),
             ..Self::default()
         };
     }
@@ -171,6 +191,11 @@ impl Bot {
     fn take_state(&mut self, result: &Result<Value, String>) {
         match result.as_ref().map(State::read).map_err(String::as_str) {
             Ok(Some(state)) => {
+                let unread = |id: &String| {
+                    let mut notices = state.notices.iter();
+                    notices.any(|notice| !notice.read && notice.id == *id)
+                };
+                self.marked.retain(unread);
                 self.state = Some(Arc::new(state));
                 self.fresh = true;
                 self.failure = None;
@@ -232,14 +257,38 @@ impl App {
         if !self.bot_in_sight() {
             self.bot.menu = None;
         }
-        let read = self.focused && self.bot_in_sight() && self.bot_listens();
-        let Some(state) = self.bot.state.as_ref().filter(|_| read) else {
+        if self.focused && self.bot_in_sight() {
+            self.mark_all_read();
+        } else if self.focused {
+            for thread in self.ids_in_sight() {
+                self.mark_read(|notice| notice.thread.as_ref() == Some(&thread));
+            }
+        }
+    }
+
+    /// Marks as read, once, all that the page shows.
+    fn mark_all_read(&mut self) {
+        let Some(state) = self.bot.state.clone().filter(|_| self.bot_listens()) else {
             return;
         };
-        let newest = state.newest();
-        if newest > state.read_through.max(self.bot.marked) {
-            self.bot.marked = newest;
-            self.ask_bot(Call::MarkRead(newest));
+        let unread = state.notices.iter().filter(|notice| !notice.read);
+        let marked = self.bot.marked.len();
+        let unread = unread.map(|notice| notice.id.clone());
+        self.bot.marked.extend(unread);
+        if self.bot.marked.len() > marked {
+            self.ask_bot(Call::MarkRead(state.newest()));
+        }
+    }
+
+    /// Marks as read, one by one and once, the notices that are `seen` elsewhere than on the page.
+    pub(in crate::ui) fn mark_read(&mut self, seen: impl Fn(&Notice) -> bool) {
+        let Some(state) = self.bot.state.clone().filter(|_| self.bot_listens()) else {
+            return;
+        };
+        for notice in state.notices.iter().filter(|one| !one.read && seen(one)) {
+            if self.bot.marked.insert(notice.id.clone()) {
+                self.ask_bot(Call::MarkOneRead(notice.id.clone()));
+            }
         }
     }
 
@@ -342,8 +391,8 @@ impl App {
             Call::Look { .. } => format!("Could not look now{named}"),
             Call::SetPaused(true) => "Could not pause the Bot".into(),
             Call::SetPaused(false) => "Could not resume the Bot".into(),
-            // The next notice, or the next connection, marks them again.
-            Call::MarkRead(_) => return,
+            // The next connection marks them again.
+            Call::MarkRead(_) | Call::MarkOneRead(_) => return,
         };
         self.toasts
             .add(Toast::new(Kind::Error, title).description(error.clone()));
@@ -388,7 +437,7 @@ impl App {
         self.bot.failures = 0;
         self.bot.heard_since = None;
         self.bot.failure = None;
-        self.bot.marked = 0;
+        self.bot.marked.clear();
         let calls: Vec<u64> = self.bot.calls.keys().copied().collect();
         for number in calls {
             self.bot_answered(number, &Err(LOST.into()));

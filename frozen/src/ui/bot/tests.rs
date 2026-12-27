@@ -37,6 +37,8 @@ fn day(minutes: i64) -> String {
 fn waiting(size: Vec2) -> Client {
     let mut client = Client::new("bot:", size, None);
     client.app().state.config["environment"]["capabilities"]["bot"] = json!(true);
+    // Off, as at first, the page has a line more.
+    client.app().client_settings["notificationMode"] = json!("notifications");
     let at = "2026-12-01T10:00:00Z";
     let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 2,
         "projects": [{"id": "p", "title": "uwui", "workspaceRoot": "/srv/uwui"}],
@@ -351,6 +353,53 @@ fn a_paused_bot_says_so_on_its_page() {
     assert!(client.mentions("Paused: the Bot looks at nothing"));
     assert!(client.shows("Resume") && !client.shows("Pause"));
     client.picture("paused");
+}
+
+/// Alerts are off until the owner turns them on: the page does not let them wait for some.
+#[test]
+fn a_page_whose_alerts_are_off_says_so() {
+    const OFF: &str =
+        "Notifications are off: what the Bot finds shows here, and not on your desktop.";
+    for (mode, off) in [
+        (json!("off"), true),
+        // What a later version may write asks nothing of the desktop.
+        (json!("vibrate"), true),
+        (Value::Null, true),
+        (json!("notifications"), false),
+        (json!("sound"), false),
+        (json!("notifications-and-sound"), false),
+    ] {
+        for state in [told(), json!({})] {
+            let mut client = waiting(WIDE);
+            client.app().client_settings["notificationMode"] = mode.clone();
+            client.app().open_bot();
+            client.answer(STREAM, Ok(state));
+            assert_eq!(client.has_named(OFF), off, "{mode}: {:?}", client.texts());
+            assert_eq!(client.shows("Open settings"), off, "{mode}");
+        }
+    }
+    for size in [WIDE, NARROW] {
+        let mut client = waiting(size);
+        client.app().client_settings["notificationMode"] = json!("off");
+        client.app().open_bot();
+        client.answer(STREAM, Ok(told()));
+        stays_inside(&client, "notifications off");
+        client.picture("notifications-off");
+        client.answer(STREAM, Ok(json!({})));
+        client.picture("notifications-off-nothing-yet");
+        assert!(client.mentions("and on your desktop if notifications are on."));
+        client.click("Open settings");
+        assert_eq!(client.app().settings_page, Some(0));
+        let target = client.app().settings_target.as_ref();
+        assert!(target.is_some_and(|target| target.id == "thread-notifications"));
+        client.steps(5);
+        assert!(client.shows("Thread notifications"), "{:?}", client.texts());
+        // Turned on, it is said no more.
+        client.app().client_settings["notificationMode"] = json!("notifications");
+        client.app().settings_page = None;
+        client.steps(3);
+        assert!(!client.has_named(OFF) && !client.shows("Open settings"));
+    }
 }
 
 /// What a later version of the server says shows by its own words.

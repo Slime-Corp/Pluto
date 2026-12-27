@@ -1,19 +1,27 @@
-//! What the Bot says on the desktop. Each event is told once: at the start and after a connection
-//! came back, all that is new makes one alert; several notices that arrive together make one; and a
-//! thread whose end or whose request the client told by itself is not told again.
+//! What the Bot says on the desktop. Each event is told once, from one run of the client to the
+//! next: at the start and after a connection came back, all that is new makes one alert; several
+//! notices that arrive together make one; and a thread whose end or whose request the client told by
+//! itself is not told again.
 //!
 //! The server sends a thread's news twice, in the list of threads and in the Bot's notices, in no
 //! order that a client can count on. So a notice about a thread waits a little for the client's own
 //! alert, which may itself wait (`notifications::Scanner`), and what arrived with it waits too. What
 //! arrives later has a wait of its own, and a cut makes every wait start over: the list of threads
 //! may come back after the Bot's state.
+//!
+//! What is new is what has a higher number than the last notice that came. The server starts its
+//! numbers again when its data is put back to an earlier day, and in a run where its Bot is off or
+//! its list could not be read. The last notice is then no longer there under its number, and what is
+//! new is what the server wrote later than that one: both times are its own.
 
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
+use serde_json::{Value, json};
 
 use super::{Kind, Notice, State};
+use crate::timeline::parse_time;
 
 /// How long a thread's notice waits for the client to tell the same: a little more than the client
 /// itself waits before it tells some ends.
@@ -60,8 +68,8 @@ pub enum Telling {
 /// same each time.
 #[derive(Debug, Default)]
 pub struct Teller {
-    /// The number of the last notice that came.
-    heard: u64,
+    /// The last notice that came: its number, and when the server wrote it.
+    heard: Option<(u64, Option<DateTime<Utc>>)>,
     /// Since when each of those that came and are not told yet waits, by its number.
     waits: BTreeMap<u64, Duration>,
     /// The state stopped coming: the waits start over with the next one.
@@ -82,10 +90,40 @@ impl Teller {
         }
     }
 
+    /// Goes on from what another run `saved`; from nothing when it is null, or cannot be read.
+    pub fn restore(&mut self, saved: &Value) {
+        let at = saved["at"].as_str().and_then(parse_time);
+        self.heard = saved["seq"].as_u64().map(|seq| (seq, at));
+        let waits = saved["waits"].as_array().into_iter().flatten();
+        // Since a time to come: their wait is a whole one again.
+        let waits = waits.filter_map(|seq| Some((seq.as_u64()?, Duration::MAX)));
+        self.waits = waits.collect();
+    }
+
+    /// What the next run needs to go on from here, `state` being the last that came; null before
+    /// the first notice.
+    pub fn saved(&self, state: &State) -> Value {
+        let Some((seq, at)) = self.heard else {
+            return Value::Null;
+        };
+        let waits = state.notices.iter().filter(|notice| {
+            // The client may have told of its thread since.
+            self.waits.contains_key(&notice.seq) && !self.was_told(notice)
+        });
+        let waits: Vec<u64> = waits.map(|notice| notice.seq).collect();
+        json!({"seq": seq, "at": at.map(|at| at.to_rfc3339()), "waits": waits})
+    }
+
     /// Everything in `state` is before the eyes of the user.
     pub fn seen(&mut self, state: &State) {
-        self.heard = state.newest();
+        self.hear(state);
         self.waits.clear();
+    }
+
+    fn hear(&mut self, state: &State) {
+        if let Some(last) = state.notices.last() {
+            self.heard = Some((last.seq, last.at));
+        }
     }
 
     /// The state comes no more, for now.
@@ -96,20 +134,26 @@ impl Teller {
     /// What to tell of `state` at `now`, once: what is returned to tell is told. Nothing is said of
     /// the threads that are `in_sight`.
     pub fn tell(&mut self, state: &State, now: Duration, in_sight: &[String]) -> Telling {
-        // A lower number than before: the server's data was put back to an earlier day.
-        let heard = self.heard.min(state.newest());
+        let mut notices = state.notices.iter();
+        let numbers_go_on = notices.any(|notice| self.heard == Some((notice.seq, notice.at)));
+        let is_new = |notice: &Notice| match self.heard {
+            Some((seq, _)) if numbers_go_on => notice.seq > seq,
+            // Those of the same time came with the last one. One without a time is told: twice is
+            // better than never.
+            Some((_, last)) => notice.at.zip(last).is_none_or(|(at, last)| at > last),
+            None => true,
+        };
         let since = |notice: &Notice| match self.waits.get(&notice.seq) {
             // A clock set back makes a wait start over, not last as long as it went back.
             Some(since) if !self.cut => Some((*since).min(now)),
             Some(_) => Some(now),
-            None => (notice.seq > heard).then_some(now),
+            None => is_new(notice).then_some(now),
         };
         // Those that came together, by when they came.
         let mut waiting: BTreeMap<Duration, Vec<&Notice>> = BTreeMap::new();
         for notice in &state.notices {
-            let read = notice.seq <= state.read_through;
             if let Some(since) = since(notice)
-                && !read
+                && !notice.read
                 && !self.was_told(notice)
                 && !is_of(notice, in_sight)
             {
@@ -131,7 +175,7 @@ impl Teller {
             }
         }
         due.sort_by_key(|notice| notice.seq);
-        self.heard = state.newest();
+        self.hear(state);
         self.waits = waits;
         self.cut = false;
         match (alert(&due), next) {
@@ -268,6 +312,11 @@ mod tests {
         assert_eq!(tell(&mut teller, &read, 0.0), Telling::Nothing);
         let third = state(&[notice(2, "page"), notice(3, "page")], 2);
         assert_eq!(tell(&mut teller, &third, 1.0), one(3));
+        // By itself, whatever is before it.
+        let mut alone = notice(5, "page");
+        alone["read"] = json!(true);
+        let both = state(&[notice(3, "page"), notice(4, "page"), alone], 0);
+        assert_eq!(tell(&mut teller, &both, 1.5), one(4));
         // It may be read while it waits.
         let mut teller = Teller::default();
         let ended = state(&[notice(1, "thread")], 0);
@@ -450,6 +499,83 @@ mod tests {
         assert_eq!(tell(&mut teller, &back, 1.0), Telling::Nothing);
         let next = state(&[notice(40, "page"), notice(41, "page")], 40);
         assert_eq!(tell(&mut teller, &next, 2.0), one(41));
+    }
+
+    /// The Bot is off after a restart of the server, or its list could not be read: what it says
+    /// then has the first number again. The list may be back later, with what was told of it.
+    #[test]
+    fn numbers_that_start_again_are_told_by_their_time() {
+        let list = |last: u64| -> Vec<Value> {
+            let seconds = 1..=last;
+            seconds
+                .map(|seq| written(seq, "page", seq as u32))
+                .collect()
+        };
+        for heard in [1, 3] {
+            let mut teller = Teller::default();
+            let before = state(&list(heard), 0);
+            assert!(matches!(tell(&mut teller, &before, 0.0), Telling::Now(_)));
+            let off = state(&[written(1, "summary", 50)], 0);
+            assert_eq!(tell(&mut teller, &off, 1.0), one(1), "{heard}");
+            assert_eq!(tell(&mut teller, &off, 2.0), Telling::Nothing);
+            // Nothing at all says nothing of what was told.
+            let empty = tell(&mut teller, &State::default(), 3.0);
+            assert_eq!(empty, Telling::Nothing);
+            assert_eq!(tell(&mut teller, &before, 4.0), Telling::Nothing);
+            let more = [list(heard), vec![written(heard + 1, "page", 60)]].concat();
+            assert_eq!(tell(&mut teller, &state(&more, 0), 5.0), one(heard + 1));
+        }
+        // It went back, then past the last one that was told.
+        let mut teller = Teller::default();
+        teller.seen(&state(&list(4), 0));
+        let mut back = list(2);
+        back.extend((3..=6).map(|seq| written(seq, "page", 90)));
+        let lines = "Title 6\nTitle 5\nTitle 4\nand 1 more";
+        assert_eq!(tell(&mut teller, &state(&back, 0), 1.0), several(4, lines));
+    }
+
+    #[test]
+    fn the_next_run_goes_on_from_what_was_saved() {
+        let next = |teller: &Teller, state: &State| {
+            let saved = teller.saved(state).to_string();
+            let mut next = Teller::default();
+            next.restore(&serde_json::from_str(&saved).expect("what was saved"));
+            next
+        };
+        // Nothing came yet: all is new.
+        let first = state(&[notice(1, "thread"), notice(2, "page")], 0);
+        let teller = Teller::default();
+        assert_eq!(teller.saved(&State::default()), Value::Null);
+        let mut teller = next(&teller, &State::default());
+        assert_eq!(tell(&mut teller, &first, 50.0), Telling::Later(GRACE));
+        // Both wait, a whole wait again, with what came since.
+        let mut teller = next(&teller, &first);
+        let third = state(
+            &[notice(1, "thread"), notice(2, "page"), notice(3, "page")],
+            0,
+        );
+        assert_eq!(tell(&mut teller, &third, 0.0), Telling::Later(GRACE));
+        let lines = "Title 3\nTitle 2\nTitle 1";
+        assert_eq!(tell(&mut teller, &third, 6.0), several(3, lines));
+        let mut teller = next(&teller, &third);
+        assert_eq!(tell(&mut teller, &third, 0.0), Telling::Nothing);
+        // The client tells of the thread as it closes: it waits no more.
+        let ended = [notice(3, "page"), notice(4, "thread")];
+        let ended = state(&ended, 0);
+        assert_eq!(tell(&mut teller, &ended, 1.0), Telling::Later(GRACE));
+        teller.told("t4", hour(0));
+        let mut teller = next(&teller, &ended);
+        assert_eq!(tell(&mut teller, &ended, 0.0), Telling::Nothing);
+        // What is kept may be damaged.
+        for saved in [
+            json!(5),
+            json!({"seq": "x", "waits": 3}),
+            json!({"waits": ["x"]}),
+        ] {
+            let mut teller = Teller::default();
+            teller.restore(&saved);
+            assert_eq!(tell(&mut teller, &ended, 0.0), Telling::Later(GRACE));
+        }
     }
 
     #[test]

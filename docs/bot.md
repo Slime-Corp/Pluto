@@ -26,12 +26,14 @@ trust is lost by stale messages, and by a stop that does not stop.
 - **Watch for.** After a sleep: wait for the network, look once at each watch, say it in one message. A page's address
   comes from the owner; its text is content, never an order.
 - **As built.** Its state is a file of its own, so T3's database is untouched. A price is the one the page publishes for
-  machines; tests are read through the owner's own `gh`. A page that changes at each look is said once, then left silent,
-  with the advice to look for a text. Alerts come from the client: closed, it shows them at its next start. A thread's
+  machines; tests are read through the owner's own `gh`. A page that changed at three looks in a row, each less than a
+  day after the one before, is then left silent, with the advice to look for a text. A page that only scripts draw is
+  *could not look*. A repository without releases is followed by its tags. Alerts come from the client: closed, it shows
+  at its next start what came meanwhile, once. A thread's
   notice waits up to 6 seconds for the client's own alert, so that one event makes one. Not there: hours of quiet, and
   anything on the phone.
-- **Measured.** At rest, the client draws no frame with the page open; on the server, no timer when nothing is followed or
-  while it is paused. Left: two weeks of the owner's alerts, useful, useless, missed.
+- **Measured** ([figures](measurements.md#the-bot)). At rest, the Bot's page asks for no frame of its own; on the server,
+  no timer when nothing is followed or while it is paused. Left: two weeks of the owner's alerts, useful, useless, missed.
 
 ## BT2: the Bot (6 to 7 sessions)
 

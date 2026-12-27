@@ -305,6 +305,18 @@ fn what_is_followed_can_be_changed() {
     assert_eq!(input, json!({"id": "f1", "title": "Tests"}));
     client.answer(&key, Ok(json!({})));
     assert!(client.app().bot.form.is_none());
+    // Without a name, it takes its own again.
+    choose(&mut client, "Tests of uwui, on main", "Edit\u{2026}");
+    client.click_named("Name");
+    client
+        .harness
+        .key_press_modifiers(Modifiers::COMMAND, Key::A);
+    client.press(Key::Delete);
+    client.click("Save");
+    let (key, input) = asked(&mut client, "bot.edit");
+    assert_eq!(input, json!({"id": "f1", "title": ""}));
+    client.answer(&key, Ok(json!({})));
+    assert!(client.app().bot.form.is_none());
     // Nothing to change asks nothing.
     choose(&mut client, "Ouverture de la billetterie", "Edit\u{2026}");
     assert!(client.shows("Open") && client.shows("1 hour"));
@@ -327,12 +339,18 @@ fn a_hundred_things_are_all_that_it_follows() {
             "say": "", "watch": {"type": "page", "url": "https://example.org/",
                 "when": {"type": "changes"}, "everyMinutes": 60}})
     };
+    let ended = |place: usize| {
+        let mut follow = follow(place);
+        follow["state"] = json!("ended");
+        follow
+    };
+    // What has ended is followed no more.
     let mut state = told();
-    state["follows"] = (0..99).map(follow).collect();
+    state["follows"] = (0..99).map(follow).chain((99..149).map(ended)).collect();
     let mut client = opened(TALL, state.clone());
     client.click_named("Follow something");
     assert!(!client.mentions("things at most"));
-    state["follows"] = (0..100).map(follow).collect();
+    state["follows"] = (0..100).map(follow).chain((100..150).map(ended)).collect();
     client.answer(STREAM, Ok(state));
     let full = "The Bot follows 100 things at most: stop following one of them first.";
     assert!(client.shows(full), "{:?}", client.texts());

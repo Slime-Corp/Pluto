@@ -1,0 +1,3 @@
+- What the Bot already told you is no longer told again each time Pluto starts. What came while Pluto was closed still makes one notification.
+- Opening one of the Bot's notifications, or having its thread on the screen, marks what it said as read: the sidebar's count follows.
+- After a restart of the server, "The Bot is off" and "The Bot's list could not be read" are notified in a Pluto that stayed open.

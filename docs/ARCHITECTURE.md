@@ -303,9 +303,14 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   wait start over. What the client told is known by its time: a notice that the server wrote before,
   or up to 10 seconds after for clocks that differ, is the same news. A thread on the screen is never
   told; one that the client keeps quiet about (another project is listed, its tag is hidden, it is
-  snoozed) is, since the owner asked the Bot for it. What is unread at the start, or came during a
-  cut, makes one alert. What the page shows while the window has the focus is marked as read. When the
-  state stops coming, the row says "Not heard" and the client asks for it again after a second or two,
+  snoozed) is, since the owner asked the Bot for it. The last notice that was told, and those that
+  still waited, are kept for each server in `ui-state.json`: what came while Pluto was closed, or
+  during a cut, makes one alert, and what was told is not told again at the next start. When the
+  server starts its numbers again (its data was put back, its Bot is off, its list could not be read),
+  what is new is known by the server's time. While the window has the focus, what the page shows is
+  marked as read all together, and what was said of a thread on the screen one by one; an alert that is
+  opened, and the button of a notice, mark theirs too. Nothing is marked twice on one connection. When
+  the state stops coming, the row says "Not heard" and the client asks for it again after a second or two,
   then less and less often, up to every five minutes; at once on a new connection, and only then of a
   server that does not know the request. After a cut, what is known stays on the page and nothing is
   asked before the state comes again, Undo and "Try again" included; a request cut on its way is said,

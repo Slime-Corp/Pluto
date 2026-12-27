@@ -1,5 +1,6 @@
 //! What the desktop is asked to tell, rule by rule: one event, one alert.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use eframe::egui::{Context, RawInput, ViewportId};
@@ -8,7 +9,7 @@ use pluto_core::bot::teller::{GRACE, Opens};
 use serde_json::{Value, json};
 
 use super::STREAM;
-use crate::app::{App, Page, offline_harness};
+use crate::app::{App, Options, Page, offline_harness};
 use crate::ui::thread_notifications::{Alert, News};
 use crate::ui::toasts;
 
@@ -25,7 +26,8 @@ struct Desk {
     threads: Vec<Value>,
     notices: Vec<Value>,
     read_through: u64,
-    /// The server's.
+    /// The server's id, and its settings.
+    server: &'static str,
     settings: Value,
     sequence: u32,
     /// How long after the last frame the next one is due, if it is.
@@ -41,12 +43,24 @@ impl Desk {
                 "updatedAt": "2026-12-01T10:00:00Z", "latestRunId": "r",
                 "latestRunCompletedAt": null})
         };
+        let threads = vec![thread("a"), thread("b")];
+        Self::start(offline_harness(), threads, mode, in_app)
+    }
+
+    /// Pluto starts, on a server that has `threads`.
+    fn start(
+        harness: Harness<'static, App>,
+        threads: Vec<Value>,
+        mode: Value,
+        in_app: bool,
+    ) -> Self {
         let mut desk = Self {
-            harness: offline_harness(),
+            harness,
             ctx: Context::default(),
-            threads: vec![thread("a"), thread("b")],
+            threads,
             notices: Vec::new(),
             read_through: 0,
+            server: "e",
             settings: json!({}),
             sequence: 0,
             next_frame: None,
@@ -71,7 +85,7 @@ impl Desk {
         self.sequence += 1;
         let config = json!({"type": "snapshot", "config": {"settings": self.settings,
             "providers": [],
-            "environment": {"environmentId": "e", "capabilities": {"bot": true}}}});
+            "environment": {"environmentId": self.server, "capabilities": {"bot": true}}}});
         let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": self.sequence,
             "projects": [{"id": "p", "title": "App", "workspaceRoot": "/srv/app"},
                 {"id": "q", "title": "Other", "workspaceRoot": "/srv/other"}],
@@ -105,6 +119,15 @@ impl Desk {
             notice["threadId"] = json!(kind);
         }
         self.notices.push(notice);
+    }
+
+    /// The same, written after all that was said so far.
+    fn says_later(&mut self, kind: &str) {
+        self.says(kind);
+        let notice = self.notices.last_mut().expect("the notice");
+        let later = chrono::Utc::now() + chrono::Duration::minutes(1);
+        notice["id"] = json!(uuid::Uuid::new_v4().to_string());
+        notice["at"] = json!(later.to_rfc3339());
     }
 
     /// The server sends the Bot's state again.
@@ -528,7 +551,7 @@ fn the_page_in_sight_tells_nothing_more() {
     assert_eq!(desk.told(FRONT, 5.0), ["Title 4"], "the settings cover it");
 }
 
-/// Its alerts belong to its server: the next one's start again.
+/// Its alerts belong to its server: the next one's start again, and its own go on when it is back.
 #[test]
 fn another_servers_bot_starts_anew() {
     let mut desk = notifications();
@@ -538,8 +561,248 @@ fn another_servers_bot_starts_anew() {
     assert_eq!(desk.told(BEHIND, 1.0), ["The Bot has 2 things to tell you"]);
     desk.app().bot.forget_server();
     assert_eq!(desk.told(BEHIND, 2.0), [""; 0]);
-    desk.notices.clear();
+    let first = std::mem::take(&mut desk.notices);
+    desk.server = "other";
+    desk.threads_come();
     desk.says("page");
     desk.state_comes();
     assert_eq!(desk.told(BEHIND, 3.0), ["Title 1"]);
+
+    desk.app().bot.forget_server();
+    desk.server = "e";
+    desk.threads_come();
+    desk.notices = first;
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 4.0), [""; 0], "it was told already");
+    desk.says("page");
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 5.0), ["Title 3"]);
+}
+
+/// The client's files, from one run to the next.
+struct Files(PathBuf);
+
+impl Files {
+    fn new() -> Self {
+        let folder = std::env::temp_dir().join(format!("pluto-bot-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&folder).expect("a folder");
+        Self(folder)
+    }
+
+    /// Where what was told is kept.
+    fn kept(&self) -> PathBuf {
+        self.0.join("ui-state.json")
+    }
+
+    /// Pluto starts on these files. The server is as `last`, which closes, left it.
+    fn next(&self, last: Desk) -> Desk {
+        let (threads, notices) = (last.threads.clone(), last.notices.clone());
+        let read_through = last.read_through;
+        // What waits to be written is, as at the end of a run.
+        drop(last);
+        let settings = self.0.join("settings.json");
+        let mut harness = Harness::builder().build_eframe(|cc| {
+            let options = Options {
+                server: None,
+                token: None,
+                client_settings_path: Some(settings),
+                block_turn_starts: true,
+            };
+            App::new(cc, options)
+        });
+        harness.state_mut().connect.server = "http://127.0.0.1:1".into();
+        let desk = Desk::start(harness, threads, json!("notifications"), false);
+        Desk {
+            notices,
+            read_through,
+            ..desk
+        }
+    }
+
+    /// The first run.
+    fn first(&self) -> Desk {
+        self.next(notifications())
+    }
+}
+
+impl Drop for Files {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Nobody ever opened the Bot's page: each start tells what came since the last one, together.
+#[test]
+fn what_was_told_is_not_told_again_at_the_next_start() {
+    let files = Files::new();
+    let mut desk = files.first();
+    for (time, kind) in [(1.0, "page"), (2.0, "tests"), (3.0, "price")] {
+        desk.says(kind);
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, time).len(), 1);
+    }
+    // This one was told by the client itself.
+    desk.finishes("a");
+    assert_eq!(desk.told(BEHIND, 4.0), ["Thread completed"]);
+    desk.says("a");
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 4.1), [""; 0]);
+
+    let mut desk = files.next(desk);
+    desk.state_comes();
+    for time in [1.0, 8.0, 60.0] {
+        assert_eq!(desk.told(BEHIND, time), [""; 0]);
+    }
+    let mut desk = files.next(desk);
+    desk.says("page");
+    desk.says("release");
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 1.0), ["The Bot has 2 things to tell you"]);
+    // What the page showed is known too.
+    desk.app().open_bot();
+    desk.says("page");
+    desk.state_comes();
+    assert_eq!(desk.told(FRONT, 2.0), [""; 0]);
+    let mut desk = files.next(desk);
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 1.0), [""; 0]);
+}
+
+/// It waited for the client's own alert when Pluto closed; what came after it was told.
+#[test]
+fn a_notice_that_waited_is_told_at_the_next_start() {
+    let files = Files::new();
+    let mut desk = files.first();
+    desk.says("elsewhere");
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 1.0), [""; 0]);
+    desk.says("page");
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 2.0), ["Title 2"]);
+    let mut desk = files.next(desk);
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 1.0), [""; 0]);
+    let told = desk.told(BEHIND, 1.0 + GRACE.as_secs_f64());
+    assert_eq!(told, ["Title 1"]);
+    let mut desk = files.next(desk);
+    desk.state_comes();
+    assert_eq!(desk.told_of("elsewhere", &[1.0, 8.0, 60.0]), 0);
+}
+
+/// Pluto that closes tells the end that it was about to tell: the Bot's word of it waits no more,
+/// and what came with it does.
+#[test]
+fn what_is_told_as_pluto_closes_is_not_told_at_the_next_start() {
+    let files = Files::new();
+    let mut desk = files.first();
+    desk.thread("b")["latestRunBackgroundWake"] = json!(true);
+    desk.finishes("b");
+    desk.says("b");
+    desk.says("page");
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 1.0), [""; 0]);
+    let told = desk.app().last_thread_alerts();
+    assert_eq!(told.len(), 1, "{told:?}");
+    let mut desk = files.next(desk);
+    desk.state_comes();
+    let mut told = Vec::new();
+    for time in [1.0, 8.0, 60.0] {
+        told.extend(desk.told(BEHIND, time));
+    }
+    assert_eq!(told, ["Title 2"]);
+}
+
+/// The server's data was put back to an earlier day while Pluto was closed: its numbers went back,
+/// then on, and may have passed the last one that was told.
+#[test]
+fn a_server_that_was_put_back_silences_nothing_at_the_next_start() {
+    for more in [1, 2, 5] {
+        let files = Files::new();
+        let mut desk = files.first();
+        for _ in 0..4 {
+            desk.says("page");
+        }
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, 1.0).len(), 1);
+        desk.notices.truncate(2);
+        for _ in 0..more {
+            desk.says_later("price");
+        }
+        let mut desk = files.next(desk);
+        desk.state_comes();
+        let title = match more {
+            1 => "Title 3".to_owned(),
+            more => format!("The Bot has {more} things to tell you"),
+        };
+        assert_eq!(desk.told(BEHIND, 1.0), [title]);
+    }
+}
+
+/// After a restart of the server, its numbers start again at one: it says that the Bot is off, or
+/// that its list could not be read. Then the list is back.
+#[test]
+fn a_bot_whose_numbers_start_again_is_heard() {
+    for before in [1, 3] {
+        let mut desk = notifications();
+        for _ in 0..before {
+            desk.says("page");
+        }
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, 1.0).len(), 1);
+        desk.app().bot_lost();
+        let list = std::mem::take(&mut desk.notices);
+        desk.says_later("tests");
+        desk.notices[0]["title"] = json!("The Bot is off");
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, 2.0), ["The Bot is off"], "{before}");
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, 3.0), [""; 0], "once");
+        desk.app().bot_lost();
+        desk.notices = list;
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, 4.0), [""; 0], "it was told before");
+        desk.says_later("price");
+        desk.notices[before]["title"] = json!("Next");
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, 5.0), ["Next"]);
+    }
+}
+
+/// The file is written when something was told, and not at each frame or each state.
+#[test]
+fn nothing_is_written_when_nothing_was_told() {
+    let files = Files::new();
+    let mut desk = files.first();
+    desk.says("page");
+    desk.state_comes();
+    assert_eq!(desk.told(BEHIND, 1.0), ["Title 1"]);
+    desk.harness.state().file_writer.wait_idle();
+    std::fs::remove_file(files.kept()).expect("it was written");
+    for time in [2.0, 3.0, 60.0] {
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, time), [""; 0]);
+    }
+    desk.harness.state().file_writer.wait_idle();
+    assert!(!files.kept().exists());
+}
+
+/// What is kept may be of another version, or damaged: all that is unread is told, once.
+#[test]
+fn what_cannot_be_read_of_the_last_run_is_told_again() {
+    for kept in [
+        json!([]),
+        json!({"botNotices": 5}),
+        json!({"botNotices": {"e": "x"}}),
+        json!({"botNotices": {"e": {"seq": -4, "at": 7, "waits": {"a": 1}}}}),
+    ] {
+        let files = Files::new();
+        std::fs::write(files.kept(), kept.to_string()).expect("a file");
+        let mut desk = files.first();
+        desk.says("page");
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, 1.0), ["Title 1"], "{kept}");
+        let mut desk = files.next(desk);
+        desk.state_comes();
+        assert_eq!(desk.told(BEHIND, 1.0), [""; 0], "{kept}");
+    }
 }

@@ -297,6 +297,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   typed, without a calendar. Tab goes through each notice that opens something, 200 at most, before
   it reaches the lists. An alert of a thread that was archived since says that it is gone, as of a
   deleted one: the list of threads says the same of both.
+- The Bot's server ([BT1](bot.md)): a release published first as a preview, and made the latest after
+  another, is never told. `Bot.ts` holds in one closure what is due, what was missed and what the
+  threads say: to split before BT2 adds to it. The whole state goes to the client twice at each look:
+  to weigh before the phone reads it. Two sites that no longer exist, followed alone, read as a
+  computer without a network.
 - A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
   permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has

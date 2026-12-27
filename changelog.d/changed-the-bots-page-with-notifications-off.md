@@ -1,0 +1,1 @@
+- The Bot's page says when notifications are off, with a button that opens the setting.

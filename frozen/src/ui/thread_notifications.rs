@@ -222,6 +222,12 @@ fn icon_path() -> Option<std::path::PathBuf> {
 }
 
 impl App {
+    /// Whether the desktop is asked nothing, whatever happens.
+    pub(super) fn notifications_are_off(&self) -> bool {
+        let mode = self.client_setting("notificationMode");
+        alert(mode.as_str(), false, Some(COMPLETION_SOUND)).is_none()
+    }
+
     /// Notifies the thread events since the last frame, then what the Bot says, and opens what the
     /// notifications that were clicked lead to.
     pub(crate) fn thread_notifications(&mut self, ctx: &egui::Context) {
@@ -244,7 +250,11 @@ impl App {
                 self.open_bot();
                 self.thread_is_gone();
             }
-            Opens::Thread(id) => self.open_thread_route(id),
+            Opens::Thread(id) => {
+                // The desktop may not give the window the keyboard: it was opened all the same.
+                self.mark_read(|notice| notice.thread.as_ref() == Some(&id));
+                self.open_thread_route(id);
+            }
             Opens::Bot => self.open_bot(),
         }
     }
@@ -258,6 +268,7 @@ impl App {
             .collect();
         // After the threads: it does not repeat what they say.
         alerts.extend(self.bot_alert(ctx));
+        self.keep_what_was_told();
         alerts
     }
 
@@ -269,13 +280,16 @@ impl App {
         }
     }
 
-    fn last_thread_alerts(&mut self) -> Vec<(Event, Alert)> {
+    pub(super) fn last_thread_alerts(&mut self) -> Vec<(Event, Alert)> {
         let scanner = &mut self.thread_notifications.scanner;
         let (events, _) = scanner.released(Duration::MAX);
         let ctx = self.egui_ctx.as_ref();
         let now = ctx.map_or(0.0, |ctx| ctx.input(|i| i.time));
         // The window is gone: a toast would not be seen, nor is any thread in sight.
-        self.tell_events(events, false, now)
+        let alerts = self.tell_events(events, false, now);
+        // What the Bot had to say of these threads does not wait for the next run.
+        self.keep_what_was_told();
+        alerts
     }
 
     /// Shows a toast for the events since the last call that Pluto tells itself, and gives those

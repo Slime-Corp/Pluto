@@ -382,6 +382,128 @@ fn what_is_in_sight_is_marked_as_read_once() {
     assert_eq!(client.app().bot.badge(), None, "nothing is new");
 }
 
+/// The state in which nothing was read, but the notices of `read`, one by one.
+fn unread_but(read: &[usize]) -> Value {
+    let mut state = told();
+    state["readThrough"] = json!(0);
+    for place in read {
+        state["notices"][*place]["read"] = json!(true);
+    }
+    state
+}
+
+/// The thread is before the eyes of the owner, so what the Bot said of it needs no reading.
+#[test]
+fn a_thread_on_the_screen_marks_what_was_said_of_it() {
+    let mut client = waiting(WIDE);
+    client.answer(STREAM, Ok(unread_but(&[])));
+    assert_eq!(client.app().bot.badge().as_deref(), Some("4 new"));
+    focus(&mut client, false);
+    client.app().open_thread_route("t1".into());
+    client.steps(3);
+    assert_eq!(client.sent(), [], "nobody looks");
+    focus(&mut client, true);
+    let (key, input) = asked(&mut client, "bot.markRead");
+    assert_eq!(input, json!({"id": "n3"}), "of this thread alone");
+    client.steps(5);
+    client.answer(STREAM, Ok(unread_but(&[])));
+    assert_eq!(client.sent(), [], "once, though the state comes again");
+    client.answer(&key, Err(NO));
+    client.steps(5);
+    assert_eq!(client.sent(), [], "it does not insist");
+    assert_eq!(client.toasts(), [""; 0], "nor does it complain");
+    client.answer(STREAM, Ok(unread_but(&[2])));
+    assert_eq!(client.app().bot.badge().as_deref(), Some("3 new"));
+    // Another notice of the same thread is another request; one that is read already is none.
+    let mut state = unread_but(&[2]);
+    let more = json!({"id": "n5", "seq": 5, "at": ago(0), "kind": "thread", "threadId": "t1",
+        "title": "Fix the build", "text": "It failed.", "bad": true});
+    state["notices"].as_array_mut().expect("a list").push(more);
+    client.answer(STREAM, Ok(state));
+    let (_, input) = asked(&mut client, "bot.markRead");
+    assert_eq!(input, json!({"id": "n5"}));
+
+    // A page or the settings over it hide the thread.
+    let mut client = waiting(WIDE);
+    client.app().open_thread_route("t1".into());
+    client.app().settings_page = Some(0);
+    client.answer(STREAM, Ok(unread_but(&[])));
+    assert_eq!(client.sent(), []);
+    client.app().settings_page = None;
+    client.app().page = Some(Page::Workflows);
+    client.steps(3);
+    assert_eq!(client.sent(), []);
+}
+
+/// The desktop may not give the window the keyboard: what was opened was read all the same.
+#[test]
+fn an_alert_that_is_opened_marks_what_it_told() {
+    let mut client = waiting(WIDE);
+    client.answer(STREAM, Ok(unread_but(&[])));
+    focus(&mut client, false);
+    client.app().open_alert(Opens::Thread("t1".into()));
+    client.steps(3);
+    let (_, input) = asked(&mut client, "bot.markRead");
+    assert_eq!(input, json!({"id": "n3"}));
+    focus(&mut client, true);
+    client.steps(3);
+    assert_eq!(client.sent(), [], "once");
+    // An alert about several leads to the page, which shows them all.
+    client.app().open_alert(Opens::Bot);
+    client.steps(3);
+    let (_, input) = asked(&mut client, "bot.markRead");
+    assert_eq!(input, json!({"seq": 4}));
+
+    // Nothing is asked while the server is away; it is once the state is back.
+    let mut client = waiting(WIDE);
+    client.answer(STREAM, Ok(unread_but(&[])));
+    client.lose_connection();
+    client.app().open_alert(Opens::Thread("t1".into()));
+    client.steps(3);
+    assert_eq!(client.sent(), []);
+    client.reconnect();
+    client.sent();
+    client.answer(STREAM, Ok(unread_but(&[])));
+    let (_, input) = asked(&mut client, "bot.markRead");
+    assert_eq!(input, json!({"id": "n3"}));
+}
+
+/// The press may come before the window has the keyboard, and lead out of it.
+#[test]
+fn the_button_of_a_notice_marks_it() {
+    for (button, id) in [("Open the page", "n4"), ("Open the thread", "n3")] {
+        let mut client = waiting(WIDE);
+        focus(&mut client, false);
+        client.app().open_bot();
+        client.answer(STREAM, Ok(unread_but(&[])));
+        assert_eq!(client.sent(), []);
+        client.click(button);
+        let (_, input) = asked(&mut client, "bot.markRead");
+        assert_eq!(input, json!({ "id": id }));
+        client.steps(3);
+        assert_eq!(client.sent(), [], "once");
+    }
+    // The page marked them all: its buttons have nothing to add.
+    let mut client = opened(WIDE, unread_but(&[]));
+    let (_, input) = asked(&mut client, "bot.markRead");
+    assert_eq!(input, json!({"seq": 4}));
+    client.click("Open the page");
+    client.click("Open the thread");
+    client.steps(3);
+    assert_eq!(client.sent(), []);
+}
+
+/// Read one by one, they are read: neither counted nor marked again.
+#[test]
+fn what_was_read_one_by_one_is_not_new() {
+    let mut client = waiting(WIDE);
+    client.answer(STREAM, Ok(unread_but(&[0, 1, 2, 3])));
+    assert_eq!(client.app().bot.badge(), None);
+    client.app().open_bot();
+    client.steps(3);
+    assert_eq!(client.sent(), []);
+}
+
 #[test]
 fn what_it_said_leads_to_the_thread_or_to_the_page() {
     let mut client = opened(WIDE, told());

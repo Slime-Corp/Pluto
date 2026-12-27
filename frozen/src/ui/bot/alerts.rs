@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use eframe::egui;
 use pluto_core::bot::teller::Telling;
+use serde_json::Value;
 
 use crate::app::App;
 use crate::ui::thread_notifications::{Alert, COMPLETION_SOUND, INPUT_SOUND, News};
@@ -35,6 +36,12 @@ impl App {
     pub(in crate::ui) fn bot_alert(&mut self, ctx: &egui::Context) -> Option<(News, Alert)> {
         // What an older connection said waits for the new one: it may have been read since.
         let state = self.bot.state.clone().filter(|_| self.bot.fresh)?;
+        let server = self.environment_id();
+        if self.bot.told_of.as_ref() != Some(&server) {
+            let kept = self.bot.kept.get(&server).unwrap_or(&Value::Null);
+            self.bot.teller.restore(kept);
+            self.bot.told_of = Some(server);
+        }
         let (focused, now) = ctx.input(|i| (i.viewport().focused.unwrap_or(true), i.time));
         if focused && self.bot_in_sight() {
             self.bot.teller.seen(&state);
@@ -66,5 +73,18 @@ impl App {
         };
         let asked = self.tell(&news, focused, now)?;
         Some((news, asked))
+    }
+
+    /// Writes what was told of this server's notices for the next run, when it changed.
+    pub(in crate::ui) fn keep_what_was_told(&mut self) {
+        let bot = &mut self.bot;
+        let (Some(server), Some(state)) = (&bot.told_of, &bot.state) else {
+            return;
+        };
+        let told = bot.teller.saved(state);
+        if !told.is_null() && bot.kept.get(server) != Some(&told) {
+            bot.kept.insert(server.clone(), told);
+            crate::app::save_ui_state(self);
+        }
     }
 }

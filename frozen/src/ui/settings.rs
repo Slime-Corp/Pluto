@@ -842,7 +842,7 @@ impl App {
             Row {
                 id: "thread-notifications".into(),
                 title: "Thread notifications".into(),
-                description: "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while Pluto is open. Your desktop plays the sounds, unless it is in do not disturb; with Sound only, a brief notification carries them.".into(),
+                description: "System alerts when a thread finishes, fails, or needs input or approval, and when the Bot has something to say. Applies to this device while Pluto is open. Your desktop plays the sounds, unless it is in do not disturb; with Sound only, a brief notification carries them.".into(),
                 status: None,
                 layers: false,
                 reset: false,

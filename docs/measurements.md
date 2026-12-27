@@ -471,6 +471,25 @@ Commands' output is 1,019 MiB of it, reasoning 392 MiB.
 How: `sqlite3` on the copy opened read-only and immutable; sizes from `dbstat`, text from
 `length(payload_json)`.
 
+## The Bot
+
+[BT1](bot.md), on 2026-12-27, on the owner's desktop: the release client and the packaged server of the branch
+`bt1-bot`, synthetic data, real public pages.
+
+| What | Figure |
+|---|---|
+| A reminder told by the server after its moment | 12 ms |
+| The desktop's notification after the server told it | 77 ms |
+| Frames drawn in 10 s with the Bot's page open, nothing happening | 0 |
+| Frames asked for in five minutes, the whole window's own | 10, with or without the Bot |
+| The state's writings in a day, 100 pages looked at each hour | 121 when they were followed together, 257 when 36 s apart; 2,211 before looks that find the same were gathered |
+| The slowest of about fifty hostile pages and feeds of 2 MB | 377 ms |
+| The whole state sent to a client, at every limit | 119,382 characters, twice a look |
+
+How: the first three by the trial, from the server's times and a stand-in for `notify-send`; the frames of five minutes
+by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
+the day of writings.
+
 ## The cuts of M1.4
 
 The client before and after [M1.4](history.md#m14--the-cuts) removed what the triage cut, on the
