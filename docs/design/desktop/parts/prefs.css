@@ -13,5 +13,5 @@
 .wd9 .talk .col:not(.st):not(.q){width:min(980px,100% - 56px)}.wd9 .talk:not(.new)>.foot{width:min(1020px,100% - 32px)}
 .wrp0 .ln{min-width:0;white-space:pre-wrap}.wrp0 .ln code{overflow-wrap:anywhere;min-width:0}
 .hi0{--muted:#dcdee2;--faint:#c9cbcf;--dim:#8b8d92;--line:#4a4a4a}:root[data-theme=light] .hi0{--muted:#26282b;--faint:#333539;--dim:#6d6f73;--line:#a9a9ad}
-.row .mark .brand{width:14px;height:14px;color:var(--faint)}
+.row .mark .brand{width:14px;height:14px}
 @media(max-width:780px){.sfd0{grid-column:1/-1}.in9{padding-left:0}.in9 .inp,.inp.wide{width:160px}.st .sr{flex-wrap:wrap}.st .ib{width:44px;height:44px}}

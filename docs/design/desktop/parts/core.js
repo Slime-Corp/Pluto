@@ -4,6 +4,9 @@
   const D = window.DATA, ICONS = window.ICONS, LOGO = window.LOGO;
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ic = (n, cls = "") => `<svg class="ic ${cls}" viewBox="${ICONS[n]?.[0] || "0 0 24 24"}" aria-hidden="true">${ICONS[n]?.[1] || ""}</svg>`;
+  // A model carries the mark of who makes it, whatever agent runs it.
+  const MAKERS = [[/^(Opus|Sonnet|Haiku|Fable)/, "claude"], [/^GPT/, "openai"], [/^DeepSeek/, "provider-deepseek"], [/^Grok/, "provider-grok"], [/^(Gemini|Nano Banana)/, "provider-gemini"], [/^(Qwen|Gemma|Local)/, "provider-ollama"]];
+  window.MARKOF = (model) => MAKERS.find(([name]) => name.test(model))?.[1] || "bot";
   const mark = (agent) => `<span class="mark" title="${D.AGENTS[agent][0]}, ${D.AGENTS[agent][1]}">${ic(D.AGENTS[agent][2], "brand")}</span>`;
   const logo = (cls = "") => `<img class="logo ${cls}" src="${LOGO}" alt="Pluto" draggable="false">`;
 

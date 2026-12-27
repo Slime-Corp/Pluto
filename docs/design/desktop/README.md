@@ -56,7 +56,8 @@ Carbonfox's blacks, neutral. No tint in the greys, no gradient but the horizon.
 - A destructive act is `--bad` at its second press, not before.
 - Logos of projects and agents are the only other colours, in their makers' own
   colours: Claude's orange, Gemini's four, GitLab's. OpenAI's, Grok's, OpenCode's and
-  GitHub's have none: they follow the text beside them. The Bot's face is grey unless its
+  GitHub's have none: they are in full black or white, never paler. A model carries the mark of
+  its maker, whatever agent runs it. The Bot's face is grey unless its
   owner chooses a colour in its settings (white, black, yellow, orange, pink, violet,
   blue, green).
 - Text meets WCAG AA (4.5:1) on every ground, the horizon included.

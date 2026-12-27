@@ -11,4 +11,4 @@
 .toast{bottom:156px}
 .flt .on small{color:var(--muted)}.col{grid-template-columns:minmax(0,1fr)}
 @media(max-width:780px){.with .bar-r{grid-row:1/-1}}
-.by{width:14px;height:14px;color:var(--faint)}.kid>.by0{flex:none!important;display:grid;place-items:center}.row.sub .by{width:13px;height:13px}
+.by{width:14px;height:14px}.kid>.by0{flex:none!important;display:grid;place-items:center}.row.sub .by{width:13px;height:13px}

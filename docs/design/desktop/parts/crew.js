@@ -27,7 +27,7 @@ window.CREW = (x) => {
   const asides = (id = conv()) => ASIDE[id] || [];
 
   const state = (k) => (k.wait && !S.waits.includes(k.wait) && k.state === "waits" ? "works" : k.state);
-  const brand = (k) => ic(Object.values(D.AGENTS).find((a) => a[1] === k.model)?.[2] || (/^(Opus|Sonnet|Haiku)/.test(k.model) ? "claude" : /^GPT/.test(k.model) ? "openai" : "bot"), "brand by"); // who makes the model it runs on
+  const brand = (k) => ic(MARKOF(k.model), "brand by");
   const line = (k) => `<button class="kid${k.of ? " of9" : ""}" data-k="${k.id}" data-act="kid" data-v="${k.id}">${state(k) === "rest" ? (k.stopped ? ic("stop-square") : ic("circle-check", "ok")) : glyph(state(k))}<span><b class="ell">${esc(k.name)}</b><small class="ell">${esc(k.line)}</small></span><span class="by0" title="${esc(k.model)}">${brand(k)}</span>${k.took ? `<time>${k.took}</time>` : since(k.at, 1)}</button>`;
   const group = (name, l, end = "") => (l.length || end ? `<section><h3>${name}${end}</h3>${l.map(line).join("")}</section>` : "");
   const all = () => { const l = kids(), on = l.filter((k) => state(k) !== "rest"), off = l.filter((k) => state(k) === "rest"), parts = [...new Set(l.map((k) => k.part).filter(Boolean))];

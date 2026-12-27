@@ -209,8 +209,8 @@
   const val = (k, d) => where(k)[k] ?? d;
   window.ONLY = (id) => val(D.AGENTS[id][0], 1);
   // The mark of who makes a model, wherever a model is named in a choice.
-  const MADE = { "GPT Image": "openai", "Nano Banana": "provider-gemini", "Grok Imagine": "provider-grok", "Sonnet 5.6": "claude", "Haiku 5.5": "claude", "DeepSeek V4.1 Flash": "provider-deepseek", "Local model": "provider-ollama", "Brave Search": "", ...Object.fromEntries(Object.values(D.AGENTS).map(([, m, b]) => [m, b])) };
-  window.BRAND = (o) => (MADE[o] ? ic(MADE[o], "brand") : "");
+  const NAMED = () => new Set(["GPT Image", "Nano Banana", "Grok Imagine", "Local model", ...PK.models().map(([, m]) => m)]);
+  window.BRAND = (o) => (NAMED().has(o) ? ic(MARKOF(o), "brand") : "");
   const sw = (k, d = 1) => `<button class="sw" role="switch" aria-checked="${!!val(k, d)}" aria-label="${k}" data-act="flip" data-v="${k}:${d}"><i></i></button>`;
   const sel = (k, opts, now) => { const v = now ?? val(k, opts[0]), i = opts.indexOf(v); return `<span class="has"><button class="bt sel" data-act="over" data-v="c-${k}" aria-expanded="${S.over === "c-" + k}" aria-label="${k}: ${v}">${BRAND(v)}${v}${ic("chevron-down", "ch")}</button>${S.over === "c-" + k ? `<div class="pop dn" data-k="pc" role="menu">${opts.map((o, j) => `<button class="mi" role="menuitemradio" aria-checked="${i === j}" data-act="choose" data-v="${k}:${o}">${BRAND(o)}<span>${o}</span><span class="sp"></span>${i === j ? ic("check") : ""}</button>`).join("")}</div>` : ""}</span>`; };
   // A single letter can be changed or turned off: another key then stands for it everywhere.

@@ -12,7 +12,7 @@ code,pre,kbd,.mono{font-family:"Geist Mono",monospace;font-feature-settings:"lig
 ::selection{background:var(--pick)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
-.ic.brand,.ic.fs{stroke:none;fill:currentColor}.ic.ch{width:13px;height:13px;opacity:.7}
+.ic.brand,.ic.fs{stroke:none;fill:currentColor}.ic.brand{color:var(--text)!important}.ic.ch{width:13px;height:13px;opacity:.7}
 .logo{display:block;width:26px;height:auto}
 .sp{flex:1}.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
