@@ -54,7 +54,8 @@ Carbonfox's blacks, neutral. No tint in the greys, no gradient but the horizon.
 
 - One main button at most in a view. It is grey, not coloured.
 - A destructive act is `--bad` at its second press, not before.
-- Logos of projects and agents are the only other colours. The Bot's face is grey unless its
+- Logos of projects and agents are the only other colours, each in its own: Claude's is orange;
+  OpenAI's, Grok's and OpenCode's are black or white, as their makers draw them. The Bot's face is grey unless its
   owner chooses a colour in its settings (white, black, yellow, orange, pink, violet,
   blue, green).
 - Text meets WCAG AA (4.5:1) on every ground, the horizon included.

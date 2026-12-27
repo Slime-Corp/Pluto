@@ -13,6 +13,10 @@ FONTS = {"geist-400": ("Geist", 400), "geist-500": ("Geist", 500), "geist-600": 
          "mono-400": ("Geist Mono", 400), "mono-500": ("Geist Mono", 500)}
 
 
+# A maker's mark keeps its maker's colour. The others are black and white by their makers' own choice.
+COLOURS = {"claude": "#d97757", "provider-deepseek": "#4d6bfe"}
+
+
 def icons(text):
     out = []
     for svg in sorted((parts / "icons").glob("*.svg")):
@@ -21,6 +25,8 @@ def icons(text):
             box = re.search(r'viewBox="([^"]+)"', raw)[1]
             inner = re.sub(r"\s+", " ", re.search(r"<svg[^>]*>(.*)</svg>", raw, re.S)[1]).strip()
             inner = re.sub(r' (fill|stroke)="#[0-9a-fA-F]+"', "", inner)
+            if svg.stem in COLOURS:
+                inner = inner.replace("<path ", f'<path fill="{COLOURS[svg.stem]}" ')
             out.append(f'"{svg.stem}":["{box}",{inner!r}]')
     return "window.ICONS={" + ",".join(out) + "};"
 
