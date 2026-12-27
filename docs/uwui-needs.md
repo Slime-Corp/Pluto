@@ -11,19 +11,23 @@ M6d.1b3b chose how an application's state changes its interface, signals, from t
 one: Opium's, Pluto's and a DAW's (SlimeEngine's ADR-0205). This file is Pluto's. SlimeEngine's M6d.9a
 and M6d.9b design what agents may do in an application.
 
-uwui reaches its 1.0 in six stages, each ended by a program that runs on it
+uwui reaches its 1.0 in stages, each ended by a program that runs on it. They run in the table's order, not in
+that of their numbers, since the owner made Pluto its first program on 2026-12-27
 ([its roadmap](https://github.com/Slime-Corp/uwui/blob/main/docs/ROADMAP.md#4-stages),
-[ADR-0098](adr/0098-the-heavy-components-are-plutos-own-on-uwui.md)):
+[ADR-0098](adr/0098-the-heavy-components-are-plutos-own-on-uwui.md),
+[ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)):
 
 | uwui's stage | What it gives Pluto |
 |---|---|
 | 1. Writing an application | the common base: state, text, styles, focus and input; the virtual list; the one look |
-| 2. A game's interface | motion, masks, and glass as a material |
-| 3. The launcher Slatty | begun before Pluto's port, and beside it |
-| 4. Pluto on the desktop | what only a client like Pluto asks: see [the heavy components](#the-heavy-components); a sidebar, tabs, stacked screens, forms, a window's state kept |
+| 4. Pluto on the desktop | what only a client like Pluto asks: see [the heavy components](#the-heavy-components); a sidebar, tabs, stacked screens, forms, a window's state kept. From Stages 2 and 3: text styled by ranges, images decoded aside, a texture updated at each frame, short motion, notifications, the tray, choosing files, one instance, the adapter for tokio |
 | 5. Pluto on Android phones | the phone's host, keyboard, gestures and notifications |
+| 5b. Pluto on the web | a host in a page, through WebGPU alone |
+| 2. A game's interface | the rest of motion, masks, and glass as a material |
+| 3. The launcher Slatty, then 6. Opium | nothing that Pluto waits for |
 
-It ships for Linux, Windows and Android phones first. macOS and the web come after its 1.0.
+It ships for Linux, Windows, Android phones and the web first. macOS comes after its 1.0. In the tables below, a stage
+that a row names is the one that held the need when the row was read.
 
 uwui takes an application's need only if it is general, never to win one benchmark (SlimeEngine's
 ADR-0170). The needs are therefore split in two: the general ones, which uwui may take, and
@@ -157,10 +161,10 @@ the composer, panels with tabs, the palette and the shortcuts, dialogs and menus
 
 ## A first slice, on three platforms
 
-On 2026-12-27 the owner asked that Pluto be uwui's first program: the desktop, the phone, then the web. Nothing is
-decided: uwui's planning puts the order to them with its cost. Pluto's proposal is to begin with one thin slice on
+Pluto is uwui's first program: the desktop, the phone, then the web. Pluto proposes to begin with one thin slice on
 Linux, on a Pixel and in a browser: **the list of threads, one conversation read, one message sent**. It is a trial that
-runs on the real server, not yet a client for every day. The stages are those of uwui's roadmap, read on 2026-12-27.
+runs on the real server, not yet a client for every day. Whether it is made is left to uwui's planning (SlimeEngine's
+M6d.10b). The stages are those of uwui, read on 2026-12-27.
 
 | What the slice asks of uwui | Its stage today |
 |---|---|
@@ -169,21 +173,58 @@ runs on the real server, not yet a client for every day. The stages are those of
 | A text field of several lines that grows, with an input method, copy, paste and undo; plain text, no chips | The engine's fields today, moved onto uwui's contract in 1 |
 | Buttons, a menu, a dialog; focus, names and roles for the keyboard and the screen reader | 1 |
 | Touch: scrolling with inertia, a press told from a scroll | 1 |
-| Text styled by ranges: bold, code, links, and the colours of a block of code | **2, to bring forward** |
+| Text styled by ranges: bold, code, links, and the colours of a block of code | 4 |
 | A window on Linux | Done |
-| A host on Android: Vulkan on the Pixel, its keyboard, Back, the edges of the screen | The trial between 2 and 3, **to bring forward** |
-| A host in a page: WebGPU, the keyboard and input methods, the clipboard, a wake when the network speaks | After the 1.0, **to bring forward** |
+| A host on Android: Vulkan on the Pixel, its keyboard, Back, the edges of the screen | 5, which its trial on the Pixel opens |
+| A host in a page: WebGPU, the keyboard and input methods, the clipboard, a wake when the network speaks | 5b |
 
 Left out of the slice: images, code with line numbers, differences, the terminal, web pages, notifications, several panels,
 all motion but a change of colour.
 
-On Pluto's side, the web asks work of its own, whatever uwui gives: `pluto-core` holds its connection on threads, on
-sockets that block and on TLS of its own, and writes files; a page has none of these. The server must serve that page and
-accept its origin. A page cannot hold another site's pages as the desktop's browser panel does.
+### What the web asks of Pluto
+
+Read in the code on 2026-12-27; nothing was compiled for a browser nor tried in one. A page has no thread that may wait,
+no socket, no file and no system clock as Rust's library gives them. What draws nothing is `pluto-core`: about 77,000
+lines in 154 files, their tests included. Most of it only computes, and stays.
+
+**The connection.** Seven files of `pluto-core` open sockets or threads (`protocol.rs`, `http.rs`, `http/stream.rs`,
+`forge.rs`, `access/calls.rs`, `server_link/list_server.rs`, `wake.rs`) and hold a WebSocket and a TLS of their own. In a
+page the browser holds both:
+
+- its `WebSocket` and `fetch` take the place of these, and call back instead of waiting;
+- a page cannot put a header on a WebSocket. The server already gives a short-lived ticket for this
+  (`/api/auth/websocket-ticket`), and an `httpOnly` cookie for the session: the page never holds the token;
+- 17 files read `Instant` and four `SystemTime`, which stop a program in a browser. A clock that works in both replaces them.
+
+**The data.** Four files of `pluto-core` touch files, and the interface keeps its settings, drafts, stashed messages and layout in
+files too. In a page they go to the browser's own store, whose answers come later, not at once. It can be emptied by the
+browser: a draft there is less safe than on the desktop. Large images and fonts are fetched when first shown.
+
+**The server.** It already serves T3's web client, compressed, from its own address. It serves Pluto's page from a path
+beside it, so no foreign origin is opened, and no other site may frame it. Two limits:
+
+- WebGPU exists only on `localhost` or over HTTPS. From another machine, the page needs Tailscale's HTTPS, which the
+  server can set up; plain HTTP on the home network is not enough. The passage planned for the phone
+  ([PH2](mobile.md)) carries a program's connection, not a browser's;
+- a page over HTTPS may not speak to a server over plain HTTP: other profiles need HTTPS too.
+
+**What a page cannot do as the desktop does:** show another site's pages in the browser panel (it shows the server's
+screencast of them), start a program, sit in the tray, notify once its tab is closed without a push service, or take every shortcut: the browser
+keeps `Ctrl+W`, `Ctrl+T` and `Ctrl+N`.
+
+**The size**, a first guess, once uwui has its host in a page:
+
+| Milestone | What it holds |
+|---|---|
+| 1 | The connection, the clock and the store behind one place in `pluto-core`, on the desktop first; done from the client's first milestone on uwui, it costs the web nothing |
+| 2 | That place written for a page; the core's tests run in a browser |
+| 3 | The page built, served and signed in; its size and start measured |
+| 4 | What differs: shortcuts, files dropped and saved, the browser panel, notifications, the microphone |
+| 5 | The web's budgets, its lowest machine, and the trial in Chrome, Safari and Firefox |
 
 ### What Pluto can do without uwui's Stage 2
 
-Stage 2 is a game's interface. Of its first half, Pluto needs four things, wherever they are placed:
+Stage 2 is a game's interface, and comes after Pluto. Of its first half, Pluto needs four things, which Stage 4 now holds:
 
 - **text styled by ranges**, from the slice on;
 - **images read from files or received**, decoded away from the interface's thread, in a cache bounded by memory:
@@ -197,7 +238,7 @@ shapes that morph or a blend mode. The ground's gradient and the blur behind a m
 plain colour and a dimmed ground stand for them until then. Pluto needs nothing of the second half: gamepads, focus by
 direction, several players, screens in files.
 
-Of Stage 3, the desktop needs four things before it replaces today's client: notifications, the tray, the choice of files,
+Of Stage 3, the desktop needs four things before it replaces today's client, which Stage 4 holds too: notifications, the tray, the choice of files,
 and one instance with its links. The slice needs none.
 
 ## The heavy components
