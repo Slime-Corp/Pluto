@@ -14,7 +14,8 @@ laptop, in the owner's own taste.
 
 It is made for its owner, who runs 5 to 15 threads on a busy day. Its desktop client is drawn with
 egui today and moves to uwui, the owner's UI framework
-([ADR-0001](adr/0001-a-native-client-on-egui-until-uwui.md)), whose fourth stage its port ends.
+([ADR-0001](adr/0001-a-native-client-on-egui-until-uwui.md)), whose first program it is
+([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)).
 
 From 2026-11-15 to 2026-12-24 Pluto was to be a harness of its own. That work is archived
 ([`history.md`](history.md)).
@@ -170,7 +171,8 @@ stable releases.
 
 **Goal.** The client moves to uwui and the egui one is removed.
 
-- It is uwui's Stage 4, begun once uwui has its common base and has drawn a game's interface.
+- It is uwui's Stage 4, begun as soon as uwui has its common base, its Stage 1: Pluto is its first program
+  ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). The Android app follows, then the web.
 - Built beside the egui client, on the same core and protocol. The egui client's figures are measured
   first.
 - The heavy components are Pluto's own crates on uwui: the terminal, code, differences, Markdown,
@@ -192,6 +194,10 @@ The Android app moves to uwui after the desktop client, at uwui's Stage 5
 ends. Its interface is designed: [The phone's interface](mobile-interface.md)
 ([ADR-0129](adr/0129-the-phones-interface-one-thing-at-a-time.md)). The Kotlin app's start, frames, memory and power are measured before its port. Until then the Kotlin app takes fixes, and what the owner asks
 ([ADR-0119](adr/0119-what-the-phone-gains-before-uwui.md)).
+
+The web client comes next, at uwui's Stage 5b: the desktop's interface in a browser, served by Pluto's
+server. Its stage is written when the phone's ends, from
+[what the web asks](uwui-needs.md#what-the-web-asks-of-pluto). T3's own web client stays served until then.
 
 ### Stage D — On the screen
 

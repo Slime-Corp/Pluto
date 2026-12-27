@@ -25,7 +25,7 @@ below is written by `scripts/adr-index.py --write`; `scripts/check.sh` checks it
 |---|---|---|
 | [0001](0001-a-native-client-on-egui-until-uwui.md) | A native client, on egui until uwui | Accepted; amended by 0016, 0038 and 0098 |
 | [0002](0002-the-android-app-until-uwui.md) | The Android app, in Kotlin until uwui | Accepted; amended by 0018 and 0038 |
-| [0003](0003-what-pluto-is-to-become.md) | What Pluto is to become | Accepted; superseded in part by 0062, 0079, 0087 and 0088; amended by 0011, 0016, 0018, 0019, 0020, 0022, 0030 and 0040 |
+| [0003](0003-what-pluto-is-to-become.md) | What Pluto is to become | Accepted; superseded in part by 0062, 0079, 0087, 0088 and 0132; amended by 0011, 0016, 0018, 0019, 0020, 0022, 0030 and 0040 |
 | [0004](0004-plutos-own-server-in-rust.md) | Pluto's own server, in Rust, in front of the frozen fork | Superseded by 0038 |
 | [0005](0005-plutos-own-typed-protocol.md) | Pluto's own typed protocol | Superseded by 0067; amended by 0033 |
 | [0006](0006-agents-drivers.md) | Agents' drivers | Superseded by 0062; amended by 0011, 0021 and 0031 |
@@ -116,11 +116,11 @@ below is written by `scripts/adr-index.py --write`; `scripts/check.sh` checks it
 | [0091](0091-workflows-issues-and-webhooks-wait-for-uwui.md) | Workflows, issues and webhook tasks wait for uwui; no 1Password | Superseded by 0092 |
 | [0092](0092-workflows-issues-and-webhooks-before-uwui.md) | Everything but 1Password before uwui | Accepted; supersedes 0091; amends 0087; amended by 0093 |
 | [0093](0093-no-guest-links.md) | No guest links | Accepted; amends 0092 |
-| [0094](0094-the-android-app-moves-to-uwui-too.md) | The Android app moves to uwui too | Accepted; amends 0090; amended by 0098 and 0119 |
+| [0094](0094-the-android-app-moves-to-uwui-too.md) | The Android app moves to uwui too | Accepted; amends 0090; amended by 0098, 0119 and 0132 |
 | [0095](0095-dictation-follows-the-languages-spoken.md) | Dictation follows the languages spoken, and says where the sound goes | Accepted |
 | [0096](0096-the-images-of-a-pull-request.md) | The images of a pull request: its forge's load, the others wait | Accepted |
 | [0097](0097-the-interface-stays-in-english.md) | The interface stays in English | Accepted; amends 0087 |
-| [0098](0098-the-heavy-components-are-plutos-own-on-uwui.md) | The heavy components are Pluto's own, on uwui | Accepted; amends 0001, 0016 and 0094 |
+| [0098](0098-the-heavy-components-are-plutos-own-on-uwui.md) | The heavy components are Pluto's own, on uwui | Accepted; superseded in part by 0132; amends 0001, 0016 and 0094 |
 | [0099](0099-the-servers-keys-live-in-the-keyring.md) | The servers' keys live in the system's keyring | Accepted |
 | [0100](0100-of-the-agents-t3-lacks-mistral-vibe-stays.md) | Kimi Code and Z Code leave the server; Mistral Vibe stays | Accepted; superseded in part by 0112 |
 | [0101](0101-ctrl-tab-goes-to-the-thread-used-last.md) | Ctrl+Tab goes to the thread used last | Accepted |
@@ -154,3 +154,4 @@ below is written by `scripts/adr-index.py --write`; `scripts/check.sh` checks it
 | [0129](0129-the-phones-interface-one-thing-at-a-time.md) | The phone's interface: four places under the thumb, one thing at a time | Accepted; supersedes in part 0119 |
 | [0130](0130-what-is-done-with-a-message-comes-by-holding-it.md) | On the phone, what is done with a message comes by holding it | Accepted |
 | [0131](0131-an-image-is-asked-of-a-model-with-its-effort.md) | An image is asked of a model with its effort, as anything else | Accepted |
+| [0132](0132-pluto-is-uwuis-first-program.md) | Pluto is uwui's first program: the desktop, the phone, then the web | Accepted; supersedes in part 0003 and 0098; amends 0094 |

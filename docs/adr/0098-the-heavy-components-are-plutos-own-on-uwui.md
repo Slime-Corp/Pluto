@@ -1,6 +1,7 @@
 # 0098. The heavy components are Pluto's own, on uwui
 
-- Status: Accepted; amends [0001](0001-a-native-client-on-egui-until-uwui.md) (what moving to uwui
+- Status: Accepted; superseded in part by [0132](0132-pluto-is-uwuis-first-program.md) (what the
+  desktop client waits for); amends [0001](0001-a-native-client-on-egui-until-uwui.md) (what moving to uwui
   asks), [0094](0094-the-android-app-moves-to-uwui-too.md) (what is measured before the Android app
   moves) and [0016](0016-uwuis-decisions-of-2026-11-07-taken-by-pluto.md) (no theme Glass; Pluto's
   look is its own)

@@ -95,6 +95,12 @@ above all: the notification needs them too. What uwui must add is marked *(phone
 The floor is uwui's: an entry-level Android 14 phone with 4 GB. Detail goes first, never function: the horizon, then the
 blur behind a message that is held, then what moves while it lasts. The battery saver and reduced motion do the same.
 
+## Before uwui's Stage 2
+
+Pluto comes before uwui's gradients, masks and blur ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). The first app on
+uwui does without them, and loses no function: the ground is Plain, a dimmed one stands behind a message that is held, the
+foot of a page has a plain edge, and the sky of the effort is still. The page shows what they become after it.
+
 ## Left open
 
 - Whether subjects such as health, beliefs or money are remembered: drawn as a choice, off to begin with.
