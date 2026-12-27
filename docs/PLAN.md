@@ -66,7 +66,7 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 | Milestone | Goal | Status |
 |---|---|---|
 | [A1](#a1--the-server-on-v0117) | The fork's additions run on T3 v0.1.17 | In progress: built, with the three lots of its closing review. Its memory at rest is [measured](measurements.md#the-server-on-t3-v0117), over its budget, which this architecture does not reach. Left: nothing before A3 |
-| [A2](#a2--the-client-repaired) | The client understands what the new server sends | In progress: built, with the three lots of its closing review, tried on the fixture and [measured](measurements.md#the-client-at-rest). Left: the owner's trial of the Android app on their phone |
+| [A2](#a2--the-client-repaired) | The client understands what the new server sends | In progress: built, with the three lots of its closing review, tried on the fixture and [measured](measurements.md#the-client-at-rest). The Android app was tried by the owner on their phone with the new server on 2026-12-27, briefly: pairing, a send, the network cut, an approval refused. Not tried there: a notification, Doze. The owner leaves the rest to the app on uwui |
 | [A3](#a3--the-switch) | The owner's daily server is the new one | Planned |
 | [A4](#a4--the-next-update) | An update is a written procedure, used once more | Planned |
 | [DW1](design-and-web.md#dw1--the-browser-and-the-pages-in-the-client-2-sessions) | The browser and agents' pages, repaired and safe, in the client | Done. Agents' pages and MCP apps are held to their hosts ([ADR-0109](adr/0109-one-chromium-a-closed-proxy-for-pages.md)), and open no tab, window or mail program; the browser's keys, shortcuts, dialogs, lists, files, downloads, search and tabs after a restart are repaired; pages show at full height, wide ones fitted in the studio. Lists, file choosers and downloads show once A3 has switched the server |
@@ -135,6 +135,9 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
   ([the figures](measurements.md#what-fills-the-database)).
 - **Before it.** The Android app, built from the same commit, was run against the new server on the
   fixture: connection, threads, a request answered, a diff.
+- **Where it stands.** Rehearsed on a copy of the owner's data on 2026-12-27 ([figures](measurements.md#the-server-on-t3-v0117)).
+  The scripts are on the owner's machine, in `~/pluto-passage` (`LISEZ-MOI.txt`); the owner runs them when no session is at
+  work. The phone has `main`'s app. After it: `PLUTO.md` corrected by what the switch showed.
 - **Done when.** The owner has worked a day on it, on the desktop and on the phone.
 - **By hand.** The switch is the owner's.
 

@@ -38,5 +38,5 @@ approval's reason and hooks, usage access, an expired token said. Left:
   said to be lost, though the server may have taken it.
 - What is typed, a message or an answer, is lost when Android ends the app; T3's keeps it.
 - A scheduled task that a rule of the server blocks does not say it.
-- The network, the alarms and Doze were never tried on a phone
+- A cut of the network was tried once on a phone; notifications, the alarms and Doze never
   ([PLAN](../PLAN.md)).

@@ -122,7 +122,7 @@ A session is one agent's work on one milestone; the sizes are rough.
   after. The connection cut at each step of a send: one message on the server, never two.
 - **Done** on 2026-12-26: the opening goes from 4,227,300 to 120,137 bytes and from 86.9 to 1.3 ms (on
   the computer's loopback, other work beside it), a reconnection with one change takes 2,335 bytes. Tried
-  on an emulator against a server 0.1.17; not on a phone, nor with TalkBack.
+  on an emulator against a server 0.1.17, then briefly by the owner on their phone; not with TalkBack.
 
 ### PH2 — The computer reached from outside (2 sessions)
 

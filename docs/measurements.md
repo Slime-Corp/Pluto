@@ -425,7 +425,11 @@ on a migrated copy of the owner's database, cut off from the network and with no
 | The package in the Nix store | 379 MB | 604 MB; 997 MB before other platforms' libraries and the web client's maps were left out |
 
 - **The migration**: 102 steps, from 62 to 164, in 1,096 s, the copy on the network disk and the
-  machine loaded by builds. It is an upper bound for the switch, not its duration.
+  machine loaded by builds. It is an upper bound for the switch, not its duration. Again on
+  2026-12-27, with `a3-switch`, the database at 24.6 GB, the copy on the machine's own disk and other
+  sessions at work: 698 s. The same 3,036 threads and titles came out.
+- **What it starts by itself**: at its first start the new server sends "Continue where you left off"
+  to each thread cut in the middle of a turn, as T3's does.
 - **The start**: ready in 12.9 s the first time after the migration, 1.3 to 1.4 s the next times.
 - **Memory**: 353 MB resident for its first 25 seconds, 278 MB after 45 s, and 2 MB for T3's resource
   monitor. That is under the old server's figures [above](#the-fork), and far over the budget of
