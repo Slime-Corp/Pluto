@@ -47,9 +47,8 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 - **On 2026-12-26 the owner decided that DeepSeek's, Mistral's and the local models go through
   OpenCode**, and that Pluto's three drivers leave the server ([ADR-0112](adr/0112-deepseek-mistral-and-local-models-through-opencode.md)):
   part of A1. T3 is updated about once a month from then on.
-- **Until A3 the owner has two clients**: the one used every day, of 2026-12-14 with one repair, and
-  beside it `main`'s latest, on settings and drafts of its own (`--settings-file`), brought up to date
-  after each lot. Both run on the old server.
+- **The owner uses `main`'s client every day**, since 2026-12-27, on the old server until A3. After each lot,
+  once CI is green, `target/release/pluto` in the main checkout is replaced by a fresh release build.
 - **The owner's steps**, which no agent can take: before A3, enter the keys for DeepSeek and
   Mistral in OpenCode, and set the Ollama service's context length in the NixOS configuration; switch
   that configuration at A3; turn on GitHub's private vulnerability reporting.
