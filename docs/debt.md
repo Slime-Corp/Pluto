@@ -69,6 +69,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   unmaintained since 2026-11-17, a direct dependency of the egui client, `pluto-core` and
   `pluto-ffi`, ignored by the owner's decision of 2026-11-18. The others leave with the egui
   client.
+- `frozen/deny.toml` also ignores a fault, RUSTSEC-2026-0724, by the owner's decision of 2026-12-27: a
+  program of the same session can cut the client off from D-Bus, so from screen readers, and from
+  nothing else. Only zbus 6.9 corrects it, and AccessKit's adapter, in its newest version too, takes
+  zbus 5 ([its issue](https://github.com/AccessKit/accesskit/issues/881)). The exception goes when
+  the adapter moves, or with the egui client.
 - The HP's figures wait for the owner's hand: its commands are in
   [`measurements.md`](measurements.md#the-hp) (M1.2).
 
