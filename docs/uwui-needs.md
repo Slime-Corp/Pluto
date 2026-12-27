@@ -167,6 +167,51 @@ The phone's rows wait for the Android app's move, at uwui's Stage 5. The rest is
 removed; these come first, since no screen is usable without them: the sidebar's list, the timeline,
 the composer, panels with tabs, the palette and the shortcuts, dialogs and menus, accessibility.
 
+## A first slice, on three platforms
+
+On 2026-12-27 the owner asked that Pluto be uwui's first program: the desktop, the phone, then the web. Nothing is
+decided: uwui's planning puts the order to them with its cost. Pluto's proposal is to begin with one thin slice on
+Linux, on a Pixel and in a browser: **the list of threads, one conversation read, one message sent**. It is a trial that
+runs on the real server, not yet a client for every day. The stages are those of uwui's roadmap, read on 2026-12-27.
+
+| What the slice asks of uwui | Its stage today |
+|---|---|
+| One virtual list with rows of any height, keyed, its scroll anchored: threads that change places, a conversation that grows at its end | 1 |
+| State changed from another thread, gathered into the next frame; in a browser, from the same thread's callbacks | 1; the browser's half is not said |
+| A text field of several lines that grows, with an input method, copy, paste and undo; plain text, no chips | The engine's fields today, moved onto uwui's contract in 1 |
+| Buttons, a menu, a dialog; focus, names and roles for the keyboard and the screen reader | 1 |
+| Touch: scrolling with inertia, a press told from a scroll | 1 |
+| Text styled by ranges: bold, code, links, and the colours of a block of code | **2, to bring forward** |
+| A window on Linux | Done |
+| A host on Android: Vulkan on the Pixel, its keyboard, Back, the edges of the screen | The trial between 2 and 3, **to bring forward** |
+| A host in a page: WebGPU, the keyboard and input methods, the clipboard, a wake when the network speaks | After the 1.0, **to bring forward** |
+
+Left out of the slice: images, code with line numbers, differences, the terminal, web pages, notifications, several panels,
+all motion but a change of colour.
+
+On Pluto's side, the web asks work of its own, whatever uwui gives: `pluto-core` holds its connection on threads, on
+sockets that block and on TLS of its own, and writes files; a page has none of these. The server must serve that page and
+accept its origin. A page cannot hold another site's pages as the desktop's browser panel does.
+
+### What Pluto can do without uwui's Stage 2
+
+Stage 2 is a game's interface. Of its first half, Pluto needs four things, wherever they are placed:
+
+- **text styled by ranges**, from the slice on;
+- **images read from files or received**, decoded away from the interface's thread, in a cache bounded by memory:
+  projects' icons, attachments, agents' pictures;
+- **a texture updated at each frame**, for the browser's panel and web pages;
+- **short motion**: a place, a size or an opacity that moves for 110 to 300 ms and stops without a jump. A panel that
+  follows the finger is needed on the phone.
+
+It can wait for the rest, or do without it. No screen of [the desktop](desktop.md) needs glass, a blur, a mask that moves,
+shapes that morph or a blend mode. The ground's gradient and the blur behind a message held on the phone are looks: a
+plain colour and a dimmed ground stand for them until then. Pluto needs nothing of the second half: gamepads, focus by
+direction, several players, screens in files.
+
+Of Stage 3, the desktop needs four things before it replaces today's client: notifications, the tray, the choice of files,
+and one instance with its links. The slice needs none.
+
 ## The heavy components
 
 Pluto builds these itself, each in a crate of this repository, on uwui's public API alone and under

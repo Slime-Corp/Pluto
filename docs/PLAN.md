@@ -50,6 +50,9 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 - **On 2026-12-26 the owner decided that DeepSeek's, Mistral's and the local models go through
   OpenCode**, and that Pluto's three drivers leave the server ([ADR-0112](adr/0112-deepseek-mistral-and-local-models-through-opencode.md)):
   part of A1. T3 is updated about once a month from then on.
+- **On 2026-12-27 the owner asked that Pluto be the first program on uwui**: the desktop, then the phone, then the web,
+  with the desktop's interface. uwui's own stages say otherwise today (Pluto fourth, the web after its 1.0); the order is
+  being settled with the owner in SlimeEngine's planning of uwui. The [roadmap](ROADMAP.md) and an ADR follow it.
 - **The owner uses `main`'s client every day**, since 2026-12-27, on the old server until A3. After each lot,
   once CI is green, `target/release/pluto` in the main checkout is replaced by a fresh release build.
 - **The owner's steps**, which no agent can take: before A3, enter the keys for DeepSeek and
