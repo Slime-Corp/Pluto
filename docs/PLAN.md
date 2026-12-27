@@ -24,12 +24,13 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 - **Design and Web are planned**, by a design session of 2026-12-25, in the milestones DW1 to DW4 of
   [Design and Web](design-and-web.md)
   ([ADR-0107](adr/0107-the-essentials-of-design-and-web-before-uwui.md)). DW1 is done. DW2 is built: the client's part
-  is on `main`; the server's waits for A3 on its branch `dw2-browser-and-pages`.
+  is on `main`; the server's waits for A3.
 - **The chat's foundations are planned**, by a design session of 2026-12-26
   ([ADR-0114](adr/0114-the-chats-foundations-before-uwui.md)), in the milestones CH1 to CH5 of
   [The chat](chat.md). CH1 is done.
-- **The order, decided by the owner**: A3 and BT1, then the pause until uwui. BT1 is done;
-  its server waits for A3 on the branch `bt1-bot`. During the pause: fixes, and
+- **The order, decided by the owner**: A3 and BT1, then the pause until uwui. BT1 is done.
+  **The server to switch to is the branch `a3-switch`**, worktree `~/Projects/pluto-server-bt1`: `pluto-0.1.17` with DW2 and
+  the Bot, tried with the client. During the pause: fixes, and
   T3's releases. CH2 to CH5, DW3, DW4 and PH2 to PH5 come after uwui ([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)).
 - **The desktop's interface is designed**, by a session of 2026-12-26, for the client on uwui
   ([The desktop](desktop.md), [ADR-0123](adr/0123-a-profile-is-a-server-of-its-own.md) to
@@ -69,9 +70,9 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 | [A3](#a3--the-switch) | The owner's daily server is the new one | Planned |
 | [A4](#a4--the-next-update) | An update is a written procedure, used once more | Planned |
 | [DW1](design-and-web.md#dw1--the-browser-and-the-pages-in-the-client-2-sessions) | The browser and agents' pages, repaired and safe, in the client | Done. Agents' pages and MCP apps are held to their hosts ([ADR-0109](adr/0109-one-chromium-a-closed-proxy-for-pages.md)), and open no tab, window or mail program; the browser's keys, shortcuts, dialogs, lists, files, downloads, search and tabs after a restart are repaired; pages show at full height, wide ones fitted in the studio. Lists, file choosers and downloads show once A3 has switched the server |
-| [DW2](design-and-web.md#dw2--the-browser-and-the-pages-on-the-server-1-to-2-sessions) | The same on the server's next version: speed, definition, checks for agents | Built; the server's branch waits for A3, and the owner has none of it until then. How to bring it in: Design and Web, DW2 |
+| [DW2](design-and-web.md#dw2--the-browser-and-the-pages-on-the-server-1-to-2-sessions) | The same on the server's next version: speed, definition, checks for agents | Built; the server's part is in `a3-switch`, and the owner has none of it before A3 |
 | [CH1](chat.md#ch1--small-repairs-1-session-client) | The chat's small faults in the client gone | Done |
-| [BT1](bot.md#bt1-watches-without-a-model-2-to-3-sessions-server-and-a-small-screen) | The Bot follows threads, watches and reminds, without a model | Done: its closing review's findings are corrected, and it was tried with the new server on real pages. The server's branch `bt1-bot` waits for A3; until then the owner sees nothing of it |
+| [BT1](bot.md#bt1-watches-without-a-model-2-to-3-sessions-server-and-a-small-screen) | The Bot follows threads, watches and reminds, without a model | Done: its closing review's findings are corrected, and it was tried with the new server on real pages. The server's part is in `a3-switch`; before A3 the owner sees nothing of it |
 | [CH2](chat.md#ch2--a-chat-of-its-own-2-to-3-sessions-server) | A chat with its own instructions and tools, live search, a ready agent | After uwui |
 | [CH3](chat.md#ch3--one-memory-that-knows-the-owner-2-sessions-server-then-both-clients) | One memory that knows the owner | After uwui |
 | [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-2-sessions-both-clients) | An answer that shows what it used and kept | After uwui |
@@ -134,8 +135,6 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
   ([the figures](measurements.md#what-fills-the-database)).
 - **Before it.** The Android app, built from the same commit, was run against the new server on the
   fixture: connection, threads, a request answered, a diff.
-- **Tidied.** The settings and drafts of the trial client taken back into `~/.config/pluto`, its folder and
-  its launcher entry removed.
 - **Done when.** The owner has worked a day on it, on the desktop and on the phone.
 - **By hand.** The switch is the owner's.
 

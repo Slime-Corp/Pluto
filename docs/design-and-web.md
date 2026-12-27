@@ -69,16 +69,11 @@ A session is one agent's work on one milestone; the sizes are rough.
 - **Measured.** Scrolling at 30 frames a second or more, a click to its frame in 60 ms or less, at
   the panel's full definition, on the owner's machine; the memory of the server with a tab open, and
   five minutes after the last one closed.
-- **Where it stands.** Built on the server's branch `dw2-browser-and-pages`, which waits for A3; the
-  client's part is in this repository, and works with a server that has not that branch. Its figures
+- **Where it stands.** Built. The server's part is in the branch `a3-switch`, which the owner's server
+  takes at A3 ([PLAN](PLAN.md#a3--the-switch)), with no migration of the database of its own; the client's
+  part is in this repository, and works with a server that has not the other. Its figures
   are in the [measurements](measurements.md#the-servers-browser-on-the-graphics-card), what differs
   from T3's in the server's `PLUTO.md`.
-- **After A3**, in the server's worktree of `pluto-0.1.17`: `git merge dw2-browser-and-pages`, then
-  `apps/server/src/provider/agentContextBudget.json` set to what its test measures if both sides
-  changed a tool's text, step 4 of `PLUTO.md`'s *Taking T3's next release* with a Chromium named in
-  `T3CODE_TEST_HEADLESS_SHELL`, a build of the Nix package, and `git push backup pluto-0.1.17`. The owner's server gets it at the next switch of the
-  NixOS configuration. No migration of the database comes with it. Going back is the package before
-  it.
 
 ### DW3 — Versions, comments, export, the list of designs (2 sessions)
 
