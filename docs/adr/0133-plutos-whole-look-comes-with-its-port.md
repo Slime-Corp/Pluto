@@ -28,7 +28,9 @@ lists that fade out at their edge, the sky of the effort in fast mode. Only the 
 **Nothing else of Stage 2 is asked**: no glass that bends light, no shape that morphs, no mask that moves, no blend mode,
 nothing of gamepads.
 
-**Where they stand in uwui's stages is settled by its planning**, with their cost. The web client draws what the desktop does.
+**uwui builds each before the screens that draw it**: the desktop's three in its Stage 4, the phone's two in its Stage 5
+([SlimeEngine's ADR-0399](https://github.com/Slime-Corp/SlimeEngine/blob/main/docs/adr/0399-pluto-on-its-three-platforms-before-the-engines-editor-and-yuna-move-onto-uwui.md)).
+The web client draws what the desktop does.
 
 **Each effect keeps its plain form**, for a modest machine, the battery saver, and less motion or transparency.
 
@@ -40,8 +42,8 @@ nothing of gamepads.
 
 ## Consequences
 
-- uwui's Stages 4 and 5 grow by these five, and Pluto comes later by as much. The size is not estimated.
-- SlimeEngine's ADR-0398 counted on Pluto needing neither blur nor mask: its planning reads this again.
+- Pluto comes some 6 milestones of uwui's later: 3 for the desktop, 3 for the phone, a first estimate of ADR-0399's, which
+  uwui's planning reads again on its Stage 1. Its Stage 2 shrinks by about as much.
 - uwui's renderer is tried by masks and a blur before Pluto is whole, not after: a fault found there costs less.
 
 ## Validation and reconsideration
