@@ -202,7 +202,8 @@ recalled there, in Pluto's logo and in the Bot's face, nowhere else.
   shares. A model is named with the mark of its maker. What a shape already settles has no setting.
 - **Library**: one row of kinds, in the owner's order, the others behind "All"; one's own can be added. A
   kind opens a sheet: a sentence, a few choices of its own, empty sheets that stay in place while it draws.
-- **Images** are drawn by the agents' own subscriptions (GPT Image, Nano Banana, Grok Imagine). Pluto offers
+- **Images** are asked of a model with its effort, chosen as everywhere else: those of Codex, Antigravity and Grok
+  Build. Each draws with its maker's own tool (GPT Image, Nano Banana, Grok Imagine), on its subscription. Pluto offers
   those that a signed-in agent declares; an API key is an option, never asked for, and never handed over
   when the subscription is chosen.
 - **Memory** is in the profile's settings, by subject. A line says which chat it comes from, or that it was guessed; it can be
