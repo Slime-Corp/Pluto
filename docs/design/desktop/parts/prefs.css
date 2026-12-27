@@ -14,4 +14,9 @@
 .wrp0 .ln{min-width:0;white-space:pre-wrap}.wrp0 .ln code{overflow-wrap:anywhere;min-width:0}
 .hi0{--muted:#dcdee2;--faint:#c9cbcf;--dim:#8b8d92;--line:#4a4a4a}:root[data-theme=light] .hi0{--muted:#26282b;--faint:#333539;--dim:#6d6f73;--line:#a9a9ad}
 .row .mark .brand{width:14px;height:14px}
+/* The memory: a subject opens on its lines, each with where it comes from. */
+.mem0{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--line)}.mem0>span{flex:1;min-width:0;display:grid}.mem0 input{min-width:0;height:30px;margin-left:-8px;padding:0 8px;border:0;outline:0;border-radius:var(--r);background:none;color:var(--text);text-overflow:ellipsis}.mem0 input:hover{background:var(--hover)}.mem0 input:focus{background:var(--well)}.mem0 small{color:var(--faint);font-size:12px}.mem0 .ib{color:var(--faint)}
+[data-k^="ag-mem"] .in9{padding-left:0}[data-k^="ag-mem"] .sr>button:first-child>span{flex:0 1 auto}[data-k^="ag-mem"] .in9>:last-child{border:0}
+.say0{display:flex;align-items:center;margin-top:16px;padding:4px 4px 4px 18px;height:44px;border-radius:22px;background:var(--float);box-shadow:inset 0 0 0 1px var(--line)}.say0:focus-within{box-shadow:inset 0 0 0 1px var(--dim)}.say0 input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--text)}.say0 input::placeholder{color:var(--faint);opacity:1}.say0 .ib{width:36px;height:36px;border-radius:50%}.say0 input:not(:placeholder-shown)+.ib{background:var(--main);color:var(--main-ink)}
+.wish0{display:flex;align-items:flex-start;gap:16px;margin:10px 0 2px;padding:12px 12px 12px 14px;border-radius:var(--r);background:var(--well)}.wish0 p{flex:1;color:var(--muted);text-wrap:pretty}.end0{display:flex;justify-content:flex-end;gap:8px;padding-top:12px}
 @media(max-width:780px){.sfd0{grid-column:1/-1}.in9{padding-left:0}.in9 .inp,.inp.wide{width:160px}.st .sr{flex-wrap:wrap}.st .ib{width:44px;height:44px}}

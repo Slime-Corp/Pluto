@@ -205,7 +205,9 @@ recalled there, in Pluto's logo and in the Bot's face, nowhere else.
 - **Images** are drawn by the agents' own subscriptions (GPT Image, Nano Banana, Grok Imagine). Pluto offers
   those that a signed-in agent declares; an API key is an option, never asked for, and never handed over
   when the subscription is chosen.
-- **Memory** is a list in the profile's settings: each line can be corrected or forgotten, with Undo.
+- **Memory** is in the profile's settings, by subject. A line says which chat it comes from, or that it was guessed; it can be
+  corrected or forgotten, with Undo, and what is forgotten can come back for 30 days. A field takes a change said in words. It
+  is brought from another assistant line by line, each kept or refused, and exported whole.
 - **Creating something** is a sentence to complete or a palette, never a form in a dialog.
 - **Undo before asking.** What can be brought back is done at once, with Undo in the message at the
   bottom; it is sent when that message leaves. What cannot (a merge) asks for a second press in the
