@@ -190,7 +190,7 @@ recalled there, in Pluto's logo and in the Bot's face, nowhere else.
 - **Plan first**, in the `+` of Code, holds for one message: the agent answers with a plan, and
   you agree, change it, or send it to a new thread. It changes nothing before.
 - **A limit** names the threads it touches. Paused, they say until when, and resume in one press.
-- **Temporary chat**, on the empty page of Chat: it goes when another chat is opened, and nothing in it
+- **Temporary chat**, an icon at the top right of the empty page of Chat: it goes when another chat is opened, and nothing in it
   is remembered. Undo brings it back for a few seconds.
 - **Above a conversation**: project and name at the left; Run, open elsewhere, the branch or worktree,
   then the next step of Git at the right. The button of that step leaves once nothing is left.
