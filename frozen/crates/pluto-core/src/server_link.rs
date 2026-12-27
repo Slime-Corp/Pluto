@@ -24,6 +24,7 @@ use retries::Retries;
 
 pub(crate) use deliveries::may_be_kept;
 pub use deliveries::{ANOTHER_SERVER, REQUEST_ENDED, Sending, TOO_MANY};
+pub use retries::{STABLE, retry_delay};
 
 mod deliveries;
 #[cfg(test)]

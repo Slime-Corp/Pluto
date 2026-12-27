@@ -1,0 +1,390 @@
+//! The page: its header, what stands in the way of it, and what the Bot said, beside the lists or
+//! over them where the window is narrow.
+
+use std::sync::Arc;
+
+use chrono::Local;
+use eframe::egui::{Id, Pos2, Rect, Ui, UiBuilder, Vec2};
+use pluto_core::bot::{Call, Notice as Said, State};
+
+use super::parts::{DAY, Line, Listing, by_day, day_line, day_name, kind_icon, small, words};
+use crate::app::App;
+use crate::theme::{self, Weight, font};
+use crate::ui::forge::{Blank, Notice};
+use crate::ui::in_view::Guess;
+use crate::ui::settings_parts::{BUTTON, Button, Look, hairline, icon_button};
+use crate::ui::widgets;
+
+/// Under this width, the lists stand under what the Bot said, and the header's buttons are icons.
+const NARROW: f32 = 768.0;
+/// Of a line of what it said.
+const WIDEST: f32 = 720.0;
+/// Between the icon of a line and its words.
+const ASIDE: f32 = 28.0;
+/// Of a button of the header that is an icon alone.
+const ICON_BUTTON: f32 = 28.0;
+pub(super) const FOLLOW: &str = "Follow something";
+const CAN: &str = "It can watch a thread, a page, a price, releases or tests, and remind you. When \
+                   something happens, it says so here and on your desktop.";
+
+/// What a line of what it said opens.
+enum Go {
+    Thread(String),
+    Web(String),
+}
+
+impl App {
+    pub(crate) fn bot_page(&mut self, ui: &mut Ui, rect: Rect) {
+        ui.painter().rect_filled(rect, 0.0, theme::background());
+        if let Some((_, menu, _)) = &mut self.bot.menu {
+            menu.keys(ui);
+        }
+        let narrow = rect.width() < NARROW;
+        let top = rect.top() + theme::TOPBAR_HEIGHT;
+        let bar = Rect::from_min_max(rect.min, Pos2::new(rect.right(), top));
+        let body = Rect::from_min_max(Pos2::new(rect.left(), top), rect.max);
+        hairline(ui, rect.left(), rect.right(), top - 1.0);
+        self.bot_header(ui, bar, narrow);
+        match self.bot.state.clone() {
+            Some(state) => {
+                let body = self.bot_banners(ui, body, &state);
+                self.bot_known(ui, body, &state, narrow);
+                self.bot_menu(ui, &state);
+            }
+            None => self.bot_unknown(ui, body),
+        }
+        self.bot_form_dialog(ui);
+    }
+
+    /// The name, how much it follows, and what there is to do.
+    fn bot_header(&mut self, ui: &mut Ui, bar: Rect, narrow: bool) {
+        let listens = self.bot_listens();
+        let state = self.bot.state.clone();
+        let paused = state.as_ref().is_some_and(|state| state.paused);
+        let mut right = bar.right() - 13.0;
+        if state.is_some() {
+            let pausing = self
+                .bot
+                .is_asking(|call| matches!(call, Call::SetPaused(_)));
+            let (icon, label) = match paused {
+                true => ("play", "Resume"),
+                false => ("pause", "Pause"),
+            };
+            let buttons = [
+                ("bot-pause", icon, label, listens && !pausing),
+                ("bot-new", "plus", FOLLOW, listens),
+            ];
+            let gap = if narrow { 4.0 } else { 6.0 };
+            let width = |icon, label| match narrow {
+                true => ICON_BUTTON,
+                false => Button::new(label, Look::Outline).icon(icon).width(ui),
+            };
+            let whole = buttons.map(|(_, icon, label, _)| width(icon, label) + gap);
+            right -= whole.iter().sum::<f32>() - gap;
+            // Drawn in the order that Tab follows.
+            let mut x = right;
+            for ((id, icon, label, enabled), whole) in buttons.into_iter().zip(whole) {
+                let id = ui.id().with(id);
+                let response = if narrow {
+                    let at = Pos2::new(x, bar.center().y - ICON_BUTTON / 2.0);
+                    let place = Rect::from_min_size(at, Vec2::splat(ICON_BUTTON));
+                    icon_button(ui, place, id, icon, label, enabled)
+                } else {
+                    let button = Button::new(label, Look::Outline).icon(icon);
+                    let at = Pos2::new(x, bar.center().y - BUTTON / 2.0);
+                    button.enabled(enabled).show(ui, at.round(), id)
+                };
+                x += whole;
+                match label {
+                    _ if !response.clicked() => {}
+                    FOLLOW => self.open_bot_form(None),
+                    _ => self.ask_bot(Call::SetPaused(!paused)),
+                }
+            }
+        }
+        let medium = font(14.0, Weight::Medium);
+        let left = self.titlebar_left(bar);
+        let title = widgets::text_width(ui, "Bot", medium.clone()).ceil();
+        let at = Pos2::new(left, bar.center().y - 10.0);
+        words(
+            ui,
+            "bot-title",
+            at,
+            "Bot",
+            (medium, theme::foreground()),
+            title + 1.0,
+            1,
+        );
+        if let Some(state) = state {
+            let at = Pos2::new(left + title + 10.0, bar.center().y - 8.0);
+            let room = right - 8.0 - at.x;
+            let look = small(theme::muted_foreground());
+            words(ui, "bot-follows", at, &state.summary(), look, room, 1);
+        }
+    }
+
+    /// What to know before reading what is known, over it. Returns what is left of `body`.
+    fn bot_banners(&mut self, ui: &mut Ui, body: Rect, state: &State) -> Rect {
+        let mut notices = Vec::new();
+        if !self.connected() {
+            let text = format!(
+                "{} is not connected. This is what the Bot last said; it can be asked again once \
+                 the connection is back.",
+                self.environment_label()
+            );
+            let color = theme::muted_foreground();
+            notices.push(("wifi-off", color, text, None));
+        } else if let Some(failure) = &self.bot.failure {
+            let text = format!("What follows may be old. {failure}");
+            let color = theme::warning_foreground();
+            notices.push(("triangle-alert", color, text, Some("Try again")));
+        }
+        if state.paused {
+            let text =
+                "Paused: the Bot looks at nothing and tells you nothing until you resume it.";
+            let color = theme::muted_foreground();
+            notices.push(("pause", color, text.to_owned(), None));
+        }
+        if notices.is_empty() {
+            return body;
+        }
+        let place = body.shrink2(Vec2::new(16.0, 12.0));
+        let mut child = ui.new_child(UiBuilder::new().max_rect(place).id_salt("bot-banners"));
+        child.spacing_mut().item_spacing = Vec2::ZERO;
+        let mut again = false;
+        for (icon, color, text, button) in &notices {
+            let notice = Notice {
+                icon,
+                color: *color,
+                text,
+                button: *button,
+            };
+            again |= notice.show(&mut child, Id::new(("bot-banner", icon)), place.width());
+            child.add_space(8.0);
+        }
+        if again {
+            self.retry_bot();
+        }
+        Rect::from_min_max(Pos2::new(body.left(), child.cursor().top()), body.max)
+    }
+
+    /// Nothing was ever said by this server.
+    fn bot_unknown(&mut self, ui: &mut Ui, body: Rect) {
+        let connected = self.connected();
+        let away = format!("{} is not connected", self.environment_label());
+        let (title, text, buttons): (&str, &str, &[&str]) = match &self.bot.failure {
+            _ if !connected => (&away, "Its Bot shows again when it reconnects.", &[]),
+            // Until the server has said what it is, nothing tells what it lacks.
+            _ if self.state.config.is_null() => ("Loading\u{2026}", "", &[]),
+            _ if !self.has_bot() => (
+                "This server has no Bot",
+                "It came with a later version of it.",
+                &[],
+            ),
+            Some(failure) => ("Could not read the Bot", failure, &["Try again"]),
+            None => ("Loading\u{2026}", "", &[]),
+        };
+        let blank = Blank {
+            icon: "bot",
+            title,
+            text,
+            buttons,
+        };
+        if blank.show(ui, body).is_some() {
+            self.retry_bot();
+        }
+    }
+
+    fn bot_known(&mut self, ui: &mut Ui, body: Rect, state: &Arc<State>, narrow: bool) {
+        if state.is_blank() {
+            self.bot_follows_nothing(ui, body);
+            return;
+        }
+        let (mut said, mut lists) = (body, body);
+        if narrow {
+            let middle = (body.top() + body.height() * 0.5).round();
+            said.max.y = middle;
+            lists.min.y = middle + 1.0;
+            hairline(ui, body.left(), body.right(), middle);
+        } else {
+            let middle = body.right() - (body.width() * 0.36).clamp(300.0, 440.0).round();
+            said.max.x = middle;
+            lists.min.x = middle + 1.0;
+            let line = Rect::from_min_max(
+                Pos2::new(middle, body.top()),
+                Pos2::new(lists.left(), body.bottom()),
+            );
+            ui.painter().rect_filled(line, 0.0, theme::border());
+        }
+        self.bot_said(ui, said, state);
+        self.bot_lists(ui, lists, state);
+    }
+
+    pub(super) fn bot_follows_nothing(&mut self, ui: &mut Ui, area: Rect) {
+        let buttons: &[&str] = match self.bot_listens() {
+            true => &[FOLLOW],
+            false => &[],
+        };
+        let blank = Blank {
+            icon: "bot",
+            title: "The Bot follows nothing yet",
+            text: CAN,
+            buttons,
+        };
+        if blank.show(ui, area).is_some() {
+            self.open_bot_form(None);
+        }
+    }
+
+    /// What it said, the newest at the end, day by day.
+    fn bot_said(&mut self, ui: &mut Ui, area: Rect, state: &State) {
+        if state.notices.is_empty() {
+            let blank = Blank {
+                icon: "bot",
+                title: "It has not told you anything yet",
+                text: "What it finds shows here, the newest at the end.",
+                buttons: &[],
+            };
+            blank.show(ui, area);
+            return;
+        }
+        let lines = by_day(state.notices.iter().map(|notice| notice.at));
+        let key = |line: &Line| match line {
+            Line::Day(day) => Id::new(("bot-day", day)),
+            Line::One(place) => Id::new(("bot-said", &state.notices[*place].id)),
+        };
+        let keys: Vec<Id> = lines.iter().map(key).collect();
+        let now = self.now;
+        let mut go = None;
+        let guess = |place: usize| match &lines[place] {
+            Line::Day(_) => Guess {
+                height: DAY,
+                stops: false,
+            },
+            Line::One(place) => {
+                let notice = &state.notices[*place];
+                Guess {
+                    height: 90.0,
+                    stops: notice.thread.is_some() || notice.url.is_some(),
+                }
+            }
+        };
+        let listing = Listing {
+            name: "What the Bot said",
+            from_end: true,
+            widest: WIDEST,
+        };
+        let drawn = listing.show(
+            ui,
+            area,
+            &keys,
+            guess,
+            |ui, place, at, width| match &lines[place] {
+                Line::Day(day) => day_line(ui, at, width, &day_name(*day, now)),
+                Line::One(place) => {
+                    let notice = &state.notices[*place];
+                    let source = state.source(notice);
+                    said(ui, at, width, notice, &source, &mut go)
+                }
+            },
+        );
+        self.bot.said = Some(drawn);
+        match go {
+            // One that was deleted since would open on nothing.
+            Some(Go::Thread(id)) if self.listed_thread(&id).is_none() => self.thread_is_gone(),
+            Some(Go::Thread(id)) => self.open_thread_route(id),
+            Some(Go::Web(url)) => self.browse(&url),
+            None => {}
+        }
+    }
+}
+
+/// One thing that it said: where it comes from and its hour, its title, its text and what it opens.
+/// Returns its height.
+fn said(ui: &Ui, at: Pos2, width: f32, notice: &Said, source: &str, go: &mut Option<Go>) -> f32 {
+    let muted = theme::muted_foreground();
+    let mut y = at.y + 8.0;
+    let (left, mut right) = (at.x + ASIDE, at.x + width);
+    let icon = Rect::from_min_size(Pos2::new(at.x, y), Vec2::splat(16.0));
+    theme::paint_icon(ui, kind_icon(&notice.kind), icon, 16.0, muted);
+    if let Some(time) = notice.at {
+        let hour = widgets::hour_minute(time.with_timezone(&Local));
+        let own = widgets::text_width(ui, &hour, small(muted).0).ceil() + 1.0;
+        right -= own;
+        words(ui, "hour", Pos2::new(right, y), &hour, small(muted), own, 1);
+        right -= 8.0;
+    }
+    if notice.bad {
+        let color = theme::warning_foreground();
+        let own = widgets::text_width(ui, "Problem", small(color).0).ceil() + 1.0;
+        right -= own;
+        words(
+            ui,
+            "bad",
+            Pos2::new(right, y),
+            "Problem",
+            small(color),
+            own,
+            1,
+        );
+        let sign = Rect::from_min_size(Pos2::new(right - 18.0, y + 1.0), Vec2::splat(14.0));
+        theme::paint_icon(ui, "triangle-alert", sign, 14.0, color);
+        right -= 26.0;
+    }
+    let room = right - left;
+    y += words(
+        ui,
+        "source",
+        Pos2::new(left, y),
+        source,
+        small(muted),
+        room,
+        1,
+    ) + 2.0;
+    let room = width - ASIDE;
+    let title = (font(14.0, Weight::Medium), theme::foreground());
+    y += words(
+        ui,
+        "title",
+        Pos2::new(left, y),
+        &notice.title,
+        title,
+        room,
+        3,
+    );
+    if !notice.text.is_empty() && notice.text != notice.title {
+        let look = font(14.0, Weight::Regular);
+        let color = theme::alpha(theme::foreground(), 0.9);
+        let laid = widgets::galley(ui, &notice.text, look, color, 20.0, room);
+        let height = laid.size().y;
+        let at = Pos2::new(left, y + 2.0);
+        widgets::selectable_galley(ui, ui.id().with("text"), at, laid, color);
+        y += height + 2.0;
+    }
+    let thread = notice.thread.clone().map(Go::Thread);
+    let web = notice.url.clone().map(Go::Web);
+    let mut x = left;
+    if thread.is_some() || web.is_some() {
+        y += 8.0;
+    }
+    for opens in [thread, web].into_iter().flatten() {
+        let (id, icon, label, tip) = match &opens {
+            Go::Thread(_) => ("thread", "square-terminal", "Open the thread", None),
+            Go::Web(url) => ("web", "external-link", "Open the page", Some(url.clone())),
+        };
+        let name = format!("{label}, {}", notice.title);
+        let button = Button::new(label, Look::Outline).icon(icon).named(&name);
+        let mut response = button.show(ui, Pos2::new(x, y), ui.id().with(id));
+        x += button.width(ui) + 6.0;
+        if let Some(tip) = tip {
+            response = response.on_hover_text(tip);
+        }
+        if response.clicked() {
+            *go = Some(opens);
+        }
+    }
+    if x > left {
+        y += BUTTON;
+    }
+    y + 10.0 - at.y
+}

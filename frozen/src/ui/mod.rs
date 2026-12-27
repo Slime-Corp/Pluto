@@ -5,6 +5,7 @@ pub mod agent_requests;
 pub(crate) mod announcer;
 pub mod attachments;
 pub mod backdrop;
+pub mod bot;
 pub mod branch_picker;
 pub mod changed_files;
 pub mod chat;

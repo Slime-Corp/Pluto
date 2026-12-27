@@ -253,8 +253,9 @@ impl App {
         self.issues.reading.picker = Some(picker);
     }
 
-    /// The threads whose title or project has the words of `query`, the last active first.
-    fn threads_to_link(&self, query: &str, issue: &Reference) -> Vec<(String, Choice)> {
+    /// The threads whose title or project has the words of `query`, with their project's title, the
+    /// last active first.
+    pub(crate) fn threads_named(&self, query: &str) -> Vec<(&Thread, &str)> {
         let query = query.to_lowercase();
         let words: Vec<&str> = query.split_whitespace().collect();
         let hidden = self.tag_hidden_threads();
@@ -275,11 +276,16 @@ impl App {
                 words
                     .iter()
                     .all(|word| whole.contains(word))
-                    .then_some((thread, project))
+                    .then_some((&**thread, project))
             })
             .collect();
         threads.sort_by_key(|(thread, _)| Reverse(&thread.updated_at));
         threads
+    }
+
+    /// The threads that `query` finds, to link `issue` to.
+    fn threads_to_link(&self, query: &str, issue: &Reference) -> Vec<(String, Choice)> {
+        self.threads_named(query)
             .into_iter()
             .map(|(thread, project)| {
                 let linked = is_linked(&thread.issues, issue);

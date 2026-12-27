@@ -1,0 +1,70 @@
+//! The Bot's alerts: a toast or a notification of the desktop, as the threads' are and in the same
+//! mode (`thread_notifications`). `pluto_core::bot::teller` says what is still to tell.
+
+use std::time::Duration;
+
+use eframe::egui;
+use pluto_core::bot::teller::Telling;
+
+use crate::app::App;
+use crate::ui::thread_notifications::{Alert, COMPLETION_SOUND, INPUT_SOUND, News};
+use crate::ui::toasts::Kind;
+use crate::ui::widgets::draw_again_in;
+
+/// egui's clock, as the teller counts.
+fn clock(now: f64) -> Duration {
+    Duration::try_from_secs_f64(now).unwrap_or_default()
+}
+
+impl App {
+    /// This client told what the thread `id` did, or shows it: the Bot does not say it again.
+    pub(in crate::ui) fn thread_was_told(&mut self, id: &str) {
+        if self.has_bot() {
+            self.bot.teller.told(id, self.now);
+        }
+    }
+
+    /// The threads whose conversation is on the screen, the one beside the main view too.
+    pub(crate) fn ids_in_sight(&self) -> Vec<String> {
+        let shown = self.threads_in_sight().into_iter().flatten();
+        shown.map(|thread| thread.id.clone()).collect()
+    }
+
+    /// What the desktop is asked to tell of what the Bot said since the last call, if anything. A
+    /// toast is shown here.
+    pub(in crate::ui) fn bot_alert(&mut self, ctx: &egui::Context) -> Option<(News, Alert)> {
+        // What an older connection said waits for the new one: it may have been read since.
+        let state = self.bot.state.clone().filter(|_| self.bot.fresh)?;
+        let (focused, now) = ctx.input(|i| (i.viewport().focused.unwrap_or(true), i.time));
+        if focused && self.bot_in_sight() {
+            self.bot.teller.seen(&state);
+            return None;
+        }
+        let in_sight = match focused {
+            true => self.ids_in_sight(),
+            false => Vec::new(),
+        };
+        let mut tell = || self.bot.teller.tell(&state, clock(now), &in_sight);
+        let (alert, left) = match tell() {
+            Telling::Now(alert) => (Some(alert), tell()),
+            left => (None, left),
+        };
+        if let Telling::Later(wait) = left {
+            draw_again_in(ctx, wait.as_secs_f32());
+        }
+        let alert = alert?;
+        let (kind, sound) = match alert.bad {
+            true => (Kind::Warning, INPUT_SOUND),
+            false => (Kind::Info, COMPLETION_SOUND),
+        };
+        let news = News {
+            title: alert.title,
+            body: alert.body,
+            opens: alert.opens,
+            kind,
+            sound,
+        };
+        let asked = self.tell(&news, focused, now)?;
+        Some((news, asked))
+    }
+}

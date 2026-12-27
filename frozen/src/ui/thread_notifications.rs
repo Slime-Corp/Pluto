@@ -14,6 +14,9 @@
 //! An end that waits a little before it is told (`Scanner::released`) asks for one frame, when its
 //! time is over. A connection lost meanwhile changes nothing to it, and Pluto that closes tells it.
 //!
+//! What the Bot says goes the same way (`crate::ui::bot`), which learns from here of which threads
+//! this client told by itself.
+//!
 //! Not ported: the dock badge, and closing the notifications when the window gets focus.
 
 use std::collections::HashMap;
@@ -24,6 +27,7 @@ use std::time::Duration;
 
 use eframe::egui;
 
+use pluto_core::bot::teller::Opens;
 use pluto_core::notifications::{Event, Scanner};
 
 use crate::app::App;
@@ -34,8 +38,8 @@ const ICON: &[u8] = include_bytes!("../../../assets/logo/pluto.png");
 
 /// The two sounds, by their names in the freedesktop sound naming specification: a thread that
 /// finished, and one that needs the user (`notification-completion`, `notification-input`).
-const COMPLETION_SOUND: &str = "complete";
-const INPUT_SOUND: &str = "window-attention";
+pub(super) const COMPLETION_SOUND: &str = "complete";
+pub(super) const INPUT_SOUND: &str = "window-attention";
 
 /// How long a sound is taken to last, in seconds: the same one is not asked again meanwhile, so
 /// threads that finish together are heard once. T3's last 0.6 and 0.7.
@@ -46,11 +50,52 @@ const PASSING: u32 = 2000;
 
 /// How the desktop is asked to tell an event.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Alert {
+pub(super) struct Alert {
     /// The notification is there to be read, and the desktop may keep it in its list. Otherwise it
     /// only carries the sound, and passes.
-    lasting: bool,
-    sound: Option<&'static str>,
+    pub lasting: bool,
+    pub sound: Option<&'static str>,
+}
+
+/// Something to tell, whoever says it.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct News {
+    pub title: String,
+    pub body: String,
+    /// What a click on it opens.
+    pub opens: Opens,
+    /// Of its toast.
+    pub kind: toasts::Kind,
+    pub sound: &'static str,
+}
+
+impl From<&Event> for News {
+    fn from(event: &Event) -> Self {
+        let (kind, sound) = if event.completion {
+            (toasts::Kind::Success, COMPLETION_SOUND)
+        } else if event.title == "Thread failed" {
+            (toasts::Kind::Error, INPUT_SOUND)
+        } else {
+            (toasts::Kind::Info, INPUT_SOUND)
+        };
+        Self {
+            title: event.title.to_owned(),
+            body: event.body.clone(),
+            opens: Opens::Thread(event.thread_id.clone()),
+            kind,
+            sound,
+        }
+    }
+}
+
+impl News {
+    /// What the button that opens it says.
+    fn action(&self) -> &'static str {
+        match self.opens {
+            Opens::Thread(_) => "Open thread",
+            Opens::Bot => "Open the Bot",
+        }
+    }
 }
 
 /// What the desktop is asked in `mode` (`notificationMode`), if anything: `toast` tells that Pluto
@@ -76,8 +121,8 @@ pub(crate) struct ThreadNotifications {
     scanned: Option<u64>,
     /// When each sound was last asked, on egui's clock.
     played: HashMap<&'static str, f64>,
-    /// Threads whose notification was clicked.
-    opened: (mpsc::Sender<String>, mpsc::Receiver<String>),
+    /// What the notifications that were clicked open.
+    opened: (mpsc::Sender<Opens>, mpsc::Receiver<Opens>),
 }
 
 impl Default for ThreadNotifications {
@@ -91,17 +136,18 @@ impl Default for ThreadNotifications {
     }
 }
 
-/// What `notify-send` is started with for `event`. It runs until a `clickable` notification is
+/// What `notify-send` is started with for `news`. It runs until a `clickable` notification is
 /// clicked or closed, and ends at once after another.
 fn notification_arguments(
-    event: &Event,
+    news: impl Into<News>,
     alert: Alert,
     icon: Option<&Path>,
     clickable: bool,
 ) -> Vec<String> {
+    let news = news.into();
     let mut arguments = vec!["--app-name=Pluto".to_owned()];
     if clickable {
-        arguments.push("--action=default=Open thread".to_owned());
+        arguments.push(format!("--action=default={}", news.action()));
     }
     arguments.push(match alert.sound {
         Some(sound) => format!("--hint=string:sound-name:{sound}"),
@@ -114,20 +160,16 @@ fn notification_arguments(
     if let Some(icon) = icon {
         arguments.push(format!("--icon={}", icon.display()));
     }
-    arguments.extend([
-        "--".to_owned(),
-        event.title.to_owned(),
-        notification_body(&event.body),
-    ]);
+    arguments.extend(["--".to_owned(), news.title, notification_body(&news.body)]);
     arguments
 }
 
-fn notify_send(event: &Event, alert: Alert, clickable: bool) -> Command {
+fn notify_send(news: News, alert: Alert, clickable: bool) -> Command {
     let icon = icon_path();
     let mut command = Command::new("notify-send");
     command
         .args(notification_arguments(
-            event,
+            news,
             alert,
             icon.as_deref(),
             clickable,
@@ -137,25 +179,26 @@ fn notify_send(event: &Event, alert: Alert, clickable: bool) -> Command {
     command
 }
 
-/// Tells `event` through a system notification; a click sends its thread to `opened`. The program
+/// Tells `news` through a system notification; a click sends what it opens to `opened`. The program
 /// waits for that click, on a thread of its own.
-fn notify_desktop(event: Event, alert: Alert, opened: mpsc::Sender<String>, ctx: egui::Context) {
+fn notify_desktop(news: News, alert: Alert, opened: mpsc::Sender<Opens>, ctx: egui::Context) {
     std::thread::spawn(move || {
-        let Ok(output) = notify_send(&event, alert, true).output() else {
+        let opens = news.opens.clone();
+        let Ok(output) = notify_send(news, alert, true).output() else {
             return;
         };
         if String::from_utf8_lossy(&output.stdout).trim() == "default" {
-            let _ = opened.send(event.thread_id);
+            let _ = opened.send(opens);
             ctx.request_repaint();
         }
     });
 }
 
-/// The notification's body: a thread's title, from the server, escaped, since notification
-/// servers read the body as markup (the Desktop Notifications specification's `body-markup`).
-fn notification_body(title: &str) -> String {
-    title
-        .replace('&', "&amp;")
+/// The notification's body: a thread's title or a page's words, from the server, escaped, since
+/// notification servers read the body as markup (the Desktop Notifications specification's
+/// `body-markup`).
+fn notification_body(body: &str) -> String {
+    body.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
 }
@@ -179,25 +222,50 @@ fn icon_path() -> Option<std::path::PathBuf> {
 }
 
 impl App {
-    /// Notifies the thread events since the last frame, and opens the
-    /// threads whose notification was clicked.
+    /// Notifies the thread events since the last frame, then what the Bot says, and opens what the
+    /// notifications that were clicked lead to.
     pub(crate) fn thread_notifications(&mut self, ctx: &egui::Context) {
-        while let Ok(thread_id) = self.thread_notifications.opened.1.try_recv() {
-            self.settings_page = None;
-            self.select_thread(Some(thread_id));
+        while let Ok(opens) = self.thread_notifications.opened.1.try_recv() {
+            self.open_alert(opens);
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
-        for (event, alert) in self.thread_alerts(ctx) {
+        for (news, alert) in self.desktop_alerts(ctx) {
             let opened = self.thread_notifications.opened.0.clone();
-            notify_desktop(event, alert, opened, ctx.clone());
+            notify_desktop(news, alert, opened, ctx.clone());
         }
+    }
+
+    /// Opens what an alert told of, from a toast or from the desktop. A thread that left the list
+    /// since would open on nothing: the Bot's page has what was said of it.
+    pub(crate) fn open_alert(&mut self, opens: Opens) {
+        self.settings_page = None;
+        match opens {
+            Opens::Thread(id) if self.has_bot() && self.listed_thread(&id).is_none() => {
+                self.open_bot();
+                self.thread_is_gone();
+            }
+            Opens::Thread(id) => self.open_thread_route(id),
+            Opens::Bot => self.open_bot(),
+        }
+    }
+
+    /// What the desktop is asked to tell since the last frame. What Pluto tells itself is shown
+    /// here.
+    pub(super) fn desktop_alerts(&mut self, ctx: &egui::Context) -> Vec<(News, Alert)> {
+        let events = self.thread_alerts(ctx).into_iter();
+        let mut alerts: Vec<_> = events
+            .map(|(event, alert)| (News::from(&event), alert))
+            .collect();
+        // After the threads: it does not repeat what they say.
+        alerts.extend(self.bot_alert(ctx));
+        alerts
     }
 
     /// Pluto closes: what waits is told now, and nobody is left to open its thread.
     pub(crate) fn last_thread_notifications(&mut self) {
         for (event, alert) in self.last_thread_alerts() {
             // Without the desktop's program, there is nowhere left to say it.
-            let _ = notify_send(&event, alert, false).spawn();
+            let _ = notify_send((&event).into(), alert, false).spawn();
         }
     }
 
@@ -245,6 +313,15 @@ impl App {
         if events.is_empty() {
             return alerts;
         }
+        // What is before the eyes of the owner needs no word of the Bot's either, whichever project
+        // the list shows. The Bot does tell what the filter below keeps quiet: it was asked to.
+        if focused {
+            for id in self.ids_in_sight() {
+                if events.iter().any(|event| event.thread_id == id) {
+                    self.thread_was_told(&id);
+                }
+            }
+        }
         let hidden = self.tag_hidden_threads();
         let listed = self.scoped_project().map(|project| project.id.as_str());
         let threads = &self.state.threads;
@@ -258,46 +335,39 @@ impl App {
             });
             !silent && !hidden.contains(event.thread_id.as_str())
         });
-        let mode = self.client_setting("notificationMode");
-        let in_app = self.client_setting("inAppNotificationsEnabled") == true;
         // Only the main view's: one beside it still says that it ended, as in T3.
         let [in_sight, _] = self.threads_in_sight();
         for event in events {
+            self.thread_was_told(&event.thread_id);
             let viewing = in_sight.as_ref().is_some_and(|t| t.id == event.thread_id);
             if focused && viewing {
                 continue;
             }
-            let toast = in_app && focused;
-            let sound = if event.completion {
-                COMPLETION_SOUND
-            } else {
-                INPUT_SOUND
-            };
-            let played = &mut self.thread_notifications.played;
-            let playing = (played.get(sound)).is_some_and(|at| now < at + SOUND_LENGTH);
-            let alert = alert(mode.as_str(), toast, (!playing).then_some(sound));
-            if alert.is_some_and(|alert| alert.sound.is_some()) {
-                played.insert(sound, now);
-            }
-            if toast {
-                let kind = if event.completion {
-                    toasts::Kind::Success
-                } else if event.title == "Thread failed" {
-                    toasts::Kind::Error
-                } else {
-                    toasts::Kind::Info
-                };
-                let mut toast =
-                    toasts::Toast::new(kind, event.title).description(event.body.clone());
-                toast.action = Some((
-                    "Open thread".into(),
-                    toasts::Action::OpenThread(event.thread_id.clone()),
-                ));
-                self.toasts.add(toast);
-            }
+            let alert = self.tell(&News::from(&event), focused, now);
             alerts.extend(alert.map(|alert| (event, alert)));
         }
         alerts
+    }
+
+    /// Tells `news`: shows a toast when Pluto tells it itself, `focused` or not, and gives how the
+    /// desktop is to be asked, at `now` on egui's clock, if it is.
+    pub(super) fn tell(&mut self, news: &News, focused: bool, now: f64) -> Option<Alert> {
+        let mode = self.client_setting("notificationMode");
+        let toast = self.client_setting("inAppNotificationsEnabled") == true && focused;
+        let played = &mut self.thread_notifications.played;
+        let playing = (played.get(news.sound)).is_some_and(|at| now < at + SOUND_LENGTH);
+        let alert = alert(mode.as_str(), toast, (!playing).then_some(news.sound));
+        if alert.is_some_and(|alert| alert.sound.is_some()) {
+            played.insert(news.sound, now);
+        }
+        if toast {
+            let mut toast =
+                toasts::Toast::new(news.kind, &*news.title).description(news.body.clone());
+            let open = toasts::Action::OpenAlert(news.opens.clone());
+            toast.action = Some((news.action().into(), open));
+            self.toasts.add(toast);
+        }
+        alert
     }
 }
 
@@ -731,6 +801,68 @@ mod tests {
                 .iter()
                 .any(|argument| argument.contains("sound-name"))
         );
+    }
+
+    /// The Bot's go the same way: a web page's words are never markup either.
+    #[test]
+    fn a_notification_of_the_bot_opens_what_it_tells() {
+        let news = |opens| News {
+            title: "Television".into(),
+            body: "Now at 549 <EUR>".into(),
+            opens,
+            kind: toasts::Kind::Info,
+            sound: COMPLETION_SOUND,
+        };
+        let arguments = notification_arguments(news(Opens::Bot), READ, None, true);
+        assert_eq!(
+            arguments,
+            [
+                "--app-name=Pluto",
+                "--action=default=Open the Bot",
+                "--hint=boolean:suppress-sound:true",
+                "--",
+                "Television",
+                "Now at 549 &lt;EUR&gt;",
+            ]
+        );
+        let arguments = notification_arguments(news(Opens::Thread("a".into())), READ, None, true);
+        assert_eq!(arguments[1], "--action=default=Open thread");
+
+        // What a click does, from the settings: the mode is off, no program starts.
+        let mut client = Client::new(json!("off"), false, &["a"]);
+        let ctx = client.ctx.clone();
+        let app = client.harness.state_mut();
+        let opened = app.thread_notifications.opened.0.clone();
+        app.settings_page = Some(0);
+        opened.send(Opens::Bot).expect("the client listens");
+        app.thread_notifications(&ctx);
+        assert_eq!(app.page, Some(crate::app::Page::Bot));
+        assert_eq!(app.settings_page, None);
+        let thread = Opens::Thread("a".into());
+        opened.send(thread).expect("the client listens");
+        app.thread_notifications(&ctx);
+        assert_eq!((app.page, app.selected.as_deref()), (None, Some("a")));
+        // A thread that is gone would open on nothing: the Bot's page has what was said of it.
+        for has_bot in [true, false] {
+            app.state.config["environment"]["capabilities"]["bot"] = json!(has_bot);
+            app.selected = Some("a".into());
+            app.settings_page = Some(0);
+            opened
+                .send(Opens::Thread("gone".into()))
+                .expect("the client listens");
+            app.thread_notifications(&ctx);
+            let shown = (app.page, app.selected.as_deref(), app.settings_page);
+            if has_bot {
+                assert_eq!(shown, (Some(crate::app::Page::Bot), Some("a"), None));
+                let said = app.status.take().map(|(_, words)| words);
+                assert_eq!(
+                    said.as_deref(),
+                    Some("This thread is no longer in the list.")
+                );
+            } else {
+                assert_eq!(shown, (None, Some("gone"), None), "it says so itself");
+            }
+        }
     }
 
     /// Notification servers read the body as markup: a thread's title is shown as written,

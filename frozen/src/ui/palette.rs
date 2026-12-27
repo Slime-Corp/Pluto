@@ -588,6 +588,12 @@ impl App {
                     linked.terms = terms.map(str::to_owned).to_vec();
                     actions.push(linked);
                 }
+                if self.has_bot() {
+                    let mut bot = Item::new("bot", "Open the Bot", Action::Open(App::open_bot));
+                    let terms = ["open the bot", "bot follows", "reminders", "journal"];
+                    bot.terms = terms.map(str::to_owned).to_vec();
+                    actions.push(bot);
+                }
                 if self.has_workflows() {
                     let open = Action::Open(App::open_workflows);
                     let mut workflows = Item::new("workflow", "Open workflows", open);
@@ -1950,6 +1956,7 @@ mod tests {
         let app = client.app();
         app.state.shell(&shell).expect("the shell loads");
         app.state.config["settings"]["workflowsEnabled"] = json!(true);
+        app.state.config["environment"]["capabilities"]["bot"] = json!(true);
         app.select_thread(Some("a".into()));
         client.steps(3);
         client.open(0);
@@ -1972,6 +1979,7 @@ mod tests {
             ("open pull requests", Page::PullRequests),
             ("open issues", Page::Issues),
             ("open workflows", Page::Workflows),
+            ("open the bot", Page::Bot),
             ("new design", Page::Design),
             ("open usage", Page::Usage),
         ];

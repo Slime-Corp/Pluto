@@ -1,6 +1,6 @@
-//! What the page's two dialogs draw with: their frame, and a form's lines from the top down, each
-//! as wide as the dialog. Every control has a name for a screen reader and a ring when it has the
-//! keyboard.
+//! What the page's two dialogs and the Bot's form (`crate::ui::bot`) draw with: their frame, and a
+//! form's lines from the top down, each as wide as the dialog. Every control has a name for a screen
+//! reader and a ring when it has the keyboard.
 
 use std::sync::Arc;
 
@@ -19,9 +19,9 @@ use crate::ui::widgets;
 
 const PAD: f32 = 24.0;
 /// Of a field, a trigger and a dialog's button.
-pub(super) const CONTROL: f32 = 32.0;
+pub(in crate::ui) const CONTROL: f32 = 32.0;
 /// Between two fields.
-pub(super) const GAP: f32 = 20.0;
+pub(in crate::ui) const GAP: f32 = 20.0;
 /// Two fields stand side by side from this width.
 const PAIRED: f32 = 420.0;
 /// The highest a read-only text is before it scrolls (`max-h-64`).
@@ -29,7 +29,7 @@ const TEXT_MAX: f32 = 256.0;
 /// Of what is said above a dialog's buttons, which stay in the window.
 const WARNING_LINES: usize = 8;
 
-pub(super) struct Dialog<'a> {
+pub(in crate::ui) struct Dialog<'a> {
     pub id: &'static str,
     /// What the content shows. It is read from its top as the dialog opens and as this changes.
     pub page: &'a str,
@@ -50,7 +50,7 @@ pub(super) struct Dialog<'a> {
 
 /// What a dialog's last frame asked for.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Said {
+pub(in crate::ui) enum Said {
     Close,
     /// By its place among `Dialog::buttons`.
     Button(usize),
@@ -296,13 +296,13 @@ fn footer(ui: &mut Ui, rect: Rect, label: &str, kind: Kind, enabled: bool) -> (O
 }
 
 /// The next `height` of the dialog.
-pub(super) fn line(ui: &mut Ui, height: f32) -> Rect {
+pub(in crate::ui) fn line(ui: &mut Ui, height: f32) -> Rect {
     let size = Vec2::new(ui.available_width(), height);
     ui.allocate_exact_size(size, Sense::hover()).0
 }
 
 /// The words above a field, and what it takes at the end of their line.
-pub(super) fn label(ui: &mut Ui, text: &str, hint: &str) {
+pub(in crate::ui) fn label(ui: &mut Ui, text: &str, hint: &str) {
     let rect = line(ui, 22.0);
     let words = Rect::from_min_size(rect.min, Vec2::new(rect.width(), 16.0));
     let medium = font(14.0, Weight::Medium);
@@ -341,7 +341,7 @@ pub(super) fn warning(ui: &mut Ui, text: &str) {
 }
 
 /// Two fields side by side, or one under the other where they have no room.
-pub(super) fn pair(ui: &mut Ui, mut draw: impl FnMut(&mut Ui, usize)) {
+pub(in crate::ui) fn pair(ui: &mut Ui, mut draw: impl FnMut(&mut Ui, usize)) {
     let (top, width) = (ui.cursor().min, ui.available_width());
     if width < PAIRED {
         draw(ui, 0);
@@ -378,7 +378,7 @@ fn name(ui: &Ui, id: Id, name: &str) {
 }
 
 /// A line of text to type.
-pub(super) struct Field<'a> {
+pub(in crate::ui) struct Field<'a> {
     pub id: Id,
     /// What a screen reader calls it.
     pub name: &'a str,
@@ -421,7 +421,13 @@ impl Field<'_> {
 }
 
 /// A field of its own line under its words.
-pub(super) fn labeled(ui: &mut Ui, title: &str, hint: &str, field: &Field, text: &mut String) {
+pub(in crate::ui) fn labeled(
+    ui: &mut Ui,
+    title: &str,
+    hint: &str,
+    field: &Field,
+    text: &mut String,
+) {
     label(ui, title, hint);
     let rect = line(ui, CONTROL);
     field.show(ui, rect, text);
@@ -520,7 +526,7 @@ fn switch(ui: &mut Ui, rect: Rect, id: &str, name: &str, on: bool) -> bool {
 }
 
 /// A line with its title, what it does, and its switch.
-pub(super) fn switch_line(ui: &mut Ui, id: &str, title: &str, about: &str, on: &mut bool) {
+pub(in crate::ui) fn switch_line(ui: &mut Ui, id: &str, title: &str, about: &str, on: &mut bool) {
     let (top, width) = (ui.cursor().min, ui.available_width());
     let medium = font(14.0, Weight::Medium);
     let first = Rect::from_min_size(top, Vec2::new(width - 46.0, 20.0));
@@ -572,7 +578,7 @@ fn toggle(ui: &Ui, rect: Rect, id: Id, text: &str, on: bool, enabled: bool) -> b
 
 /// `Toggle`s on as many lines as they need: the words of each, whether it is pressed, and whether
 /// it can be used, `pad` being on both sides of the words. Returns the one clicked.
-pub(super) fn toggles(
+pub(in crate::ui) fn toggles(
     ui: &mut Ui,
     id: &str,
     pad: f32,
@@ -598,7 +604,7 @@ pub(super) fn toggles(
 }
 
 /// What opens a menu (`SelectTrigger size="sm"`): the value, then the chevron.
-pub(super) fn trigger(
+pub(in crate::ui) fn trigger(
     ui: &Ui,
     rect: Rect,
     id: Id,
@@ -645,7 +651,7 @@ pub(super) fn trigger(
 
 /// A value to choose at `rect` among `choices`, each with whether it is the value now, from a menu
 /// whose name in `open` is `menu`. Returns the one chosen.
-pub(super) fn select(
+pub(in crate::ui) fn select(
     ui: &mut Ui,
     rect: Rect,
     open: &mut Option<String>,

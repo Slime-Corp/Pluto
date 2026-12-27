@@ -153,7 +153,7 @@ out, and Pluto keeps what T3 lacks.
      ([ADR-0119](adr/0119-what-the-phone-gains-before-uwui.md)): a message sent once, a light
      opening ([PH1](mobile.md)) (done);
   12. the Bot's first step ([ADR-0126](adr/0126-the-bot-in-two-steps.md)): threads
-     followed, watches, reminders, without a model ([BT1](bot.md)).
+     followed, watches, reminders, without a model ([BT1](bot.md)) (built, waits for A3).
 - The rows the owner cut since are in the inventory's group 5 with their ADRs: 1Password, guest
   links, the interface's language, the issues of Linear and Jira. No other waits for uwui, but several servers on screen
   ([ADR-0092](adr/0092-workflows-issues-and-webhooks-before-uwui.md)).

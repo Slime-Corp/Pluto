@@ -291,6 +291,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   phone remembers only the last request told per thread: an earlier one that comes back is told again.
 - A damaged file of the chat space that holds bytes that are no text, or over 1 MB, cannot be copied
   through the server: Pluto never replaces it, and it must be moved by hand.
+- The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again after a
+  cut may be followed twice, since nothing tells the server that it is the same; the page then shows
+  both. A form that is not sent is lost when Pluto closes. The day and the hour of a reminder are
+  typed, without a calendar. Tab goes through each notice that opens something, 200 at most, before
+  it reaches the lists. An alert of a thread that was archived since says that it is gone, as of a
+  deleted one: the list of threads says the same of both.
+- A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
+  permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has
   no conditional write: two clients that write one file at the same instant can lose a change. A
   rename that the server refuses still reaches the chat project's `project.json`.

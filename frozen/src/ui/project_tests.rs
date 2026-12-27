@@ -1742,13 +1742,14 @@ fn the_root_of_the_server_can_be_added() {
 #[test]
 fn a_late_answer_leaves_the_page_that_is_open() {
     type Go = fn(&mut App);
-    let pages: [(&str, Go); 6] = [
+    let pages: [(&str, Go); 7] = [
         ("settings", App::open_settings),
         ("usage", App::open_usage),
         ("pull requests", App::open_pull_requests),
         ("issues", App::open_issues),
         ("design", App::open_design_home),
         ("workflows", App::open_workflows),
+        ("the Bot", App::open_bot),
     ];
     let on = |app: &App| (app.settings_page, app.page);
     for (name, go) in pages {

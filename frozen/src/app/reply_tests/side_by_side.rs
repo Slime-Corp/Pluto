@@ -108,6 +108,16 @@ fn answered(desk: &mut Desk) -> Vec<(String, Value)> {
         .collect()
 }
 
+/// The Bot says nothing of a thread that is before the eyes of the owner, in either place.
+#[test]
+fn both_threads_are_in_sight() {
+    let mut desk = both();
+    assert_eq!(desk.app().ids_in_sight(), ["a", "s"]);
+    desk.app().page = Some(crate::app::Page::Usage);
+    desk.steps(3);
+    assert_eq!(desk.app().ids_in_sight(), [""; 0]);
+}
+
 /// Its tab is followed, and only while it is shown.
 #[test]
 fn a_thread_is_followed_only_while_its_tab_is_shown() {

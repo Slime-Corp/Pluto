@@ -531,6 +531,7 @@ pub struct App {
     /// The page that replaces the workspace, if any.
     pub(crate) page: Option<Page>,
     pub(crate) workflows: crate::ui::workflows::Workflows,
+    pub(crate) bot: crate::ui::bot::Bot,
     /// `server.discoverSourceControl` for the Source Control settings.
     pub(crate) discovery: crate::ui::source_control::Discovery,
     /// The instance open in the Providers settings editor.
@@ -799,6 +800,7 @@ pub(crate) enum Page {
     Issues,
     Design,
     Workflows,
+    Bot,
 }
 
 #[derive(Default)]
@@ -1131,6 +1133,7 @@ impl App {
             settings_picker: None,
             page: None,
             workflows: crate::ui::workflows::Workflows::read(&drafts),
+            bot: Default::default(),
             discovery: Default::default(),
             providers_selected: None,
             providers_refreshing: false,
@@ -1401,6 +1404,7 @@ impl App {
             self.text_generators_lost();
             self.server_settings_lost();
             self.workflows_lost();
+            self.bot_lost();
             self.pull_requests_lost();
             self.issues_lost();
             self.links_connection_lost();
@@ -2351,6 +2355,8 @@ impl App {
         self.voice.forget_server();
         self.read_aloud.forget_server();
         self.workflows.forget_server();
+        self.bot.forget_server();
+        self.toasts.forget_server();
         self.forget_pull_requests();
         self.forget_issues();
         self.unsaved_settings = Default::default();
@@ -2383,6 +2389,8 @@ impl App {
                 self.settings_page = None;
                 self.open_thread_route(thread_id);
             }
+            Some(crate::ui::toasts::Action::OpenAlert(opens)) => self.open_alert(opens),
+            Some(crate::ui::toasts::Action::AskBot(call)) => self.ask_bot_again(*call),
             Some(crate::ui::toasts::Action::OpenInEditor(path)) => {
                 if let Some(editor) = self.preferred_editor() {
                     self.open_in_editor(&path, editor);
@@ -2528,6 +2536,7 @@ impl eframe::App for App {
         self.watch_voice(ui.ctx());
         self.watch_read_aloud(ui.ctx());
         self.watch_workflows();
+        self.watch_bot(ui.ctx());
         self.watch_pull_requests(ui.ctx());
         self.watch_issues(ui.ctx());
         self.watch_links();
@@ -2598,6 +2607,7 @@ impl eframe::App for App {
                         Page::Issues => self.issues_page(ui, main),
                         Page::Design => self.design_home_page(ui, main),
                         Page::Workflows => self.workflows_page(ui, main),
+                        Page::Bot => self.bot_page(ui, main),
                     }
                 } else if place == Place::Alone {
                 } else if let Some(height) = self
@@ -2950,6 +2960,7 @@ impl App {
             || self.diagnostics_result(&key, &result)
             || self.text_generators_result(&key, &result)
             || self.workflows_result(&key, &result)
+            || self.bot_result(&key, &result)
             || self.pull_request_result(&key, &result)
             || self.issue_result(&key, &result)
             || self.server_settings_result(&key, &result)

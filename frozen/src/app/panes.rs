@@ -997,6 +997,7 @@ impl App {
             settings_picker: _,
             page: _,
             workflows: _,
+            bot: _,
             discovery: _,
             providers_selected: _,
             providers_refreshing: _,

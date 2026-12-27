@@ -721,11 +721,10 @@ impl App {
         }
     }
 
-    /// The search field under "New chat", filtering the chats by day.
-    fn chat_search_row(&mut self, ui: &mut Ui, rect: Rect) {
+    /// The search field at `search_top`, filtering the chats by day.
+    fn chat_search_row(&mut self, ui: &mut Ui, rect: Rect, search_top: f32) {
         let left = rect.left();
         let width = rect.width() - 1.0 - 16.0;
-        let search_top = crate::ui::sidebar::NEW_TOP + 34.0;
         theme::paint_icon(
             ui,
             "search",
@@ -759,7 +758,8 @@ impl App {
         if Self::sidebar_new_row(ui, rect, "New chat") {
             self.new_chat();
         }
-        self.chat_search_row(ui, rect);
+        let below = crate::ui::sidebar::NEW_TOP + self.sidebar_bot_row(ui, rect);
+        self.chat_search_row(ui, rect, below + 34.0);
 
         // The chats, newest first, by day.
         let query = self.search.trim().to_owned();
@@ -818,7 +818,7 @@ impl App {
         chats.sort_by_key(|t| (!pinned.contains(&t.id), std::cmp::Reverse(at(t))));
         let now = chrono::Local::now();
         let list = Rect::from_min_max(
-            Pos2::new(left, crate::ui::sidebar::NEW_TOP + 72.0),
+            Pos2::new(left, below + 72.0),
             Pos2::new(rect.right() - 1.0, rect.bottom() - 48.0),
         );
         let mut open = None;

@@ -20,6 +20,8 @@ const ARROW: f32 = 40.0;
 pub(crate) mod mcp_sign_in;
 mod notices;
 
+pub(in crate::ui) use notices::read_time_zone;
+
 const MESSAGE_LINE: f32 = 22.75;
 /// The load-earlier button: 12px type with `py-1.5`.
 const HISTORY_BUTTON: f32 = 28.0;

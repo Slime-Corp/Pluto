@@ -28,8 +28,8 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 - **The chat's foundations are planned**, by a design session of 2026-12-26
   ([ADR-0114](adr/0114-the-chats-foundations-before-uwui.md)), in the milestones CH1 to CH5 of
   [The chat](chat.md). CH1 is done.
-- **The order, decided by the owner**: A3 and BT1, then the pause until uwui. BT1 is built
-  while A3 waits for the owner's trial, on a branch of the server's next version. During the pause: fixes, and
+- **The order, decided by the owner**: A3 and BT1, then the pause until uwui. BT1 is built;
+  its server waits for A3 on the branch `bt1-bot`. During the pause: fixes, and
   T3's releases. CH2 to CH5, DW3, DW4 and PH2 to PH5 come after uwui ([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)).
 - **The desktop's interface is designed**, by a session of 2026-12-26, for the client on uwui
   ([The desktop](desktop.md), [ADR-0123](adr/0123-a-profile-is-a-server-of-its-own.md) to
@@ -65,7 +65,7 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 | [DW1](design-and-web.md#dw1--the-browser-and-the-pages-in-the-client-2-sessions) | The browser and agents' pages, repaired and safe, in the client | Done. Agents' pages and MCP apps are held to their hosts ([ADR-0109](adr/0109-one-chromium-a-closed-proxy-for-pages.md)), and open no tab, window or mail program; the browser's keys, shortcuts, dialogs, lists, files, downloads, search and tabs after a restart are repaired; pages show at full height, wide ones fitted in the studio. Lists, file choosers and downloads show once A3 has switched the server |
 | [DW2](design-and-web.md#dw2--the-browser-and-the-pages-on-the-server-1-to-2-sessions) | The same on the server's next version: speed, definition, checks for agents | Built; the server's branch waits for A3, and the owner has none of it until then. How to bring it in: Design and Web, DW2 |
 | [CH1](chat.md#ch1--small-repairs-1-session-client) | The chat's small faults in the client gone | Done |
-| [BT1](bot.md#bt1-watches-without-a-model-2-to-3-sessions-server-and-a-small-screen) | The Bot follows threads, watches and reminds, without a model | In progress |
+| [BT1](bot.md#bt1-watches-without-a-model-2-to-3-sessions-server-and-a-small-screen) | The Bot follows threads, watches and reminds, without a model | Built, and tried with the new server on real pages; the server's branch `bt1-bot` waits for A3, and the owner sees nothing of it until then |
 | [CH2](chat.md#ch2--a-chat-of-its-own-2-to-3-sessions-server) | A chat with its own instructions and tools, live search, a ready agent | After uwui |
 | [CH3](chat.md#ch3--one-memory-that-knows-the-owner-2-sessions-server-then-both-clients) | One memory that knows the owner | After uwui |
 | [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-2-sessions-both-clients) | An answer that shows what it used and kept | After uwui |

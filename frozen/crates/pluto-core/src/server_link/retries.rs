@@ -11,7 +11,7 @@ pub(super) const BASE: Duration = Duration::from_secs(1);
 const CEILING: Duration = Duration::from_secs(300);
 /// A connection shorter than this does not start the delays over: a server
 /// that takes it and drops it would be tried in a loop.
-pub(super) const STABLE: Duration = Duration::from_secs(30);
+pub const STABLE: Duration = Duration::from_secs(30);
 /// By how much the wall clock goes on more than [`Instant`], which stops while the machine sleeps,
 /// before the machine is taken to have slept. A clock set forward looks the same: it costs a try.
 const SLEPT: Duration = Duration::from_secs(5);
@@ -27,6 +27,11 @@ fn delay(failures: u32, chance: f64) -> Duration {
     };
     let chance = if chance.is_nan() { 0.0 } else { chance };
     ceiling.mul_f64(0.5 + chance.clamp(0.0, 1.0) / 2.0)
+}
+
+/// The same wait for a stream that a client asks for again by itself.
+pub fn retry_delay(failures: u32) -> Duration {
+    delay(failures, chance())
 }
 
 fn chance() -> f64 {
@@ -78,7 +83,7 @@ impl Retries {
         };
         self.planned = None;
         if self.network.is_some() {
-            self.plan(delay(self.failures, chance()));
+            self.plan(retry_delay(self.failures));
         }
     }
 

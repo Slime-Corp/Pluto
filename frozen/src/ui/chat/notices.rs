@@ -442,10 +442,17 @@ fn usage_limit_label(
     }
 }
 
-/// The viewer's time zone. Read once: it comes from the disk, and a row is drawn at each frame.
+/// The name of the time zone that the hours of this computer are read in. Read once: it comes from
+/// the disk, and a row is drawn at each frame.
 fn time_zone() -> Option<&'static str> {
-    static ZONE: LazyLock<Option<String>> = LazyLock::new(|| iana_time_zone::get_timezone().ok());
+    static ZONE: LazyLock<Option<String>> = LazyLock::new(read_time_zone);
     ZONE.as_deref()
+}
+
+/// The same, read again: it changes on a journey.
+pub(in crate::ui) fn read_time_zone() -> Option<String> {
+    let system = || iana_time_zone::get_timezone().ok();
+    pluto_core::time_zone::name(std::env::var("TZ").ok().as_deref(), system)
 }
 
 /// "Verify Google account", which says on hover where it leads. Returns whether it was clicked.

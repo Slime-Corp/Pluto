@@ -240,6 +240,7 @@ impl App {
                 }
             });
         }
+        items.extend(self.bot_thread_item(&thread.id));
         // The chats have a list of their own, without groups or tags.
         if !self.is_chat_thread(thread) {
             items.extend(self.organize_items(std::slice::from_ref(thread)));
@@ -371,7 +372,9 @@ impl App {
             self.snooze_threads(option, vec![thread.id.clone()]);
             return;
         }
-        if self.organize_clicked(&clicked, std::slice::from_ref(&thread)) {
+        if self.organize_clicked(&clicked, std::slice::from_ref(&thread))
+            || self.bot_thread_clicked(&clicked, id)
+        {
             return;
         }
         match clicked.as_str() {
