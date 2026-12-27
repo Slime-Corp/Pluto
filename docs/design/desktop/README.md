@@ -115,7 +115,7 @@ recalled there, in Pluto's logo and in the Bot's face, nowhere else.
   **panel** at the right (420 to 680, up to 55 % of the window). `Ctrl B` folds the list to a rail.
 - Top of the list: the logo, Pluto's name, Code or Chat as two icons, search, fold. Then what waits,
   the Bot, New thread (or New chat), Scheduled, Library, Dashboard (in Code), then the projects.
-- **Places**, in a profile's settings: Code and Chat, Code alone or Chat alone. Alone, the two icons
+- **Places**, in Appearance, for every profile: Code and Chat, Code alone or Chat alone. Alone, the two icons
   leave, and so do the commands and the search results of the other. What it holds is kept. What
   waits there still calls; once one is in it, the icons are back to return.
 - Threads are grouped by project, always: no second order to choose. Who waits is said above the list, and the
