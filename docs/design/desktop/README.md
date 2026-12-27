@@ -55,7 +55,7 @@ Carbonfox's blacks, neutral. No tint in the greys, no gradient but the horizon.
 - One main button at most in a view. It is grey, not coloured.
 - A destructive act is `--bad` at its second press, not before.
 - Logos of projects and agents are the only other colours, in their makers' own
-  colours: Claude's orange, Gemini's four, Mistral's, GitLab's. OpenAI's, Grok's, OpenCode's and
+  colours: Claude's orange, Gemini's four, GitLab's. OpenAI's, Grok's, OpenCode's and
   GitHub's have none: they follow the text beside them. The Bot's face is grey unless its
   owner chooses a colour in its settings (white, black, yellow, orange, pink, violet,
   blue, green).
