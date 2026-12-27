@@ -54,8 +54,9 @@ Carbonfox's blacks, neutral. No tint in the greys, no gradient but the horizon.
 
 - One main button at most in a view. It is grey, not coloured.
 - A destructive act is `--bad` at its second press, not before.
-- Logos of projects and agents are the only other colours, each in its own: Claude's is orange;
-  OpenAI's, Grok's and OpenCode's are black or white, as their makers draw them. The Bot's face is grey unless its
+- Logos of projects and agents are the only other colours, in their makers' own
+  colours: Claude's orange, Gemini's four, Mistral's, GitLab's. OpenAI's, Grok's, OpenCode's and
+  GitHub's have none: they follow the text beside them. The Bot's face is grey unless its
   owner chooses a colour in its settings (white, black, yellow, orange, pink, violet,
   blue, green).
 - Text meets WCAG AA (4.5:1) on every ground, the horizon included.
@@ -113,6 +114,9 @@ recalled there, in Pluto's logo and in the Bot's face, nowhere else.
   **panel** at the right (420 to 680, up to 55 % of the window). `Ctrl B` folds the list to a rail.
 - Top of the list: the logo, Pluto's name, Code or Chat as two icons, search, fold. Then what waits,
   the Bot, New thread (or New chat), Scheduled, Library, Dashboard (in Code), then the projects.
+- **Places**, in a profile's settings: Code and Chat, Code alone or Chat alone. Alone, the two icons
+  leave, and so do the commands and the search results of the other. What it holds is kept. What
+  waits there still calls; once one is in it, the icons are back to return.
 - Threads are grouped by project, always: no second order to choose. Who waits is said above the list, and the
   Dashboard sorts by state.
 - Bottom: the profile. Its menu holds Settings, Usage, Pull requests and the other profiles.
