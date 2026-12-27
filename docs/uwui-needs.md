@@ -39,7 +39,8 @@ and on messages, against ADR-0190 and ADR-0284 on 2026-12-13. ADR-0353 to ADR-03
 - *New*: they do not mention it.
 
 Rows marked *New (parity)* came on 2026-12-24. Those marked *(design)* came on 2026-12-26 from the
-[desktop's interface](desktop.md), and were read against uwui's ROADMAP of that day. The needs come from the egui client as it is
+[desktop's interface](desktop.md), those marked *(phone)* on 2026-12-27 from [the phone's](mobile-interface.md); each was read
+against uwui's ROADMAP of its day. The needs come from the egui client as it is
 (`frozen/src/`, `frozen/crates/pluto-core`) and from the requirements of 2026-11-06 (ADR-0003).
 Module paths are under `frozen/src/` unless they name a crate.
 
@@ -145,8 +146,19 @@ SlimeEngine's ADR-0202 does not script either case yet.
 | A dense table that sorts, its header staying, its rows folding to show others under them *(design)* | The Dashboard's agents and their subagents | Precision: tables are in its Stage 6, after Pluto's port |
 | A curve and bars over a time axis, whose last point changes four times a second and draws nothing else again *(design)* | Tokens per minute | Precision: its Stage 4 has one simple chart |
 | A very dark radial gradient as large as a 4K window, without visible steps, with a fine grain, drawn once *(design)* | The ground of the window | Yes: dithered radial gradients, its Stage 2; the grain is an image |
+| An element held under the finger: it lifts from where it is, drawn once and then only scaled, what is behind it blurred; the same finger slides to a line of the menu that came and lets go there; one that has not moved chooses nothing *(phone)* | A message or a row that is held ([ADR-0130](adr/0130-what-is-done-with-a-message-comes-by-holding-it.md)) | Precision: its Stage 1 has the long press, its Stage 2 the blur and the groups kept as images; a gesture that goes on from one element to another is not named |
+| Actions of an element given to the screen reader, without a button on the screen *(phone)* | What the long press gives, by TalkBack | New |
+| The user's size of text over a list's rows too, up to 200 %, a row growing with its text *(phone)* | Every list of the phone | Precision: SlimeEngine's ADR-0237 leaves out a list's rows |
+| The system's keyboard followed in step by what stands on it; a menu opened over it without closing it; a press that makes it leave still reaches what was pressed, though that moves *(phone)* | The field, its model and its effort; Allow, after a word typed | Precision: its Stage 5 has the system's keyboard |
+| The second press of a double tap that never falls on another control, come under the finger since the first *(phone)* | Requests that follow each other | New: beside the control that takes no press for a moment, above |
+| A panel that follows the finger from the side of the screen and can be let go halfway, beside Android's own Back from both edges *(phone)* | The sidebar | Precision: motion driven by gestures in its Stage 2, Back in its Stage 5; who takes the edge is not said |
+| A list that fades out at its foot over a ground that is not one colour, without drawing the list apart at each frame *(phone)* | Every page, above the field | Precision: masks in its Stage 2, their cost on a phone not said |
+| An effect that follows a level at a rate of its own, about 15 times a second, and stops with it *(phone)* | The bars of the voice; the sky of the fast effort | Yes: a rate capped for each animation, halved while saving power |
+| Android's web view inside an application's tree: cut, scrolled and covered as any element; asleep, it is a still picture *(phone)* | Pages that agents write, and the Library's previews. CEF and WPE, the engines weighed for the desktop, do not serve here | Precision: its Stage 4 has an image from outside; Android's view is not named |
+| From Android: the entry in the share sheet and the shortcuts, the camera's picture in place, a notification with another text on the locked screen, a store that the phone's lock protects *(phone)* | Sharing to Pluto, pairing, what waits, what is kept without the computer | Precision: its Stage 5 names notifications; the rest may stay in the little Kotlin that hosts it |
 
-All are indispensable but the modal navigation, the capsule's surface and the ground's gradient: the port would lose a function Pluto has or is
+All are indispensable but the modal navigation, the capsule's surface, the ground's gradient and the fade at a list's foot: the
+port would lose a function Pluto has or is
 gaining, or an ADR asks for it. Three needs left the list on 2026-12-24, as nothing planned asks for
 them: the whole code editor ([ADR-0040](adr/0040-out-of-the-plan.md)), the 3D viewport, and the
 global shortcut's small window with its captures of the screen.

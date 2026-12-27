@@ -1,6 +1,7 @@
 # The phone
 
-What Pluto's Android app must do, how it is organised, and in which order it is built. The status is in the [plan](PLAN.md); why is in:
+What Pluto's Android app must do, and in which order it is built. What it looks like is in
+[The phone's interface](mobile-interface.md). The status is in the [plan](PLAN.md); why is in:
 
 - [ADR-0117](adr/0117-how-the-phone-reaches-the-computer.md): reaching the computer from outside;
 - [ADR-0118](adr/0118-the-phones-notifications-are-pushed.md): notifications;
@@ -82,13 +83,10 @@ We found none that approves from a locked phone today, nor one that pushes witho
 
 ## What both apps share
 
-Where the design sessions of the desktop's and the phone's interfaces start from. What it looks like
-is theirs. The desktop's is done:
-[what the phone takes from it](desktop.md#what-the-phone-takes-from-it).
+What it looks like is in [The desktop](desktop.md) and [The phone's interface](mobile-interface.md).
 
-- **Two places, Chat and Code**, the same words and the same conversations on both. The owner leans
-  towards a bar at the bottom of the phone, with the side panel kept for memory, projects, scheduled
-  tasks, usage and settings. The phone's interface session settles it.
+- **Chat and Code**, the same words and the same conversations on both. The phone has the Bot and the Library beside
+  them, in a bar at the bottom ([ADR-0129](adr/0129-the-phones-interface-one-thing-at-a-time.md)).
 - **What waits for you**: one list for both places, above everything: an approval, a question, a secret,
   a limit, from subagents too. Each row says what is asked, by which conversation, and since when.
   Answered on one device, it leaves the others.
@@ -166,13 +164,14 @@ A session is one agent's work on one milestone; the sizes are rough.
 - **Measured.** From a cold start to the last conversation readable; the store's size; the app killed at
   each step: nothing lost, nothing twice.
 
-### PH5 — The chat's screens and the voice (2 to 3 sessions, app)
+### PH5 — The interface and the voice, on uwui
 
-- **Delivers.** The organisation that the phone's interface session settles; actions under an answer
-  (copy, redo, listen); an agent's page opened; the chat space and its projects created from the phone;
-  sharing to Pluto and the shortcut; dictation; a conversation aloud
-  if [the trial](chat.md#what-waits) says it is worth it.
-- **Waits** for that session, for CH4, and for the desktop's reading aloud.
+- **Delivers.** [The phone's interface](mobile-interface.md), whole, at uwui's Stage 5; dictation; a conversation aloud if
+  [the trial](chat.md#what-waits) says it is worth it. Its size is estimated when that stage opens.
+- **Waits** for uwui's Stage 5, the client on uwui, and the desktop's reading aloud. What is under its screens comes with
+  [other milestones](mobile-interface.md#when-each-part-is-built).
+- **Measured.** Against the Kotlin app on the owner's phone: start, frames, memory, power. Each target at least 48 dp; the
+  whole by TalkBack; text at 200 %; nothing drawn at rest.
 
 The rest of the chat on the phone (mathematics, search in messages, versions grouped, sources,
 memories, research) comes with [CH3 to CH5](chat.md#what-the-chat-asks-of-the-phone).

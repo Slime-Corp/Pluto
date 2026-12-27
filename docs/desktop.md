@@ -8,7 +8,8 @@ Nothing of it is built. Why is in:
 - [ADR-0125](adr/0125-how-a-request-is-answered-and-where-it-shows.md): answering an agent, notifications,
   the capsule;
 - [ADR-0126](adr/0126-the-bot-in-two-steps.md): the Bot, described in [its own page](bot.md);
-- [ADR-0127](adr/0127-images-are-drawn-by-the-agents-plans.md): images.
+- [ADR-0127](adr/0127-images-are-drawn-by-the-agents-plans.md) and
+  [ADR-0131](adr/0131-an-image-is-asked-of-a-model-with-its-effort.md): images.
 
 It is drawn: [a page that works, and its design system](design/desktop/README.md) (colours, type, spacing, motion,
 each part). This document holds what was decided; the page shows it.
@@ -73,7 +74,8 @@ colour while they type. They want nothing that they did not ask for in sight.
   application, website, 3D, image, motion, game scene, the rest behind "All"). A kind opens a sheet: one sentence,
   a few choices, no form.
 - **The settings**: pages by subject with a search; those of the profile and its projects apart from those that every
-  profile shares; no Save.
+  profile shares; no Save. Appearance holds the places: Code and Chat, or one alone. The memory is in the profile's, by
+  subject.
 
 ## What the server does not send yet
 
@@ -94,20 +96,8 @@ Until the layer sends a value the client shows a dash, or follows whole only the
 
 ## What the phone takes from it
 
-For the design session of the phone's interface, beside [what both apps share](mobile.md#what-both-apps-share).
-
-- **The words, the states and their shapes**, unchanged.
-- **The three first rules**, above all the first: what waits comes before everything, and nothing says so when nothing
-  waits.
-- **The card of a request and its safety**: a card that has just come takes no touch for 600 ms, a double tap answers
-  once, a command is allowed once read whole. In a notification, Allow only if the whole command fits.
-- **One list for every profile**, the profile named. A phone is paired with each profile it follows.
-- **The Library's kinds**, their order, and images by the agents' plans.
-- **The Bot**: the same conversation and the same list of what it follows.
-- **Undo rather than ask**, with the thumb.
-- **What it draws its own way**: where Chat, Code, the Bot and the profile stand; how the list opens; what is under a
-  message, without a pointer to show it; two panes on a large screen.
-- **What it does not take**: the Dashboard, the panel at the right, the capsule, the keys, several rows chosen at once.
+The words, the states, the drawings, the rules, and the card of a request with its safety. What it draws its own way, and
+what it leaves, is in [The phone's interface](mobile-interface.md#what-differs-from-the-desktop).
 
 ## On a modest machine
 

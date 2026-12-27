@@ -189,7 +189,8 @@ the client on uwui only.
 
 The Android app moves to uwui after the desktop client, at uwui's Stage 5
 ([ADR-0094](adr/0094-the-android-app-moves-to-uwui-too.md)); its stage is written when this one
-ends. The Kotlin app's start, frames, memory and power are measured before its port. Until then the Kotlin app takes fixes, and what the owner asks
+ends. Its interface is designed: [The phone's interface](mobile-interface.md)
+([ADR-0129](adr/0129-the-phones-interface-one-thing-at-a-time.md)). The Kotlin app's start, frames, memory and power are measured before its port. Until then the Kotlin app takes fixes, and what the owner asks
 ([ADR-0119](adr/0119-what-the-phone-gains-before-uwui.md)).
 
 ### Stage D — On the screen

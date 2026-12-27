@@ -35,8 +35,11 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
   ([The desktop](desktop.md), [ADR-0123](adr/0123-a-profile-is-a-server-of-its-own.md) to
   [ADR-0127](adr/0127-images-are-drawn-by-the-agents-plans.md)). Before uwui, today's client takes from it
   only BT1, the first step of [the Bot](bot.md)
-  ([ADR-0126](adr/0126-the-bot-in-two-steps.md)). The phone's interface session is under way. An agent that drives the owner's computer is decided and waits for Yuna and
+  ([ADR-0126](adr/0126-the-bot-in-two-steps.md)). An agent that drives the owner's computer is decided and waits for Yuna and
   Hollow: it is Stage D ([On the screen](on-screen.md)).
+- **The phone's interface is designed**, by a session of 2026-12-26 and 27, for uwui alone
+  ([The phone's interface](mobile-interface.md), [ADR-0129](adr/0129-the-phones-interface-one-thing-at-a-time.md) to
+  [ADR-0131](adr/0131-an-image-is-asked-of-a-model-with-its-effort.md)). Today's app takes nothing of it.
 - The Android app is the owner's daily client on the phone, used a great deal. It stays Pluto's own
   and moves to uwui after the desktop client
   ([ADR-0094](adr/0094-the-android-app-moves-to-uwui-too.md)). Until then it takes fixes, and the
@@ -75,7 +78,7 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 | [PH2](mobile.md#ph2--the-computer-reached-from-outside-2-sessions) | The phone reaches the computer from outside | After uwui |
 | [PH3](mobile.md#ph3--alerts-that-arrive-2-sessions-server-and-app) | Alerts pushed by the server | After uwui |
 | [PH4](mobile.md#ph4--read-and-prepared-without-the-computer-2-to-3-sessions-core-and-app) | Reading and preparing without the computer | After uwui, never beside CH4 |
-| [PH5](mobile.md#ph5--the-chats-screens-and-the-voice-2-to-3-sessions-app) | The chat's screens and the voice on the phone | After uwui |
+| [PH5](mobile.md#ph5--the-interface-and-the-voice-on-uwui) | The phone's interface and the voice, on uwui | After uwui |
 
 ## Stage A — On T3's current release
 

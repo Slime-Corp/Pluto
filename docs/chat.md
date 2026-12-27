@@ -198,8 +198,7 @@ DW3; CH5; DW4. It is asked again then.
 
 ## What the chat asks of the phone
 
-For the design session of the mobile application, which decides its screens. CH3 to CH5 bring what is
-under them:
+CH3 to CH5 bring what is under [the phone's screens](mobile-interface.md):
 
 - mathematics drawn, not shown as code;
 - search in messages, and a jump to the message;
