@@ -174,7 +174,8 @@ design session.
 
 ## Order
 
-CH1, done. Then CH2, CH3, CH4, DW3 and CH5, now, before uwui: the [plan](PLAN.md#the-chat-and-the-bot) says why.
+CH1, done. Then CH2, CH3, CH4 and CH5, now, before uwui: the [plan](PLAN.md#the-chat-the-bot-and-the-library) says why.
+CH5 waits for the versions and the export of the [Library](library.md#milestones) (LB2).
 
 ## What waits
 

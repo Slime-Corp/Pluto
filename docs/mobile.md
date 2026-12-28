@@ -175,7 +175,7 @@ memories, research) comes with [CH3 to CH5](chat.md#what-the-chat-asks-of-the-ph
 
 ## Order
 
-PH1 and PH3, done, but for PH3's week on the owner's phone. The [Bot](PLAN.md#the-chat-and-the-bot) needs it: until PH2,
+PH1 and PH3, done, but for PH3's week on the owner's phone. The [Bot](PLAN.md#the-chat-the-bot-and-the-library) needs it: until PH2,
 an alert is answered only where the phone reaches the computer. The others come after uwui, in an order asked again then.
 
 ## What a client on uwui keeps
