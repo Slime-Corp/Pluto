@@ -13,6 +13,7 @@ use crate::timeline::Expansion;
 use layout::{Layout, Place};
 use pluto_core::server_link::{REQUEST_ENDED, ServerLink, TOO_MANY};
 
+mod desk;
 mod layout;
 pub(crate) mod panes;
 mod replies;
@@ -334,6 +335,7 @@ pub struct App {
     pub(crate) thread_menu: Option<(String, crate::ui::context_menu::State)>,
     /// `threadLastVisitedAtById` (in memory; upstream persists it).
     pub(crate) last_visited: std::collections::HashMap<String, String>,
+    at_desk: desk::AtDesk,
     /// The (thread, completion) last stamped as visited.
     visited_turn: Option<(String, String)>,
     /// Sidebar project filter (`sidebarProjectScopeKey`); `None` shows all projects.
@@ -1017,6 +1019,7 @@ impl App {
             browse: Default::default(),
             thread_menu: None,
             last_visited: load_visits(options.client_settings_path.as_deref()),
+            at_desk: Default::default(),
             visited_turn: None,
             project_scope: None,
             scope_menu: Default::default(),
@@ -2501,6 +2504,7 @@ impl eframe::App for App {
         if back {
             self.folders.window_back();
         }
+        self.tell_at_desk(ui.ctx());
         self.next_turn(ui.ctx());
         self.watch_side_chat_start(ui.ctx());
         self.poll_events();
@@ -2917,7 +2921,8 @@ impl App {
     }
 
     fn rpc_result(&mut self, key: String, result: Result<Value, String>) {
-        if self.thread_find_result(&key, &result)
+        if self.desk_result(&key, &result)
+            || self.thread_find_result(&key, &result)
             || self.command_output_result(&key, &result)
             || self.local_servers_result(&key, &result)
             || self.thread_repositories_result(&key, &result)
