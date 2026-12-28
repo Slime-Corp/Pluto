@@ -7,8 +7,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 
 ## Current
 
-- **The chat and the Bot are built whole now, before uwui** (owner, 2026-12-28), on today's clients:
-  [below](#the-chat-and-the-bot).
+- **The chat, the Bot and the Library are built now, before uwui** (owner, 2026-12-28), on today's clients:
+  [below](#the-chat-the-bot-and-the-library).
 - **The pause holds for the rest** ([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)). The desktop client
   and the Android app take fixes only, and what the owner asks. The server follows T3's stable releases, about once a
   month.
@@ -17,24 +17,27 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
   ([why](plan/README.md#the-order)).
 - **The owner's server is T3 v0.1.17 with Pluto's additions**, since 2026-12-27: the branch `pluto`, worktree
   `~/Projects/pluto-server`. The earlier one is kept as `pluto-0.1.0`. The next changes are prepared on
-  [`pluto-next`](#the-chat-and-the-bot). All have a private copy on GitHub.
+  [`pluto-next`](#the-chat-the-bot-and-the-library). All have a private copy on GitHub.
 - **The owner uses `main`'s client every day.** After each lot, once CI is green, `target/release/pluto` in the main
   checkout is replaced by a fresh release build.
 - **The owner's steps**, which no agent can take: turn on GitHub's private vulnerability reporting; turn Grok Build on
   and sign in to it; give the database's space back (A3).
 
-## The chat and the Bot
+## The chat, the Bot and the Library
 
-- **Why now.** uwui is not ready, and the owner wants both before it. What decides is on the server and in `pluto-core`,
+- **Why now.** uwui is not ready, and the owner wants them before it. What decides is on the server and in `pluto-core`,
   which uwui keeps. The screens are drawn plainly, since they will be drawn again.
-- **Two sessions at once**, each on its own list, one milestone after the other, designed in its own document:
-  - **The chat**: CH2, a chat of its own (now), CH3, CH4 ([The chat](chat.md#milestones)); DW3, the versions and the
-    export that CH5 reuses ([Design and Web](design-and-web.md)); CH5.
+- **Five sessions at once**, each on its own list, one milestone after the other, designed in its own document:
+  - **The chat**: CH2, a chat of its own (now), CH3, CH4, then CH5 ([The chat](chat.md#milestones)),
+    which reuses the Library's versions and export (LB2).
   - **The Bot**: PH3, alerts that arrive on the phone (now; [The phone](mobile.md)), which the Bot needs; then BT2
     ([The Bot](bot.md)), whose conversation and memory wait for CH2 and CH3.
+  - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (now), then LB3, images, and
+    LB5; and LB2, the versions, the export and the list of what was made (now); LB4, the
+    spreadsheets, 3D objects and videos (now).
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
-  repositories, takes `main` in before it merges, and writes to the other before it changes a contract that both use.
-  Neither touches the server's branch `pluto`: both merge into `pluto-next`, which the owner's machine takes when they
+  repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
+  None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
   switch it.
 - **Refused by the owner that day**: also building the large screens that wait for uwui
   ([the list](chat.md#what-waits)); the computer alone, without the phone.
@@ -60,8 +63,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 
 ## After uwui
 
-Designed, and waiting for the client on uwui: Design's three directions ([DW4](design-and-web.md)) and the rest of the
-phone ([PH2, PH4 and PH5](mobile.md)). Their order is the owner's, asked when that work opens.
+Designed, and waiting for the client on uwui: the rest of the phone ([PH2, PH4 and PH5](mobile.md)) and the
+large screens of the chat ([the list](chat.md#what-waits)). Their order is the owner's, asked when that work opens.
 
 ## Ideas
 

@@ -178,7 +178,7 @@ memories, research) comes with [CH3 to CH5](chat.md#what-the-chat-asks-of-the-ph
 
 ## Order
 
-PH1, done. PH3 comes now, before the [Bot](PLAN.md#the-chat-and-the-bot) that needs it: until PH2, an alert is answered
+PH1, done. PH3 comes now, before the [Bot](PLAN.md#the-chat-the-bot-and-the-library) that needs it: until PH2, an alert is answered
 only where the phone reaches the computer. The others come after uwui, in an order asked again then.
 
 ## What a client on uwui keeps

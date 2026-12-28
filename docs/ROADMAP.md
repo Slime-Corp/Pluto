@@ -165,7 +165,7 @@ out, and Pluto keeps what T3 lacks.
 [ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), which the owner stopped on 2026-12-28 ([why](plan/README.md#the-order)).
 
 **Then the pause**, until uwui can draw the client: the server takes T3's stable releases, and the clients fixes only,
-but for the chat and the Bot, built whole meanwhile ([the plan](PLAN.md#the-chat-and-the-bot)).
+but for the chat, the Bot and the Library, built meanwhile ([the plan](PLAN.md#the-chat-the-bot-and-the-library)).
 
 ### Stage C — The client on uwui
 
@@ -173,8 +173,8 @@ but for the chat and the Bot, built whole meanwhile ([the plan](PLAN.md#the-chat
 
 - It is uwui's Stage 4, begun as soon as uwui has its common base, its Stage 1: Pluto is its first program
   ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). The Android app follows, then the web.
-- Its milestones, C1 to C6, and why they come in that order, are in [`plan/`](plan/README.md): the core first, what
-  the owner needs to work in it next, the rest and egui's removal last.
+- Its milestones, C1 to C7, and why they come in that order, are in [`plan/`](plan/README.md): the core first, what
+  the owner needs to work in it next, the rest and egui's removal, then the Library drawn.
 - Built beside the egui client, on the same core and protocol. The egui client's figures are measured
   first.
 - The heavy components are Pluto's own crates on uwui: the terminal, code, differences, Markdown,
@@ -216,8 +216,8 @@ beside them, and acts in the applications they entrusted to it.
 
 ### After
 
-Once the client is on uwui: Design's three directions ([DW4](design-and-web.md)) and what the phone still lacks
-([PH2, PH4 and PH5](mobile.md)). Their order is the owner's, asked when that work opens.
+Once the client is on uwui: what the phone still lacks ([PH2, PH4 and PH5](mobile.md)). Its order is the owner's, asked
+when that work opens.
 
 Not planned, kept in [`ideas.md`](ideas.md): going public.
 
