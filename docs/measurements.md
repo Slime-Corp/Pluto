@@ -363,12 +363,12 @@ How: `sqlite3` on the copy opened read-only and immutable; sizes from `dbstat`, 
 ## A chat's agent
 
 [CH2](chat.md#ch2--a-chat-of-its-own-done), on 2026-12-28, on the owner's desktop: the server of the branch `chat-ch2`, Claude Code
-2.1, Codex and OpenCode 2 as the owner has them, on the fake model that answers at once. Other sessions were at work,
-the load at 18 to 22 for 16 threads: the medians hold, the slowest runs say little.
+2.1.358, Codex 0.180.0 and OpenCode 2.6.7, on the fake model that answers at once. Other sessions were at work, the
+load at 18 to 22 for 16 threads: the medians hold, the slowest runs say little.
 
 **What comes with a first message**, the memory apart, for a budget of 5,000 tokens, counted at four bytes each:
 
-| Agent | Before | After | Of the owner's rules, skill and tool server |
+| Agent | Before | After | Of the owner's rules, skill, tool servers and program |
 |---|---|---|---|
 | Claude Code | 19,955 tokens, 96 tools | 3,877 tokens, 12 tools | nothing |
 | Codex | 29,202 tokens, 108 tools | 3,622 tokens, 14 tools | nothing |

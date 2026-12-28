@@ -345,7 +345,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
     three. A PDF library beside the others of `code_run` would settle it: a dependency, which waits for
     the owner's word;
   - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and so
-    does one of its chats begun before CH2;
+    does an OpenCode that the server did not start itself. An app of the account that the owner set to
+    run without a question in Codex does so in its chats too;
+  - a plugin that the owner installed in OpenCode runs in its chats too, since one OpenCode serves code
+    and chats. One apart for the chats would settle it, for 250 to 340 MB more;
+  - a chat's agent reads any thread, code included, without a question: a page that it reads could have
+    it look for something there and carry it to an address. Pages are read without a question as well.
+    [CH3](chat.md) states and tests the guard
+    ([ADR-0115](adr/0115-one-memory-its-traces-and-who-receives-it.md));
   - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
     its short list, and keep their own tools and rules beside them;
   - on the phone, what chats may use cannot be set, and a new chat's agent is not asked to be ready

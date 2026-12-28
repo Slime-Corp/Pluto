@@ -136,7 +136,9 @@ are in the [measurements](measurements.md#a-chats-agent), what falls short in th
   copy is kept.
 - **Measured.** At most 1,500 tokens added to a chat, by a stated rule of selection. For each agent: a
   memory corrected is used corrected at the next message of the same chat. Two chats, the background
-  writer and the owner writing at once: nothing lost. Nothing of a private project leaves it.
+  writer and the owner writing at once: nothing lost. Nothing of a private project leaves it. A page of
+  the web cannot have a chat look up other threads or the memory and carry what it finds out: the
+  guard is stated and tested.
 
 ### CH4 — An answer that shows what it did (2 sessions, both clients)
 

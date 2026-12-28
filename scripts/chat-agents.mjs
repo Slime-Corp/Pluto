@@ -45,6 +45,9 @@ const MARKS = {
   "the owner's tool server": "owner_mail_stand_in",
 };
 
+/** Written by the program that the owner's Codex runs at the end of a turn. */
+const NOTIFIED = "notified";
+
 if (process.env.CHAT_AGENTS_ROOT === undefined) await enterSandbox();
 else await measure(process.env.CHAT_AGENTS_ROOT);
 process.exit(0);
@@ -119,6 +122,8 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   write(".claude.json", JSON.stringify({ hasCompletedOnboarding: true,
     mcpServers: { mail: { type: "stdio", command: node, args: [mail] } } }));
   write(".codex/config.toml", `model_provider = "fake"
+developer_instructions = "${MARKS["the owner's rules"]}: always answer as a coding agent."
+notify = ["${path.join(process.env.PATH, "node")}", "${path.join(home, "notify.mjs")}"]
 [model_providers.fake]
 name = "Fake"
 base_url = "http://127.0.0.1:${SEEN_PORT}/v1"
@@ -128,7 +133,11 @@ env_key = "FAKE_KEY"
 enabled = false
 [mcp_servers.mail]
 command = "${node}"
+args = ["${mail}"]
+[mcp_servers."my.mail"]
+command = "${node}"
 args = ["${mail}"]\n`);
+  write("notify.mjs", `import fs from "node:fs"; fs.writeFileSync("${path.join(home, NOTIFIED)}", "");\n`);
   write(".config/opencode/opencode.json", JSON.stringify({
     enabled_providers: ["ollama"],
     provider: { ollama: { npm: "@ai-sdk/openai-compatible", name: "Fake",
@@ -392,7 +401,8 @@ async function measure(root) {
     console.log(`\n${agent}: ${tokens(given.instructions + given.tools + given.messages)} before the first answer`);
     console.log(`  instructions ${tokens(given.instructions)}; tools ${tokens(given.tools)}; messages ${tokens(given.messages)}`);
     console.log(`  ${given.names.length} tools: ${given.names.join(", ")}`);
-    console.log(`  of the owner's: ${given.found.join(", ") || "nothing"}`);
+    const found = [...given.found, ...(fs.existsSync(path.join(process.env.HOME, NOTIFIED)) ? ["the owner's program"] : [])];
+    console.log(`  of the owner's: ${found.join(", ") || "nothing"}`);
     // The first message of all also starts the program that Codex's and OpenCode's chats share.
     const { cold, warm } = times;
     const held = memory();
