@@ -15,6 +15,11 @@
 //! a quote, `;`, `$`) goes in single quotes, a `'` in it written `'\''`; a path that starts with
 //! `-` gets `./` before it. A client that offers no fitting tool, or a tool whose schema has no
 //! property for the command or the path, gets no call: the segment's text alone.
+//!
+//! A tool called by its own name is the offered one that ends with it, after a `_` or a `.`: each
+//! client puts the name of the tool's server before it, in its own way. When none does, the call
+//! still goes out under that name, as a model that calls a tool it was not given: what the client
+//! answers is what such a script looks for.
 
 use crate::conversation::ToolSpec;
 use crate::script::ToolCall;
@@ -56,6 +61,14 @@ pub struct MappedTool {
 
 /// Maps a script's call to one of the offered tools, or `None` if none fits.
 pub fn map(call: &ToolCall, offered: &[ToolSpec], call_id: String) -> Option<MappedTool> {
+    if let ToolCall::Named { name, arguments } = call {
+        let tool = offered.iter().find(|tool| is_named(&tool.name, name));
+        return Some(MappedTool {
+            call_id,
+            name: tool.map_or(name, |tool| &tool.name).clone(),
+            arguments: arguments.clone(),
+        });
+    }
     map_exactly(call, offered, call_id.clone()).or_else(|| match call {
         // Codex offers no read tool: it reads files through its shell, so the fake does too.
         ToolCall::Read { path } => map_exactly(
@@ -65,8 +78,15 @@ pub fn map(call: &ToolCall, offered: &[ToolSpec], call_id: String) -> Option<Map
             offered,
             call_id,
         ),
-        ToolCall::Shell { .. } => None,
+        ToolCall::Shell { .. } | ToolCall::Named { .. } => None,
     })
+}
+
+/// Whether the client's name for a tool, `offered`, is the tool `name` of some server.
+pub fn is_named(offered: &str, name: &str) -> bool {
+    offered
+        .strip_suffix(name)
+        .is_some_and(|before| before.is_empty() || before.ends_with(['_', '.']))
 }
 
 /// The path as one shell word: unchanged if every character is plain, else in single quotes.
@@ -98,6 +118,7 @@ fn map_exactly(call: &ToolCall, offered: &[ToolSpec], call_id: String) -> Option
     let (names, keys) = match call {
         ToolCall::Shell { .. } => (SHELL_NAMES, COMMAND_KEYS),
         ToolCall::Read { .. } => (READ_NAMES, PATH_KEYS),
+        ToolCall::Named { .. } => return None,
     };
     let tool = names
         .iter()
@@ -151,6 +172,7 @@ fn argument(call: &ToolCall, property: &Value) -> Value {
             json!(["bash", "-lc", command])
         }
         ToolCall::Shell { command: text } | ToolCall::Read { path: text } => json!(text),
+        ToolCall::Named { arguments, .. } => arguments.clone(),
     }
 }
 

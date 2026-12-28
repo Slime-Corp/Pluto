@@ -170,6 +170,27 @@ fn responses_position_tools_results_and_parts() {
 }
 
 #[test]
+fn responses_tools_of_a_namespace_carry_its_name() {
+    let mut body = responses_body();
+    body["tools"] = json!([
+        {"type": "function", "name": "exec_command", "parameters": {"type": "object"}},
+        {"type": "namespace", "name": "mcp__t3_code", "tools": [
+            {"type": "function", "name": "code_run", "parameters": {"type": "object"}},
+            {"type": "function", "name": "memory_save", "parameters": {"type": "object"}}
+        ]},
+        {"type": "web_search"}
+    ]);
+    let conversation = read(Api::Responses, &body, 5).unwrap();
+    let names: Vec<&str> = conversation.tools.iter().map(|t| t.name.as_str()).collect();
+    let expected = [
+        "exec_command",
+        "mcp__t3_code.code_run",
+        "mcp__t3_code.memory_save",
+    ];
+    assert_eq!(names, expected);
+}
+
+#[test]
 fn responses_input_as_a_string() {
     let body = json!({"model": "m", "input": "[turn 4] hi"});
     let conversation = read(Api::Responses, &body, 5).unwrap();
