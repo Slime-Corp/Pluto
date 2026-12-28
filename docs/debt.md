@@ -446,6 +446,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ([ADR-0026](adr/0026-the-rivals-measured-how.md)).
 - The rivals' figures of M1.6a and M1.6b1 are provisional, taken while other sessions loaded the
   machine ([`measurements.md`](measurements.md#the-rivals-bench-m16b1-provisional)).
+- The rivals' bench sets its subjects up in a headless sway, by points of the screen and fixed waits
+  (`scripts/rivals/subjects/`, through `crates/pluto-input`). In Yuna, `yuna msg call` could replace
+  these there: an element aimed at by its name, a capture taken once still. The timed part keeps its method.
 
 ## Windows and macOS
 
