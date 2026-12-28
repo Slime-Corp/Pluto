@@ -164,8 +164,8 @@ out, and Pluto keeps what T3 lacks.
 ([ADR-0102](adr/0102-stage-b-ends-when-the-inventory-is-empty.md),
 [ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), which the owner stopped on 2026-12-28 ([why](plan/README.md#the-order)).
 
-**Then the pause**, until uwui can draw the client: the clients take fixes only, and the server T3's
-stable releases.
+**Then the pause**, until uwui can draw the client: the server takes T3's stable releases, and the clients fixes only,
+but for the chat and the Bot, built whole meanwhile ([the plan](PLAN.md#the-chat-and-the-bot)).
 
 ### Stage C — The client on uwui
 
@@ -216,10 +216,8 @@ beside them, and acts in the applications they entrusted to it.
 
 ### After
 
-Once the client is on uwui: the chat's foundations ([CH2 to CH5](chat.md)), the rest of Design
-([DW3 and DW4](design-and-web.md)), what the phone lacks ([PH2 to PH5](mobile.md)), then the Bot itself
-([BT2](bot.md)). Their order is the owner's, asked when that work opens
-([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)).
+Once the client is on uwui: Design's three directions ([DW4](design-and-web.md)) and what the phone still lacks
+([PH2, PH4 and PH5](mobile.md)). Their order is the owner's, asked when that work opens.
 
 Not planned, kept in [`ideas.md`](ideas.md): going public.
 

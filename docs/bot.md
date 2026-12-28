@@ -2,7 +2,7 @@
 
 One agent that never closes: it follows the owner's threads, watches things for them, reminds, and later talks with
 them. **BT1 is built**: on the server in `apps/server/src/bot/` (its `PLUTO.md`, *The Bot*), in the desktop client in
-`frozen/src/ui/bot/` and `pluto-core`'s `bot.rs`. BT2 is not. Why, and in which order: [ADR-0126](adr/0126-the-bot-in-two-steps.md). There is one
+`frozen/src/ui/bot/` and `pluto-core`'s `bot.rs`. BT2 is not. Why: [ADR-0126](adr/0126-the-bot-in-two-steps.md). There is one
 for each [profile](adr/0123-a-profile-is-a-server-of-its-own.md).
 
 ## The need
@@ -39,7 +39,7 @@ trust is lost by stale messages, and by a stop that does not stop.
 
 - **Delivers.** Its conversation; the notebook the owner reads and corrects; the three levels of initiative; wakes with a
   cap; rights by project; its face; the phone.
-- **Waits** for the client on uwui, CH2, CH3 and PH3.
+- **Waits** for CH2, CH3 and PH3. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-and-the-bot)).
 - **How.**
   - **One history on screen, short sessions behind it.** A wake starts from the instructions, the memory, the notebook and
     the last messages, not from the whole history: it costs the same on the first day and a year later.

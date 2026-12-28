@@ -174,9 +174,7 @@ design session.
 
 ## Order
 
-CH1, done. The others come after uwui
-([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), as designed in this order: CH2, CH3, CH4;
-DW3; CH5; DW4. It is asked again then.
+CH1, done. Then CH2, CH3, CH4, DW3 and CH5, now, before uwui: the [plan](PLAN.md#the-chat-and-the-bot) says why.
 
 ## What waits
 

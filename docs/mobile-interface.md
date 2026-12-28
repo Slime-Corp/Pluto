@@ -1,7 +1,7 @@
 # The phone's interface
 
 What Pluto's Android app looks like and how it behaves on uwui, at uwui's Stage 5. Nothing of it is built, and nothing
-of it goes into today's app ([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)). What the app must do,
+of it goes into today's app, which draws the chat's and the Bot's new parts plainly. What the app must do,
 and its milestones, are in [The phone](mobile.md). Why is in:
 
 - [ADR-0129](adr/0129-the-phones-interface-one-thing-at-a-time.md): the four places, one thing at a time, what stays on

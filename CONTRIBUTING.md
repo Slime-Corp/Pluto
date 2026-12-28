@@ -56,8 +56,8 @@ all of it does.
 
 ## Where to start
 
-1. [`docs/PLAN.md`](docs/PLAN.md): what is being worked on now. The two clients take fixes only until
-   the common base of uwui, the maintainer's UI framework, is ready, unless the maintainer asks.
+1. [`docs/PLAN.md`](docs/PLAN.md): what is being worked on now. But for the chat and the Bot, the two
+   clients take fixes only until the common base of uwui, the maintainer's UI framework, is ready, unless the maintainer asks.
 2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the parts and how they fit.
 3. [`docs/rules/`](docs/rules/README.md): the rules in force, a page for each topic; for a topic
    without a page, [the older decisions](docs/adr/README.md#topics-without-a-page) that rule

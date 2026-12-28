@@ -178,9 +178,8 @@ memories, research) comes with [CH3 to CH5](chat.md#what-the-chat-asks-of-the-ph
 
 ## Order
 
-PH1, done. The others come after uwui
-([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), as designed: PH2, PH3, PH4, beside the
-chat's milestones, PH4 and CH4 one after the other; PH5 last. It is asked again then.
+PH1, done. PH3 comes now, before the [Bot](PLAN.md#the-chat-and-the-bot) that needs it: until PH2, an alert is answered
+only where the phone reaches the computer. The others come after uwui, in an order asked again then.
 
 ## What a client on uwui keeps
 

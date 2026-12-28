@@ -68,7 +68,8 @@ The others (the frame bench, the measures, fuzzing, the icons) are in the README
 
 ## Rules everywhere
 
-- **Fixes only, for now**: neither client gains a feature during [the pause](docs/PLAN.md#current), unless the owner asks.
+- **Fixes only, for now**, but for [the chat and the Bot](docs/PLAN.md#the-chat-and-the-bot): neither client gains
+  another feature during [the pause](docs/PLAN.md#current), unless the owner asks.
   What the owner cut ([ADR-0022](docs/adr/0022-the-triage-row-by-row.md),
   [the inventory](docs/parity/t3-v0.1.17.md#group-5-deliberately-cut-before-not-gaps)) stays cut.
 - `pluto-core` never depends on egui, nor on any UI crate. The client never becomes a web view.
