@@ -4,27 +4,25 @@
 # provides the toolchain, cargo-deny and lychee. The repository holds two workspaces
 # (docs/adr/0053-the-frozen-code-in-a-workspace-of-its-own.md), checked in turn:
 #
-# - the root workspace, the new foundation's crates (dependency-direction.toml lists them by
-#   layer) and Stage 1's tools (pluto-fake-model, pluto-input, pluto-measure, pluto-recording),
-#   which never builds eframe:
+# - the root workspace, the tools (pluto-fake-model, pluto-input, pluto-measure, pluto-recording)
+#   and the durable write (pluto-platform), by layer in dependency-direction.toml, which never
+#   builds eframe:
 #   formatting; clippy with warnings as errors, the bench tools with their own settings, without
 #   the refused ways to write a file (scripts/bench-tools-clippy/); the tests, those that need a
 #   systemd user manager only where one answers (GitHub's runner does), said skipped otherwise;
-#   each crate of the core layer linted and tested alone, so that a feature another crate turns on
-#   hides nothing; on Linux, the durable write's order of system calls, under strace
-#   (scripts/durable-write-order.py); the dependencies' licenses, advisories and sources, of the
-#   workspace and of its fuzzing targets in fuzz/ (cargo deny, policy in deny.toml; it fetches the
-#   advisory database, so it needs the network); the direction of its dependencies and the purity
-#   of its core (scripts/dependency-direction.py, table in dependency-direction.toml);
+#   on Linux, the durable write's order of system calls, under strace
+#   (scripts/durable-write-order.py); the dependencies' licenses, advisories and sources (cargo
+#   deny, policy in deny.toml; it fetches the advisory database, so it needs the network); the
+#   direction of its dependencies (scripts/dependency-direction.py, table in
+#   dependency-direction.toml);
 # - the frozen workspace, frozen/: the desktop client, pluto-core, the Android app's Rust core
 #   pluto-ffi and its uniffi-bindgen: formatting, clippy, tests, and the dependencies of the
 #   workspace and of its fuzzing targets in frozen/fuzz/ (policy in frozen/deny.toml);
 # - the links between the Markdown files that git tracks or has been told to add, and their
 #   anchors, offline (lychee);
-# - the ADRs' index, which docs/adr/README.md must hold as the ADRs' own statuses give it, the
-#   changelog's fragments' names and form, and the registry of error codes, docs/error-codes.md,
-#   as the crates declare them (scripts/adr-index.py, scripts/changelog.py,
-#   scripts/error-codes.py), and the scripts' own tests (scripts/test_*.py);
+# - the ADRs' index, which docs/adr/README.md must hold as the ADRs' own statuses give it, and the
+#   changelog's fragments' names and form (scripts/adr-index.py, scripts/changelog.py), and the
+#   scripts' own tests (scripts/test_*.py);
 # - the recordings of agents' sessions: their stamp still matches what a replay reads
 #   (scripts/fork-replay.sh --check-stamp, whose head lists it); the crate's own tests read, scan
 #   and replay each recording;
@@ -68,7 +66,6 @@ cargo fmt --all --check
 # the fork's next replay (docs/adr/0066-the-durable-write-and-the-one-writer-lock.md): they are
 # linted with their own settings. Every other crate, a new one included, is under clippy.toml.
 mapfile -t bench_tools < <(python3 -I scripts/dependency-direction.py --layer "bench tools")
-mapfile -t core_crates < <(python3 -I scripts/dependency-direction.py --layer core)
 
 step "Root workspace: clippy, warnings as errors"
 cargo clippy --workspace "${bench_tools[@]/#/--exclude=}" --all-targets --locked -- -D warnings
@@ -87,12 +84,6 @@ else
   echo "skipped: no systemd user manager answers here"
 fi
 
-step "Root workspace: each core crate alone"
-for crate in "${core_crates[@]}"; do
-  cargo clippy --package "$crate" --all-targets --locked -- -D warnings
-  cargo test --package "$crate" --locked --quiet
-done
-
 step "Root workspace: the durable write's order of system calls"
 if [ "$(uname -s)" = Linux ]; then
   cargo build --package pluto-platform --example durable-write --locked --quiet
@@ -103,10 +94,8 @@ fi
 
 step "Root workspace: dependencies (licenses, advisories, sources)"
 cargo deny --locked --config deny.toml check --hide-inclusion-graph
-# The fuzzing targets' own lock (docs/adr/0048-fuzzing-with-cargo-fuzz-replayed-as-tests.md).
-cargo deny --locked --config deny.toml --manifest-path fuzz/Cargo.toml check --hide-inclusion-graph
 
-step "Root workspace: the direction of dependencies and the core's purity"
+step "Root workspace: the direction of dependencies"
 python3 -I scripts/dependency-direction.py
 
 frozen=frozen/Cargo.toml
@@ -133,10 +122,9 @@ step "Links between documents"
 mapfile -d '' markdown < <(git ls-files -z --cached -- '*.md')
 lychee --offline --include-fragments --no-progress "${markdown[@]}"
 
-step "ADRs' index, changelog fragments and error codes"
+step "ADRs' index and changelog fragments"
 python3 -I scripts/adr-index.py
 python3 -I scripts/changelog.py
-python3 -I scripts/error-codes.py
 # The tests of the scripts that check the repository.
 python3 -I -B -m unittest discover --start-directory scripts --pattern "test_*.py"
 

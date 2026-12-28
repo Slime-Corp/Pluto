@@ -153,7 +153,7 @@ tools into its own model's context (Codex, an ACP agent).
 - Stage 3 builds the kinds, the rules, the person's channel and the owner's lists of targets; the
   lists start empty, so the first push to a remote asks once.
 - Engines that run their own tools (Codex) get less from these rules than Pluto's loop does; the
-  [trust map](../trust-map.md) shows the difference.
+  [trust map](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/trust-map.md) shows the difference.
 
 ## Validation and reconsideration
 

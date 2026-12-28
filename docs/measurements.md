@@ -416,7 +416,7 @@ MiB a day. The threads hold 17,053 messages; the longest thread 3,785.
 
 ## The server on T3 v0.1.17
 
-The server's next version, `pluto-0.1.17` at `efe4a1f126`, on 2026-12-24 ([A1](PLAN.md#a1--the-server-on-v0117)),
+The server's next version, `pluto-0.1.17` at `efe4a1f126`, on 2026-12-24 ([A1](history.md#stages-a-and-b--on-t3s-release-and-the-client-caught-up-with-it)),
 on a migrated copy of the owner's database, cut off from the network and with no agent reachable.
 
 | What | Before | After |
@@ -643,8 +643,7 @@ counts side requests only; M1.6b1's comparable column is its 15 titles.
 
 The time of one `pluto_platform::durable::write_durably`, its two syncs included (the file's and
 the folder's), replacing one file again and again
-([ADR-0066](adr/0066-the-durable-write-and-the-one-writer-lock.md)). No budget yet: M2.1 sets the
-log's append budget, which this primitive's sibling serves.
+([ADR-0066](adr/0066-the-durable-write-and-the-one-writer-lock.md)). No budget is set.
 
 | Where | Size | Min | Median | p99 | Max | Date |
 |---|---|---|---|---|---|---|
@@ -657,96 +656,6 @@ How: `cargo build --release -p pluto-platform --example durable-write`, then
 the same disk as the home; the load over one minute stayed between 1.7 and 1.8, other sessions
 running. The 1 MiB writes' median is far above their minimum: the kernel's write-back of the
 earlier writes competes with each sync. The HP's and the desktop's figures wait for those machines.
-
-## The session log's append (M2.1)
-
-Appending one line to a file opened for append, then syncing it, the cost every gated entry pays
-([ADR-0076](adr/0076-the-session-logs-format.md)). First a throwaway prototype, in Python, which
-decided the design; `pluto-session`'s own figures follow when it exists.
-
-| Where | What | Size | Median | p90 | p99 | Max | Date |
-|---|---|---|---|---|---|---|---|
-| Steam Deck, its NVMe, ext4 | write only | 1 KiB | 2 µs | 5 µs | 11 µs | 46 µs | 2026-12-14 |
-| Steam Deck, its NVMe, ext4 | write and `fdatasync` | 1 KiB | 0.72 ms | 0.83 ms | 0.96 ms | 2.49 ms | 2026-12-14 |
-| Steam Deck, its NVMe, ext4 | write and `fsync` | 1 KiB | 0.73 ms | 0.88 ms | 1.11 ms | 5.76 ms | 2026-12-14 |
-| Steam Deck, its NVMe, ext4 | write and `fdatasync` | 64 KiB | 0.82 ms | 0.92 ms | 1.21 ms | 2.27 ms | 2026-12-14 |
-
-How: 2,000 appends (500 at 64 KiB) to one file in a folder on the home's disk, timed each; the load
-over one minute stayed between 1.0 and 1.2, other sessions running. The desktop's and the HP's
-figures wait for those machines; a slow disk is expected to cost 10 to 20 ms per sync (estimated).
-
-Then `pluto-session` itself, a release build, its writer appending to a new session's log in a
-folder of `target/` on the home's disk, on 2026-12-14
-(`cargo build --release -p pluto-session --example append`, then
-`target/release/examples/append measure <folder> <count> <bytes>`):
-
-| Where | What | Count, size | Min | Median | p99 | Max | Load (1 min) |
-|---|---|---|---|---|---|---|---|
-| Steam Deck | one gated append, waited until synced | 2,000 of 1 KiB | 0.58 ms | 0.75 ms | 0.95 ms | 2.27 ms | 2.7 before and after |
-| Steam Deck | the same, disturbed | 100,000 of 300 B | 0.53 ms | 0.74 ms | 13.7 ms | 267 ms | 2.7, then 5.4: disturbed |
-
-- Sent at once, the entries are grouped into batches: 7.4 µs an entry for 2,000 of 1 KiB, 6.9 µs
-  for 100,000 of 300 bytes (disturbed).
-- Reopening a log reads it from the resume point, the whole log until compaction exists: 17.5 ms
-  for 4,000 entries, 539 ms for 200,000 (disturbed); `pluto-session`'s own test measured 232 to
-  275 ms for 100,000, also disturbed. Reading the last 1 % from its seq: 14.3 ms of 4,000, 8.4 ms
-  of 200,000.
-
-zstd at level 3 on Stage 1's recordings, raw agents' traffic and not logs, as a first idea of the
-gain: the Claude Code turn 17,517 to 4,826 bytes, the Grok turn 67,340 to 8,492, all thirteen
-205,661 to 18,572 (gzip -6: 23,958).
-
-## The session log's size (M2.1)
-
-Stage 1's recordings converted into logs by M2.1's converters, every line counted in bytes, against
-the storage budget of 25 MiB a day ([ROADMAP](ROADMAP.md#quality-bar)), on 2026-12-14. The two real
-turns are short ("Reply with exactly: pluto turn ok"); the synthetic ones were written by hand. Most
-of each log is the vendor's control frames kept raw ([`debt.md`](debt.md)).
-
-| Log | Entries | Bytes of lines | On disk | Turns | Bytes a turn | Of it `engine.raw` |
-|---|---|---|---|---|---|---|
-| Claude Code, real turn | 20 | 16,944 | 17,268 | 1 | 16,944 | 88 % |
-| Claude Code, turn | 14 | 4,504 | 4,828 | 1 | 4,504 | 62 % |
-| Claude Code, approval | 21 | 7,283 | 7,607 | 1 | 7,283 | 55 % |
-| Claude Code, question | 22 | 8,932 | 9,256 | 1 | 8,932 | 55 % |
-| Claude Code, interrupt | 20 | 6,478 | 6,802 | 1 | 6,478 | 61 % |
-| Claude Code, resume | 26 | 8,528 | 8,852 | 2 | 4,264 | 66 % |
-| Grok, real turn | 51 | 74,001 | 74,325 | 1 | 74,001 | 95 % |
-| Grok, turn | 21 | 8,953 | 9,276 | 1 | 8,953 | 66 % |
-| Grok, approval | 28 | 12,039 | 12,363 | 1 | 12,039 | 62 % |
-| Grok, question | 28 | 12,021 | 12,345 | 1 | 12,021 | 60 % |
-| Grok, interrupt | 28 | 12,020 | 12,344 | 1 | 12,020 | 65 % |
-| Grok, resume | 40 | 17,432 | 17,756 | 2 | 8,716 | 68 % |
-| Grok, wake | 39 | 18,167 | 18,491 | 2 | 9,083 | 70 % |
-
-"On disk" is the segment the converters' tests write through `pluto-session` and read back, its
-header and its `segment.closed` included; these logs hold no blob.
-
-How: the converters' tests print each log's entries and bytes
-(`cargo test -p pluto-engine-claude -p pluto-engine-acp -- --nocapture`). Without its raw frames, a
-turn's log is 2.0 KB (Claude Code) to 3.4 KB (Grok); the budget then holds several thousand turns a
-day before tool outputs, which blobs store once.
-
-## The log's fuzzing (M2.1)
-
-The fuzzing targets of the session log and of the converters
-([ADR-0048](adr/0048-fuzzing-with-cargo-fuzz-replayed-as-tests.md)), each for 120 seconds under
-2,048 MB (`scripts/fuzz.sh --time 120`, in `nix develop .#fuzz`), on the Steam Deck on 2026-12-14,
-the load at 10 to 14 from other sessions, which slows the runs but changes no verdict.
-
-| Target | Runs | Coverage | Found |
-|---|---|---|---|
-| `log_line` | 2,286,125 | 3,509 edges | nothing |
-| `log_segment` | 1,016,456 | 1,601 edges | nothing |
-| `convert_claude` | 8,767 | 6,715 edges | nothing |
-| `convert_acp` | 2,860 | 6,172 edges | nothing |
-
-- An earlier run of `log_line` found a defect: an unknown kind's body read with spaces was written
-  again compact, its checksum moved, and a line holding a raw line feed passed the check. Fixed; its
-  input is kept in `fuzz/regressions/log_line/`.
-- Each log target found a defect planted for the check, in a throwaway copy: an encoder writing a
-  branch one off (`log_line`), a torn tail's length one byte long (`log_segment`). The converters'
-  targets were not given one.
 
 ## A sandbox's start (M2.0d)
 

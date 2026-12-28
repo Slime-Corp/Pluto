@@ -77,59 +77,23 @@ Terms this project uses in a sense of its own.
   its own it has; a skill's, an MCP server's or a hook's is its declared reach
   ([ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md),
   [ADR-0074](adr/0074-what-pluto-loads-and-the-trust-gate.md)).
-- **An engine's home**: the folder Pluto gives a vendor's CLI, where it keeps its own sign-in;
-  Pluto never reads it ([ADR-0075](adr/0075-plutos-nix-packages-and-the-engines-clis.md)).
 - **The vault**: where Pluto keeps secrets and hidden checks, outside the sandbox, out of the
   model's reach ([ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md)).
 - **The inspector**: the view of what a model receives at each turn, part by part, with its tokens
   and cost; changes append by default ([ADR-0036](adr/0036-the-inspector-appends-by-default.md)).
-- **The quirks table**: the data that says how each provider differs from the wire format Pluto's
-  client speaks to it ([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)).
-- **The new foundation**: the crates of the harness Pluto was to become, built from 2026-12-13 and
-  archived on 2026-12-24 ([ADR-0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md)).
+- **The new foundation**: the crates of the harness Pluto was to become, built from 2026-12-13, stopped
+  on 2026-12-24 ([ADR-0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md)) and removed on 2026-12-28; the
+  tag `archive/harness-2026-12-28` keeps them, with [their terms](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/glossary.md).
 - **The root workspace** and **the frozen workspace**: the repository's two Cargo workspaces, the
-  tools' and the new foundation's at the root, the clients' in `frozen/`
+  tools' and the durable write's at the root, the clients' in `frozen/`
   ([ADR-0053](adr/0053-the-frozen-code-in-a-workspace-of-its-own.md)).
 - **A layer**: a group of the root workspace's crates in `dependency-direction.toml`; a crate
-  depends only on crates of its own layer or a lower one. Five, lowest first: the core, the bench tools,
-  the edges, the services, the programs
-  ([ADR-0057](adr/0057-the-new-foundations-crates-in-five-checked-layers.md)).
-- **The core layer**: the crates that do no I/O and read neither the clock nor randomness, such as
-  the log's format and the loop; not to be confused with *the kernel*, nor with the frozen
-  `pluto-core` ([ADR-0057](adr/0057-the-new-foundations-crates-in-five-checked-layers.md)).
-- **The edges**: the layer that holds the platform's code and the one crate through which each
-  third-party I/O crate enters ([ADR-0057](adr/0057-the-new-foundations-crates-in-five-checked-layers.md)).
-- **Host services**: what an engine asks of Pluto: to run a tool, ask an approval, read files, open
-  a terminal, declare a child, report usage ([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)).
-- **A root**: one of Pluto's four folders (config, data, state, cache), each platform's own or all
-  under `PLUTO_HOME`; **the data root** is the one that holds the truth
-  ([ADR-0063](adr/0063-plutos-name-and-its-data-folders.md)).
-- **A segment**: one file of a session's log, its header naming its format's version; a closed one
-  may be compressed ([ADR-0065](adr/0065-the-session-logs-lasting-rules.md)).
-- **A critical entry**: a log entry that whatever enforces must understand, or refuse; the writer
-  marks each entry critical or informational
-  ([ADR-0065](adr/0065-the-session-logs-lasting-rules.md)).
-- **A torn tail**: the end of a segment that a crash left incomplete; the segment is sealed as it
-  is and a new one starts ([ADR-0076](adr/0076-the-session-logs-format.md)).
-- **A reported effect**: a model call or a tool call that an engine ran by itself and reported,
-  as opposed to an effect Pluto ran behind a durable intent
-  ([ADR-0076](adr/0076-the-session-logs-format.md)).
-- **A log's origin**: native (written by its session), converted (from a recording) or imported;
-  only a native log is resumed ([ADR-0076](adr/0076-the-session-logs-format.md)).
-- **The resume point**: what a segment's header records so that a resume reads from the
-  compaction in effect, not the whole log ([ADR-0076](adr/0076-the-session-logs-format.md)).
-- **A blob**: content over 32 KiB stored once in the session's folder, named by its SHA-256
-  ([ADR-0076](adr/0076-the-session-logs-format.md)).
+  depends only on crates of its own layer or a lower one.
 - **The durable write**: `pluto-platform`'s one way to write a whole file: a temporary, synced,
   renamed over the target, its folder synced
   ([ADR-0066](adr/0066-the-durable-write-and-the-one-writer-lock.md)).
 - **A revision**: the protocol's version, an integer raised only by a breaking change, negotiated
   at connection ([ADR-0067](adr/0067-plutos-protocol.md)).
-- **The corpus**: a file of every past version of each format and of the protocol, read by the
-  checks, so that every version stays readable
-  ([ADR-0065](adr/0065-the-session-logs-lasting-rules.md)).
-- **An error code**: the stable string that names an error, `<part>-<name>`, such as
-  `log-torn-entry`; never reused ([ADR-0060](adr/0060-errors-with-stable-string-codes-and-diagnostics.md)).
 - **A message** and **a literal**: the two kinds of text Pluto shows: a message is an identity and
   its arguments, which the interface turns into text in its language; a literal is shown as it is,
   such as a file's name or a vendor's own text ([ADR-0061](adr/0061-the-interfaces-languages.md)).
@@ -221,7 +185,7 @@ Terms this project uses in a sense of its own.
   built on iroh; it sees only encrypted traffic.
 - **The triage**: the owner's marking of every feature as keep, cut or rethink; its result is the
   specification.
-- **A row**: one feature of [`features.md`](features.md) that the owner marked on its own, numbered
+- **A row**: one feature of [`features.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/features.md) that the owner marked on its own, numbered
   by its family (`7.3`).
 - **The dashboard**: the client's home screen, a grid of thread cards with a strip of quotas,
   machines and scheduled tasks ([ADR-0022](adr/0022-the-triage-row-by-row.md)).

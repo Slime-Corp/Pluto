@@ -70,26 +70,6 @@ fn every_synthetic_recording_passes_the_same_checks() {
     }
 }
 
-/// Grok's recordings live beside the archived driver that replays them. One of them is a real
-/// session: a detector added to the scan must read it too.
-#[test]
-fn the_acp_drivers_recordings_pass_the_same_checks() {
-    let mut paths = recordings_in("../pluto-engine-acp/tests/recorded");
-    assert_eq!(paths.len(), 1, "Grok's real session");
-    let reference = std::fs::read_to_string(paths[0].with_extension("thread.json")).unwrap();
-    let findings = scan::document(&serde_json::from_str(&reference).unwrap());
-    assert!(findings.is_empty(), "its reference: {findings:?}");
-    paths.extend(
-        recordings_in("../pluto-engine-acp/tests/synthetic")
-            .into_iter()
-            .filter(|path| path.parent().is_some_and(|agent| agent.ends_with("grok"))),
-    );
-    assert_eq!(paths.len(), 7, "and its scenarios");
-    for path in paths {
-        check_recording(&path);
-    }
-}
-
 #[test]
 fn an_acp_recording_passes_the_same_checks() {
     check("the ACP recording", support::ACP);

@@ -1,53 +1,24 @@
 # The direction of the root workspace's dependencies, which scripts/dependency-direction.py checks
-# (docs/adr/0053-the-frozen-code-in-a-workspace-of-its-own.md). The layers are the new foundation's
-# (docs/adr/0057-the-new-foundations-crates-in-five-checked-layers.md).
+# (docs/adr/0053-the-frozen-code-in-a-workspace-of-its-own.md).
 #
 # Layers are listed lowest first. A crate depends only on crates of its own layer or of a layer
 # listed before it, never on a path crate outside crates/. Every crate of the workspace is in
-# exactly one layer: a crate is added here when it is created, to the layer it belongs to. A layer
-# whose crates do not exist yet is empty; its comment names the crates planned for it, in the order
-# in which they may depend on one another inside the layer.
+# exactly one layer: a crate is added here when it is created, to the layer it belongs to.
 
 [[layer]]
-name = "core"
-# Pure: no I/O, no async runtime, no reading of the clock, no randomness, no fresh id. The script
-# refuses, in its crates' dependencies, the crates [pure] lists, and in their sources what
-# scripts/dependency-direction.py's IMPURE_SOURCE lists.
-pure = true
-# Planned, in order: pluto-base; pluto-log, pluto-protocol, pluto-model; pluto-engine; pluto-loop;
-# pluto-client. pluto-engine exists since M2.1, before pluto-protocol and pluto-model.
-crates = ["pluto-base", "pluto-log", "pluto-engine"]
-
-[[layer]]
-name = "bench tools"
-# Stage 1's tools, which the bench uses to drive and measure programs from outside. Above the core,
-# so that the core never depends on them.
-crates = ["pluto-fake-model", "pluto-input", "pluto-measure", "pluto-recording"]
-
-[[layer]]
-name = "edges"
-# The one platform boundary, and the one crate through which each third-party I/O crate enters.
-# Planned: pluto-platform; pluto-sandbox, pluto-http, pluto-mcp, pluto-vault, pluto-store, the
-# relay's iroh wrapper, each on pluto-platform at most.
+name = "platform"
+# The durable write, on every system.
 crates = ["pluto-platform"]
 
 [[layer]]
-name = "services"
-# The parts that do a job with the edges: a session's log on disk, the engines, the providers and
-# the tools. Planned, in order: pluto-session, pluto-providers, pluto-tools; then each engine
-# (pluto-engine-claude, pluto-engine-acp, pluto-engine-codex, pluto-engine-loop), none depending
-# on another engine.
-crates = ["pluto-session", "pluto-engine-claude", "pluto-engine-acp"]
+name = "bench tools"
+# What drives and measures programs from outside, and replays agents' sessions.
+crates = ["pluto-fake-model", "pluto-input", "pluto-measure", "pluto-recording"]
 
-[[layer]]
-name = "programs"
-# The binaries and what only they use: pluto-bench, pluto-agent, and at Stage 5 the server, the
-# relay, the history's import, the uwui client and the Android bindings.
-crates = []
-
-# What a pure layer's crates never reach through their normal or build dependencies, whatever the
-# path: the async runtimes, the network, databases, randomness
-# (docs/adr/0057-the-new-foundations-crates-in-five-checked-layers.md).
+# What a layer marked `pure = true` never reaches through its normal or build dependencies,
+# whatever the path: the async runtimes, the network, databases, randomness. No layer is pure
+# until pluto-core moves here with its files, network and clock behind one door
+# (docs/plan/c1-the-core-behind-one-door.md).
 [pure]
 forbidden-crates = [
     "async-std",

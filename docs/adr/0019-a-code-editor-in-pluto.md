@@ -225,7 +225,7 @@ The editor gives a screen reader the document though it is drawn by the GPU and 
 - [`uwui-needs.md`](../uwui-needs.md) asks uwui's code-editor component for the whole editor:
   modal editing, a merging buffer, LSP and DAP, remote files, huge files, extensions, a virtual
   document a screen reader can read.
-- Pluto's keybindings share the editor's Vim and Helix modes ([`features.md`](../features.md),
+- Pluto's keybindings share the editor's Vim and Helix modes ([`features.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/features.md),
   family 14).
 - New dependencies, each asked of the owner when its milestone comes: a CRDT, ripgrep's crates,
   Tree-sitter's grammars, DAP.

@@ -1,6 +1,6 @@
-# The new foundation's workspace (docs/adr/0053-the-frozen-code-in-a-workspace-of-its-own.md): the
-# crates in crates/, today Stage 1's tools. The frozen egui client and its crates are in frozen/, a
-# workspace of their own. The rules every member follows are in
+# The root workspace (docs/adr/0053-the-frozen-code-in-a-workspace-of-its-own.md): the crates in
+# crates/, the tools and the durable write. The clients and their core are in frozen/, a workspace
+# of their own. The rules every member follows are in
 # docs/adr/0054-the-root-workspaces-rules.md.
 [workspace]
 resolver = "3"

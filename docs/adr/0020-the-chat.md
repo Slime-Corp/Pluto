@@ -133,7 +133,7 @@ stopped after a while idle; decided at Stage 2 and measured.
 
 ## Consequences
 
-- The specification's chat family ([`features.md`](../features.md), family 22) grows with these
+- The specification's chat family ([`features.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/features.md), family 22) grows with these
   features, and its phone takes them too.
 - New services the owner runs or keys: a search engine's key; local models for embeddings, speech,
   voice and images, managed as the other local models. Each new dependency is asked when its

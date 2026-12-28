@@ -79,11 +79,8 @@ for its images), the server resolves steering and queueing
 `runtime-request.respond`, Stop sends `run.interrupt`, projects change through
 `projects.mutate`, and visits are tracked on the server when it does.
 
-What is not ported yet is listed in `docs/parity/`, an inventory made
-against v0.1.0's client sources, one report per area (chat and composer,
-settings, pull requests, surfaces, shell), each gap with its upstream files
-and its size. The triage decided which of them matter
-([`docs/features.md`](docs/features.md), [`docs/specification.md`](docs/specification.md)).
+What T3 Code has and Pluto left out is in the
+[inventory](docs/parity/t3-v0.1.17.md), made against v0.1.17.
 Buttons for features not ported show a "not implemented" notice.
 
 The fixture (`scripts/fixture-server.sh`) seeds protocol 1 events through a
@@ -209,9 +206,9 @@ word of the prompt, such as `approve`, `ask` or `edit`, chooses what it does. `c
 pluto-ffi --example against_server`, in `frozen/`, drives the phone's core through a whole
 conversation with it, a cut of the network included.
 
-`scripts/fuzz.sh`, in `nix develop .#fuzz`, fuzzes the targets of `fuzz/` (the new foundation's)
-and `frozen/fuzz/` for a bounded time and memory each; every input it found failing is kept in its
-folder's `regressions/` and replayed by `scripts/check.sh`
+`scripts/fuzz.sh`, in `nix develop .#fuzz`, fuzzes the targets of `frozen/fuzz/`
+for a bounded time and memory each; every input it found failing is kept in its
+`regressions/` and replayed by `scripts/check.sh`
 ([ADR-0048](docs/adr/0048-fuzzing-with-cargo-fuzz-replayed-as-tests.md)).
 
 The toolchain is named in `rust-toolchain.toml`, which the flake reads, and in the manifests'

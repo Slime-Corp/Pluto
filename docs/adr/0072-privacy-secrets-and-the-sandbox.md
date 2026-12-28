@@ -272,7 +272,7 @@ in `NOTICE.md`, or the sandbox is written after reading it.
   Its closure is bound read-only.
 - Each call pays a sandbox's start: its budget is set at Stage 3 with `pluto-agent`'s, from the
   HP's figure.
-- The trust map, [`trust-map.md`](../trust-map.md), states what each process reaches; each of its
+- The trust map, [`trust-map.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/trust-map.md), states what each process reaches; each of its
   "cannot" lines becomes a test.
 
 ## Validation and reconsideration

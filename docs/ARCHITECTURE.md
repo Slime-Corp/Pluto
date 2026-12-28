@@ -1,9 +1,8 @@
 # Architecture
 
 The code as it is now: its parts, what depends on what, and how the clients speak to the server.
-Its last part, [the new foundation's target](#the-new-foundations-target), is the design of the
-harness archived on 2026-12-24. Where Pluto is going is in [`ROADMAP.md`](ROADMAP.md) and the
-[ADRs](adr/README.md); this file changes when the code does.
+Where Pluto is going is in [`ROADMAP.md`](ROADMAP.md) and [`plan/`](plan/README.md); this file changes when the
+code does.
 
 ## The parts
 
@@ -16,9 +15,9 @@ The repository holds two Cargo workspaces
 ([ADR-0053](adr/0053-the-frozen-code-in-a-workspace-of-its-own.md)). `frozen/` holds the clients:
 the desktop client, `pluto-core`, `pluto-ffi` and `uniffi-bindgen`, with its own lock file, `deny`
 policy and fuzzing targets; the name dates from when they were frozen. The root's, in `crates/`,
-holds the tools (the fake model, the recordings, the measures) and the crates of the archived
-harness (`pluto-base`, `pluto-platform`, `pluto-log`, `pluto-session` and the engines'), which
-nothing in use depends on. Both build into the root's `target/`. The root never depends on the
+holds the tools (the fake model, the recordings, the measures) and the durable write, which the core takes
+[at Stage C](plan/c1-the-core-behind-one-door.md). The harness of 2026-11-15 to 2026-12-24 is whole under the tag
+`archive/harness-2026-12-28`. Both build into the root's `target/`. The root never depends on the
 clients' code: `cargo deny` refuses its crates there, and `scripts/dependency-direction.py` checks
 the direction between the root's crates by the layers of `dependency-direction.toml`.
 
@@ -37,12 +36,7 @@ and say why they cannot go on.
 | Fake model | `crates/pluto-fake-model` | A scripted model service over Anthropic's Messages, OpenAI's Responses and Chat Completions, and Ollama's APIs, for the rivals' bench ([ADR-0026](adr/0026-the-rivals-measured-how.md)), with a chat mode for chat applications ([ADR-0028](adr/0028-the-open-rivals-and-the-web-chats-measured.md)). Used by no client | 3,000 lines |
 | Input tool | `crates/pluto-input` | The rivals' bench's one virtual keyboard and pointer for a whole run, on Wayland's virtual input protocols, driven through a pipe ([ADR-0028](adr/0028-the-open-rivals-and-the-web-chats-measured.md)). Used by no client | 600 lines |
 | Measuring from outside | `crates/pluto-measure` | Samples a cgroup's processes and threads: memory, processor, wake-ups, for the rivals' bench. Used by no client | 1,100 lines |
-| Base | `crates/pluto-base` | The pure core's lowest crate: stable error codes, UUID v7 ids and a moment in time, made from given inputs ([ADR-0060](adr/0060-errors-with-stable-string-codes-and-diagnostics.md), [ADR-0064](adr/0064-identifiers-uuid-v7.md)) | 400 lines of Rust |
-| Platform | `crates/pluto-platform` | The one platform boundary: Pluto's folders, the data root's layout, the durable write, the log's append and the one writer's lock, on Linux, macOS and Windows ([ADR-0063](adr/0063-plutos-name-and-its-data-folders.md), [ADR-0066](adr/0066-the-durable-write-and-the-one-writer-lock.md)) | 2,100 lines of Rust |
-| Session log's format | `crates/pluto-log` | The log's format, pure: each line and its CRC-32C, the envelope, the kinds of version 1, a segment's header, the scan that tells a torn tail from damage, the thread and context views ([ADR-0076](adr/0076-the-session-logs-format.md), [ADR-0085](adr/0085-a-torn-tail-is-a-last-line-never-finished.md)) | 3,600 lines of Rust |
-| Session's log on disk | `crates/pluto-session` | A session's folder and its log: the one writer under its lock, its batches and syncs, the repair on opening, the blobs, a reader from a seq, the redaction ([ADR-0076](adr/0076-the-session-logs-format.md)) | 3,900 lines of Rust |
-| Engines' contract | `crates/pluto-engine` | What every engine shares, pure: a mapper's output, the converter of Stage 1's recordings into logs and the projection of a thread into their references, which every engine's tests use ([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)) | 1,900 lines of Rust |
-| Engines' mappings | `crates/pluto-engine-claude`, `crates/pluto-engine-acp` | Claude Code's `stream-json` and an ACP agent's traffic mapped into the log, pure; their drivers at Stage 3 | 2,600 lines of Rust |
+| Durable write | `crates/pluto-platform` | The write of a whole file that survives a crash and a power loss, on Linux, macOS and Windows ([ADR-0066](adr/0066-the-durable-write-and-the-one-writer-lock.md)). Used by no client yet | 450 lines |
 | Recordings | `crates/pluto-recording` | Agents' sessions recorded and replayed, for the drivers' tests; with a harness that replays them into the fork ([ADR-0025](adr/0025-agents-sessions-recorded-and-replayed.md)). No UI, used by no client | 5,100 lines of Rust, 2,000 of TypeScript in `fork-harness/` |
 
 What depends on what:
@@ -472,14 +466,7 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
   `nix develop .#fuzz` ([ADR-0048](adr/0048-fuzzing-with-cargo-fuzz-replayed-as-tests.md)). The
   inputs that found a defect stay in `frozen/fuzz/regressions/`, which the client's and the core's
   tests replay (`frozen/src/fuzzing.rs`, `pluto_core::fuzzing`); no fuzzing runs in CI.
-- `fuzz/`, the same for the new foundation: its targets call a reader of outside input through
-  its public API (the id's parser, the layout file's), and each reader's crate replays
-  `fuzz/regressions/<target>/` in its `tests/fuzz_regressions.rs`, on stable.
-- `corpus/` holds a file of every version of each format the new foundation writes, which the
-  formats' tests read ([its README](../corpus/README.md)).
-- `scripts/error-codes.py` writes and checks [`error-codes.md`](error-codes.md), the registry of
-  every error code ([ADR-0060](adr/0060-errors-with-stable-string-codes-and-diagnostics.md));
-  `scripts/durable-write-order.py` checks the durable write's system calls under strace
+- `scripts/durable-write-order.py` checks the durable write's system calls under strace
   ([ADR-0066](adr/0066-the-durable-write-and-the-one-writer-lock.md)).
 - `scripts/measure.sh`, in `nix develop .#measure`, takes the figures of
   [`measurements.md`](measurements.md) ([ADR-0014](adr/0014-how-today-is-measured.md)).
@@ -522,167 +509,3 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
 - The desktop and `pluto-ffi` each draw their own presentation from the core: the desktop in
   `frozen/src/ui/`, the phone in `frozen/crates/pluto-ffi/src/views.rs` and Compose. Reconnecting is
   the core's (`ServerLink`); each client only waits in its own way.
-
-## The new foundation's target
-
-> Archived on 2026-12-24 ([ADR-0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md)): what
-> follows is the design of the harness, kept as the record of the crates that remain.
-
-What M2.0b to M2.0d decided, before most of it exists (today `pluto-base`, `pluto-platform`, the
-bench tools' crates, and M2.1's `pluto-log`, `pluto-session`, `pluto-engine` and the two engines'
-mappings do):
-the crates, their seams as contracts, who owns each state, what holds when something fails, and the
-data on disk. The decisions are [ADR-0057](adr/0057-the-new-foundations-crates-in-five-checked-layers.md)
-to [ADR-0075](adr/0075-plutos-nix-packages-and-the-engines-clis.md); what each process can reach is the
-[trust map](trust-map.md); the steps that build each part are in
-the tag `archive/new-foundation-2026-12-24`. The name stays Pluto, and crates keep
-the `pluto-` prefix ([ADR-0063](adr/0063-plutos-name-and-its-data-folders.md)).
-
-### The layers
-
-Five layers, lowest first, checked by `scripts/dependency-direction.py` against
-`dependency-direction.toml`. A crate depends only on its own layer or a lower one, and is created
-with its first code.
-
-| Layer | Rule | Crates, with the step that creates each |
-|---|---|---|
-| Core | Pure: no I/O, no async runtime, no clock read, no randomness, no fresh id; time, randomness and ids are inputs | `pluto-base` (M2.0c: error codes, identifiers; the time type at M2.1, `Secret` at Stage 3); `pluto-log` (M2.1: the log's format, its only persisted types, the context and thread views); `pluto-protocol` (designed at M2.0c, created at Stage 3); `pluto-engine` (M2.1: a mapper's output, the converter of Stage 1's recordings and their references' projection; Stage 3: the contracts below); `pluto-model` (Stage 4: requests and streams, the provider client's contract); `pluto-loop` (Stage 4: the loop as a state machine); `pluto-client` (Stage 5: the client's model) |
-| Bench tools | Stage 1's, depending on nothing of Pluto's | `pluto-fake-model`, `pluto-input`, `pluto-measure`, `pluto-recording` (exist) |
-| Edges | The one platform boundary; one crate through which each third-party I/O crate enters | `pluto-platform` (M2.0c: folders, the durable write and the one-writer lock on every platform; processes, units, shells on Linux until Stage 8); `pluto-sandbox` (M2.3); `pluto-http`, `pluto-mcp`, `pluto-vault` (Stage 3); `pluto-store`, the relay's iroh wrapper (Stage 5) |
-| Services | A job done with the edges | `pluto-session` (M2.1: the log's one writer, its reader, the session's folder); `pluto-engine-claude`, `pluto-engine-acp` (M2.1: their mapping of vendors' events into the log; their drivers at Stage 3); `pluto-engine-codex`, `pluto-tools` (Stage 3); `pluto-providers`, `pluto-engine-loop` (Stage 4) |
-| Programs | Binaries | `pluto-bench` (M2.3); `pluto-agent` (Stage 3: one session's process and the command line); at Stage 5 the server, the relay, the history's import, the uwui client, the Android bindings |
-
-tokio runs only above the core ([ADR-0058](adr/0058-tokio-at-the-edges-a-pure-core.md)): a
-current-thread runtime in `pluto-agent`, the bench and the command line, nothing long on its thread;
-uwui's executors in the client; a multi-thread runtime in the server.
-
-### The seams
-
-Three contracts, written in plain types: the engine's and the tool's in `pluto-engine`, the
-provider client's in `pluto-model`
-([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)). Each carries the outcomes of the
-hooks that ran, the capability its part declares, and its cost
-([ADR-0074](adr/0074-what-pluto-loads-and-the-trust-gate.md)). How to add each is in
-[`CONTRIBUTING.md`](../CONTRIBUTING.md#adding-an-agent).
-
-- **An engine** runs one session's turns inside its `pluto-agent` process.
-  - In: a message, a steer, an interrupt, an approval, a resume (a vendor's from its own session,
-    Pluto's loop's from the log, a handoff from the log's view:
-    [ADR-0080](adr/0080-a-vendors-session-resumes-from-its-own-file.md)).
-  - Out: log entries. A vendor's unknown event is kept raw.
-  - Host services it calls: run a tool through the permissions and the sandbox; ask for an
-    approval; read and write files and open terminals (for ACP agents); declare a child session;
-    report usage, costs and quotas.
-  - Its capabilities: steering, interrupt, resume, checkpoints, approvals, the plan, usage, quotas,
-    the switch. For a first-rank engine (Claude Code, Codex, Antigravity and Pluto's loop) Pluto
-    supplies what the vendor lacks; others show it as absent.
-  - Pluto's loop is one engine, `pluto-engine-loop`, behind the same contract.
-- **A provider client**, for Pluto's loop, speaks one wire API, each added when a route needs it:
-  Anthropic's Messages, OpenAI's Responses, Chat Completions. A request becomes the wire's form; the wire's stream becomes
-  events with usage and cost; errors become codes. A provider on a known wire is data: a registry
-  entry, and a quirks row or a profile once a measure asks for one.
-- **A tool** has a name, a description and an input schema. A call becomes a typed action, which the
-  permissions classify ([ADR-0073](adr/0073-permissions-approvals-and-provenance.md)), then runs in
-  a process of its own in the sandbox ([ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md));
-  its output is capped and marked as a tool's. MCP tools come through `pluto-mcp`, untrusted.
-
-Pluto's loop, `pluto-loop`, is a state machine. In: log entries, model events with their call's id,
-tool results, "entry N is durable", the time. Out: requests to send, tool calls to run, entries to
-append, "cancel call X", its next deadline. Its driver in `pluto-engine-loop` does the I/O.
-
-### A turn, end to end
-
-```text
-command line ─(protocol's agent part)─> pluto-agent, in its own unit
-    pluto-agent ──> the engine ──> a model (Pluto's loop: a provider client; a vendor: its CLI)
-    the engine ──host service──> permissions ──> a tool's process, in the sandbox
-    every step ──> pluto-session's writer ──> the log (intent before an effect, outcome after)
-    the log ──> subscribers (the command line, later the server), each from a sequence number
-```
-
-### The data on disk
-
-- Each platform's folders, all under `PLUTO_HOME` when it is set
-  ([ADR-0063](adr/0063-plutos-name-and-its-data-folders.md)): config, the owner's settings; data,
-  the truth, the sessions' folders and the server's own records; state, the index, derived from the
-  logs and rebuilt, and diagnostics; cache. Sockets in a short runtime folder per session.
-- A session's folder, `sessions/<session id>/` in the data root (its layout 2, compatible with 1):
-  `lock`, `log/<8 digits>.jsonl` segments, `blobs/sha256-<hex>`. Each segment starts with a header
-  (its version, the oldest reader of its envelope, where a torn segment before it ended, the resume
-  point), then one entry a line, JSON with a CRC-32C; never migrated, never deleted but by the
-  owner, never changed but by a redaction ([ADR-0065](adr/0065-the-session-logs-lasting-rules.md),
-  [ADR-0076](adr/0076-the-session-logs-format.md)).
-- Every whole file is written by `pluto-platform`'s durable write; every lock is a separate file
-  ([ADR-0066](adr/0066-the-durable-write-and-the-one-writer-lock.md)).
-- Settings and the server's records migrate with a copy and a way back; the index rebuilds
-  ([ADR-0070](adr/0070-updates-and-migrations.md)).
-- Peers negotiate the protocol's revision at connection, over JSON-RPC 2.0
-  ([ADR-0067](adr/0067-plutos-protocol.md)); on the machine they connect by Unix sockets, between
-  devices by keys at both ends ([ADR-0069](adr/0069-authentication-and-authorization.md)); the
-  command line follows a session by reading its log
-  ([ADR-0068](adr/0068-the-command-line-and-pluto-agent.md)).
-
-### A session's log, written and read
-
-```text
-callers ──append (bounded queue; an intent reserves its outcome's place)──> the writer's thread
-    the writer's thread: blobs written durably, then one batch of at most 1 MiB, one write, one sync
-        ──> each ticket answered with (seq, crc) ──> the head announced to followers
-open:  lock ──> sync the last segment ──> scan it ──> torn? seal it, start a new one
-       ──> read from the resume point ──> damage unacknowledged? refuse ──> close each open intent
-       with `interrupted`
-read:  a follower, lock-free, from a seq up to the announced head; a torn segment up to the
-       next header's valid length; damage yielded as a range of seqs
-convert: a Stage 1 recording ──pluto-engine──> an engine's mapper ──> entries of the reported family
-```
-
-- Only gates wait for a sync (an effect's intent, a command's answer, a turn's end); a model's
-  stream never does, and its pieces never enter the log.
-- A failed write or sync stops the writer; nothing more is written to that segment, and reopening
-  repairs. A panic on the writer's thread fails every waiting ticket.
-- A vendor's engine resumes from its own session file, named by the engine's id in the resume
-  point; Pluto's loop from the log ([ADR-0080](adr/0080-a-vendors-session-resumes-from-its-own-file.md)).
-- The converter of Stage 1's recordings lives in `pluto-engine`, not in `pluto-recording`: the core
-  never depends on the bench tools' layer, and every engine's contract tests convert recordings.
-
-### Who owns what
-
-| State | Owner | Who may change it |
-|---|---|---|
-| A session's log | its `pluto-agent`, through one writer task under the log's lock | that task alone; others send it entries |
-| A session's live state (turn, pending calls, approvals) | the engine's task in that `pluto-agent` | that task; commands reach it as messages |
-| The list of live sessions | the sessions' folders: a session is live while its log's lock is held ([ADR-0043](adr/0043-each-session-in-its-own-unit.md)) | nobody: the kernel releases a dead process's lock |
-| A delegation tree's processes | the tree's systemd slice | whoever supervises the tree stops it whole |
-| Secrets and hidden checks | the vault, outside the sandbox ([ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md)) | the owner |
-| Trust records, the owner's lists of targets, settings | the owner's data, outside every sandbox ([ADR-0073](adr/0073-permissions-approvals-and-provenance.md), [ADR-0074](adr/0074-what-pluto-loads-and-the-trust-gate.md)) | a person, through typed commands; never a model |
-
-No global mutable state; inside a process, each piece of mutable state has one owning task
-([ADR-0059](adr/0059-ownership-cancellation-and-limits.md)).
-
-### Limits and failure
-
-- **Stopping.** Cancellation is a tree: session, turn, call, process, child sessions, each session's
-  slice nested in its parent's. Cooperative for a grace, then forced: a session's unit has `KillMode=mixed`; each tool call
-  and each engine's processes run in a PID namespace of their own, killed whole by the kernel.
-  A cancel never cuts an append; a crash may tear the last entry, which opening repairs.
-- **Queues.** Every queue is bounded: inside a process the producer waits; a lagging subscriber is
-  cut and reads the log again from its sequence number; a command to a full queue is refused with
-  `protocol-overloaded`. The ACP crate's own channels are the stated exception, bounded at the pipe.
-- **Caches and outside input** are capped in bytes.
-- **A panic** stops `pluto-agent`, which resumes: a vendor's engine from its own session, Pluto's
-  loop from the log ([ADR-0080](adr/0080-a-vendors-session-resumes-from-its-own-file.md)).
-- **At rest** nothing wakes: timers only while work runs; liveness from sockets and TCP keepalive.
-- **Errors** carry stable string codes, `<part>-<name>`, with their arguments and class
-  ([ADR-0060](adr/0060-errors-with-stable-string-codes-and-diagnostics.md)). Diagnostics stay on
-  the machine, capped by size, without secrets or providers' bodies.
-- **Text shown** is a message (a code and its arguments) or a literal with its provenance; the
-  interface builds it ([ADR-0061](adr/0061-the-interfaces-languages.md)).
-
-### Invariants
-
-- The log is the session's record; the thread, the context of Pluto's loop and a handoff to another
-  engine are views of it.
-- No third-party type in a persisted format or the protocol.
-- The core does no I/O; the platform's code lives in the edges.
-- Nothing runs, polls or redraws at rest.
-- Every child process and child session stops with its parent.

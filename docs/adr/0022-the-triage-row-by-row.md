@@ -29,11 +29,11 @@ use: T3 Code in 7 areas, more than any other; it also found that Conductor close
 The owner answered an interview family by family, then confirmed in batches the marks proposed for
 rows the questions had not reached, each batch naming its rows. A closing review then found that
 about a hundred rows marked Keep had never been named; the owner accepted them as marked. The rows
-and their marks are in [`features.md`](../features.md).
+and their marks are in [`features.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/features.md).
 
 ## Decision
 
-The owner's decisions of 2026-11-10. Each row of [`features.md`](../features.md) carries its mark:
+The owner's decisions of 2026-11-10. Each row of [`features.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/features.md) carries its mark:
 195 kept, 106 rethought, 32 cut and 25 added. What follows is what a newcomer would question.
 
 **The terminal is kept.** Family 7 was marked Rethink by mistake on 2026-11-08; the owner meant
@@ -142,7 +142,7 @@ The send-key setting stays: it had been cut on the wrong belief that it did noth
 
 ## Consequences
 
-- [`features.md`](../features.md) holds every row, its mark and its rival; the
+- [`features.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/features.md) holds every row, its mark and its rival; the
   [specification](../specification.md) is written from it.
 - [AGENTS.md](../../AGENTS.md), the [ROADMAP](../ROADMAP.md)'s promises and
   [ARCHITECTURE.md](../ARCHITECTURE.md) state the exception for safe images and icons. M1.4

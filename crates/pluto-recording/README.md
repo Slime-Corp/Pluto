@@ -13,9 +13,7 @@ Agents' sessions recorded and replayed, so that Pluto's drivers are tested witho
 
 Claude is the only agent recorded. The fork no longer drives Grok's CLI: its Grok Build runs on
 Cursor's SDK, which this bench does not record. The crate still reads, masks, scans and replays the
-traffic of an agent that speaks ACP, and its tests check that on frames written by hand. Grok's
-recordings are beside the archived driver they test, in `../pluto-engine-acp/tests/`; this crate's
-tests scan them too.
+traffic of an agent that speaks ACP, and its tests check that on frames written by hand.
 
 The format, the masking, the scan and the replay's rules are in the module documentation of
 `src/`. How the parts fit is in [ARCHITECTURE.md](../../docs/ARCHITECTURE.md#agents-sessions-recorded).

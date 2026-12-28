@@ -63,7 +63,7 @@ for one task, never an unattended one, with an emergency stop on the keyboard. T
 was against computer use; the owner chose it, and chose the isolated session first.
 
 **The triage by family.** Each of the 30 families of the desktop is marked in
-[`features.md`](../features.md): 11 kept, 19 rethought, none cut. A family kept goes to the
+[`features.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/features.md): 11 kept, 19 rethought, none cut. A family kept goes to the
 specification as it is. A family rethought keeps its need; its form is decided row by row in
 `features.md`, each row with its problem, the rival that does it best, and whether it is core or
 optional.

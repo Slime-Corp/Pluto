@@ -42,7 +42,7 @@ What the field does, read on 2026-12-14 in each project's source and issues:
   and starts another.
 - **Measured on the Steam Deck** (NVMe, ext4): appending 1 KiB then `fdatasync` takes 0.72 ms at
   the median and 0.96 ms at p99; the same append without a sync takes 2 µs
-  ([`measurements.md`](../measurements.md#the-session-logs-append-m21)).
+  ([`measurements.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/measurements.md#the-session-logs-append-m21)).
 
 The challenger also found these facts:
 - A vendor engine runs its own tools and model calls.

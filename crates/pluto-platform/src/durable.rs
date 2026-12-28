@@ -20,7 +20,7 @@
 //!   for a moment (an indexer, an antivirus): the rename is retried for at most a second.
 //! - A process killed during a write may leave its temporary file, named
 //!   `.<target>.<pid>-<n>.tmp`, beside the target. Whoever owns a folder removes its own stale
-//!   temporaries when it opens it, as [`crate::layout::open`] does.
+//!   temporaries when it opens it.
 //! - A symbolic link at the target is replaced by a regular file; the link's own target is left as
 //!   it was.
 //! - It blocks the calling thread for two syncs, milliseconds on an SSD
@@ -35,15 +35,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use std::{fmt, fs};
-
-use pluto_base::error::{ErrorClass, ErrorCode};
-
-/// The code of a write that did not complete.
-pub const WRITE_FAILED: ErrorCode = ErrorCode::new(
-    "platform-write-failed",
-    ErrorClass::Outside,
-    "{path} was not written durably, at the step {step}: {reason}",
-);
 
 /// The steps of a durable write, in order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,20 +76,15 @@ pub struct WriteError {
     pub error: io::Error,
 }
 
-impl WriteError {
-    /// The error's code: [`WRITE_FAILED`].
-    pub const fn code(&self) -> ErrorCode {
-        WRITE_FAILED
-    }
-}
-
 impl fmt::Display for WriteError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&WRITE_FAILED.render(&[
-            ("path", &self.path.display()),
-            ("step", &self.step.name()),
-            ("reason", &self.error),
-        ]))
+        write!(
+            formatter,
+            "{} was not written durably, at the step {}: {}",
+            self.path.display(),
+            self.step.name(),
+            self.error
+        )
     }
 }
 
@@ -176,7 +162,7 @@ fn create_temporary(folder: &Path, name: &std::ffi::OsStr) -> io::Result<(PathBu
     clippy::disallowed_methods,
     reason = "the durable write's own temporary file"
 )]
-pub(crate) fn create_new_private(path: &Path) -> io::Result<File> {
+fn create_new_private(path: &Path) -> io::Result<File> {
     let mut options = fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -212,7 +198,7 @@ fn is_transient_on_windows(error: &io::Error) -> bool {
 
 /// Syncs the folder's entries, so that a rename in it survives a power loss. Unix only: Windows
 /// has no documented way to do it without administrator rights.
-pub fn sync_folder(folder: &Path) -> io::Result<()> {
+fn sync_folder(folder: &Path) -> io::Result<()> {
     if cfg!(unix) {
         File::open(folder)?.sync_all()
     } else {
@@ -231,7 +217,7 @@ fn checkpoint(_step: Step) -> io::Result<()> {
 use tests::checkpoint;
 
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
     use std::cell::Cell;
     use std::process::Command;
@@ -239,19 +225,6 @@ pub(crate) mod tests {
     thread_local! {
         /// A step at which this thread's next write fails, and how.
         static FAIL_AT: Cell<Option<(Step, io::ErrorKind)>> = const { Cell::new(None) };
-    }
-
-    /// Held by every test of this crate while it starts a process, and by a test that needs no
-    /// other test's process to start meanwhile: a child that another test forks holds a copy of
-    /// every open file of this process until it execs, so it may hold for a moment a lock a test
-    /// has just dropped.
-    static SPAWNING: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    /// Takes [`SPAWNING`], whatever a test that panicked while holding it left.
-    pub(crate) fn spawning() -> std::sync::MutexGuard<'static, ()> {
-        SPAWNING
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// The variable that makes a child process abort before a step.
@@ -274,18 +247,12 @@ pub(crate) mod tests {
 
     /// A new, empty folder for one test, under the system's temporary folder, removed with what
     /// it holds when the test ends.
-    pub(crate) struct Scratch(PathBuf);
+    struct Scratch(PathBuf);
 
     impl std::ops::Deref for Scratch {
         type Target = Path;
 
         fn deref(&self) -> &Path {
-            &self.0
-        }
-    }
-
-    impl AsRef<Path> for Scratch {
-        fn as_ref(&self) -> &Path {
             &self.0
         }
     }
@@ -296,7 +263,7 @@ pub(crate) mod tests {
         }
     }
 
-    pub(crate) fn scratch(name: &str) -> Scratch {
+    fn scratch(name: &str) -> Scratch {
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let folder = std::env::temp_dir().join(format!(
             "pluto-platform-test-{name}-{}-{}",
@@ -360,7 +327,6 @@ pub(crate) mod tests {
             FAIL_AT.with(|cell| cell.set(Some((step, kind))));
             let error = write_durably(&target, b"new").unwrap_err();
             assert_eq!((error.step, error.error.kind()), (step, kind));
-            assert_eq!(error.code().name(), "platform-write-failed");
             assert!(error.to_string().contains(step.name()), "{error}");
             assert_eq!(fs::read(&target).unwrap(), b"old", "{step:?}");
             assert_eq!(entries(&folder), ["file"], "{step:?}");
@@ -419,7 +385,6 @@ pub(crate) mod tests {
             let folder = scratch("killed");
             let target = folder.join("file");
             write_durably(&target, b"old").unwrap();
-            let spawning = spawning();
             let status = Command::new(&test_binary)
                 .args([
                     "--exact",
@@ -433,7 +398,6 @@ pub(crate) mod tests {
                 .stderr(std::process::Stdio::null())
                 .status()
                 .unwrap();
-            drop(spawning);
             assert!(!status.success(), "the child must abort before {step:?}");
             // It died of its abort, not of something else that a passing check would hide.
             #[cfg(unix)]

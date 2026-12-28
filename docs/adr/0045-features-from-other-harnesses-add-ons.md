@@ -31,7 +31,7 @@ plugin system to others; its architecture only keeps the way open. An add-on's t
 adapted where its licence is MIT or Apache-2.0, its notice in `NOTICE.md`; under any other licence,
 or none, only its idea is taken.
 
-**The kept features are in [`specification.md`](../specification.md#8-features-from-other-harnesses-add-ons)**,
+**The kept features are in [`specification.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/specification.md#8-features-from-other-harnesses-add-ons)**,
 each with its stage and its platforms. A feature that works on one platform only is kept with that
 limit stated ([ADR-0044](0044-five-platforms-at-going-public.md)). Each feature that touches the
 loop or the context stays only while the bench shows its gain

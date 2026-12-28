@@ -247,7 +247,7 @@ Pluto's loop is an engine behind the same contract, never a special path.
 ### Where a newcomer adds each
 
 The recipes are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md#adding-an-agent);
-the contracts in [`ARCHITECTURE.md`](../ARCHITECTURE.md#the-seams). An engine: a crate
+the contracts in [`ARCHITECTURE.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/ARCHITECTURE.md#the-seams). An engine: a crate
 `pluto-engine-<name>`, one line in `pluto-agent`'s table of engines, its recorded scenarios. A
 provider on a known wire: data. A tool: a module of `pluto-tools`, one line in its table, a test.
 

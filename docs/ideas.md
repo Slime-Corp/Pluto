@@ -44,7 +44,7 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
   sent; ask before building.
 - Features from other harnesses' add-ons that the owner left for later on 2026-11-17
   ([ADR-0045](adr/0045-features-from-other-harnesses-add-ons.md); those kept are in the
-  [specification](specification.md#8-features-from-other-harnesses-add-ons)). Each would be built
+  [specification](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/specification.md#8-features-from-other-harnesses-add-ons)). Each would be built
   by Pluto itself, its source adapted only under MIT or Apache-2.0:
   - **the loop**: a map of the repository in a token budget (Aider); feedback after each edit
     (cargo check, clippy, tests and the language server, parsed); a hash-anchored edit format; a

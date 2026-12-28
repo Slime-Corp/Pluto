@@ -47,7 +47,7 @@ A debug build keeps only the debug information that a backtrace needs. To read v
 debugger, build with `cargo build --profile debugging`, into `target/debugging`.
 
 CI runs `scripts/check.sh` on every push and pull request; builds and tests on Windows and macOS
-the root workspace's crates that do not need Linux (the fake model, `pluto-base` and
+the root workspace's crates that do not need Linux (the fake model and
 `pluto-platform`); and builds the
 Android app when a change reaches it ([ADR-0056](docs/adr/0056-the-checks-and-ci.md)). A pull
 request passes when all of it does.
@@ -58,8 +58,9 @@ request passes when all of it does.
 2. [`docs/PLAN.md`](docs/PLAN.md): its *Current* section and the current milestone say what is
    being built now.
 3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the parts and how they fit.
-4. [`docs/adr/`](docs/adr/README.md): why each decision was taken. Never decide again what an ADR
-   decided: propose a new one instead.
+4. [`docs/plan/`](docs/plan/README.md): the milestones to come, and what was decided for them.
+5. [`docs/adr/`](docs/adr/README.md): why each earlier decision was taken. Never decide again what
+   one of them decided: propose the change instead.
 
 A change that is not in the current milestone starts as an issue, so that it can be placed in the
 plan first.
@@ -92,18 +93,10 @@ The rules are in [`AGENTS.md`](AGENTS.md), and the checks enforce most of them. 
   crate declares it, each block with its `// SAFETY:` comment
   ([ADR-0054](docs/adr/0054-the-root-workspaces-rules.md)). A new crate is added to the layer it
   belongs to in `dependency-direction.toml`; a crate depends only on its own layer or a lower one.
-  A crate of the core layer does no I/O and reads neither the clock nor randomness, which the
-  direction check refuses in its sources and dependencies
-  ([ADR-0057](docs/adr/0057-the-new-foundations-crates-in-five-checked-layers.md)).
-- **Files**: a whole file is written by `pluto_platform::durable::write_durably` alone; clippy
+- **Files**: in `crates/`, a whole file is written by `pluto_platform::durable::write_durably` alone; clippy
   refuses the other ways ([ADR-0066](docs/adr/0066-the-durable-write-and-the-one-writer-lock.md)).
-- **Errors**: each error a person or a script may meet has a stable code, declared as one
-  `ErrorCode::new` constant; `scripts/error-codes.py --write` adds it to
-  [`docs/error-codes.md`](docs/error-codes.md)
-  ([ADR-0060](docs/adr/0060-errors-with-stable-string-codes-and-diagnostics.md)).
-- **Formats**: every format is versioned from its first line, and each version gets a file in
-  [`corpus/`](corpus/README.md) that its tests read. Every reader of outside input (a file, the
-  protocol, a CLI's output) is fuzzed from its first line: a target in `fuzz/`, its regressions
+- **Outside input**: every reader of it (a file, the protocol, a program's output) is fuzzed: a
+  target in `frozen/fuzz/`, its regressions
   replayed by the crate's tests ([ADR-0048](docs/adr/0048-fuzzing-with-cargo-fuzz-replayed-as-tests.md)).
 - **Dependencies**: a new one needs a reason, an alternative weighed and a license that
   `deny.toml` accepts; ask in an issue first.
