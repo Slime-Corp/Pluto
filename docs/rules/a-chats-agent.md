@@ -1,0 +1,38 @@
+# What a chat's agent is given
+
+Concerns: `frozen/crates/pluto-core/src/chat_tools.rs`, `frozen/src/ui/chat_tools.rs`,
+`frozen/src/ui/chat_mode.rs`, `scripts/chat-agents.mjs`
+
+A chat goes through the same agents as code: Claude Code, Codex, OpenCode. These are the rules on what they are told, what
+they can do and how long they stay. The code is the server's, and how it does it is in its `PLUTO.md`, *What a chat's
+agent is given*. What the chat remembers, its images and the providers' terms still have their
+[ADRs](../adr/README.md#topics-without-a-page).
+
+- **A chat starts clean** (owner). Its agent has the chat's instructions in place of those for code, and nothing of what the
+  owner set it up with for their projects: no `AGENTS.md` nor `CLAUDE.md`, no skill, hook, tool server or connector. A
+  chat that carries them is heavy, spends quota and answers as a developer would.
+- **It has about ten tools, the same for every agent** (owner): Python, a page in the answer, the memory, the old chats,
+  the web. One list on the server says which; any other is refused when it is called, and not only hidden, since a
+  model can call a tool by a name that a page gave it. A temporary chat has neither the memory nor the old chats.
+- **A thread that the server cannot read is given a temporary chat's tools**, until it can: it may be a chat.
+- **The owner ticks what they want besides** (owner), among their tool servers and their accounts' connectors, once for
+  every chat, in Settings, Personalization. What is ticked asks before each call, the chat's own tools do not. Refused:
+  none of the owner's tools ever, which gives up a mail or a calendar; all of them without the coding rules, which
+  keeps every chat heavy.
+- **What an agent cannot do is written down and said in the chat** (owner). What falls short today is in the
+  [debt](../debt.md#the-server).
+- **Claude and Codex search with their own tools, live; the others with Brave's search and the owner's key** (owner). Without
+  a key, the chat says that it cannot search. Refused: Exa or Tavily, a new account for results that a test did not
+  tell apart; search on the Claude plan, which spends its quota and sends a local model's questions to Anthropic;
+  SearXNG, whose results the owner finds poor. Look at it again if Brave's results disappoint, or if its free
+  allowance of 5 dollars a month ends.
+- **One agent is kept ready, that of the last chat used, for 15 minutes after the owner's last action** (owner). The clients
+  say `chats.keepReady` when a chat opens, when its agent changes and when the owner starts to write; nothing repeats it.
+  Refused: an agent always ready, which holds hundreds of megabytes with nothing to do.
+- **No Claude nor Codex process is started ahead of a new chat.** It would save about a tenth of a second and hold 110 to
+  190 MB ([the figures](../measurements.md#a-chats-agent)). OpenCode's server is, since it takes a second or more.
+- **At most 5,000 tokens come with a chat's first message**, memory apart, for each of the three agents.
+  `scripts/chat-agents.mjs` counts them, with the real programs on the fake model, in a throwaway home. It is run at
+  each update of the server or of one of these programs: their switches change without notice.
+- **A new switch of an agent's is proved there, never read in its documentation alone**: a stand-in for the owner's rules
+  and for a tool server are in that home, and the script says whether either reached the model.

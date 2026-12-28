@@ -339,6 +339,17 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   checks, which show whether each CLI is installed and signed in.
 - A Cursor instance already configured on the fork is hidden from the Providers page since M1.4,
   so it can no longer be turned off there, and the fork keeps checking it.
+- What a chat's agent still cannot do, or still carries ([the rules](rules/a-chats-agent.md)):
+  - a PDF is read by Claude alone. Codex gets its path and nothing that opens it, and so does a model
+    of OpenCode that takes none; the agent says so. Spreadsheets and Office documents are read by all
+    three. A PDF library beside the others of `code_run` would settle it: a dependency, which waits for
+    the owner's word;
+  - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and so
+    does one of its chats begun before CH2;
+  - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
+    its short list, and keep their own tools and rules beside them;
+  - on the phone, what chats may use cannot be set, and a new chat's agent is not asked to be ready
+    before its first message; an old chat's is.
 - Pluto's interface shows a native subagent's effort as the parent thread's, not the effort its
   definition sets, which its requests to the model carry.
 - The rivals' bench found in today's Pluto at rest after 15 threads
