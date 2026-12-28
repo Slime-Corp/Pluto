@@ -379,6 +379,24 @@ How: the first three by the trial, from the server's times and a stand-in for `n
 by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.
 
+## Alerts on the phone
+
+[PH3](mobile.md), on 2026-12-28, on the owner's desktop with other work beside: the packaged server of the branch
+`bot-ph3`, an Android 14 emulator, a debug build of the app, `scripts/fake-push-service.mjs`. No figure of a real push
+service nor of a phone: [the week](mobile.md#checked-by-hand) gives them.
+
+| What | Figure |
+|---|---|
+| From a request to its push, nobody at the desk | 0.2 to 0.7 s |
+| From an agent that finishes to its push, which may go on | 5 s, on purpose |
+| From the push to the phone that has it, the app stopped, over 20 alerts | half within 0.6 s, the slowest 7.5 s while the machine lacked memory |
+| A push, whatever it says | 1,126 bytes |
+| The push service refuses, then takes again | sent again after 15 s |
+| The phone away, the request answered meanwhile | nothing shows but the end of the thread |
+| The computer cannot be reached | said after 20 s, the typed text in the composer |
+
+How: the server's own times (`phoneAlerts.open`) and the log of the fake service.
+
 ## The rivals' bench, M1.6a
 
 Pluto and two rivals measured in the rivals' bench on 2026-11-11, on the desktop, by

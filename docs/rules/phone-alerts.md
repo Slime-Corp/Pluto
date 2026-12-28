@@ -1,0 +1,57 @@
+# How the phone is alerted
+
+Concerns: `frozen/crates/pluto-core/src/phone_alerts.rs`, `frozen/crates/pluto-ffi/src/alerts.rs`,
+`frozen/crates/pluto-ffi/src/notices.rs`, `frozen/src/app/desk.rs`,
+`android/app/src/main/kotlin/app/pluto/mobile/Push.kt`, `android/app/src/main/kotlin/app/pluto/mobile/PushKeys.kt`,
+`android/app/src/main/kotlin/app/pluto/mobile/PushReceiver.kt`,
+`android/app/src/main/kotlin/app/pluto/mobile/AnswerService.kt`,
+`android/app/src/main/kotlin/app/pluto/mobile/Notifications.kt`, `android/app/src/debug`, `scripts/fake-push-service.mjs`
+
+The server's half, what rings and when, is in `pluto-server`: the section *The phone's alerts* of its `PLUTO.md`.
+
+## The way of an alert
+
+- **The server pushes, through an application that the owner chose** (owner): UnifiedPush, by ntfy or Sunup. The phone has
+  no Google services. Refused: T3's relay and Google's; Pluto's own connection kept open, which Android closes as it
+  sleeps, so that alerts came late or never.
+- **No library is added for it**: the protocol is a few broadcasts, and the ciphers are the platform's.
+- **The push service reads nothing.** What it carries is encrypted for keys that the phone made and keeps closed by the
+  Keystore (RFC 8291). Pluto acts on what opens with them alone, and heeds only the application that knows its token: the
+  receiver is open to every application of the phone. Checked by `PushKeysTest.kt` and `PushTest.kt`.
+- **It is off until the owner turns it on** (owner), then the kept connection stops by itself: `keeps_connection`.
+
+## What shows
+
+- **On the locked screen, that an agent needs you, and nothing of what** (owner). Android obeys when it is set to hide
+  sensitive content there; the page of the alerts says so.
+- **A yes only to what is shown whole.** The server says what can be approved; the phone offers no yes either for a text
+  that was cut, that it changed or that holds what does not show. Android puts the buttons under a folded notification
+  too: its single line then gives the command itself, cut with an ellipsis where it is long. Checked by
+  `only_what_is_shown_whole_is_approved` and `a_yes_is_never_offered_without_what_it_allows`.
+- **Every answer needs the phone unlocked** (owner).
+- **On screen and connected, an alert is not posted**: the app shows it. A request that came and went unseen is told when
+  the owner leaves the app.
+
+## Nothing is lost in silence
+
+- **An alert that never came is named when Pluto opens** (owner). The phone tells the server which it had. It waits half a
+  minute first, for its push application may still hold some. A test, and what was answered elsewhere, are not named.
+- **An answer that cannot leave within 20 seconds is not sent later**, when what it answers may have changed: a
+  notification says so, and what was typed goes to the conversation's composer. One that left without a reply says that
+  it may have arrived. The same answer sent twice counts once.
+- **What stops the alerts is said**: the push application removed, or one that refuses; a phone that the server signed
+  out is told so by a last push.
+
+## The owner at the computer
+
+- **The desktop client tells the server that it is used**, once a minute at most and never by a timer: the phone then
+  waits three minutes before it rings (`AtDesk`). It sees its own window alone: an owner at work in another program is
+  taken for one who is away.
+
+## Not built yet
+
+- **The kept connection leaves the app** (`ConnectionService.kt`, `notices.rs`) once a week on the owner's phone shows
+  that every alert arrives (owner). Until then it is the way for a phone without a push application. If one alert in a
+  hundred is lost, it comes back to the owner as a question.
+- **An answer from outside the home network** comes with [PH2](../mobile.md): until then the notification says that the
+  phone cannot reach the computer.
