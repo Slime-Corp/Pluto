@@ -5,8 +5,9 @@ to come is in [`plan/`](../plan/README.md). An *ADR*, an architecture decision r
 what was refused, and what was known then, from 2026-11-06 to 2026-12-28. None is added any more, and none is corrected but
 for a link that breaks.
 
-**An ADR still rules in one case: its topic is in the table below**, because its page is not written yet. There, its
-*Decision* is what counts, less what its *Status* says a later one changed. Where a file of `plan/` says otherwise, that
+**An ADR still rules in one case: its topic is in the table below**, because its page is not written yet. There,
+what counts is its *Decision*, the rules that its *Consequences* add, and what it says would have it proposed again, less
+what its *Status* says a later one changed. Where a file of `plan/` says otherwise, that
 file is right; where the code does, follow the code and say so.
 
 The milestone that touches a topic writes its page, and takes the row out in the same change.
