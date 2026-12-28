@@ -79,13 +79,14 @@ const NEW_MODEL_LINE: f32 = 36.0;
 const ACCENT_DEFAULT: Color32 = Color32::from_rgb(37, 99, 235); // blue-600
 
 /// `PROVIDER_CLIENT_DEFINITIONS`: driver, label, mark.
-const DRIVERS: [(&str, &str, &str); 5] = [
+const DRIVERS: [(&str, &str, &str); 6] = [
     ("codex", "Codex", "openai"),
     ("claudeAgent", "Claude", "claude"),
     // T3's own name for its `cursor` driver, which runs Grok (ADR-0088).
     ("cursor", "Grok Build", "provider-cursor"),
     ("opencode", "OpenCode", "opencode"),
     ("antigravity", "Antigravity", "provider-antigravity"),
+    ("pi", "Pi", "provider-pi"),
 ];
 
 /// One runtime field of a driver's settings schema: key, title,
@@ -178,6 +179,20 @@ fn driver_fields(driver: &str) -> &'static [Field] {
                 "Binary path",
                 "Custom ACP executable. Leave empty to select automatically.",
                 "Automatic",
+            ),
+        ],
+        "pi" => &[
+            (
+                "binaryPath",
+                "Binary path",
+                "Path to the Pi coding agent binary.",
+                "pi",
+            ),
+            (
+                "launchArgs",
+                "Launch arguments",
+                "Additional CLI arguments passed to pi --mode rpc on session start.",
+                "",
             ),
         ],
         _ => &[],
@@ -2004,6 +2019,7 @@ impl App {
                 "claudeAgent" => "claude-sonnet-5",
                 "cursor" => "claude-sonnet-4-6",
                 "opencode" => "openai/gpt-5",
+                "pi" => "anthropic/claude-sonnet-5",
                 _ => "model-slug",
             };
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(field));

@@ -32,7 +32,7 @@ const SWATCHES: [&str; 6] = [
 ];
 /// `COMING_SOON_DRIVER_OPTIONS`: label, icon, whether the icon keeps its
 /// colors, and its height in a 16px-wide box (the marks keep their ratio).
-const COMING_SOON: [(&str, &str, bool, f32); 3] = [
+const COMING_SOON: [(&str, &str, bool, f32); 2] = [
     (
         "Github Copilot",
         "provider-copilot",
@@ -40,7 +40,6 @@ const COMING_SOON: [(&str, &str, bool, f32); 3] = [
         16.0 * 208.0 / 256.0,
     ),
     ("Gemini", "provider-gemini", true, 16.0),
-    ("Pi Agent", "provider-pi", true, 16.0),
 ];
 
 /// The driver of the agents of the ACP registry, after those of `DRIVERS`.

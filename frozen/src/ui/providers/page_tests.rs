@@ -146,6 +146,34 @@ fn grok_build_s_key_has_a_field_of_its_own_and_is_never_shown() {
     assert_eq!(saved_environment(&mut client), json!([renamed]));
 }
 
+#[test]
+fn pi_is_added_from_the_page_and_shows_its_own_fields() {
+    let mut client = Client::new(json!({}), json!([codex()]), "codex");
+    client.open_page("codex");
+    client.harness.state_mut().open_add_instance();
+    client.harness.run_steps(3);
+    client.click("Pi");
+    client.click("Next");
+    client.type_in("e.g. Work", "Mine");
+    client.click("Next");
+    client.assert_shows("Path to the Pi coding agent binary.");
+    client.assert_shows("Additional CLI arguments passed to pi --mode rpc on session start.");
+    client.sent();
+    client.click("Add instance");
+    let added = client.sent().into_iter().find_map(|action| match action {
+        Action::Request {
+            method: "server.updateSettings",
+            payload,
+            ..
+        } => Some(payload["providerInstanceMutation"].clone()),
+        _ => None,
+    });
+    let added = added.expect("the instance is sent");
+    assert_eq!(added["instanceId"], "pi_mine");
+    assert_eq!(added["instance"]["driver"], "pi");
+    assert_eq!(added["instance"]["enabled"], true);
+}
+
 const TYPED: &str = "k3y-value";
 const EMPTY_KEY: &str = "Paste API key";
 const DOTS: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
