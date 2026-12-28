@@ -34,7 +34,8 @@ By the owner, in the two drawn interfaces and at their design sessions:
 
 ## Milestones
 
-One session, on worktrees of its own of both repositories, one after the other. The names LB are for this document alone.
+Two sessions at once, each on worktrees of its own of both repositories: LB1, then LB3 and LB5; and LB2. LB4 is framed beside
+them, with the owner. The names LB are for this document alone.
 
 ### LB1 — The kinds and the sheet
 
@@ -42,6 +43,13 @@ One session, on worktrees of its own of both repositories, one after the other. 
   kinds, kept by the server; the sheet's choices (size or use, look) given to the agent; a plain page on the desktop and on the
   phone that shows the row, completes the sentence and starts the work. The uses that need another file wait for LB4 and are
   not offered until then.
+- **How.** On the server, `packages/contracts/src/libraryKinds.ts` and `apps/server/src/library/kinds/`, joined as the Bot is.
+  It gives the row, takes a change to it (add, change, move, take off), and prepares a design: its folder under Designs, its
+  project, its Git repository and its `.pluto/design.json`. The desktop does those four steps itself today, and the phone cannot.
+  The client then starts the thread as any other, with its attachments. The profile stays at version 1 with fields more
+  (the kind's name and rules, the size, the look), so that an older server still reads it; `landing` and `deck`, the names of
+  today, stay read as website and slides.
+- **Fifteen kinds of the seventeen show**: image comes with LB3, game scene with LB4.
 - **Done when.** A design asked from either client carries its kind, its size and its look to the agent, read in what a fake model
   received; a kind of one's own added on one client is on the other; an older design project still opens.
 
@@ -49,6 +57,10 @@ One session, on worktrees of its own of both repositories, one after the other. 
 
 [DW3](design-and-web.md#dw3--versions-comments-export-the-list-of-designs-2-sessions), with its measures. The
 [chat's CH5](chat.md#milestones) reuses its versions and its export.
+
+- **How.** On the server, `packages/contracts/src/libraryMade.ts` and `apps/server/src/library/made/`. The list is read from what
+  exists: the design projects, and the pages that conversations published. The list, the export and the versions are on the phone too;
+  the comments and two versions side by side stay on the computer.
 
 ### LB3 — Images
 
