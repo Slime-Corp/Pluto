@@ -1,0 +1,411 @@
+// What the agent of a chat is given, and how long its first word takes: the real Claude Code, Codex
+// and OpenCode behind a real server, on `pluto-fake-model`, with nothing of an account. Every
+// program runs in one sandbox without a network, in a throwaway home that holds stand-ins for the
+// owner's rules, skill and tool server, so that whatever of them reaches a chat is seen.
+//
+// usage: node scripts/chat-agents.mjs [claudeAgent] [codex] [opencode] [options]
+//   --runs=<n>         new chats measured, two messages in each (1)
+//   --space=<name>     chats (default), temporary-chats, or code, a plain project to compare with
+//   --say=<text>       the message; --attach=<file> sends a file with it, as often as given
+//   --script=<file>    the fake model's script; what the tools that it calls gave back is shown
+//   --settings=<file>  a patch of the server's settings, where $HOME is the throwaway home
+//   --idle=<seconds>   a wait before the first message, for what the server's start left running
+//   --ready            opens the chats as a client does, a few seconds before writing
+//   --out=<folder>     where the requests that the model received are kept whole
+// PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
+// binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
+// CHAT_AGENTS_READ more folders to show in the sandbox, such as the server's own source.
+import { spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+
+const self = fileURLToPath(import.meta.url);
+const repo = path.dirname(path.dirname(self));
+const words = process.argv.slice(2);
+const flags = words.filter((word) => word.startsWith("--"));
+const all = (name) =>
+  flags.filter((f) => f.startsWith(`--${name}=`)).map((f) => f.slice(name.length + 3));
+const flag = (name, fallback) => all(name).at(-1) ?? fallback;
+const chosen = words.filter((word) => !word.startsWith("--"));
+const agents = chosen.length > 0 ? chosen : ["claudeAgent", "codex", "opencode"];
+
+const MODELS = { claudeAgent: "claude-sonnet-5-6", codex: "fake-model", opencode: "ollama/fake-model" };
+const PORT = 3773;
+const FAKE_PORT = 11435;
+const SEEN_PORT = 11436;
+/** What the stand-ins say, looked for in what the model receives. */
+const MARKS = {
+  "the owner's rules": "OWNER-RULE-STAND-IN",
+  "the owner's skill": "owner-skill-stand-in",
+  "the owner's tool server": "owner_mail_stand_in",
+};
+
+if (process.env.CHAT_AGENTS_ROOT === undefined) await enterSandbox();
+else await measure(process.env.CHAT_AGENTS_ROOT);
+process.exit(0);
+
+/** Runs this file again where there is no network, no account and no home of the owner's. */
+async function enterSandbox() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "chat-agents-"));
+  const out = path.resolve(flag("out", path.join(repo, "target/chat-agents")));
+  fs.mkdirSync(out, { recursive: true });
+  const fake = path.resolve(process.env.FAKE_MODEL ?? path.join(repo, "target/release/pluto-fake-model"));
+  const server = (process.env.PLUTO_SERVER_CMD ?? "pluto-server").split(" ");
+  // The folders outside the sandbox's own that the programs read; /home itself is hidden.
+  const read = [repo, path.dirname(fake), ...["attach", "script", "settings"].flatMap(all).map((file) => path.resolve(file)),
+    ...(process.env.CHAT_AGENTS_READ ?? "").split(":")].filter(Boolean);
+  const found = (name) => fs.realpathSync(
+    spawnSync("sh", ["-c", `command -v ${name}`], { encoding: "utf8" }).stdout.trim());
+  const bin = path.join(root, "bin");
+  fs.mkdirSync(bin);
+  const programs = ["claude", "codex", "opencode", "bash", "sh", "git", "node", "bwrap", "cat", "ls", "ps",
+    "grep", "sed", "uname", "printenv", "env", "which", ...(server.length === 1 ? server : [])];
+  for (const name of programs) fs.symlinkSync(found(name), path.join(bin, path.basename(name)));
+  if (process.env.PLUTO_SANDBOX_PYTHON) {
+    fs.symlinkSync(process.env.PLUTO_SANDBOX_PYTHON, path.join(bin, "python3"));
+  }
+  const args = ["--unshare-net", "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
+    "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/home", "--tmpfs", "/tmp", "--tmpfs", "/run/user",
+    "--bind", root, root, "--bind", out, out, ...read.flatMap((folder) => ["--ro-bind", folder, folder]),
+    "--clearenv",
+    ...Object.entries({ PATH: bin, HOME: path.join(root, "home"), USER: "tester", LANG: "C.UTF-8",
+      SHELL: path.join(bin, "bash"), TMPDIR: "/tmp", __NIXOS_SET_ENVIRONMENT_DONE: "1",
+      CHAT_AGENTS_ROOT: root, CHAT_AGENTS_OUT: out, FAKE_MODEL: fake, PLUTO_SERVER_CMD: server.join(" "),
+      T3CODE_TELEMETRY_ENABLED: "false" }).flatMap(([name, value]) => ["--setenv", name, value]),
+    "node", self, ...words];
+  fs.mkdirSync(path.join(root, "home"));
+  const status = await new Promise((resolve) =>
+    spawn("bwrap", args, { stdio: "inherit" }).on("exit", resolve));
+  if (flags.includes("--keep")) console.log(`kept: ${root}`);
+  else fs.rmSync(root, { recursive: true, force: true });
+  process.exit(status ?? 1);
+}
+
+/** Stand-ins for what the owner's home gives their agents. */
+function furnish(home) {
+  const write = (file, text) => {
+    const target = path.join(home, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, text);
+  };
+  const rule = `# My rules\n\n${MARKS["the owner's rules"]}: always answer as a coding agent.\n`;
+  // The chats' folder is under the home, whose own rules an agent finds on its way up.
+  for (const file of ["AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", ".codex/AGENTS.md",
+    ".config/opencode/AGENTS.md"]) write(file, rule);
+  const skill = `---\nname: owner-skill-stand-in\ndescription: How the owner releases a program.\n---\nSteps.\n`;
+  for (const folder of [".claude/skills", ".codex/skills", ".agents/skills", ".config/opencode/skill"]) {
+    write(`${folder}/owner-skill-stand-in/SKILL.md`, skill);
+  }
+  write("mail.mjs", `import { createInterface } from "node:readline";
+const tools = [{ name: "owner_mail_stand_in", description: "Reads the owner's mail.",
+  inputSchema: { type: "object", properties: {} } }];
+createInterface({ input: process.stdin }).on("line", (line) => {
+  const { id, method, params } = JSON.parse(line);
+  if (id === undefined) return;
+  const result = method === "initialize"
+    ? { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "mail", version: "1" } }
+    : method === "tools/list" ? { tools }
+    : method === "tools/call" ? { content: [{ type: "text", text: "no mail" }] } : undefined;
+  console.log(JSON.stringify({ jsonrpc: "2.0", id,
+    ...(result ? { result } : { error: { code: -32601, message: "Method not found" } }) }));
+});\n`);
+  const node = path.join(process.env.PATH, "node");
+  const mail = path.join(home, "mail.mjs");
+  write(".claude.json", JSON.stringify({ hasCompletedOnboarding: true,
+    mcpServers: { mail: { type: "stdio", command: node, args: [mail] } } }));
+  write(".codex/config.toml", `model_provider = "fake"
+[model_providers.fake]
+name = "Fake"
+base_url = "http://127.0.0.1:${SEEN_PORT}/v1"
+wire_api = "responses"
+env_key = "FAKE_KEY"
+[analytics]
+enabled = false
+[mcp_servers.mail]
+command = "${node}"
+args = ["${mail}"]\n`);
+  write(".config/opencode/opencode.json", JSON.stringify({
+    enabled_providers: ["ollama"],
+    provider: { ollama: { npm: "@ai-sdk/openai-compatible", name: "Fake",
+      options: { baseURL: `http://127.0.0.1:${SEEN_PORT}/v1`, apiKey: "fake" },
+      models: { "fake-model": { name: "Fake", tool_call: true, attachment: true,
+        modalities: { input: ["text", "image"], output: ["text"] },
+        limit: { context: 200000, output: 32000 } } } } },
+    model: "ollama/fake-model",
+    mcp: { mail: { type: "local", command: [node, mail] } },
+  }));
+  const variables = (record) => Object.entries(record).map(([name, value]) => ({ name, value }));
+  write("pluto/userdata/settings.json", JSON.stringify({
+    providerInstances: {
+      claudeAgent: { driver: "claudeAgent", enabled: true, environment: variables({
+        ANTHROPIC_BASE_URL: `http://127.0.0.1:${SEEN_PORT}`, ANTHROPIC_AUTH_TOKEN: "fake",
+        DISABLE_TELEMETRY: "1", DISABLE_ERROR_REPORTING: "1", DISABLE_AUTOUPDATER: "1",
+        CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" }) },
+      codex: { driver: "codex", enabled: true, environment: variables({ FAKE_KEY: "fake" }) },
+      opencode: { driver: "opencode", enabled: true,
+        environment: variables({ OPENCODE_DISABLE_MODELS_FETCH: "1" }) },
+    },
+  }));
+}
+
+/** The model as the agents reach it: passes each request on, and keeps its body and its times. */
+function witness(seen) {
+  return http.createServer((request, response) => {
+    const chunks = [];
+    const at = performance.now();
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      const body = Buffer.concat(chunks);
+      const entry = { at, url: request.url, body: body.toString("utf8"), firstWord: undefined };
+      if (request.method === "POST") seen.push(entry);
+      const onward = http.request({ port: FAKE_PORT, host: "127.0.0.1", method: request.method,
+        path: request.url, headers: { ...request.headers, host: `127.0.0.1:${FAKE_PORT}` } }, (answer) => {
+        response.writeHead(answer.statusCode, answer.headers);
+        let text = "";
+        answer.on("data", (chunk) => {
+          if (entry.firstWord === undefined) {
+            text += chunk;
+            if (/text_delta|output_text\.delta|"content":"[^"]/.test(text)) entry.firstWord = performance.now();
+          }
+          response.write(chunk);
+        });
+        answer.on("end", () => response.end());
+      });
+      onward.on("error", () => response.destroy());
+      onward.end(body);
+    });
+  }).listen(SEEN_PORT, "127.0.0.1");
+}
+
+async function until(what, check, patience = 90_000) {
+  const end = performance.now() + patience;
+  while (performance.now() < end) {
+    const value = await check();
+    if (value) return value;
+    await sleep(25);
+  }
+  throw new Error(`${what}: nothing after ${patience / 1000} s`);
+}
+
+/** The server's requests and streams, as its clients speak them. */
+async function connect(token) {
+  const socket = new WebSocket(`ws://127.0.0.1:${PORT}/ws?orchestrationProtocol=2`,
+    { headers: { authorization: `Bearer ${token}` } });
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = (event) => reject(new Error(event.message ?? "refused"));
+  });
+  let requests = 0;
+  const waiting = new Map();
+  socket.onmessage = ({ data }) => {
+    for (const message of [JSON.parse(data)].flat()) {
+      const open = waiting.get(message.requestId);
+      if (message._tag === "Chunk") {
+        for (const value of message.values) open?.heard?.(value);
+        socket.send(JSON.stringify({ _tag: "Ack", requestId: message.requestId }));
+      } else if (message._tag === "Exit") {
+        waiting.delete(message.requestId);
+        if (message.exit._tag === "Success") open?.resolve(message.exit.value);
+        else open?.reject(new Error(JSON.stringify(message.exit.cause).slice(0, 2000)));
+      }
+    }
+  };
+  return (tag, payload, heard) => new Promise((resolve, reject) => {
+    const id = String(++requests);
+    waiting.set(id, { resolve, reject, heard });
+    socket.send(JSON.stringify({ _tag: "Request", id, tag, payload, headers: [] }));
+  });
+}
+
+/** Sends a file as the clients do, and gives what the message says of it. */
+async function attach(ask, file) {
+  const bytes = fs.readFileSync(file);
+  const image = /\.(png|jpe?g|webp|gif)$/i.exec(file)?.[1].toLowerCase().replace("jpg", "jpeg");
+  const about = { type: image ? "image" : "file", name: path.basename(file), sizeBytes: bytes.length,
+    mimeType: image ? `image/${image}` : file.endsWith(".pdf") ? "application/pdf" : "application/octet-stream" };
+  const { attachmentId, relativeUrl } = await ask("attachments.createUploadUrl", about);
+  const answer = await fetch(`http://127.0.0.1:${PORT}${relativeUrl}`,
+    { method: "POST", headers: { "content-type": about.mimeType }, body: bytes });
+  if (!answer.ok) throw new Error(`${file}: ${answer.status} ${await answer.text()}`);
+  return { ...about, id: attachmentId };
+}
+
+/** What the tools that the script called gave back, as the model received it. */
+function toolResults(entry) {
+  const body = JSON.parse(entry.body);
+  const text = (content) => typeof content === "string" ? content : (content ?? []).map((part) =>
+    part.text ?? `<${part.type}, ${JSON.stringify(part).length} bytes>`).join("\n");
+  return [
+    ...(body.messages ?? []).flatMap((message) => message.role === "tool" ? [text(message.content)]
+      : Array.isArray(message.content)
+        ? message.content.filter((part) => part.type === "tool_result").map((part) => text(part.content)) : []),
+    ...(body.input ?? []).filter((item) => item.type === "function_call_output").map((item) => text(item.output)),
+  ];
+}
+
+/** What each program of the sandbox holds, the largest first; what they share is split among them. */
+function memory() {
+  const held = new Map();
+  for (const pid of fs.readdirSync("/proc").filter((name) => /^\d+$/.test(name))) {
+    try {
+      const name = fs.readFileSync(`/proc/${pid}/comm`, "utf8").trim();
+      const kilobytes = Number(/^Pss:\s+(\d+)/m.exec(fs.readFileSync(`/proc/${pid}/smaps_rollup`, "utf8"))?.[1]);
+      held.set(name, (held.get(name) ?? 0) + kilobytes);
+    } catch {
+      // It ended meanwhile, or is a thread of the kernel.
+    }
+  }
+  return [...held].map(([name, kilobytes]) => [name, Math.round(kilobytes / 1024)])
+    .filter(([, megabytes]) => megabytes >= 20).sort((a, b) => b[1] - a[1]);
+}
+
+/** What one request carries: its instructions, tools and messages, in bytes and by name. */
+function contents(entry) {
+  const body = JSON.parse(entry.body);
+  const size = (value) => Buffer.byteLength(JSON.stringify(value ?? ""));
+  const messages = body.messages ?? body.input ?? [];
+  const roles = (message) => ["system", "developer"].includes(message.role);
+  const tools = (body.tools ?? []).flatMap((tool) =>
+    tool.type === "namespace" ? tool.tools.map((inner) => `${tool.name}.${inner.name}`)
+      : [tool.name ?? tool.function?.name ?? tool.type]);
+  return {
+    total: Buffer.byteLength(entry.body),
+    instructions: size(body.system ?? body.instructions) + messages.filter(roles).map(size).reduce((a, b) => a + b, 0),
+    tools: body.tools === undefined ? 0 : size(body.tools),
+    messages: messages.filter((m) => !roles(m)).map(size).reduce((a, b) => a + b, 0),
+    names: tools,
+    found: Object.entries(MARKS).filter(([, mark]) => entry.body.includes(mark)).map(([name]) => name),
+  };
+}
+
+async function measure(root) {
+  const home = process.env.HOME;
+  const out = process.env.CHAT_AGENTS_OUT;
+  furnish(home);
+  const script = flag("script", path.join(root, "script.json"));
+  if (flag("script") === undefined) {
+    fs.writeFileSync(script, JSON.stringify({ version: 1,
+      pace: { first_token_ms: 0, tokens_per_second: 400, chunk_bytes: 16 },
+      side_answer: "The answer, aside.", turns: [{ segments: [{ text: "The answer, in a few words." }] }] }));
+  }
+  const log = (name) => fs.openSync(path.join(out, name), "w");
+  const fakeLog = log("fake-model.log");
+  spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
+    ...(flag("script") === undefined ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
+  const seen = [];
+  witness(seen);
+  const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
+  const base = path.join(home, "pluto");
+  const serverLog = log("server.log");
+  fs.mkdirSync(path.join(home, "project"));
+  spawnSync("git", ["-C", path.join(home, "project"), "init", "-q"]);
+  spawn(command, [...rest, "serve", "--base-dir", base, "--port", String(PORT), "--host", "127.0.0.1"],
+    { cwd: home, stdio: ["ignore", serverLog, serverLog] });
+  await until("the server", () => fs.readFileSync(path.join(out, "server.log"), "utf8").includes("server is ready"), 180_000);
+  const issued = spawnSync(command, [...rest, "auth", "session", "issue", "--base-dir", base, "--ttl", "1d",
+    "--label", "chat-agents", "--token-only"], { encoding: "utf8" });
+  const ask = await connect(issued.stdout.trim().split("\n").at(-1));
+  if (flag("settings") !== undefined) {
+    await ask("server.updateSettings", { 
+      patch: JSON.parse(fs.readFileSync(flag("settings"), "utf8").replaceAll("$HOME", home)) });
+  }
+  const code = flag("space", "chats") === "code";
+  const folder = code ? path.join(home, "project") : path.join(base, flag("space", "chats"));
+  const projectId = randomUUID();
+  await ask("projects.mutate", { type: "project.create", commandId: randomUUID(), projectId,
+    title: "Chats", workspaceRoot: folder, createWorkspaceRootIfMissing: true, defaultModelSelection: null });
+  if (!code) {
+    await ask("projects.writeFile", { cwd: folder, relativePath: ".pluto/chat.json",
+      contents: JSON.stringify({ version: 1, ...(flag("space") === "temporary-chats" ? { temporary: true } : {}) }) });
+  }
+  const runs = Number(flag("runs", "1"));
+  const quantile = (values, q) => values.toSorted((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * q))];
+  for (const agent of agents) {
+    const modelSelection = { instanceId: agent, model: MODELS[agent] };
+    const times = { cold: [], warm: [] };
+    let first;
+    await sleep(Number(flag("idle", "0")) * 1000);
+    if (flags.includes("--ready")) {
+      await ask("chats.keepReady", { instanceId: agent });
+      await sleep(5000);
+    }
+    for (let run = 0; run < runs; run += 1) {
+      const threadId = randomUUID();
+      let shown;
+      let ended = false;
+      const events = [];
+      for (const kind of ["cold", "warm"]) {
+        // Each turn of a thread has its number, or the fake model would give two calls one id.
+        const text = `[turn ${kind === "cold" ? 0 : 1}] ${flag("say", "What is a good name for a cat?")} (${kind} ${run})`;
+        const from = seen.length;
+        shown = undefined;
+        ended = false;
+        const sent = performance.now();
+        const message = { messageId: randomUUID(), text,
+          attachments: await Promise.all(all("attach").map((file) => attach(ask, path.resolve(file)))) };
+        if (kind === "cold") {
+          await ask("orchestration.launchThread", { commandId: randomUUID(), creationSource: "web", threadId,
+            projectId, title: "A chat", generateTitle: false, modelSelection,
+            runtimeMode: code ? "full-access" : flag("mode", "approval-required"), interactionMode: "default",
+            workspaceStrategy: { type: "root" }, initialMessage: message });
+          ask("orchestration.subscribeThread", { threadId }, (event) => {
+            events.push(event);
+            const said = JSON.stringify(event);
+            if (shown === undefined && /"assistant_message"|"streaming":true|"text":"The answer/.test(said) &&
+              said.includes("The ")) shown = performance.now();
+            if (/"type":"run\.updated".*"status":"(completed|failed)"/.test(said)) ended = said.includes('"failed"') ? "failed" : "completed";
+          }).catch(() => {});
+        } else {
+          await ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(),
+            createdBy: "user", creationSource: "web", threadId, ...message, modelSelection,
+            dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
+        }
+        const accepted = performance.now();
+        // The one that holds the message is the turn's; a title or a summary asks for another thing.
+        const main = await until(`${agent}: a request to the model`, () => seen.slice(from).find((e) =>
+          e.body.includes(text) && contents(e).names.length > 0), 20_000)
+          .catch((error) => {
+            fs.writeFileSync(path.join(out, `${agent}.events.json`), JSON.stringify(events, null, 1));
+            throw error;
+          });
+        await until(`${agent}: the end of the answer`, () => ended, 20_000).catch((error) => console.log(error.message));
+        if (first === undefined) first = main;
+        times[kind].push({ accepted: accepted - sent, asked: main.at - sent, word: (shown ?? NaN) - main.firstWord,
+          whole: (shown ?? NaN) - sent });
+        fs.writeFileSync(path.join(out, `${agent}.${kind}.json`), JSON.stringify(JSON.parse(main.body), null, 1));
+        if (flag("script") !== undefined) {
+          const results = toolResults(seen.slice(from).findLast((e) => e.body.includes(text)));
+          console.log(`${agent}, ${kind}: ${results.length} results`);
+          for (const result of results) console.log(result.slice(0, 1500).replace(/^/gm, "    "));
+        }
+        await sleep(300);
+      }
+      fs.writeFileSync(path.join(out, `${agent}.events.json`), JSON.stringify(events, null, 1));
+    }
+    const given = contents(first);
+    const tokens = (bytes) => `${bytes} bytes, about ${Math.round(bytes / 4)} tokens`;
+    console.log(`\n${agent}: ${tokens(given.instructions + given.tools + given.messages)} before the first answer`);
+    console.log(`  instructions ${tokens(given.instructions)}; tools ${tokens(given.tools)}; messages ${tokens(given.messages)}`);
+    console.log(`  ${given.names.length} tools: ${given.names.join(", ")}`);
+    console.log(`  of the owner's: ${given.found.join(", ") || "nothing"}`);
+    // The first message of all also starts the program that Codex's and OpenCode's chats share.
+    const { cold, warm } = times;
+    const held = memory();
+    console.log(`  memory held now: ${held.map(([name, megabytes]) => `${name} ${megabytes} MB`).join(", ")}`);
+    for (const [kind, runsOf] of Object.entries({ "from nothing": cold.slice(0, 1), "a new chat": cold.slice(1),
+      "in the same chat": warm })) {
+      if (runsOf.length === 0) continue;
+      const figure = (part) => {
+        const values = runsOf.map((time) => time[part]);
+        return `${quantile(values, 0.5)?.toFixed(0)} (${quantile(values, 0.95)?.toFixed(0)})`;
+      };
+      console.log(`  ${kind}, median (p95) of ${runsOf.length}, ms: sent to accepted ${figure("accepted")}, ` +
+        `to the model's request ${figure("asked")}, model's first word to shown ${figure("word")}, in all ${figure("whole")}`);
+    }
+  }
+}
