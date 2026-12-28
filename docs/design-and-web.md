@@ -83,7 +83,9 @@ A session is one agent's work on one milestone; the sizes are rough.
   text and a crop, and says whether it is to send, sent, or lost its element. They are kept on the
   server, outside the design's folder, where an agent could change them.
 - **Export**: one HTML file, PDF, picture, ZIP.
-- **The list of designs**: each with a picture and its date.
+- **The list of what was made**: every design, page, report and document, from the chats and from code, each with a picture,
+  its kind, its date and the conversation it came from. [C7](plan/c7-the-library.md) draws the Library on it, so what it
+  holds is decided on the server; today's screen is plain.
 - **Measured.** Two versions shown within 300 ms; no comment lost over a restart, a new version and a
   change of width.
 
@@ -98,8 +100,9 @@ A session is one agent's work on one milestone; the sizes are rough.
 
 - The board of proposals by several agents. Each needs a folder, a Git repository and a thread of its
   own, as "New design" makes: tasks delegated in one folder would mix their versions.
-- "Build it": a mock-up opens a thread in a code project, then is compared with what was built.
-- A project's colours, fonts and components read into its `DESIGN.md`; OpenDesign's catalog.
+- The Library, with "Build it" and the look of a project (its colours, fonts and components, read into its `DESIGN.md`):
+  [C7](plan/c7-the-library.md).
+- OpenDesign's catalog.
 - Text and styles edited on the page, without a turn.
 - Beyond 30 frames a second: the web component of
   [ADR-0098](adr/0098-the-heavy-components-are-plutos-own-on-uwui.md), for pages on the client.

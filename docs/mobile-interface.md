@@ -84,6 +84,7 @@ milestone.
 | The memory's page | [CH3](chat.md#ch3--one-memory-that-knows-the-owner-2-sessions-server-then-both-clients) |
 | Sources, a chat's versions, the search in what was said | [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-2-sessions-both-clients) and [what the chat asks of the phone](chat.md#what-the-chat-asks-of-the-phone) |
 | Designs, their versions and directions | [DW3 and DW4](design-and-web.md) |
+| The rest of the Library | [C7](plan/c7-the-library.md), then the app's move to uwui |
 | The Bot | [BT2](bot.md) |
 
 What the server does not send yet is [the desktop's list](desktop.md#what-the-server-does-not-send-yet), the request's words

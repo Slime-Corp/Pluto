@@ -173,8 +173,8 @@ but for the chat and the Bot, built whole meanwhile ([the plan](PLAN.md#the-chat
 
 - It is uwui's Stage 4, begun as soon as uwui has its common base, its Stage 1: Pluto is its first program
   ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). The Android app follows, then the web.
-- Its milestones, C1 to C6, and why they come in that order, are in [`plan/`](plan/README.md): the core first, what
-  the owner needs to work in it next, the rest and egui's removal last.
+- Its milestones, C1 to C7, and why they come in that order, are in [`plan/`](plan/README.md): the core first, what
+  the owner needs to work in it next, the rest and egui's removal, then the Library.
 - Built beside the egui client, on the same core and protocol. The egui client's figures are measured
   first.
 - The heavy components are Pluto's own crates on uwui: the terminal, code, differences, Markdown,

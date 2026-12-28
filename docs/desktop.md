@@ -72,7 +72,7 @@ colour while they type. They want nothing that they did not ask for in sight.
   line; the reading of another agent.
 - **The Library**: a row of kinds in the owner's order (prototype, document, slides, sheets, desktop and mobile
   application, website, 3D, image, motion, game scene, the rest behind "All"). A kind opens a sheet: one sentence,
-  a few choices, no form.
+  a few choices, no form. It is built at [C7](plan/c7-the-library.md).
 - **The settings**: pages by subject with a search; those of the profile and its projects apart from those that every
   profile shares; no Save. Appearance holds the places: Code and Chat, or one alone. The memory is in the profile's, by
   subject.
