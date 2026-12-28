@@ -11,7 +11,7 @@ build on the owner's machine alone, until a need such as a release. `AGENTS.md` 
 that touches `android/`, `crates/pluto-ffi` or `crates/pluto-core` to pass `--apk` first, a rule
 nothing enforced. Stage 1's audit found the app's build checked only by that discipline, and the
 owner decided on 2026-11-18 on a CI job filtered by path
-([audit](../audits/2026-11-18-stage-1.md#decisions)); M1.7's plan names its paths, the
+([audit](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-18-stage-1.md#decisions)); M1.7's plan names its paths, the
 app's, the core's and the lock files, and adds a weekly run.
 
 The repository is public, so GitHub's standard runners cost the owner nothing. The mobile shell

@@ -17,4 +17,4 @@ answered as soon as the owner can; a fix and its advisory are published together
 Pluto drives coding agents on the owner's machine, so these matter most: a way for a model's
 output, a web page, a repository or a server to run code, read files or secrets, or send data off
 the machine without the owner's action; a crash on input from outside; and anything that breaks
-the rules of [AGENTS.md](AGENTS.md#rules-the-code-depends-on).
+the rules of [AGENTS.md](AGENTS.md#rules-everywhere).

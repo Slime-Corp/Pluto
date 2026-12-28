@@ -1,10 +1,9 @@
 # Plan
 
-What is being worked on now. Direction beyond this stage is in [`ROADMAP.md`](ROADMAP.md); the milestones to come are
-in [`plan/`](plan/README.md), a file each; the stages done are in [`history.md`](history.md); the known debt is in
-[`debt.md`](debt.md). A *stage* is a step of the roadmap; a *milestone* is a small, verifiable step of a stage.
-
-Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#definition-of-done).
+What is being worked on now, in one page. Direction beyond this stage is in [`ROADMAP.md`](ROADMAP.md); the milestones to
+come are in [`plan/`](plan/README.md), a file each; the rules in force are in [`rules/`](rules/README.md). A *stage* is a
+step of the roadmap; a *milestone* is a small, verifiable step of a stage, which ends as
+[`AGENTS.md`](../AGENTS.md#done) says.
 
 ## Current
 
@@ -48,7 +47,7 @@ the owner's, asked when that work opens.
 
 ## Ideas
 
-Ideas outside the current work are in [`ideas.md`](ideas.md).
+In [`ideas.md`](ideas.md): what is outside the current work.
 
 ## Known debt
 

@@ -11,7 +11,7 @@
 [ADR-0039](0039-the-order-of-the-stages.md) reordered the stages on 2026-11-15. ADRs written
 before it name stages of the ROADMAP of 2026-11-08, and none of them was changed since, so they
 and the ROADMAP disagree on when the same work comes. Stage 1's audit
-([`docs/audits/2026-11-18-stage-1.md`](../audits/2026-11-18-stage-1.md)) found these:
+([`docs/audits/2026-11-18-stage-1.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-18-stage-1.md)) found these:
 
 - ADR-0015: frames "measured from Stage 6" and two budgets "from Stage 2"; the ROADMAP's quality
   bar measures them from Stage 5 on uwui, and from Stage 5 and Stage 3.

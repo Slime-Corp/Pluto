@@ -51,12 +51,12 @@ fair task as they stood (small fixes), 7 needed an interface given in the prompt
   Claude Code as in OpenCode for a score within 5 points
   ([Vals AI](https://www.vals.ai/benchmarks/harness-benchmark)). A task's cost varies more by model:
   on Terminal-Bench 4.1's board, one run costs on average $22.22 with Sonnet 5.5 and $0.56 with
-  DeepSeek V4.1 Flash ([measurements](../measurements.md#the-benchs-resolution-m22)).
+  DeepSeek V4.1 Flash ([measurements](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/measurements.md#the-benchs-resolution-m22)).
 - The costliest regression a harness can ship is a broken prompt cache: Anthropic caches only what
   a request marks, while DeepSeek caches prefixes by itself, so only a run on the vendor's own
   model shows a lost mark.
 
-**Noise**, estimated ([measurements](../measurements.md#the-benchs-resolution-m22)):
+**Noise**, estimated ([measurements](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/measurements.md#the-benchs-resolution-m22)):
 - Two arms on the same 60 tasks, 3 runs each, differ visibly in score only beyond about 10 to 12
   points; 5 runs instead of 3 gain about one point; 5 points need 250 to 350 tasks.
 - A gate of 20 tasks run 3 times catches a 20-point fall about half the time; 20 tasks run once,
@@ -65,7 +65,7 @@ fair task as they stood (small fixes), 7 needed an interface given in the prompt
   measured, a rule on a 20 % rise fails one unchanged version in six to eleven; at 60 tasks and 3
   runs, a difference in tokens between two arms is then known to about ±7.5 %.
 
-**The accounts** ([`vendors.md`](../vendors.md), pages of 2026-12-14):
+**The accounts** ([`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md), pages of 2026-12-14):
 - The monthly API credits some Claude plans include cover `claude -p` run by its user with an API
   key from the linked Console organisation, not interactive Claude Code. They expire at the end of
   each billing cycle; once spent, requests stop until the next month unless the organisation holds

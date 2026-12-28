@@ -12,7 +12,7 @@ violation, and said nothing of driving its CLI. [ADR-0031](0031-three-kinds-of-e
 three vendors' engines, Claude Code, Codex and Copilot, and put the other agents, Antigravity among
 them, behind ACP.
 
-The vendors' table read on 2026-12-13 ([`vendors.md`](../vendors.md#google)) found Google's answer
+The vendors' table read on 2026-12-13 ([`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md#google)) found Google's answer
 for Antigravity, the CLI that replaced Gemini CLI for unpaid and Google One users on 2026-06-18:
 
 - Its terms: "running the unmodified Antigravity harness through its supported interfaces—such as

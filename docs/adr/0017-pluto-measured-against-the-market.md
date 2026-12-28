@@ -157,7 +157,7 @@ database keeps its budget of 25 MiB a day.
 - The quality bar of the [ROADMAP](../ROADMAP.md#quality-bar) is rewritten: the rule, the rivals,
   the margins, and the new budgets (long sessions, energy, tokens, the disk, the reliability's
   guarantees, the phone's).
-- Stage 1 gains a milestone, [M1.6](../history.md#m16--the-rivals-measured): the fake model service,
+- Stage 1 gains a milestone, [M1.6](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/history.md#m16--the-rivals-measured): the fake model service,
   the rivals' sandbox, the first figures of the agents' applications and the chats. The editor's
   rivals are measured when Stage 7 starts, the phone's with Stage 5. Every figure missed is debt
   until met.

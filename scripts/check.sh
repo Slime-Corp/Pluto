@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Every automated check of the definition of done, in one command; CI runs it unchanged
-# (.github/workflows/ci.yml, docs/adr/0056-the-checks-and-ci.md). Run it in `nix develop`, which
-# provides the toolchain, cargo-deny and lychee. The repository holds two workspaces
-# (docs/adr/0053-the-frozen-code-in-a-workspace-of-its-own.md), checked in turn:
+# (.github/workflows/ci.yml, docs/rules/checks.md). Run it in `nix develop`, which
+# provides the toolchain, cargo-deny and lychee. The repository holds two workspaces, checked in turn:
 #
 # - the root workspace, the tools (pluto-fake-model, pluto-input, pluto-measure, pluto-recording)
 #   and the durable write (pluto-platform), by layer in dependency-direction.toml, which never
@@ -20,9 +19,9 @@
 #   workspace and of its fuzzing targets in frozen/fuzz/ (policy in frozen/deny.toml);
 # - the links between the Markdown files that git tracks or has been told to add, and their
 #   anchors, offline (lychee);
-# - the ADRs' index, which docs/adr/README.md must hold as the ADRs' own statuses give it, and the
-#   changelog's fragments' names and form (scripts/adr-index.py, scripts/changelog.py), and the
-#   scripts' own tests (scripts/test_*.py);
+# - the pages of rules, docs/rules/: their form, that what they cite exists, and the length of
+#   AGENTS.md, the PLAN and the ROADMAP (scripts/rules.py); the changelog's fragments' names and
+#   form (scripts/changelog.py); and the scripts' own tests (scripts/test_*.py);
 # - the recordings of agents' sessions: their stamp still matches what a replay reads
 #   (scripts/fork-replay.sh --check-stamp, whose head lists it); the crate's own tests read, scan
 #   and replay each recording;
@@ -149,8 +148,8 @@ step "Links between documents"
 mapfile -d '' markdown < <(git ls-files -z --cached -- '*.md')
 lychee --offline --include-fragments --no-progress "${markdown[@]}"
 
-step "ADRs' index and changelog fragments"
-python3 -I scripts/adr-index.py
+step "Pages of rules and changelog fragments"
+python3 -I scripts/rules.py
 python3 -I scripts/changelog.py
 # The tests of the scripts that check the repository.
 python3 -I -B -m unittest discover --start-directory scripts --pattern "test_*.py"

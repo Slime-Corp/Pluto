@@ -9,7 +9,7 @@ An error crosses many hands in Pluto: a provider's answer, a CLI's event, the se
 protocol, a script or an agent that reads the command line, and an interface that will translate
 it ([ADR-0061](0061-the-interfaces-languages.md)). The audit of 2026-11-17 asked for typed errors
 with stable codes, in reserved ranges, that the interface translates later, and for bounded, structured diagnostics with
-no secret ([audit](../audits/2026-11-17-architecture-and-contribution.md#decisions-to-take-early)).
+no secret ([audit](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-17-architecture-and-contribution.md#decisions-to-take-early)).
 
 Read on 2026-12-13:
 

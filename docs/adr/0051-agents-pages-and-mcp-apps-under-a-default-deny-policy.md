@@ -13,7 +13,7 @@ The egui client shows two kinds of web content an agent hands it, in its headles
 surface, and an MCP app, a tool call's `ui://` document framed by a host page. Stage 1's audit
 found both loaded with no Content-Security-Policy, so a page could reach any server, and the
 owner decided on 2026-11-18 on a default-deny policy for both, in M1.7
-([audit](../audits/2026-11-18-stage-1.md#decisions)). The MCP Apps specification of 2026-01-26
+([audit](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-18-stage-1.md#decisions)). The MCP Apps specification of 2026-01-26
 lets an app declare, in `_meta.ui.csp`, the origins it needs for each use, and asks the host to
 allow those and nothing more. Pluto's rule on what loads without a click (ADR-0022) leaves an
 image of an answer's sources free and everything else to a click.

@@ -18,7 +18,7 @@ added later one measured piece at a time: a mod hook that throws or overruns is 
 built-in tool runs, and `--bare` or Anthropic's remote switch stops installed mods. Claude Code then
 runs its own tools.
 
-What the vendors' pages say, read on 2026-12-14 ([`vendors.md`](../vendors.md)):
+What the vendors' pages say, read on 2026-12-14 ([`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md)):
 - Claude Code fetches feature flags from Anthropic. `DISABLE_TELEMETRY`, `DO_NOT_TRACK` and
   `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` also stop that fetch, which removes flag-gated
   features: the advisor, MCP tasks from subagents, skills from MCP servers, the subagent that reads

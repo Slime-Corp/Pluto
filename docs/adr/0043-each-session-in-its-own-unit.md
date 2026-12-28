@@ -38,7 +38,7 @@ The rivals' bench already runs each subject in its own transient unit
 (`systemd-run --user --scope … -p Delegate=yes`, `scripts/rivals/run.sh`).
 
 The architecture audit of 2026-11-17 traced these scenarios
-([`2026-11-17-architecture-and-contribution.md`](../audits/2026-11-17-architecture-and-contribution.md));
+([`2026-11-17-architecture-and-contribution.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-17-architecture-and-contribution.md));
 the owner chose this option among three.
 
 ## Decision

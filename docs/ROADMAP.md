@@ -1,8 +1,8 @@
 # Roadmap
 
 Pluto's direction: what it is for, its quality bar, the decisions still open, and its stages in
-order. The current work is in [`PLAN.md`](PLAN.md), the decisions in [`adr/`](adr/README.md), the
-stages done in [`history.md`](history.md), the milestones to come in [`plan/`](plan/README.md).
+order. The current work is in [`PLAN.md`](PLAN.md), the rules in [`rules/`](rules/README.md), the
+milestones to come in [`plan/`](plan/README.md).
 
 ## 1. Vision
 
@@ -18,7 +18,7 @@ egui today and moves to uwui, the owner's UI framework
 ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)).
 
 From 2026-11-15 to 2026-12-24 Pluto was to be a harness of its own. That work is archived
-([`history.md`](history.md)).
+under the tag `archive/harness-2026-12-28`.
 
 ## 2. Principles
 
@@ -64,15 +64,15 @@ Most are not met yet, and each gap is known debt.
 
 | Budget | Target | Today | Measured by | Checked |
 |---|---|---|---|---|
-| Client at rest | 0 frames, 0 wake-ups of its own a second; at most 100 MB with 15 threads open, counted as private, swap and GPU memory ([ADR-0026](adr/0026-the-rivals-measured-how.md)) | 0.05 frames and 3.2 wake-ups a second, 143 MB resident ([measured](measurements.md#the-client-at-rest)); about 405 MiB as ADR-0026 counts, 340 of it GPU memory ([provisional](measurements.md#the-rivals-bench-m16b1-provisional)) | `scripts/measure.sh` | each stage's end |
-| Start | first useful frame warm in 100 ms, cold in 500 ms, high tier | 125 ms warm, 195 ms cold, to its painting ([measured](measurements.md#the-start)) | `frozen/examples/live.rs`, `hyperfine` | each stage's end |
+| Client at rest: no input, no turn running | 0 frames, 0 wake-ups of its own a second; at most 100 MB with 15 threads open, counted as private, swap and GPU memory ([ADR-0026](adr/0026-the-rivals-measured-how.md)) | 0.05 frames and 3.2 wake-ups a second, 143 MB resident ([measured](measurements.md#the-client-at-rest)); about 405 MiB as ADR-0026 counts, 340 of it GPU memory ([provisional](measurements.md#the-rivals-bench-m16b1-provisional)) | `scripts/measure.sh` | each stage's end |
+| Start | first useful frame, the first with the server's projects and threads, warm in 100 ms, cold in 500 ms, high tier | 125 ms warm, 195 ms cold, to its painting ([measured](measurements.md#the-start)) | `frozen/examples/live.rs`, `hyperfine` | each stage's end |
 | Frames | 99.9 % of frames on time at the display's rate, none over 1.5 times the frame, in every scenario: a long thread of 5,000 messages, 15 threads streaming, scrolling, opening a thread; the HP at 60 Hz | long thread p99 8.5 ms (UI pass, 1440 × 900); 15 replayed streams p99 3.6 ms ([measured](measurements.md#a-long-thread-and-streams)) | `frozen/examples/bench.rs` | each milestone that touches the timeline or the sidebar |
 | Input to photon | at most one frame at p99 | not measured: needs the light sensor | the light sensor; the compositor's presentation times | stage C, on uwui |
 | Long sessions | after 24 hours and after 7 days with 15 threads open, the client's memory and wake-ups within 10 % of a fresh start | not measured | a long session on the fake model, accelerated | each stage's end |
 | Energy | at rest and over an hour of 15 threads streaming, at most half the best rival's | not measured | the HP's battery; the desktop's processor counters | each stage's end |
 | The chat's own delay | at most 10 ms added by Pluto from sending to the first word shown, same machine | not measured | the fake model | stage B |
 | The HP | the client, a server and three agents without swap | not measured ([its commands](measurements.md#the-hp)) | `/proc/meminfo`, `vmstat` | each stage's end |
-| The binary's size | the client at most 30 MB stripped | the client, 59.0 MB stripped ([measured](measurements.md#the-cuts-of-m14)) | the stripped binary's size | each stage's end |
+| The binary's size | the client at most 30 MB stripped | the client, 59.0 MB stripped, on 2026-11-10 | the stripped binary's size | each stage's end |
 | A thread opened | a thread visited before shows whole in the next frame; one never opened, within 50 ms from a server on the same machine, to confirm by measure | not measured | the frame bench | stage B |
 | Hours without a crash | at least 99.9 % of hours of use without a crash; no work lost after one, a draft in the composer included | not measured | hours and crashes, counted on the machine | from stage A |
 
@@ -92,7 +92,8 @@ first-rank (Wayland, sharp fractional scales). The client on uwui meets WCAG 2.2
 
 ## 3. Decisions
 
-The decisions taken are the ADRs in force; the [index](adr/README.md) lists them with their status.
+The decisions taken are on the [pages of rules](rules/README.md); for a topic without a page, in the
+[ADRs that its row names](adr/README.md#topics-without-a-page).
 
 Open, each decided when it becomes necessary:
 

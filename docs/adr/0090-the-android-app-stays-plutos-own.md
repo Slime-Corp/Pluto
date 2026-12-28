@@ -9,7 +9,7 @@
 
 [ADR-0087](0087-pluto-follows-t3-code-with-its-own-client.md) left open whether the phone keeps
 Pluto's app or takes T3 Code's. The two were compared by reading their sources
-([phone apps](../parity/phone-apps.md)): T3's does far more, and Pluto's alone notifies without
+([phone apps](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/parity/phone-apps.md)): T3's does far more, and Pluto's alone notifies without
 Google's services or an account at T3, on a phone that runs GrapheneOS. The owner uses Pluto's app a
 great deal every day and has never used T3's.
 

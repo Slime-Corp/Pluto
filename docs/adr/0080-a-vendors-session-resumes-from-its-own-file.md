@@ -74,7 +74,7 @@ context a view of the log for Pluto's loop, a change to it a new entry.
 ## Validation and reconsideration
 
 Reviewed reasoning; the vendors' resume methods from their pages of 2026-12-14
-([`vendors.md`](../vendors.md)). Checked as the engines come: a resume after a kill, after a version
+([`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md)). Checked as the engines come: a resume after a kill, after a version
 change of the CLI, and after the vendor's file is deleted, each ends with the thread whole in the
 log (Stage 3).
 

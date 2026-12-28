@@ -1,27 +1,60 @@
-# Architecture decision records
+# Records of past decisions
 
-An ADR records one decision: its context, the decision, the alternatives rejected and the
-consequences. Once accepted, only its status changes, and its links are repointed when their target
-moves.
+**History.** The rules in force are on the [pages of rules](../rules/README.md), and what was decided for the milestones
+to come is in [`plan/`](../plan/README.md). An *ADR*, an architecture decision record, tells why a decision was taken,
+what was refused, and what was known then, from 2026-11-06 to 2026-12-28. None is added any more, and none is corrected but
+for a link that breaks.
 
-**No ADR is added since 2026-12-28**: a decision goes on its topic's page of rules
-([the documents](../plan/README.md#the-documents)). What follows is how these were written.
+**An ADR still rules in one case: its topic is in the table below**, because its page is not written yet. There, its
+*Decision* is what counts, less what its *Status* says a later one changed. Where a file of `plan/` says otherwise, that
+file is right; where the code does, follow the code and say so.
 
-- A decision changed, even in part, is a new ADR that supersedes the old one and states the whole
-  rule then in force on its topic: its status is `Accepted; supersedes NNNN`, the old one's
-  `Superseded by NNNN`. One ADR is read for a topic, never a chain of amendments.
-- An ADR that holds several topics and changes on one of them alone is superseded in part: the new
-  one states that topic's rule whole, `Accepted; supersedes in part NNNN (the topic)`, the old one
-  `…; superseded in part by NNNN (the topic)`, and stays in force for the rest.
-- An ADR that adds a decision without changing one names the older in its context alone.
-- A precision decided while a milestone runs goes in the milestone's plan or in a new ADR, never
-  into an older ADR's status.
-- Until 2026-11-16 a partial change was written as an amendment (`Accepted; amended by NNNN` on the
-  older ADR, `Accepted; amends NNNN (what)` on the newer). Each chain is consolidated by the
-  milestone that next decides its topic, as [Stage 1's audit](../audits/2026-11-18-stage-1.md)
-  plans it: one ADR per topic supersedes the chain, the rule stated whole.
+The milestone that touches a topic writes its page, and takes the row out in the same change.
 
-The index below is written by `scripts/adr-index.py --write`; `scripts/check.sh` checks it.
+Their words for the harness that Pluto was to become are in the
+[glossary of 2026-12-28](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/glossary.md); the documents removed that day are linked as they were.
+
+## Topics without a page
+
+| Topic | ADRs that rule meanwhile |
+|---|---|
+| What Pluto is, and what it is not | [0003](0003-what-pluto-is-to-become.md), [0010](0010-todays-features-triaged.md), [0040](0040-out-of-the-plan.md), [0045](0045-features-from-other-harnesses-add-ons.md) |
+| The order of the work: the pause, what comes after uwui ([`plan/`](../plan/README.md) comes first) | [0092](0092-workflows-issues-and-webhooks-before-uwui.md), [0102](0102-stage-b-ends-when-the-inventory-is-empty.md), [0107](0107-the-essentials-of-design-and-web-before-uwui.md), [0114](0114-the-chats-foundations-before-uwui.md), [0119](0119-what-the-phone-gains-before-uwui.md), [0126](0126-the-bot-in-two-steps.md), [0128](0128-the-pause-comes-after-the-bots-first-step.md) |
+| The core: its parts, the durable write, several servers (C1 writes its page) | [0007](0007-several-servers-and-a-relay.md), [0066](0066-the-durable-write-and-the-one-writer-lock.md), [0110](0110-several-servers-wait-for-uwui.md) |
+| The client on uwui: its framework, its heavy components, its look (C2 and C5 write its pages) | [0001](0001-a-native-client-on-egui-until-uwui.md), [0016](0016-uwuis-decisions-of-2026-11-07-taken-by-pluto.md), [0098](0098-the-heavy-components-are-plutos-own-on-uwui.md), [0124](0124-the-desktops-interface-on-uwui.md), [0132](0132-pluto-is-uwuis-first-program.md), [0133](0133-plutos-whole-look-comes-with-its-port.md) |
+| The features kept and cut (C4 writes the list that replaces them) | [0018](0018-the-markets-features-and-the-triage.md), [0022](0022-the-triage-row-by-row.md), [0023](0023-the-specification-accepted.md), [0024](0024-cuts-kept-in-the-egui-client-until-uwui.md), [0088](0088-grok-through-t3s-grok-build.md), [0089](0089-the-pull-request-in-the-right-panel.md), [0093](0093-no-guest-links.md), [0101](0101-ctrl-tab-goes-to-the-thread-used-last.md), [0103](0103-issues-come-from-the-git-hosts-alone.md) |
+| The quality bar and how it is measured | [0014](0014-how-today-is-measured.md), [0015](0015-the-budgets-set-from-todays-figures.md), [0017](0017-pluto-measured-against-the-market.md), [0026](0026-the-rivals-measured-how.md), [0027](0027-the-rivals-measures-set-aside.md), [0028](0028-the-open-rivals-and-the-web-chats-measured.md), [0029](0029-the-benchs-tools-and-what-a-rivals-figure-holds.md) |
+| Secrets, privacy, what leaves the machine | [0072](0072-privacy-secrets-and-the-sandbox.md), [0073](0073-permissions-approvals-and-provenance.md), [0081](0081-the-engines-sandboxes-and-what-leaves-the-machine.md), [0096](0096-the-images-of-a-pull-request.md), [0099](0099-the-servers-keys-live-in-the-keyring.md) |
+| Agents' pages, MCP apps and the browser | [0051](0051-agents-pages-and-mcp-apps-under-a-default-deny-policy.md), [0106](0106-agents-pages-reach-a-short-list-of-hosts.md), [0108](0108-one-browser-profile-for-the-owner.md), [0109](0109-one-chromium-a-closed-proxy-for-pages.md), [0111](0111-agents-may-look-at-the-owners-tabs.md) |
+| Requests and approvals | [0125](0125-how-a-request-is-answered-and-where-it-shows.md) |
+| The chat, its memory, its images, the providers' terms | [0020](0020-the-chat.md), [0115](0115-one-memory-its-traces-and-who-receives-it.md), [0116](0116-what-a-chats-agent-is-given.md), [0127](0127-images-are-drawn-by-the-agents-plans.md), [0131](0131-an-image-is-asked-of-a-model-with-its-effort.md) |
+| The Bot | [0126](0126-the-bot-in-two-steps.md) |
+| Voice: dictation, reading aloud | [0095](0095-dictation-follows-the-languages-spoken.md), [0113](0113-answers-are-read-aloud-by-the-systems-programs.md) |
+| Mathematics in an answer | [0104](0104-mathematics-are-drawn-through-ratex.md) |
+| The interface's language | [0061](0061-the-interfaces-languages.md), [0097](0097-the-interface-stays-in-english.md) |
+| Profiles | [0123](0123-a-profile-is-a-server-of-its-own.md) |
+| The phone | [0002](0002-the-android-app-until-uwui.md), [0090](0090-the-android-app-stays-plutos-own.md), [0094](0094-the-android-app-moves-to-uwui-too.md), [0105](0105-the-phone-scans-the-pairing-code-itself.md), [0117](0117-how-the-phone-reaches-the-computer.md), [0118](0118-the-phones-notifications-are-pushed.md), [0119](0119-what-the-phone-gains-before-uwui.md), [0129](0129-the-phones-interface-one-thing-at-a-time.md), [0130](0130-what-is-done-with-a-message-comes-by-holding-it.md) |
+| An assistant on the screen | [0120](0120-the-assistant-on-the-screen-waits-for-yuna-and-hollow.md), [0121](0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md), [0122](0122-an-agent-beside-the-owner-has-a-lasting-space-of-its-own.md) |
+| The look of today's clients, the logo | [0013](0013-plutos-logo.md), [0084](0084-carbonfox-and-the-amber-logo-in-the-frozen-apps.md) |
+| The tools' code: lints, toolchain, versions, writes | [0054](0054-the-root-workspaces-rules.md), [0066](0066-the-durable-write-and-the-one-writer-lock.md) |
+| Agents' sessions recorded | [0025](0025-agents-sessions-recorded-and-replayed.md), [0088](0088-grok-through-t3s-grok-build.md) |
+| Outside contributions ([`CONTRIBUTING.md`](../../CONTRIBUTING.md#how-a-contribution-is-accepted) says them) | [0055](0055-outside-contributions-under-a-dco.md) |
+| A code editor, if it returns | [0019](0019-a-code-editor-in-pluto.md), [0040](0040-out-of-the-plan.md) |
+| A watch of what is new | [0050](0050-a-watch-of-what-is-new-at-each-stages-audit.md) |
+
+Four of them were written for the harness that Pluto no longer becomes, or lean on it: 0066, 0072, 0073 and 0081. Of
+these, what speaks of a sandbox, a session log or `pluto-agent` binds nothing.
+
+## What rules no more
+
+- Those whose topic has its page, kept for their reasons: [0044](0044-five-platforms-at-going-public.md), [0048](0048-fuzzing-with-cargo-fuzz-replayed-as-tests.md), [0053](0053-the-frozen-code-in-a-workspace-of-its-own.md), [0056](0056-the-checks-and-ci.md), [0087](0087-pluto-follows-t3-code-with-its-own-client.md), [0100](0100-of-the-agents-t3-lacks-mistral-vibe-stays.md), [0112](0112-deepseek-mistral-and-local-models-through-opencode.md).
+- Those that only describe the harness now archived: [0008](0008-storage-and-the-history-moved.md), [0033](0033-one-pluto-agent-process-per-session.md), [0034](0034-the-methods-mechanisms-native.md), [0036](0036-the-inspector-appends-by-default.md), [0039](0039-the-order-of-the-stages.md), [0042](0042-a-cli-first-the-tui-with-the-assistant.md), [0043](0043-each-session-in-its-own-unit.md), [0047](0047-stage-numbers-in-adrs-before-the-reordering.md), [0057](0057-the-new-foundations-crates-in-five-checked-layers.md), [0058](0058-tokio-at-the-edges-a-pure-core.md), [0059](0059-ownership-cancellation-and-limits.md), [0060](0060-errors-with-stable-string-codes-and-diagnostics.md), [0063](0063-plutos-name-and-its-data-folders.md), [0064](0064-identifiers-uuid-v7.md), [0065](0065-the-session-logs-lasting-rules.md), [0067](0067-plutos-protocol.md), [0068](0068-the-command-line-and-pluto-agent.md), [0069](0069-authentication-and-authorization.md), [0070](0070-updates-and-migrations.md), [0071](0071-the-data-layouts-compatibility.md), [0074](0074-what-pluto-loads-and-the-trust-gate.md), [0075](0075-plutos-nix-packages-and-the-engines-clis.md), [0076](0076-the-session-logs-format.md), [0077](0077-the-benchs-tasks-runs-models-and-budget.md), [0078](0078-commands-recognised-for-24-hours.md), [0080](0080-a-vendors-session-resumes-from-its-own-file.md), [0085](0085-a-torn-tail-is-a-last-line-never-finished.md).
+- Those that the index marks *Superseded*.
+
+## Index
+
+A *Status* names the later ADRs that changed it: *superseded* whole, *in part* on the topic that it gives between
+parentheses, or *amended*.
 
 | ADR | Title | Status |
 |---|---|---|

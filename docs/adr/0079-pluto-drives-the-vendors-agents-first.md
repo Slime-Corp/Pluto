@@ -23,7 +23,7 @@ engines after (Stage 4). In M2.2 the owner found that this order serves little o
   Code, with 2.6 times OpenCode's steps in Claude Code; GPT-6.2 Sol and Gemini 4 Neon vary by about
   2 points. On cheap models the spread reaches 9 to 11 points (Artificial Analysis).
 
-The survey of 2026-12-14, from the vendors' own pages ([`vendors.md`](../vendors.md)), found:
+The survey of 2026-12-14, from the vendors' own pages ([`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md)), found:
 
 - **Claude Code** is driven by `claude -p` with stream-json in and out and a control protocol:
   interrupt with a receipt, steering, permission prompts routed to the driver, plan windows in
@@ -187,7 +187,7 @@ the account, which Anthropic may limit "without prior notice".
 
 ### What the terms rule out
 
-Pluto honours each provider's terms, read again at each stage's end in [`vendors.md`](../vendors.md):
+Pluto honours each provider's terms, read again at each stage's end in [`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md):
 - It never reads, copies or refreshes another program's credentials, and never holds anyone's
   Claude tokens.
 - It never puts a proxy that decrypts, reads or alters a vendor's traffic on its way; a filter of
@@ -289,14 +289,14 @@ provider on a known wire: data. A tool: a module of `pluto-tools`, one line in i
 - `pluto-engine-claude` starts without the mod. The mod's channel, versioned with Claude Code,
   comes with the mod's first measured addition.
 - The trust map, the ROADMAP, the PLAN, the architecture, the recipes, the glossary, the
-  specification and [`vendors.md`](../vendors.md) follow this ADR.
+  specification and [`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md) follow this ADR.
 - The fork's Antigravity probe, which reads that CLI's credentials, stays debt until the fork stops
   at Stage 5, and is never ported.
 
 ## Validation and reconsideration
 
 Checked at the time: the vendors' pages of 2026-12-14 and the boards' figures, quoted in
-[`vendors.md`](../vendors.md); reviewed reasoning and a challenger's report. Not verified, for want
+[`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md); reviewed reasoning and a challenger's report. Not verified, for want
 of a real turn: the gateway's behaviour (`$.model.complete` with tools over a whole loop), the
 interactive fallback, the resume cost of each engine, Codex's memory per session.
 

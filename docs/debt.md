@@ -3,8 +3,8 @@
 What is known to fall short, each item with why it stays and what follows it. The PLAN's
 [*Known debt*](PLAN.md#known-debt) links here. The debt of the harness archived on 2026-12-24
 ([ADR-0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md)) left this list with it: it is in
-this file under the tag `archive/new-foundation-2026-12-24`. Stage 1's audit triaged the rest
-([`audits/2026-11-18-stage-1.md`](audits/2026-11-18-stage-1.md#debt-triaged)).
+this file under the tag `archive/new-foundation-2026-12-24`. The milestones M1 and M2 that some items name
+ended before that day ([what they were](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/history.md)).
 
 ## Waits for the owner's desktop
 

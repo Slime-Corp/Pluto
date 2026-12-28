@@ -15,7 +15,7 @@ Some of that change is already followed:
   ([ADR-0017](0017-pluto-measured-against-the-market.md),
   [ADR-0039](0039-the-order-of-the-stages.md));
 - the vendors' paths and terms are checked again at each stage's end
-  ([ADR-0020](0020-the-chat.md), [`vendors.md`](../vendors.md));
+  ([ADR-0020](0020-the-chat.md), [`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md));
 - a new model is run against each component of Pluto's loop on the bench
   ([ADR-0037](0037-how-the-harness-is-judged.md)).
 
@@ -49,7 +49,7 @@ Each *take* is put to the owner, one at a time, and becomes an ADR where a newco
 question it. A feature taken still earns its place through the triage's rules
 ([ADR-0010](0010-todays-features-triaged.md)) and, for the loop, through the bench (ADR-0037).
 
-**Where it is kept.** In a section of the stage audit's file, in [`docs/audits/`](../audits/); a
+**Where it is kept.** In a section of the stage audit's file, in [`docs/audits/`](https://github.com/Slime-Corp/Pluto/tree/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits); a
 watch between audits in a dated file of its own there.
 
 ## Alternatives considered

@@ -8,7 +8,7 @@
 M1.7 fuzzes the egui client's text functions: the functions that slice, parse and transform text
 from agents, servers and the owner's clipboard. Stage 1's audit wrote a fuzz module for about 70
 of them that never ran, its build having filled the disk
-([audit](../audits/2026-11-18-stage-1.md)). M2.0 then asks every reader of outside input in the
+([audit](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-18-stage-1.md)). M2.0 then asks every reader of outside input in the
 new foundation to be fuzzed: the session log, the protocol, the CLIs' output. The project had
 chosen no fuzzing tool. The checks run on stable Rust 1.100, in `scripts/check.sh` and in CI.
 

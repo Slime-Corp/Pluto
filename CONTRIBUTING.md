@@ -8,13 +8,12 @@ issue.
 ## The repository's two halves
 
 - **`frozen/` holds the clients**: the egui desktop client, the shared core `pluto-core`, and the
-  Android app's Rust core `pluto-ffi`, a workspace of its own. New work goes here. Its name dates
-  from when it was frozen ([ADR-0053](docs/adr/0053-the-frozen-code-in-a-workspace-of-its-own.md)).
-- **The root** is the workspace of `crates/`: the tools still used (the fake model, the recordings,
-  the measures), and the crates of the harness archived on 2026-12-24
-  ([ADR-0087](docs/adr/0087-pluto-follows-t3-code-with-its-own-client.md)), which take no new work.
+  Android app's Rust core `pluto-ffi`, a workspace of its own. Its name dates from when it was
+  frozen; it no longer is.
+- **The root** is the workspace of `crates/`: the tools (the fake model, the recordings, the
+  measures, a virtual keyboard) and the durable write.
 - `android/` is the Android app, in Kotlin; `assets/` holds the fonts, icons and logo; `docs/`
-  holds the project's memory (below); `scripts/` the checks and the measurements.
+  holds what the code cannot say (below); `scripts/` the checks and the measurements.
 
 ## Setting up
 
@@ -34,7 +33,10 @@ needs the Vulkan, Wayland and X11 libraries the flake lists.
 ## The commands
 
 ```sh
+scripts/check.sh --fast                   # before each commit; it says what it skipped
 scripts/check.sh                          # every check CI runs; its head lists them
+scripts/check.sh --apk                    # the Android app too, in `nix develop .#mobile`
+scripts/rules.py <path>                   # the pages of rules that concern a file
 cargo test -p pluto-fake-model            # one crate of the root workspace
 cargo test --manifest-path frozen/Cargo.toml -p pluto-core   # one crate of the frozen code
 cargo run --release --manifest-path frozen/Cargo.toml -- --server URL   # the desktop client
@@ -49,18 +51,19 @@ debugger, build with `cargo build --profile debugging`, into `target/debugging`.
 CI runs `scripts/check.sh` on every push and pull request; builds and tests on Windows and macOS
 the root workspace's crates that do not need Linux (the fake model and
 `pluto-platform`); and builds the
-Android app when a change reaches it ([ADR-0056](docs/adr/0056-the-checks-and-ci.md)). A pull
-request passes when all of it does.
+Android app when a change reaches it ([the rules](docs/rules/checks.md)). A pull request passes when
+all of it does.
 
 ## Where to start
 
-1. [`AGENTS.md`](AGENTS.md): the project's rules, for people as for agents.
-2. [`docs/PLAN.md`](docs/PLAN.md): its *Current* section and the current milestone say what is
-   being built now.
-3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the parts and how they fit.
+1. [`docs/PLAN.md`](docs/PLAN.md): what is being worked on now. The two clients take fixes only until
+   uwui, the maintainer's UI framework, can draw them.
+2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the parts and how they fit.
+3. [`docs/rules/`](docs/rules/README.md): the rules in force, a page for each topic; for a topic
+   without a page, [the older decisions](docs/adr/README.md#topics-without-a-page) that rule
+   meanwhile. Never undo one of them in passing: propose the change instead.
 4. [`docs/plan/`](docs/plan/README.md): the milestones to come, and what was decided for them.
-5. [`docs/adr/`](docs/adr/README.md): why each earlier decision was taken. Never decide again what
-   one of them decided: propose the change instead.
+5. [`AGENTS.md`](AGENTS.md): the same for coding agents, with what must hold in every file.
 
 A change that is not in the current milestone starts as an issue, so that it can be placed in the
 plan first.
@@ -87,26 +90,57 @@ says how; propose it to T3 Code first.
 
 ## The rules a change follows
 
-The rules are in [`AGENTS.md`](AGENTS.md), and the checks enforce most of them. In short:
+The checks enforce what they can; the review reads for the rest. Those on one topic, with their reasons, are on the
+[pages of rules](docs/rules/README.md), and what must hold in every file is in [`AGENTS.md`](AGENTS.md#rules-everywhere).
+The word *owner* there means Pluto's maintainer, who decides its direction.
 
-- **Code**: no `unwrap` or `expect` outside tests, public items documented, `unsafe` only where a
-  crate declares it, each block with its `// SAFETY:` comment
-  ([ADR-0054](docs/adr/0054-the-root-workspaces-rules.md)). A new crate is added to the layer it
-  belongs to in `dependency-direction.toml`; a crate depends only on its own layer or a lower one.
-- **Files**: in `crates/`, a whole file is written by `pluto_platform::durable::write_durably` alone; clippy
-  refuses the other ways ([ADR-0066](docs/adr/0066-the-durable-write-and-the-one-writer-lock.md)).
-- **Outside input**: every reader of it (a file, the protocol, a program's output) is fuzzed: a
-  target in `frozen/fuzz/`, its regressions
-  replayed by the crate's tests ([ADR-0048](docs/adr/0048-fuzzing-with-cargo-fuzz-replayed-as-tests.md)).
-- **Dependencies**: a new one needs a reason, an alternative weighed and a license that
-  `deny.toml` accepts; ask in an issue first.
-- **Tests**: a bug is fixed with the test that failed first; edge cases are tested.
-- **Code and documents** read plainly to a newcomer: names that say what things are, one job per
-  function, plain words and short sentences; dead code and unused parameters are deleted.
-- **Documents**: a change that leaves a document wrong is not finished. A change users see adds a
-  fragment to [`changelog.d/`](changelog.d/README.md); a decision a newcomer would question is an
-  ADR.
-- **Commits**: one logical change each, in English, the subject in the imperative.
+**Code**
+
+- In `crates/`: no `unwrap` or `expect` outside tests, public items documented, `unsafe` only where a crate declares it.
+  Everywhere, each `unsafe` block has its `// SAFETY:` comment
+  ([ADR-0054](docs/adr/0054-the-root-workspaces-rules.md)). A new crate enters its layer in `dependency-direction.toml`;
+  it depends only on its own layer or a lower one.
+- In `crates/`, a whole file is written by `pluto_platform::durable::write_durably` alone; clippy refuses the other ways
+  ([ADR-0066](docs/adr/0066-the-durable-write-and-the-one-writer-lock.md)). In the clients too, a write is atomic.
+- Every reader of outside input (a file, the protocol, a program's output) is fuzzed: a target in `frozen/fuzz/`, its
+  regressions replayed by the crate's tests.
+- No abstraction without a second use today, or a benefit that a page of rules names. Nothing of the standard library
+  written again without a measurement.
+- Search for a helper before writing one: there is one way to do a thing.
+- It reads plainly to a newcomer: names that say what things are, one job per function, comments that say why, not what.
+  No commented-out code, no dead code, no unused parameter.
+- Every changed line serves the change. Report what else you find, or send it apart.
+
+**Tests**
+
+- A bug is fixed with the test that failed first; a new behaviour has its test.
+- Edge cases are tested: empty, huge, malformed, concurrent, interrupted, offline, a server that drops.
+- A check is never weakened to make it pass (a skipped test, a raised budget, a silenced lint): ask first.
+- No test starts a session with a real provider, nor reads a real person's data: use the
+  [fixture](README.md#development), the [fake model](#the-fake-model) and the recorded sessions.
+- Run the program and look at what you changed. Say in the pull request what you could not verify.
+
+**Dependencies**
+
+- A new one needs a reason, an alternative weighed and a license that `deny.toml` accepts; ask in an issue first. Copied
+  code, assets and fonts are listed in [`NOTICE.md`](NOTICE.md) with their source and license.
+
+**Documents**
+
+- They describe the code as it is now, limits and debt included: wrong documentation is worse than none. A change that
+  leaves a document wrong is not finished.
+- Everything in the repository is in English, in plain words and short sentences. A coined term is explained
+  where it is used. Nothing refers to a conversation that the reader cannot see.
+- Each fact has one home, and the others link to it: a contract, a limit or a figure in the code's documentation; a rule
+  and what was refused on its topic's page; a flow across parts in `docs/ARCHITECTURE.md`; the status in `docs/PLAN.md`;
+  what falls short in [`docs/debt.md`](docs/debt.md); an idea in [`docs/ideas.md`](docs/ideas.md).
+- A decision that a newcomer would question goes on its topic's page, with what was refused. No ADR is added.
+- A change that users see adds a fragment to [`changelog.d/`](changelog.d/README.md).
+
+**Commits**
+
+- One logical change each, in English, the subject in the imperative.
+- No personal data: no home path, account, token, nor screenshot of a desktop.
 
 ## How a contribution is accepted
 

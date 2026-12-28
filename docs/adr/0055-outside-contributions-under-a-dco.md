@@ -7,7 +7,7 @@
 
 Pluto is public, and is to be open to contributors
 ([ADR-0038](0038-a-new-foundation-beside-the-fork.md), the [audit of
-2026-11-17](../audits/2026-11-17-architecture-and-contribution.md)). Its license is MIT OR
+2026-11-17](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-17-architecture-and-contribution.md)). Its license is MIT OR
 Apache-2.0 for new code ([ADR-0003](0003-what-pluto-is-to-become.md)); the frozen crates are MIT.
 Before the first outside contribution, Pluto must say how a contributor certifies the right to give
 the code.

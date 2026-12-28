@@ -6,82 +6,24 @@ holds what was measured, and when.
 
 ## The check
 
-Budget: `scripts/check.sh` takes at most 20 minutes, locally and in CI with its cache
-([M1.1](history.md#m11--under-the-method)). A CI run without the cache, the first of a branch or after
-GitHub drops a cache unused for a while, may take longer: the owner accepted about 30 minutes on
-2026-11-07.
+Budget: `scripts/check.sh` takes at most 20 minutes, locally and in CI with its cache. A CI run without the cache may take
+about 30: the owner accepted it on 2026-11-07.
 
-| Where | Build | Duration | Date |
+| Where | What | Duration | Date |
 |---|---|---|---|
-| The owner's desktop, 16 threads | cold: an empty `target/`, crates already downloaded | 5 min 50 s | 2026-11-07 |
-| The owner's desktop, 16 threads | warm: nothing changed since the last run | 7.8 s | 2026-11-07 |
-| The owner's desktop, 16 threads | `--apk` in `nix develop .#mobile`: the Kotlin tests and the APK added, the desktop's build warm | 3 min 56 s | 2026-11-07 |
-| CI, `ubuntu-24.04`, private repository | cold: no cache | 30 min 07 s, accepted | 2026-11-07 |
-| CI, `ubuntu-24.04`, private repository | cold: the first run on `main`, no cache for it | 23 min 01 s; the job 23 min 46 s | 2026-11-07 |
-| CI, `ubuntu-24.04`, private repository | warm: the cache of the run before | 1 min 51 s; the job 3 min 00 s | 2026-11-07 |
-| CI's Android job, `ubuntu-24.04` | cold: no cache, `--apk` in `nix develop .#mobile` | 29 min 03 s; the job 29 min 53 s | 2026-12-13 |
-| CI's Android job, `ubuntu-24.04` | warm: the cache of the run before | 6 min 12 s; the job 7 min 38 s | 2026-12-13 |
+| The owner's desktop, 8 build jobs | the whole check, nothing built, the crates downloaded | 8 min 50 s, the load at 45 | 2026-12-28 |
+| The owner's desktop, 4 build jobs | `--fast`, after a change of one file of the client | 38 s, the load at 24 | 2026-12-28 |
+| The owner's desktop, 4 build jobs | `--fast`, nothing changed | 21 s, the load at 18 | 2026-12-28 |
+| CI, `ubuntu-24.04` | the whole check, with the cache | 7 min 26 s; the job 9 min | 2026-12-28 |
+| CI's Android job, `ubuntu-24.04` | `--apk`, with the cache | the job 16 min | 2026-12-28 |
+| CI, `windows-2025` and `macos-15` | the root's portable crates, with the cache | the job 40 s and 30 s | 2026-12-28 |
 
-How: the wall time of `nix develop --no-update-lock-file --command scripts/check.sh`, the Nix
-shell already built; cold with `CARGO_TARGET_DIR` set to an empty directory. In the cold run,
-clippy's build took 2 min 13 s, and most of the rest went to building the tests. cargo-deny
-fetches the advisory database each time, which needs the network.
+How: the wall time of `nix develop --command scripts/check.sh`, the Nix shell already built. Other sessions loaded the
+desktop: its figures are an order of size.
 
-In CI, the script's step of the workflow, from its log
-([run 42337377344](https://github.com/Slime-Corp/Pluto/actions/runs/42337377344), commit
-`8d3761a`): the Nix shell 35 s, clippy 8 min, building and running the tests 21 min 30 s, cargo-deny
-and the links 3 s. Saving the cache took 35 s more. Most of the time goes to the dependencies,
-built at `opt-level = 2` (`[profile.dev.package."*"]`, then in the one `Cargo.toml`, now in each
-workspace's) on a runner far smaller than the desktop.
-
-The first run on `main` ([run 42340373676](https://github.com/Slime-Corp/Pluto/actions/runs/42340373676),
-commit `d0d79f5`) restored no cache: a run restores only those of its own branch and of the default
-branch, and every run before it was on another branch.
-
-The warm run ([run 42339784714](https://github.com/Slime-Corp/Pluto/actions/runs/42339784714),
-commit `c0d0671`): restoring the cache 59 s, the Nix shell 38 s, clippy 17 s, the tests 54 s,
-cargo-deny and the links 2 s.
-
-CI's Android job ([ADR-0049](adr/0049-the-android-app-checked-in-ci.md)), its first run
-([run 49047646417](https://github.com/Slime-Corp/Pluto/actions/runs/49047646417), commit
-`2f2498e`), no cache: the mobile Nix shell, with the SDK and the NDK, 3 min 25 s; clippy 4 min;
-the tests 11 min; the Kotlin tests 6 min 22 s, most of it Gradle's first downloads; the APK
-3 min 49 s; saving the cache 40 s. It fits the job's limit of 60 minutes by half.
-
-Its first warm run ([run 49052268591](https://github.com/Slime-Corp/Pluto/actions/runs/49052268591),
-commit `3004ee3`): restoring the cache 1 min 10 s; the mobile Nix shell 1 min 54 s, the SDK and
-the NDK fetched again since the Nix store is not cached; clippy 11 s; the tests 41 s; the Kotlin
-tests 1 min 03 s; the APK 2 min 16 s.
-
-### Before and after the split (M2.0a)
-
-The frozen code moved to a workspace of its own
-([ADR-0053](adr/0053-the-frozen-code-in-a-workspace-of-its-own.md)): `scripts/check.sh` now checks
-two workspaces in turn, and CI gained jobs on Windows and macOS
-([ADR-0056](adr/0056-the-checks-and-ci.md)).
-
-| Where | Build | Before | After | Date |
-|---|---|---|---|---|
-| Steam Deck, 8 threads | warm: nothing changed since the last run | 28 s, disturbed: the load rose from 2.9 to 8.3 | 52 s, the load from 2.9 to 3.8 | 2026-12-13 |
-| CI, `ubuntu-24.04` | warm: a cache of the run before | the script 1 min 26 s; the job 3 min 11 s | the script 1 min 49 s; the job 5 min 22 s | 2026-12-13 |
-| CI's Android job, `ubuntu-24.04` | warm: a cache of the run before | the script 7 min 45 s; the job 8 min 52 s | the script 6 min 33 s; the job 7 min 49 s | 2026-12-13 |
-| CI, `windows-2025` | the root's portable crates, cold | none | the tests 42 s; the job 43 s | 2026-12-13 |
-| CI, `macos-15` | the root's portable crates, cold | none | the tests 27 s; the job 45 s | 2026-12-13 |
-
-How: on the Steam Deck, the wall time of `nix develop --no-update-lock-file --command
-scripts/check.sh`, the build warmed first and the run started once the load fell under 3; other
-sessions loaded the machine meanwhile, so the figures are an order of size, not a comparison to the
-second. The after run adds a second clippy and test pass and two more `cargo deny` runs, each
-fetching the advisory database. In CI, before: [run
-49102716324](https://github.com/Slime-Corp/Pluto/actions/runs/49102716324) and [run
-49102716320](https://github.com/Slime-Corp/Pluto/actions/runs/49102716320), commit `09861c0`; after:
-[run 49109305542](https://github.com/Slime-Corp/Pluto/actions/runs/49109305542) and [run
-49109305520](https://github.com/Slime-Corp/Pluto/actions/runs/49109305520), commit `83526ad`, whose
-caches came from `main`'s through their keys' prefix, and, for Windows and macOS, [run
-49131962621](https://github.com/Slime-Corp/Pluto/actions/runs/49131962621), commit `022d0a0`. All
-fit the budget of 20 minutes. The run after the root's build profile came back took 9 min for the
-script: the caches' keys held the lock files alone, so a cache built with the old profile was
-restored and rebuilt at every run. The keys hold both workspaces' manifests since.
+**Where the time goes**, in CI's run of 7 min 26 s: running the client's 3,191 tests 4 min 37 s, building them 1 min
+24 s, clippy on the clients 43 s, the root workspace 20 s. Every other step together takes 7 s, so running them side by
+side would gain nothing.
 
 ## How the client and the fork are measured
 
@@ -205,8 +147,7 @@ are each frame's UI pass in milliseconds, at 1440 × 900; tessellation adds 0.1 
 
 The streams replay what a server sends while 15 threads run: the open thread's answer grows ten
 times a second to 15,000 characters, and the 14 others' sidebar rows change as often, 150 events a
-second in all. The owner's busiest day averaged about one event a second
-([the database](#the-forks-database)). The frame bench resident at its end: 256 MB, the 5,000
+second in all. The owner's busiest day averaged about one event a second. The frame bench resident at its end: 256 MB, the 5,000
 messages loaded. Loading all their pages took 22.4 s in this run and 5.0 s in the one before; where
 that time goes, the fork or the client, is not known. The loading row's p99 also depends on how
 many cheap frames fall between two pages.
@@ -356,67 +297,9 @@ The server's own share depends on what it did before, not on the browser. Most o
 five minutes is the browser of the owner's profile, which T3 does not stop
 ([debt](debt.md)); swapped memory is not counted.
 
-## The fork
-
-Budget: at most 80 MB resident at rest, agents' processes and Chromium excluded; 0 wake-ups of its
-own.
-
-| Which fork | Resident | Threads | Wake-ups a second |
-|---|---|---|---|
-| The fixture's, before the client, served nothing since its start | 394 MB | 13 | 4.4 |
-| The fixture's, restarted, a minute idle (by hand, before the script read it) | 474 MB | 13 | not counted |
-| The fixture's, after serving the measurements | 889 to 892 MB | 13 | 6 to 30 over five readings, the main thread most |
-| The owner's service, up an hour, five agents' processes attached | 455 MB | 13 | 228: the main thread 133, libuv's workers 85 |
-
-The fixture's fork keeps the memory of what it served: the 5,000-message thread's pages above all.
-Right after the import that builds the fixture it held 300 MB more, which is why
-`scripts/fixture-server.sh` restarts it. The owner's service was in use, so its figure is not one at
-rest; it was read from `/proc/<pid>/status` and `pidstat` only. Its agents' processes held 1.1 GB
-more.
-
-## The fork's database
-
-`statev2.sqlite` of the owner's fork, 2,990,153,728 bytes (2.79 GiB) on 2026-11-07, examined on a
-copy taken with `sqlite3 -readonly … ".backup"`, then deleted. Only its tables' sizes and the kinds
-and sizes of its rows were read.
-
-| Part | Tables | Indexes | In all |
-|---|---|---|---|
-| The event log, `orchestration_events` | 1,597 MiB | 318 MiB | 1,915 MiB, 67 % |
-| The projections, `orchestration_v2_projection_*` and the turn items' positions | 770 MiB | 157 MiB | 927 MiB, 33 % |
-| Everything else | 4 MiB | 4 MiB | 8 MiB |
-
-The event log holds 508,717 events of 596 threads; their payloads weigh 1,035 MiB, their metadata
-104 MiB. By kind:
-
-| Event | Events | Payloads | Average |
-|---|---|---|---|
-| `turn-item.updated` | 222,462 | 708 MiB | 3.3 KB |
-| `node.updated` | 132,501 | 123 MiB | 1.0 KB |
-| `provider-turn.updated` | 70,971 | 67 MiB | 1.0 KB |
-| `message.updated` | 23,049 | 57 MiB | 2.6 KB |
-| `subagent.updated` | 17,778 | 25 MiB | 1.5 KB |
-| `context-handoff.updated` | 128 | 14 MiB | 112 KB |
-| The other kinds | 41,828 | 42 MiB | |
-
-What fills it:
-
-- **Every update repeats the whole item.** The 104,891 turn items were written 222,462 times: an
-  item's states before its last weigh 299 MiB, its last 409 MiB. The projections then keep the last
-  state a second time, 554 MiB of turn items.
-- **Tools' output.** Command runs, MCP tools and file changes are 313 MiB of the projected turn
-  items; one MCP tool's output weighs 1 MiB.
-- **Reasoning while it runs**: 126 MiB of `reasoning` items in their running states, superseded by
-  their final text.
-
-Its growth: nearly every event was written in the last 12 days of use, since the fork imported
-the history (3,670 are older). Those days wrote about 95 MiB of payloads and metadata a day, 198
-MiB on the busiest. The whole file laid over them, indexes and projections included, is about 240
-MiB a day. The threads hold 17,053 messages; the longest thread 3,785.
-
 ## The server on T3 v0.1.17
 
-The server's next version, `pluto-0.1.17` at `efe4a1f126`, on 2026-12-24 ([A1](history.md#stages-a-and-b--on-t3s-release-and-the-client-caught-up-with-it)),
+The server's next version, `pluto-0.1.17` at `efe4a1f126`, on 2026-12-24 (Stage A),
 on a migrated copy of the owner's database, cut off from the network and with no agent reachable.
 
 | What | Before | After |
@@ -433,7 +316,7 @@ on a migrated copy of the owner's database, cut off from the network and with no
   to each thread cut in the middle of a turn, as T3's does.
 - **The start**: ready in 12.9 s the first time after the migration, 1.3 to 1.4 s the next times.
 - **Memory**: 353 MB resident for its first 25 seconds, 278 MB after 45 s, and 2 MB for T3's resource
-  monitor. That is under the old server's figures [above](#the-fork), and far over the budget of
+  monitor. That is under the old server's 394 to 892 MB, and far over the budget of
   80 MB, which this architecture does not reach: Node and T3's code are most of it.
 - **At rest on the fixture**, on 2026-12-26 at `628be0b76c3`: 298 MB resident before the client, 323
   MB after serving every measurement, where the old server went from 394 to about 890. The Node
@@ -495,31 +378,6 @@ How: the first three by the trial, from the server's times and a stand-in for `n
 by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.
 
-## The cuts of M1.4
-
-The client before and after [M1.4](history.md#m14--the-cuts) removed what the triage cut, on the
-desktop, by `scripts/measure.sh` on the fixture, as above: before at `86a601b`, after at `d688416`,
-on 2026-11-10. The code loses about 7,500 lines of Rust net (9,089 removed, 1,628 added).
-
-| What | Before | After |
-|---|---|---|
-| Frames at rest | 4 in 60 s | 4 in 60 s |
-| Wake-ups at rest | 3.25 a second: `blocking-1` 2.03, the connection 1.10 | 3.28 a second: `blocking-1` 2.00, the connection 1.07 |
-| Resident at rest | 139.5 MB: 92.8 MB mapped files, 46.6 MB anonymous | 139.4 MB: 92.8 MB mapped files, 46.5 MB anonymous |
-| The heap at rest | 32.09 MiB | 32.19 MiB |
-| The binary | 74,669,104 bytes | 73,913,504 bytes, 58,967,912 stripped |
-
-The cuts leave memory and wake-ups where they were: what they removed was code never run at
-rest, and the heap is the fonts, syntax highlighting and the GPU driver's, as before. The binary
-loses 0.76 MB, 1 %. The wake-ups differ within the noise of one run.
-
-The start is not compared. On the second run the machine was loaded by other builds, and the
-first useful frame came after 1.7 s in the median, against 150 ms before. Run in turn in the same
-sandbox, the client of `86a601b` and that of `d688416` both took 0.7 to 2.3 s, a start of the one
-as slow as a start of the other. That shows the load dominated, not that the cuts left the start
-unchanged. The start is to be measured again on an idle machine. The binary's stripped size before
-the cuts was not taken.
-
 ## The rivals' bench, M1.6a
 
 Pluto and two rivals measured in the rivals' bench on 2026-11-11, on the desktop, by
@@ -566,7 +424,7 @@ Read beside it:
 - Pluto's share is its client, 399 MiB (337 of it GPU memory, 62 private; resident 123 MiB) and
   30.7 wake-ups a second, and the fork, 303 MiB private (resident 341 MiB) and 5.8 wake-ups a
   second. The client's resident memory is near M1.2's 143 MB ([the client at
-  rest](#the-client-at-rest)); the fork's is below M1.2's 394 to 892 MB ([the fork](#the-fork)),
+  rest](#the-client-at-rest)); the fork's is below the 394 to 892 MB of November,
   which served the fixture's larger history. They do not calibrate the bench against M1.2: the
   states differ, M1.2's client having no text field focused and a fixture of 5,000 messages.
 - The client is the only subject that draws at rest, about 5 frames a second: the logo's moon,
@@ -656,73 +514,6 @@ How: `cargo build --release -p pluto-platform --example durable-write`, then
 the same disk as the home; the load over one minute stayed between 1.7 and 1.8, other sessions
 running. The 1 MiB writes' median is far above their minimum: the kernel's write-back of the
 earlier writes competes with each sync. The HP's and the desktop's figures wait for those machines.
-
-## A sandbox's start (M2.0d)
-
-What one tool call would pay to start a bubblewrap sandbox, `true` run inside, mean of 200 runs
-([ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md)). No budget yet: Stage 3 sets it with
-`pluto-agent`'s.
-
-| Where | No sandbox | bubblewrap, PID, user, IPC and UTS namespaces | The same, plus a network namespace | Date |
-|---|---|---|---|---|
-| Steam Deck, bubblewrap 0.13.1 | 44 µs | 4.86 ms | 5.77 ms | 2026-12-14 |
-
-Disturbed: the load over one minute was 3.2 to 5.0, other sessions running, so these are upper
-figures. A throwaway script of M2.0d's challenge, not kept in the repository; M2.3 measures the
-real sandbox with its seccomp filter and Landlock. The HP's figure waits for that machine.
-
-## The bench's resolution (M2.2)
-
-The smallest difference in score between two harnesses on the same tasks that a campaign detects,
-at 80 % power and a 5 % two-sided test, estimated before any task exists
-([ADR-0077](adr/0077-the-benchs-tasks-runs-models-and-budget.md)). Estimated, not measured.
-
-| Tasks | 1 run | 3 runs | 5 runs |
-|---|---|---|---|
-| 20 | beyond 40 points | 25 | 20 |
-| 30 | 35 | 19 | 15 |
-| 50 | 28 | 14 | 11 |
-| 89 | 19 | 10 | 8 |
-
-How: a throwaway simulation, not kept, of 400 campaigns a cell. Each task's success rate is drawn
-from Beta(0.5, 0.5), as agents' tasks mostly pass or fail every time; the second harness adds the
-difference to each rate, clipped at 0 and 1; a paired test on the per-task difference. It leaves
-out any interaction between task and harness, so it is a best case. A fit to Terminal-Bench 4.1's
-board (task correlation 0.8) gives close figures: 15 points need 38 tasks at 3 runs, 10 points 86,
-5 points about 345. At 60 tasks, going from 3 to 5 runs moves the detectable difference from about
-12 to 11 points.
-
-The gate's power, from a second throwaway simulation of the same kind, made by M2.2's challenger:
-the share of campaigns in which a paired sign test at 5 % finds a fall in every task's success rate.
-
-| Fall | 20 tasks, 1 run | 20 tasks, 3 runs | 60 tasks, 1 run |
-|---|---|---|---|
-| none (false alarm) | 0.4 % | 1.1 % | 1.5 % |
-| 20 points | 12 % | 52 % | 59 % |
-| 40 points | 47 % | — | — |
-
-Ten tasks the pinned version always solved, run once against those figures, fail about 1.3 of them
-with no change at all, and a test on them caught a 40 % fall in success rate one time in three.
-A rule failing a version whose median tokens per task rise by over 20 % fails an unchanged version
-1 %, 9 % and 17 % of the time if tokens vary between runs by 20, 36 and 53 %; their real variation
-is not yet measured. Hence ADR-0077's gate fails on breakage and only warns on score.
-
-Two figures of ADR-0077, derived by hand from the same assumptions:
-- **A difference in tokens between two arms**, at 60 tasks and 3 runs, if a run's tokens vary by
-  36 % (a standard deviation of 0.35 in their logarithm): a task's mean over 3 runs varies by
-  0.35/√3 ≈ 0.20, the difference of two arms' means by 0.20 × √2 ≈ 0.29, the mean of 60 such
-  differences by 0.29/√60 ≈ 0.037, so its 95 % interval is about ±7.5 %.
-- **The routing rule's chance to pass an arm as good as the best**, at 60 tasks and 3 runs: a
-  detectable difference of about 12 points at 80 % power and a 5 % two-sided test means a standard
-  error of about 12/2.8 ≈ 4.3 points; a one-sided test at 5 % against a 10-point margin then passes
-  an equal arm when the observed gap stays under 10 − 1.645 × 4.3 ≈ 2.9 points, about 75 % of the
-  time, and less when the best is the top of several arms.
-
-What one run of one Terminal-Bench 4.1 task costs on average at list prices, each model in the
-harness its [board](https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest)
-lists for it, read on 2026-12-14, as a scale for the owner's own tasks: Opus 5.5 $14.30, Sonnet
-5.5 $22.22, Haiku 5.5 $2.89, GPT-6.2 Sol $1.06, DeepSeek V4.1 Flash $0.56, GPT-6 Luna $0.22. A run of the owner's own tasks is not measured: a pilot of five
-tasks, before M2.5's first campaign, measures its cost and its share of each plan's weekly window.
 
 ## The rivals' bench, M1.6b1 (provisional)
 
@@ -837,20 +628,6 @@ here. The titles are side requests; Pluto's go to Codex, whatever its agent.
 
 Codex's requests carry no `instructions` field, so their instructions part is 0: what Codex
 sends as instructions is counted in its history. Pluto's title costs about 54 KB, T3 Code's 12.8 KB, Zed's 0.9 KB.
-
-## The budgets M1.2 set
-
-Six budgets of the [quality bar](ROADMAP.md#quality-bar) had no figure; M1.2 set them, and the owner
-validated them on 2026-11-07 ([ADR-0015](adr/0015-the-budgets-set-from-todays-figures.md)). Today:
-
-| Budget | Today |
-|---|---|
-| Input to photon | not measured: the client does not ask for the compositor's presentation times |
-| The binary's size | the client, 73.9 MB, 59.0 MB stripped, its icons and fonts within ([M1.4](#the-cuts-of-m14)) |
-| An event's latency, server to client | not measured: the fixture runs no turn |
-| The history's import | 2.79 GiB, 596 threads, 508,717 events; the final states, which [ADR-0008](adr/0008-storage-and-the-history-moved.md) imports, are 927 MiB of it |
-| An idle agent's resume | not measured: it needs a real agent |
-| The database's growth | about 240 MiB a day of use, 95 MiB of it events ([the database](#the-forks-database)) |
 
 ## The HP
 

@@ -74,7 +74,7 @@
       checkTools = [
         pkgs.cargo-deny
         pkgs.lychee
-        # scripts/adr-index.py and scripts/changelog.py, on the standard library alone.
+        # scripts/rules.py and scripts/changelog.py, on the standard library alone.
         pkgs.python3
         # scripts/durable-write-order.py, which sees the durable write's syncs.
         pkgs.strace

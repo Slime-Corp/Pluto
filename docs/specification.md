@@ -215,7 +215,7 @@ terminal mode.
 
 ## 6. What leaves
 
-Cut by the triage, from the egui client and the Android app in [M1.4](history.md#m14--the-cuts) where
+Cut by the triage, from the egui client and the Android app in M1.4 where
 they are there, and never built again (ADR-0022): 0.8 to 0.10, 1.21 to 1.23, 8.13, 9.3 (in the uwui
 client; the egui client keeps it while it has no web view), 9.7, 9.8, 11.2, 11.3, 11.16, 12.3,
 14.2, 14.12, 14.15, 16.10, 16.11, 16.22, 18.15, 18.17, 19.27, 20.1 to 20.3, 20.10, 27.7, 28.6 to 28.8,

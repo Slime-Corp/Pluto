@@ -20,7 +20,7 @@ amended by [ADR-0011](0011-plutos-own-harness-minimal-and-measured.md) (later su
 that one record is read, and adds the contracts a newcomer implements. Their evidence stands and
 is not repeated here; the main facts:
 
-- **The providers' terms**, read on 2026-11-15 and 2026-12-13 ([`vendors.md`](../vendors.md)):
+- **The providers' terms**, read on 2026-11-15 and 2026-12-13 ([`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md)):
   a Claude subscription drives only the unmodified `claude` binary, signed in by the user, and
   third parties may not route requests through its credentials; ChatGPT's plan reaches an
   open-source local application through Sign in with ChatGPT and the Responses API, and Codex's
@@ -71,7 +71,7 @@ kind of work only where the bench shows it matches or beats it
 ### What the terms rule out
 
 Pluto honours each provider's terms, read again at each stage's end in
-[`vendors.md`](../vendors.md). Among them:
+[`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md). Among them:
 - Pluto never reads, copies or refreshes another program's credentials.
 - Pluto never puts a proxy that decrypts, reads or alters a vendor's traffic on its way; a filter of
   hosts that never decrypts TLS, as the bench's runs use, is not one.
@@ -232,7 +232,7 @@ provider on a known wire: data. A tool: a module of `pluto-tools`, one line in i
 ## Validation and reconsideration
 
 Reviewed reasoning; the facts behind each superseded decision are in those ADRs and in
-[`vendors.md`](../vendors.md), checked again at each stage's end. A challenger attacked the
+[`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md), checked again at each stage's end. A challenger attacked the
 contracts on 2026-12-13; its findings added the host services, the capabilities supplied by Pluto,
 and the hooks, capabilities and costs carried by each contract.
 

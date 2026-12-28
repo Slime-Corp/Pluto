@@ -8,7 +8,7 @@
 
 [ADR-0017](0017-pluto-measured-against-the-market.md) asked that a milestone of Stage 1 measure
 the rivals, so that Stage 2's server starts from their figures, and Stage 1's exit in the
-[ROADMAP](../ROADMAP.md) wants the rivals' figures beside today's. [M1.6a](../history.md#m16--the-rivals-measured)
+[ROADMAP](../ROADMAP.md) wants the rivals' figures beside today's. [M1.6a](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/history.md#m16--the-rivals-measured)
 built the fake model and the rivals' bench ([ADR-0026](0026-the-rivals-measured-how.md)) and took
 first figures of Pluto, T3 Code and Zed at rest; a full campaign takes hours of the owner's
 machine, and M1.6b and M1.6c remain. On 2026-11-11 the owner stopped the measures to move on.

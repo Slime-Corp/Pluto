@@ -60,8 +60,10 @@ harness's crates kept until Stage C's end.
 
 ## The documents
 
-- **Pages of rules**, `docs/rules/<topic>.md`: what holds today, in the present, each rule naming the check that holds
-  it. The milestone that touches a topic writes its page from the ADRs in force; C1 and C2 write the core's.
+- **[Pages of rules](../rules/README.md)**, `docs/rules/<topic>.md`: what holds today, in the present, each rule naming the
+  check that holds it. Two were written during the pause, for what is worked on meanwhile: the checks, and following T3
+  Code. The milestone that touches another topic writes its page from the
+  [ADRs that still rule it](../adr/README.md#topics-without-a-page); C1 and C2 write the core's.
 - **No new ADR.** Those written stay as they are, an archive. A decision is written on its topic's page, with what was
   refused; until the page exists, in the milestone's file or here.
 - **[`specification.md`](../specification.md)** and the [inventory](../parity/t3-v0.1.17.md) leave when C4's list is

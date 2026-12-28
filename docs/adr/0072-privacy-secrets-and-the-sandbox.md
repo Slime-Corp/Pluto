@@ -21,7 +21,7 @@ of content, are [ADR-0073](0073-permissions-approvals-and-provenance.md); what P
 [ADR-0075](0075-plutos-nix-packages-and-the-engines-clis.md).
 
 What the field shows, read on 2026-12-14 (sources in
-[the audit of 2026-11-17](../audits/2026-11-17-architecture-and-contribution.md#sources) and the
+[the audit of 2026-11-17](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-17-architecture-and-contribution.md#sources) and the
 M2.0d research, summed up here):
 
 - On Linux, `/run/user/<uid>` holds the session bus, through which systemd starts anything outside
@@ -39,7 +39,7 @@ M2.0d research, summed up here):
   whose `core.fsmonitor` ran a script at the next `git status` outside; and `git init sub` with
   the same setting ran it when git ran in `sub/`.
 - A bubblewrap start cost about 4.9 ms, 5.8 ms with its own network namespace
-  ([`measurements.md`](../measurements.md#a-sandboxs-start-m20d)).
+  ([`measurements.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/measurements.md#a-sandboxs-start-m20d)).
 
 Sources, read on 2026-12-14: [bubblewrap](https://github.com/containers/bubblewrap#readme);
 [`network_namespaces(7)`](https://man7.org/linux/man-pages/man7/network_namespaces.7.html);
@@ -263,7 +263,7 @@ in `NOTICE.md`, or the sandbox is written after reading it.
 - `pluto-sandbox` (M2.3) builds this boundary for the bench first; its dependencies (`seccompiler`,
   `landlock`, a git library) are asked of the owner then. The bench's network per kind of run
   (none, a local Ollama's port, a list of hosts) is M2.3's
-  ([audit of 2026-11-17](../audits/2026-11-17-architecture-and-contribution.md#findings),
+  ([audit of 2026-11-17](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-17-architecture-and-contribution.md#findings),
   finding 10).
 - Every profile names what it binds: a tool that needs more fails, visibly, until its profile says
   so. The owner's development shell is built outside the sandbox, for a trusted project, by a step

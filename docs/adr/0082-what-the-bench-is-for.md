@@ -14,7 +14,7 @@ sets. [ADR-0079](0079-pluto-drives-the-vendors-agents-first.md) now drives the v
 first, and keeps Pluto's loop small and second. The bench must now answer other questions.
 
 Facts behind this decision, from the vendors' pages and the boards of 2026-12-14
-([`vendors.md`](../vendors.md)) and M2.2's survey (branch `m2.2-bench-tasks`):
+([`vendors.md`](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/vendors.md)) and M2.2's survey (branch `m2.2-bench-tasks`):
 - Vendors ship regressions their own evaluations miss at first (Anthropic's postmortem, quoted in
   ADR-0037). Claude Code, Codex and Antigravity shipped 93 releases in 60 days; Claude Code changed
   the behaviour of `-p` several times in that period.

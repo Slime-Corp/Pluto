@@ -15,7 +15,7 @@ Already decided:
   ([ADR-0043](0043-each-session-in-its-own-unit.md), [ADR-0059](0059-ownership-cancellation-and-limits.md));
 - an intent entry before each effect Pluto runs, an outcome entry after; on resume, an intent
   without an outcome is closed as "interrupted, outcome unknown" and never run again; a cancel never
-  cuts an append (ADR-0059; the [audit of 2026-11-17](../audits/2026-11-17-architecture-and-contribution.md#findings),
+  cuts an append (ADR-0059; the [audit of 2026-11-17](https://github.com/Slime-Corp/Pluto/blob/907c89787ccc643511246b7b3ab751f313b6eb43/docs/audits/2026-11-17-architecture-and-contribution.md#findings),
   finding 3);
 - a gapless sequence per session; each child's parent and time limit; who gave each approval,
   under which grant (ADR-0043); the client's id of the command that caused an entry; provenance; a

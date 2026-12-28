@@ -8,8 +8,7 @@ code does.
 
 Pluto is two clients over one shared Rust core. Both speak to one server, `pluto-server`, called
 *the fork* here: T3 Code's server with Pluto's additions, in TypeScript, outside this repository
-([ADR-0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md); see the
-[glossary](glossary.md)).
+([its rules](rules/following-t3-code.md)).
 
 The repository holds two Cargo workspaces
 ([ADR-0053](adr/0053-the-frozen-code-in-a-workspace-of-its-own.md)). `frozen/` holds the clients:
