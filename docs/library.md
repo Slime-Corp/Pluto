@@ -11,14 +11,15 @@ screens plain. [C7](plan/c7-the-library.md) then draws them.
 
 By the owner, in the two drawn interfaces and at their design sessions:
 
-- **Seventeen kinds, in this order**: prototype, document, slides, sheets, desktop app, mobile app, website, 3D, image,
-  motion, game scene, dashboard, game interface, logo or icon, diagram, email, poster.
+- **Sixteen kinds, in this order**: prototype, document, slides, sheets, desktop app, mobile app, website, 3D, image,
+  motion, dashboard, game interface, logo or icon, diagram, email, poster. The game scene, a seventeenth in the drawings, is not
+  wanted for now (owner, 2026-12-28): it is offered nowhere.
 - **A kind** has a name, a shape of sheet (phone, screen, slide, page, square), an example of what to ask, and what the agent
   must keep in mind each time. One is added, changed, moved or taken off; what was made with it stays.
 - **The sheet** is one sentence to complete, with no form: a kind, for a size or a use, with its own look or a project's, in
   one direction or three.
 - **Some uses ask for a file that serves elsewhere**: a spreadsheet; a 3D object for a game or a printer; a motion as a video
-  or for a game; a scene for any engine or for SlimeEngine, with real units.
+  or for a game.
 - **Images** are drawn by a signed-in agent, on its plan
   ([ADR-0127](adr/0127-images-are-drawn-by-the-agents-plans.md), [ADR-0131](adr/0131-an-image-is-asked-of-a-model-with-its-effort.md)).
 
@@ -39,7 +40,7 @@ them, with the owner. The names LB are for this document alone.
 
 ### LB1 — The kinds and the sheet
 
-- **Delivers.** The seventeen kinds with their rules in the server's charter, where six are today; the row and the owner's own
+- **Delivers.** The kinds with their rules in the server's charter, where six are today; the row and the owner's own
   kinds, kept by the server; the sheet's choices (size or use, look) given to the agent; a plain page on the desktop and on the
   phone that shows the row, completes the sentence and starts the work. The uses that need another file wait for LB4 and are
   not offered until then.
@@ -49,7 +50,7 @@ them, with the owner. The names LB are for this document alone.
   The client then starts the thread as any other, with its attachments. The profile stays at version 1 with fields more
   (the kind's name and rules, the size, the look), so that an older server still reads it; `landing` and `deck`, the names of
   today, stay read as website and slides.
-- **Fifteen kinds of the seventeen show**: image comes with LB3, game scene with LB4.
+- **Fifteen of the sixteen kinds show**: image comes with LB3.
 - **Done when.** A design asked from either client carries its kind, its size and its look to the agent, read in what a fake model
   received; a kind of one's own added on one client is on the other; an older design project still opens.
 

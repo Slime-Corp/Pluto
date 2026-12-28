@@ -71,7 +71,8 @@ colour while they type. They want nothing that they did not ask for in sight.
 - **Changes**: of the thread, not committed, or of one message; a file ticked once read; a piece undone; a remark on a
   line; the reading of another agent.
 - **The Library**: a row of kinds in the owner's order (prototype, document, slides, sheets, desktop and mobile
-  application, website, 3D, image, motion, game scene, the rest behind "All"). A kind opens a sheet: one sentence,
+  application, website, 3D, image, motion, the rest behind "All"; the game scene of the
+  drawing is [not wanted for now](library.md#what-is-already-settled)). A kind opens a sheet: one sentence,
   a few choices, no form. What it stands on is built now ([The Library](library.md)); it is drawn at
   [C7](plan/c7-the-library.md).
 - **The settings**: pages by subject with a search; those of the profile and its projects apart from those that every

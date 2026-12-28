@@ -3,6 +3,8 @@
 Ideas outside the current work, kept until the owner makes one a milestone, moves it to an
 issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
 
+- The Library's game scene, a file that opens in any engine with real units: drawn, then put off by the owner on 2026-12-28
+  ([The Library](library.md)).
 - Going public with packages for other systems: out of the plan since 2026-12-24
   ([ADR-0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md)).
 - The Bot's mail and calendar, read by a program apart ([The Bot](bot.md#later)).
