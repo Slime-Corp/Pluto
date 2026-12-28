@@ -213,6 +213,33 @@ mod tests {
         }
     }
 
+    /// What it was set with is kept, and nothing of it is asked any more: no driver reads it.
+    #[test]
+    fn the_page_of_an_agent_pluto_dropped_says_so_and_asks_for_nothing() {
+        for (driver, name) in DROPPED {
+            let reason = format!("Pluto no longer drives {name}. Its threads can still be read.");
+            let gone = json!({"instanceId": driver, "driver": driver, "enabled": false,
+                "installed": false, "status": "disabled", "models": [],
+                "availability": "unavailable", "unavailableReason": reason, "message": reason});
+            let settings = json!({"providerInstances": {(driver): {"driver": driver,
+                "enabled": true, "config": {"binaryPath": "/fixture/agent"}}}});
+            let mut client = Client::new(settings, json!([codex(), gone]), "codex");
+            client.open_page(driver);
+            client.assert_shows(&reason);
+            for asked in [
+                "Binary path",
+                "Server URL",
+                "SearXNG URL",
+                "Context length",
+                "Web search",
+                "Code projects",
+                "Brave Search API key",
+            ] {
+                client.assert_hides(asked);
+            }
+        }
+    }
+
     /// Its line would otherwise stay for ever: a default instance has no other way to go.
     #[test]
     fn the_instance_of_an_agent_that_is_gone_can_be_deleted_and_one_that_runs_cannot() {

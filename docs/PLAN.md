@@ -27,8 +27,7 @@ Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#d
 
 - **Left.** The database's space, given back with the server stopped (`pluto-server doctor --fix`; T3's "Reclaim" cannot
   do it here), then its size read again: about 12 of its 18 GiB are an event log the new server prunes
-  ([the figures](measurements.md#what-fills-the-database)). Then the client's settings for the drivers that are gone
-  taken out.
+  ([the figures](measurements.md#what-fills-the-database)).
 - **The way back**, until then: the copy of the earlier data is `~/.pluto-before-0.1.17`, the script
   `~/pluto-passage/retour-arriere.sh`. **The old server does not refuse a migrated database**: it opens it and writes in
   it, so the copy is restored first.

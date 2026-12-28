@@ -8,7 +8,6 @@ use serde_json::Value;
 use super::{Item, ItemKind};
 use crate::app::App;
 use crate::model::is_retired;
-use crate::ui::pickers::is_offered;
 
 /// `COMPOSER_MODEL_MENTION_LIMIT`.
 const LIMIT: usize = 8;
@@ -193,15 +192,12 @@ fn without_qualifier<'a>(name: &'a str, qualifier: &str) -> &'a str {
 
 impl App {
     /// `matchComposerModelItems`: the models that answer `query`, the best first.
-    pub(super) fn model_items(&self, query: &str, draft: bool) -> Vec<Item> {
+    pub(super) fn model_items(&self, query: &str) -> Vec<Item> {
         if queries(query).is_empty() {
             return Vec::new();
         }
-        let providers = self.providers();
-        let chats = self.chat_context(draft);
         let mut candidates: Vec<Candidate> = Vec::new();
-        let here = |provider: &&Value| is_ready(provider) && is_offered(providers, provider, chats);
-        for provider in providers.iter().filter(here) {
+        for provider in self.providers().iter().filter(|p| is_ready(p)) {
             // Without the older ones, which the picker folds away.
             let models = self.shown_models(provider);
             let models = models.filter(|model| model["isLegacy"] != true);

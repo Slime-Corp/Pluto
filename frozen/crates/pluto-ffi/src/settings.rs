@@ -198,8 +198,8 @@ fn options(list: &[(&str, &str, &str)], current: &str) -> Vec<SettingChoice> {
         .collect()
 }
 
-fn models(session: &Session, chat: bool, current: &ModelSelection) -> Vec<catalog::ModelGroup> {
-    catalog::model_groups(session.providers(), chat, Some(current))
+fn models(session: &Session, current: &ModelSelection) -> Vec<catalog::ModelGroup> {
+    catalog::model_groups(session.providers(), Some(current))
 }
 
 fn sheet_view(session: &Session, key: &str) -> SettingSheetView {
@@ -217,11 +217,11 @@ fn sheet_view(session: &Session, key: &str) -> SettingSheetView {
                 return view;
             }
             let current = chat_model(session).unwrap_or_default();
-            view.providers = models(session, true, &current);
+            view.providers = models(session, &current);
         }
         "codeModel" => {
             let current = code_model(session).unwrap_or_default();
-            view.providers = models(session, false, &current);
+            view.providers = models(session, &current);
         }
         "codeAccess" => {
             let current = setting(session, "defaultRuntimeMode", "full-access");

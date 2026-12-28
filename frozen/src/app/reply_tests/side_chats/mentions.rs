@@ -40,9 +40,7 @@ fn stock(desk: &mut Desk) {
             "skills": [skill("review", "/skills/review/SKILL.md"),
                 skill("remote", "acp://skill/remote")]},
         {"instanceId": "off", "driver": "claudeAgent", "displayName": "Claude", "enabled": false,
-            "status": "ready", "models": [{"slug": "opus", "name": "Plan off"}]},
-        {"instanceId": "local", "driver": "ollama", "displayName": "Ollama", "enabled": true,
-            "status": "ready", "models": [{"slug": "llama", "name": "Plan chat"}]}]);
+            "status": "ready", "models": [{"slug": "opus", "name": "Plan off"}]}]);
     app.client_settings["providerModelPreferences"]["codex"]["hiddenModels"] =
         json!(["hidden", "mine"]);
     let project = |id: &str, title: &str, folder: &str, archived: Value| json!({"id": id, "title": title, "workspaceRoot": folder, "archivedAt": archived});
@@ -111,7 +109,6 @@ fn models_and_projects_come_before_the_files() {
         "Plan hidden",
         "Plan mine",
         "Plan off",
-        "Plan chat",
         "Le Plàn",
         "Garden",
         "Other",

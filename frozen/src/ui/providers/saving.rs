@@ -10,9 +10,8 @@ use eframe::egui;
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
-use super::{InstanceRow, driver_secrets};
+use super::InstanceRow;
 use crate::app::App;
-use crate::ui::secret_field::REDACTED;
 use crate::ui::settings::Control;
 use crate::ui::toasts::{Kind, Toast};
 
@@ -37,7 +36,7 @@ struct Unsaved {
     awaited: usize,
 }
 
-/// By the variable or the configuration key that holds it.
+/// By the variable that holds it.
 type Secrets = BTreeMap<String, Zeroizing<String>>;
 
 impl App {
@@ -251,12 +250,6 @@ fn take_secrets(instance: &mut Value) -> Secrets {
             variable.remove("valueRedacted");
         }
     }
-    for (key, value) in driver_secrets_mut(instance) {
-        if let Some(secret) = value.as_str().filter(|s| !s.is_empty() && *s != REDACTED) {
-            taken.insert(key, Zeroizing::new(secret.to_owned()));
-            *value = REDACTED.into();
-        }
-    }
     taken
 }
 
@@ -271,11 +264,6 @@ fn put_secrets(instance: &mut Value, secrets: &Secrets) {
             variable["valueRedacted"] = false.into();
         }
     }
-    for (key, value) in driver_secrets_mut(instance) {
-        if let Some(secret) = secrets.get(&key).filter(|_| *value == REDACTED) {
-            *value = json!(secret.as_str());
-        }
-    }
 }
 
 fn variables_mut(instance: &mut Value) -> impl Iterator<Item = &mut Value> {
@@ -284,16 +272,4 @@ fn variables_mut(instance: &mut Value) -> impl Iterator<Item = &mut Value> {
         .and_then(Value::as_array_mut)
         .into_iter()
         .flatten()
-}
-
-/// The secrets that the driver of `instance` keeps in its configuration (`driver_secrets`), those
-/// that are there.
-fn driver_secrets_mut(instance: &mut Value) -> impl Iterator<Item = (String, &mut Value)> {
-    let secrets = driver_secrets(instance["driver"].as_str().unwrap_or_default());
-    let config = instance.get_mut("config").and_then(Value::as_object_mut);
-    config
-        .into_iter()
-        .flatten()
-        .filter(move |(key, _)| secrets.iter().any(|(secret, ..)| secret == key))
-        .map(|(key, value)| (format!("config.{key}"), value))
 }

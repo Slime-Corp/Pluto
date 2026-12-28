@@ -95,7 +95,7 @@ pub fn model_groups(
     session: &Session,
     current: Option<&pluto_core::model::ModelSelection>,
 ) -> Vec<catalog::ModelGroup> {
-    catalog::model_groups(session.providers(), false, current)
+    catalog::model_groups(session.providers(), current)
 }
 
 /// Writes the project's override `key` (or removes it for Default), at

@@ -67,35 +67,6 @@ pub fn provider_icon(driver: &str) -> Option<(&'static str, Color32)> {
     }
 }
 
-/// Pluto: drivers whose models run only in chats (the Ollama driver's server
-/// refuses other projects; their code runs through its OpenCode companion).
-const CHAT_ONLY_DRIVERS: [&str; 1] = ["ollama"];
-
-/// Pluto: whether `provider` is the OpenCode instance the server runs beside
-/// an Ollama instance for code projects (`<ollama id>_code`, provider-ollama's
-/// `codeModels.ts`). It shows as Ollama, in code projects only.
-pub(crate) fn is_ollama_companion(providers: &[Value], provider: &Value) -> bool {
-    provider["driver"] == "opencode"
-        && provider["instanceId"]
-            .as_str()
-            .and_then(|id| id.strip_suffix("_code"))
-            .is_some_and(|base| {
-                providers
-                    .iter()
-                    .any(|p| p["instanceId"] == base && p["driver"] == "ollama")
-            })
-}
-
-/// Whether `provider` is offered in chats, or else in code projects: an Ollama
-/// instance runs the first, its companion the others.
-pub(crate) fn is_offered(providers: &[Value], provider: &Value, chats: bool) -> bool {
-    if chats {
-        !is_ollama_companion(providers, provider)
-    } else {
-        !CHAT_ONLY_DRIVERS.contains(&provider["driver"].as_str().unwrap_or(""))
-    }
-}
-
 /// A space's remembered models: one per provider, and the provider last picked.
 #[derive(Clone, Debug, Default, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -359,7 +330,6 @@ impl App {
             "model-picker",
             selection,
             false,
-            chat,
             locked.as_deref(),
         ) {
             self.set_selection(draft, chosen);
@@ -429,8 +399,7 @@ impl App {
     }
 
     /// The model picker (`ProviderModelPicker`) open as `menu`, above
-    /// `anchor` or below it; returns the model chosen. `chats` offers the
-    /// providers that run only in chats (Pluto's `CHAT_ONLY_DRIVERS`).
+    /// `anchor` or below it; returns the model chosen.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn model_picker_popup(
         &mut self,
@@ -439,7 +408,6 @@ impl App {
         menu: &str,
         selection: ModelSelection,
         below: bool,
-        chats: bool,
         locked: Option<&str>,
     ) -> Option<ModelSelection> {
         if self.open_menu.as_deref() != Some(menu) {
@@ -454,7 +422,6 @@ impl App {
             self.providers()
                 .iter()
                 .filter(|p| p["enabled"] != false && !is_retired(p))
-                .filter(|p| is_offered(self.providers(), p, chats))
                 .cloned()
                 .collect(),
         );
@@ -614,11 +581,7 @@ impl App {
                     .as_str()
                     .unwrap_or_default()
                     .to_owned();
-                let driver = if is_ollama_companion(self.providers(), provider) {
-                    "ollama"
-                } else {
-                    provider["driver"].as_str().unwrap_or_default()
-                };
+                let driver = provider["driver"].as_str().unwrap_or_default();
                 let (icon, tint) =
                     provider_icon(driver).unwrap_or(("circle-alert", theme::muted_foreground()));
                 let enabled = ready(provider) || setup.contains_key(&id);
@@ -1704,23 +1667,6 @@ mod key_tests;
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn an_ollama_instance_s_opencode_companion_is_recognized() {
-        use serde_json::json;
-        let providers = vec![
-            json!({"instanceId": "ollama_local", "driver": "ollama"}),
-            json!({"instanceId": "ollama_local_code", "driver": "opencode"}),
-            json!({"instanceId": "work_code", "driver": "opencode"}),
-            json!({"instanceId": "opencode", "driver": "opencode"}),
-        ];
-        let companion = |index: usize| super::is_ollama_companion(&providers, &providers[index]);
-        assert!(!companion(0));
-        assert!(companion(1));
-        // A `_code` OpenCode instance without an Ollama instance of that name is the user's own.
-        assert!(!companion(2));
-        assert!(!companion(3));
-    }
-
     #[test]
     fn descriptor_default_falls_back_to_the_default_option() {
         use serde_json::json;

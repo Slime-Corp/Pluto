@@ -1,7 +1,6 @@
 //! The models the server offers (`config.providers`), as the model sheet
 //! lists them, after the desktop's `pickers.rs`: the ready, enabled
-//! instances with their models; Ollama in chats only, its OpenCode companion
-//! shown as Ollama in code. The sheet's Effort is the model's first select
+//! instances with their models. The sheet's Effort is the model's first select
 //! trait (`TraitsPicker`), written like the desktop's traits menu.
 
 use pluto_core::model::ModelSelection;
@@ -10,38 +9,20 @@ use serde_json::{Value, json};
 #[derive(Clone, Debug, PartialEq)]
 pub struct Provider {
     pub instance_id: String,
-    /// The driver whose mark shows (`ollama` for the OpenCode companion).
+    /// The driver whose mark shows.
     pub driver: String,
     pub name: String,
     pub models: Vec<(String, String)>,
 }
 
-/// `is_ollama_companion`: the OpenCode instance beside an Ollama one.
-fn ollama_companion(providers: &[Value], provider: &Value) -> bool {
-    provider["driver"] == "opencode"
-        && provider["instanceId"]
-            .as_str()
-            .and_then(|id| id.strip_suffix("_code"))
-            .is_some_and(|base| {
-                providers
-                    .iter()
-                    .any(|p| p["instanceId"] == base && p["driver"] == "ollama")
-            })
-}
-
-/// The instances a chat (or a code thread) can pick, their models by label.
-pub fn providers(all: &[Value], chat: bool) -> Vec<Provider> {
+/// The instances a thread can pick, their models by label.
+pub fn providers(all: &[Value]) -> Vec<Provider> {
     let mut out = Vec::new();
     for provider in all {
         if provider["enabled"] == false
             || provider["status"] != "ready"
             || pluto_core::model::is_retired(provider)
         {
-            continue;
-        }
-        let companion = ollama_companion(all, provider);
-        let driver = provider["driver"].as_str().unwrap_or_default();
-        if (chat && companion) || (!chat && driver == "ollama") {
             continue;
         }
         let instance_id = provider["instanceId"]
@@ -66,21 +47,13 @@ pub fn providers(all: &[Value], chat: bool) -> Vec<Provider> {
         if models.is_empty() {
             continue;
         }
-        let name = if companion {
-            "Ollama".to_owned()
-        } else {
-            provider["displayName"]
-                .as_str()
-                .unwrap_or(&instance_id)
-                .to_owned()
-        };
+        let name = provider["displayName"]
+            .as_str()
+            .unwrap_or(&instance_id)
+            .to_owned();
         out.push(Provider {
             instance_id,
-            driver: if companion {
-                "ollama".into()
-            } else {
-                driver.to_owned()
-            },
+            driver: provider["driver"].as_str().unwrap_or_default().to_owned(),
             name,
             models,
         });
@@ -115,14 +88,9 @@ pub struct ModelGroup {
     pub models: Vec<ModelOption>,
 }
 
-/// The models a chat (or a code thread) can pick, by provider, `current`
-/// checked.
-pub fn model_groups(
-    all: &[Value],
-    chat: bool,
-    current: Option<&ModelSelection>,
-) -> Vec<ModelGroup> {
-    providers(all, chat)
+/// The models a thread can pick, by provider, `current` checked.
+pub fn model_groups(all: &[Value], current: Option<&ModelSelection>) -> Vec<ModelGroup> {
+    providers(all)
         .into_iter()
         .map(|provider| ModelGroup {
             mark: mark(&provider.driver).map(str::to_owned),
@@ -166,20 +134,14 @@ pub fn label(all: &[Value], selection: &ModelSelection) -> (String, String) {
     let driver = all
         .iter()
         .find(|p| p["instanceId"] == selection.instance_id.as_str())
-        .map(|p| {
-            if ollama_companion(all, p) {
-                "ollama".to_owned()
-            } else {
-                p["driver"].as_str().unwrap_or_default().to_owned()
-            }
-        })
+        .map(|p| p["driver"].as_str().unwrap_or_default().to_owned())
         .unwrap_or_default();
     (label, driver)
 }
 
 /// The first ready model, when nothing else picks one.
-pub fn first_model(all: &[Value], chat: bool) -> ModelSelection {
-    providers(all, chat)
+pub fn first_model(all: &[Value]) -> ModelSelection {
+    providers(all)
         .into_iter()
         .next()
         .and_then(|p| {
@@ -356,8 +318,6 @@ mod tests {
                 "models": [{"slug": "opus", "name": "Opus 5.5", "capabilities": {"optionDescriptors": [
                     {"id": "effort", "type": "select", "options": [
                         {"id": "low", "label": "Low"}, {"id": "high", "label": "High", "isDefault": true}]}]}}]}),
-            json!({"instanceId": "ollama", "driver": "ollama", "status": "ready", "models": [{"slug": "q"}]}),
-            json!({"instanceId": "ollama_code", "driver": "opencode", "status": "ready", "models": [{"slug": "q"}]}),
             json!({"instanceId": "off", "driver": "codex", "status": "ready", "enabled": false, "models": [{"slug": "g"}]}),
             json!({"instanceId": "cursor", "driver": "cursor", "status": "ready", "models": [{"slug": "c"}]}),
         ]
@@ -375,7 +335,7 @@ mod tests {
         };
         let offered = |grok: Value| -> Vec<String> {
             let all = [config().pop().expect("Grok Build"), grok];
-            let groups = model_groups(&all, false, None);
+            let groups = model_groups(&all, None);
             groups.into_iter().map(|group| group.instance_id).collect()
         };
         // An older server: signed in, or saying less of it.
@@ -415,29 +375,7 @@ mod tests {
     }
 
     #[test]
-    fn chats_take_ollama_and_code_its_companion() {
-        let all = config();
-        let chat: Vec<String> = providers(&all, true)
-            .into_iter()
-            .map(|p| p.instance_id)
-            .collect();
-        let code: Vec<(String, String)> = providers(&all, false)
-            .into_iter()
-            .map(|p| (p.instance_id, p.driver))
-            .collect();
-        assert_eq!(chat, ["claude", "ollama", "cursor"]);
-        assert_eq!(
-            code,
-            [
-                ("claude".into(), "claudeAgent".into()),
-                ("ollama_code".into(), "ollama".into()),
-                ("cursor".into(), "cursor".into())
-            ]
-        );
-    }
-
-    #[test]
-    fn deepseek_is_available_in_code_and_chat_with_its_model_options() {
+    fn an_agent_is_offered_with_its_model_options() {
         let all = vec![json!({
             "instanceId": "deepseek_work",
             "driver": "deepseekHarness",
@@ -458,14 +396,12 @@ mod tests {
             model: "deepseek-official/deepseek-flash".into(),
             options: None,
         };
-        for chat in [false, true] {
-            let groups = model_groups(&all, chat, Some(&selection));
-            assert_eq!(groups.len(), 1);
-            assert_eq!(groups[0].mark.as_deref(), Some("provider-deepseek"));
-            assert_eq!(groups[0].name, "DeepSeek Harness");
-            assert_eq!(groups[0].models[0].label, "DeepSeek Flash (API)");
-            assert!(groups[0].models[0].checked);
-        }
+        let groups = model_groups(&all, Some(&selection));
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].mark.as_deref(), Some("provider-deepseek"));
+        assert_eq!(groups[0].name, "DeepSeek Harness");
+        assert_eq!(groups[0].models[0].label, "DeepSeek Flash (API)");
+        assert!(groups[0].models[0].checked);
         let max = with_option(&selection, "reasoningEffort", "max");
         assert_eq!(effort(&all, &max).unwrap().2, "max");
         assert_eq!(wire(&max)["options"]["reasoningEffort"], "max");

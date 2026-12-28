@@ -574,7 +574,7 @@ impl Core {
                 .and_then(catalog::selection)
                 .or_else(|| catalog::selection(&s.settings()["defaultModelSelection"]))
                 .or_else(|| {
-                    Some(catalog::first_model(s.providers(), false)).filter(|m| !m.model.is_empty())
+                    Some(catalog::first_model(s.providers())).filter(|m| !m.model.is_empty())
                 });
             TaskDraft::new(project.map(|p| p.id).unwrap_or_default(), model)
         });

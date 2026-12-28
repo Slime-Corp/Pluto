@@ -2301,8 +2301,6 @@ impl App {
             key,
             "textGenerationModelSelection" | "sourceControlWriterModelSelection"
         );
-        // An agent for chats alone cannot stand in for that of any thread.
-        let chats = key != fallback_model::KEY;
         let current =
             serde_json::from_value::<crate::model::ModelSelection>(self.server_setting(key))
                 .ok()
@@ -2329,7 +2327,7 @@ impl App {
         let chosen = if writes {
             self.writer_picker_popup(ui, anchor, &model_menu, current, None)
         } else {
-            self.model_picker_popup(ui, anchor, &model_menu, current, true, chats, None)
+            self.model_picker_popup(ui, anchor, &model_menu, current, true, None)
         };
         if let Some(chosen) = chosen {
             self.update_setting(

@@ -18,11 +18,8 @@
 //! Not ported: what T3 shows of a provider's newer versions, an agent of the ACP registry set up by
 //! hand (its id, or a command of the user's own) and its sessions, and the change of a Codex from
 //! the server's own accounts to those of its command line.
-//! Credential fields (`control: "password"`) are write-only where
-//! `driver_secrets` lists them (Ollama's Brave Search key): the server sends only a
-//! redaction, and a typed value is saved, then dropped. The others (the
-//! Antigravity API key, the OpenCode server password) are not editable here.
-//! None is ever read or shown.
+//! Nor the credentials of a driver's configuration (`control: "password"`: the Antigravity API key,
+//! the OpenCode server password), of which the server sends only a redaction.
 use std::sync::Arc;
 
 use eframe::egui::{
@@ -81,70 +78,6 @@ const NEW_MODEL: f32 = 320.0;
 const NEW_MODEL_LINE: f32 = 36.0;
 const ACCENT_DEFAULT: Color32 = Color32::from_rgb(37, 99, 235); // blue-600
 
-/// A select field of a driver's settings schema (`control: "select"`): key,
-/// title, description, options as (value, label), and its decoding default.
-type SelectField = (
-    &'static str,
-    &'static str,
-    &'static str,
-    &'static [(&'static str, &'static str)],
-    &'static str,
-);
-
-fn driver_selects(driver: &str) -> &'static [SelectField] {
-    match driver {
-        "ollama" => &[
-            (
-                "contextLength",
-                "Context length",
-                "Tokens of conversation each model keeps, capped at the model's own limit. Longer contexts take more GPU memory.",
-                &[
-                    ("8192", "8K"),
-                    ("16384", "16K"),
-                    ("32768", "32K"),
-                    ("65536", "64K"),
-                    ("131072", "128K"),
-                ],
-                "32768",
-            ),
-            (
-                "webSearch",
-                "Web search",
-                "Where local models search the web: a SearXNG instance, or Brave's Search API with a key.",
-                &[
-                    ("searxng", "SearXNG"),
-                    ("brave", "Brave Search API"),
-                    ("off", "Off"),
-                ],
-                "searxng",
-            ),
-            (
-                "codeAgent",
-                "Code projects",
-                "Run local models in code projects through OpenCode, which reads and edits files and runs commands with approvals.",
-                &[("off", "Off"), ("opencode", "OpenCode")],
-                "off",
-            ),
-        ],
-        _ => &[],
-    }
-}
-
-/// A password field of a driver's settings schema (`control: "password"`):
-/// key, title, description, placeholder. The server stores it apart and
-/// sends only a redaction, so the client writes it and never reads it.
-fn driver_secrets(driver: &str) -> &'static [Field] {
-    match driver {
-        "ollama" => &[(
-            "braveApiKey",
-            "Brave Search API key",
-            "Key from api-dashboard.search.brave.com. Stored separately on the host.",
-            "For Brave Search",
-        )],
-        _ => &[],
-    }
-}
-
 /// `PROVIDER_CLIENT_DEFINITIONS`: driver, label, mark.
 const DRIVERS: [(&str, &str, &str); 5] = [
     ("codex", "Codex", "openai"),
@@ -156,7 +89,7 @@ const DRIVERS: [(&str, &str, &str); 5] = [
 ];
 
 /// One runtime field of a driver's settings schema: key, title,
-/// description, placeholder. Password fields are `driver_secrets`.
+/// description, placeholder. Password fields are left out.
 type Field = (&'static str, &'static str, &'static str, &'static str);
 
 fn driver_fields(driver: &str) -> &'static [Field] {
@@ -245,32 +178,6 @@ fn driver_fields(driver: &str) -> &'static [Field] {
                 "Binary path",
                 "Custom ACP executable. Leave empty to select automatically.",
                 "Automatic",
-            ),
-        ],
-        "deepseekHarness" => &[(
-            "binaryPath",
-            "Binary path",
-            "Path to the DeepSeek Harness binary on this environment. Sign in once in that instance's Harness home before the first turn.",
-            "dsh",
-        )],
-        "mistralVibe" => &[(
-            "binaryPath",
-            "Binary path",
-            "Path to Mistral Vibe's vibe-app-server on this environment. It ships with the vibe CLI.",
-            "vibe-app-server",
-        )],
-        "ollama" => &[
-            (
-                "baseUrl",
-                "Server URL",
-                "Address of the Ollama server, as seen from this environment.",
-                "http://127.0.0.1:11434",
-            ),
-            (
-                "searxngUrl",
-                "SearXNG URL",
-                "Address of the SearXNG instance, with its JSON format turned on.",
-                "http://127.0.0.1:8888",
             ),
         ],
         _ => &[],
@@ -1457,39 +1364,6 @@ impl App {
                 },
             })
             .collect();
-        for (key, title, description, choices, default) in driver_selects(&row.driver) {
-            field_rows.push(Row {
-                id: format!("provider:{}:{key}", row.id),
-                title: (*title).into(),
-                description: (*description).into(),
-                status: None,
-                layers: false,
-                reset: false,
-                control: Control::Select {
-                    value: config[*key].as_str().unwrap_or(default).to_owned(),
-                    options: choices
-                        .iter()
-                        .map(|(value, label)| ((*value).to_owned(), (*label).to_owned()))
-                        .collect(),
-                    width: FIELD_WIDTH,
-                    icon: None,
-                },
-            });
-        }
-        for (key, title, description, placeholder) in driver_secrets(&row.driver) {
-            field_rows.push(Row {
-                id: format!("provider:{}:{key}", row.id),
-                title: (*title).into(),
-                description: (*description).into(),
-                status: None,
-                layers: false,
-                reset: false,
-                control: self.secret_control(row, placeholder, |instance| {
-                    let value = &instance["config"][*key];
-                    !value.is_null() && value != ""
-                }),
-            });
-        }
         // A driver neither this page nor the server knows, or the retired one.
         let gone = driver_meta(&row.driver).is_none()
             && live

@@ -250,7 +250,7 @@ impl App {
         // The picker lists the providers of the server's config: it is lent this list meanwhile.
         let config = &mut self.state.config;
         let providers = std::mem::replace(&mut config["providers"], Value::Array(offered));
-        let chosen = self.model_picker_popup(ui, anchor, menu, current, true, true, None);
+        let chosen = self.model_picker_popup(ui, anchor, menu, current, true, None);
         self.state.config["providers"] = providers;
         if self.open_menu.as_deref() != Some(menu) {
             // The next opening asks again those that failed.

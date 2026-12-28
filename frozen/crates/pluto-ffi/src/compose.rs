@@ -98,16 +98,11 @@ pub fn model(
     if let Some(picked) = drafts.models.get(&target.key()) {
         return picked.clone();
     }
-    let chat = match target {
-        Target::Thread { id } => {
-            if let Some(thread) = session.thread(id) {
-                return thread.model_selection.clone();
-            }
-            false
-        }
-        Target::Chat => true,
-        Target::Code => false,
-    };
+    if let Target::Thread { id } = target
+        && let Some(thread) = session.thread(id)
+    {
+        return thread.model_selection.clone();
+    }
     let default = match target {
         Target::Chat => chat_project(session, drafts.temporary)
             .or_else(|| chat_project(session, false))
@@ -118,7 +113,7 @@ pub fn model(
         .as_ref()
         .and_then(catalog::selection)
         .or_else(|| catalog::selection(&session.settings()["defaultModelSelection"]))
-        .unwrap_or_else(|| catalog::first_model(session.providers(), chat))
+        .unwrap_or_else(|| catalog::first_model(session.providers()))
 }
 
 /// The runtime mode: chats ask before anything that would write or run.

@@ -150,7 +150,7 @@ impl App {
 
     fn scheduled_model_picker(&mut self, ui: &mut Ui, anchor: Rect, draft: &mut Draft) {
         let selection = draft.model.clone().unwrap_or_default();
-        let chosen = self.model_picker_popup(ui, anchor, MODEL_MENU, selection, true, false, None);
+        let chosen = self.model_picker_popup(ui, anchor, MODEL_MENU, selection, true, None);
         if let Some(chosen) = chosen {
             draft.model = Some(chosen);
         }

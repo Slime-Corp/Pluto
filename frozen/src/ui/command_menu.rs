@@ -757,7 +757,7 @@ impl App {
                         },
                     })
                     .collect();
-                items.extend(self.model_items(query, draft));
+                items.extend(self.model_items(query));
                 items.extend(self.project_items(query));
                 let Some(cwd) = self.workspace_cwd().filter(|_| !query.is_empty()) else {
                     return (items, false);

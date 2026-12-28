@@ -313,9 +313,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   action may then be typed in one.
 - On the phone, an answer that starts a run ignores the agent picked, and its own damaged files are
   replaced without a copy (`pluto-ffi/src/store.rs`).
-- The desktop's settings still hold the forms of the agents that left (Ollama's addresses and Brave
-  key, two paths), and both clients Ollama's OpenCode companion: the server before v0.1.17 ran
-  them. They can go, since the switch of 2026-12-27.
 - A message search that the server refuses shows as nothing found.
 - A terminal left open in a chat keeps running on the server, unseen, until the chat is deleted.
 - After a restart, a chat that only ever asked for images goes on with a new chat's default model.

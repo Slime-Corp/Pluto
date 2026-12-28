@@ -280,7 +280,7 @@ impl Core {
                         label: (*label).into(),
                     })
                     .collect(),
-                providers: catalog::model_groups(s.providers(), chat, Some(&current)),
+                providers: catalog::model_groups(s.providers(), Some(&current)),
             }
         })
     }

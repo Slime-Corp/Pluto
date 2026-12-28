@@ -2202,9 +2202,8 @@ impl App {
             .unwrap_or_default()
     }
 
-    /// The driver whose mark shows for `instance_id`: Ollama's for its
-    /// OpenCode companion. A retired agent's default instance keeps its own
-    /// where the server lists it no more.
+    /// The driver whose mark shows for `instance_id`. A retired agent's default
+    /// instance keeps its own where the server lists it no more.
     pub(crate) fn provider_driver(&self, instance_id: &str) -> Option<String> {
         let provider = self
             .providers()
@@ -2215,9 +2214,6 @@ impl App {
                 .contains(&instance_id)
                 .then(|| instance_id.to_owned());
         };
-        if crate::ui::pickers::is_ollama_companion(self.providers(), provider) {
-            return Some("ollama".into());
-        }
         provider["driver"].as_str().map(str::to_owned)
     }
 
