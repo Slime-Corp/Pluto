@@ -39,7 +39,7 @@ trust is lost by stale messages, and by a stop that does not stop.
 
 - **Delivers.** Its conversation; the notebook the owner reads and corrects; the three levels of initiative; wakes with a
   cap; rights by project; its face; the phone.
-- **Waits** for CH2, CH3 and PH3. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-and-the-bot)).
+- **Waits** for CH2, CH3 and PH3. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
 - **How.**
   - **One history on screen, short sessions behind it.** A wake starts from the instructions, the memory, the notebook and
     the last messages, not from the whole history: it costs the same on the first day and a year later.

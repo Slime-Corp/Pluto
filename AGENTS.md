@@ -68,7 +68,7 @@ The others (the frame bench, the measures, fuzzing, the icons) are in the README
 
 ## Rules everywhere
 
-- **Fixes only, for now**, but for [the chat and the Bot](docs/PLAN.md#the-chat-and-the-bot): neither client gains
+- **Fixes only, for now**, but for [the chat, the Bot and the Library](docs/PLAN.md#the-chat-the-bot-and-the-library): neither client gains
   another feature during [the pause](docs/PLAN.md#current), unless the owner asks.
   What the owner cut ([ADR-0022](docs/adr/0022-the-triage-row-by-row.md),
   [the inventory](docs/parity/t3-v0.1.17.md#group-5-deliberately-cut-before-not-gaps)) stays cut.

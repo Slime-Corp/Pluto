@@ -85,7 +85,7 @@ A session is one agent's work on one milestone; the sizes are rough.
 - **Export**: one HTML file, PDF, picture, ZIP.
 - **The list of what was made**: every design, page, report and document, from the chats and from code, each with a picture,
   its kind, its date and the conversation it came from. [C7](plan/c7-the-library.md) draws the Library on it, so what it
-  holds is decided on the server; today's screen is plain.
+  holds is decided on the server; today's screen is plain. It is [LB2 of the Library](library.md#milestones).
 - **Measured.** Two versions shown within 300 ms; no comment lost over a restart, a new version and a
   change of width.
 
@@ -100,8 +100,8 @@ A session is one agent's work on one milestone; the sizes are rough.
 
 - The board of proposals by several agents. Each needs a folder, a Git repository and a thread of its
   own, as "New design" makes: tasks delegated in one folder would mix their versions.
-- The Library, with "Build it" and the look of a project (its colours, fonts and components, read into its `DESIGN.md`):
-  [C7](plan/c7-the-library.md).
+- The Library's look ([C7](plan/c7-the-library.md)). What it stands on, with "Build it" and the look of a project, is
+  [built now](library.md).
 - OpenDesign's catalog.
 - Text and styles edited on the page, without a turn.
 - Beyond 30 frames a second: the web component of

@@ -1,0 +1,75 @@
+# The Library
+
+Where what an agent can draw is asked for, and where all that agents made is found again. How it looks is drawn already:
+[the desktop](desktop.md#the-main-parts), [the phone](mobile-interface.md). This document says what is built before uwui, and
+in which order. The status is in the [plan](PLAN.md#the-chat-the-bot-and-the-library).
+
+The owner chose on 2026-12-28 to build it now, without waiting for uwui: the server and `pluto-core`, which uwui keeps, whole; the
+screens plain. [C7](plan/c7-the-library.md) then draws them.
+
+## What is already settled
+
+By the owner, in the two drawn interfaces and at their design sessions:
+
+- **Seventeen kinds, in this order**: prototype, document, slides, sheets, desktop app, mobile app, website, 3D, image,
+  motion, game scene, dashboard, game interface, logo or icon, diagram, email, poster.
+- **A kind** has a name, a shape of sheet (phone, screen, slide, page, square), an example of what to ask, and what the agent
+  must keep in mind each time. One is added, changed, moved or taken off; what was made with it stays.
+- **The sheet** is one sentence to complete, with no form: a kind, for a size or a use, with its own look or a project's, in
+  one direction or three.
+- **Some uses ask for a file that serves elsewhere**: a spreadsheet; a 3D object for a game or a printer; a motion as a video
+  or for a game; a scene for any engine or for SlimeEngine, with real units.
+- **Images** are drawn by a signed-in agent, on its plan
+  ([ADR-0127](adr/0127-images-are-drawn-by-the-agents-plans.md), [ADR-0131](adr/0131-an-image-is-asked-of-a-model-with-its-effort.md)).
+
+## The rules
+
+- **The kinds are kept on the server**, the row and the owner's own, so that the desktop and the phone show the same. A client
+  names no kind itself: it draws those that it receives.
+- **A kind that a client does not know is shown** with its name and the shape of its sheet, never hidden.
+- **Nothing made is lost by a change to the row**: each thing made keeps the name and the rules of its kind as they were.
+- **What was made is found by the server**, from the design projects and the pages of the conversations; no second copy is kept.
+- **A page that shows a file is not the file**: a spreadsheet, a 3D object or a video is made for real, and opened in a program
+  that reads it before the kind is said to work.
+
+## Milestones
+
+One session, on worktrees of its own of both repositories, one after the other. The names LB are for this document alone.
+
+### LB1 — The kinds and the sheet
+
+- **Delivers.** The seventeen kinds with their rules in the server's charter, where six are today; the row and the owner's own
+  kinds, kept by the server; the sheet's choices (size or use, look) given to the agent; a plain page on the desktop and on the
+  phone that shows the row, completes the sentence and starts the work. The uses that need another file wait for LB4 and are
+  not offered until then.
+- **Done when.** A design asked from either client carries its kind, its size and its look to the agent, read in what a fake model
+  received; a kind of one's own added on one client is on the other; an older design project still opens.
+
+### LB2 — Versions, comments, export, the list of what was made
+
+[DW3](design-and-web.md#dw3--versions-comments-export-the-list-of-designs-2-sessions), with its measures. The
+[chat's CH5](chat.md#milestones) reuses its versions and its export.
+
+### LB3 — Images
+
+- **Delivers.** The models that draw, with their efforts, as each signed-in agent declares them; an image asked from the sheet, in a
+  form (wide, square, page), in one version or three; who drew it, said on the image.
+- **Before it.** Each agent's way is tried once with the owner's go, since it spends their plan; its terms are read.
+
+### LB4 — Files that serve elsewhere
+
+- **Before it**, a framing: which file for each use, which program makes it, how it is checked without a person. The owner decides, since
+  it may add a program to the server's package.
+- **Done when.** Each use has made one real file, opened in the program that it is meant for.
+
+### LB5 — A project's look, three directions, and "Build it"
+
+- **Delivers.** The look of a code project (its colours, fonts and components) read into a `DESIGN.md`, and used by the sheet; three
+  directions from one request ([DW4](design-and-web.md#dw4--three-directions-1-session)); a design handed to a code project in a new thread,
+  then compared with what was built.
+
+## What waits for uwui
+
+The look: the row's drawings, the empty sheets that stay in place, the pages two by two, the slides from one to the next
+([C7](plan/c7-the-library.md)). What waits further is in
+[Design and Web](design-and-web.md#what-waits-for-uwui).
