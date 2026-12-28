@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 
-const VERSION = "2.1.276";
+const VERSION = "2.1.290";
 const args = process.argv.slice(2);
 if (args.includes("--version") || args.includes("-v")) {
   console.log(`${VERSION} (Claude Code)`);

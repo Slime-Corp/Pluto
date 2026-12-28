@@ -1,7 +1,8 @@
 //! Drives the phone's core, without its screens, against a running fixture server
 //! (`scripts/fixture-server.sh`), whose Claude calls no model: connects, lists the threads, sends a
-//! prompt, approves a command, answers questions, reads a turn's diff, stops a turn, and comes back
-//! by itself after the network is cut. Any step that does not end within 20 seconds fails.
+//! prompt, approves a command, answers questions, reads a turn's diff, stops a turn, comes back
+//! by itself after the network is cut, and has a design made when the server keeps the Library. Any
+//! step that does not end within 20 seconds fails.
 //!
 //! usage: cargo run -p pluto-ffi --example against_server -- <port> <token-file>
 //!
@@ -12,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use pluto_ffi::{Core, Item, Listener, Target, ThreadView};
+use pluto_ffi::{Core, DesignChoice, Item, Listener, Target, ThreadView};
 
 const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -231,5 +232,29 @@ fn main() {
     });
     core.stop(id.clone());
     until("the turn stopped", || (!thread().running).then_some(()));
+
+    if core.drawer(String::new()).library {
+        asks_for_a_design(&core);
+    }
     println!("all seen");
+}
+
+/// The second size of a kind, with the look of a project.
+fn asks_for_a_design(core: &Core) {
+    core.watch_library();
+    let kinds = until("the kinds are listed", || core.library().kinds);
+    let website = kinds.iter().find(|kind| kind.id == "website");
+    core.open_design(website.expect("a website").id.clone());
+    core.choose_design(DesignChoice::Size, 1);
+    core.choose_design(DesignChoice::Look, 1);
+    println!("    {}", core.design().expect("the page").sentence);
+    let sent = core.send(Target::Design, "a page for the release".to_owned());
+    assert_eq!(sent.error, None);
+    let id = until("its thread started", || core.take_design());
+    core.select(Some(id.clone()));
+    until("the design is answered", || {
+        answers(core, &core.thread(id.clone()))
+            .contains("a page for the release")
+            .then_some(())
+    });
 }

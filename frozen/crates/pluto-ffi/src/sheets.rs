@@ -2,7 +2,7 @@
 //! Code's mode and access, the models by provider), a thread's actions, the
 //! draft's project and workspace, the ref picker ("Search refs...",
 //! `vcs.listRefs`, `branch_picker.rs`), renaming and deleting a thread. A
-//! sheet acts for the shown thread, else the space's draft.
+//! composer's sheet acts for the composer that opened it.
 
 use pluto_core::model::ModelSelection;
 use serde_json::{Value, json};
@@ -11,15 +11,6 @@ use crate::badge::{Badge, badge};
 use crate::compose::{self, Target};
 use crate::session::Session;
 use crate::{App, Core, catalog};
-
-/// The composer the sheet acts for: the shown thread, else the draft.
-fn target(session: &Session) -> Target {
-    match session.selected.clone() {
-        Some(id) => Target::Thread { id },
-        None if session.chat => Target::Chat,
-        None => Target::Code,
-    }
-}
 
 /// A value and its label.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -246,14 +237,13 @@ fn selection(app: &App, target: &Target) -> ModelSelection {
 
 #[uniffi::export]
 impl Core {
-    pub fn model_sheet(&self) -> ModelSheetView {
+    pub fn model_sheet(&self, target: Target) -> ModelSheetView {
         self.read(|app| {
             let s = &app.session;
-            let target = target(s);
             let project = app.drafts.project.as_deref();
             let chat = match &target {
                 Target::Chat => true,
-                Target::Code => false,
+                Target::Code | Target::Design => false,
                 Target::Thread { id } => s.thread(id).is_some_and(|t| s.space(&t).is_chat()),
             };
             let current = selection(app, &target);
@@ -286,11 +276,10 @@ impl Core {
     }
 
     /// Picks the composer's model (without options).
-    pub fn pick_model(&self, instance_id: String, slug: String) {
+    pub fn pick_model(&self, target: Target, instance_id: String, slug: String) {
         self.update(|app, _| {
-            let key = target(&app.session).key();
             app.drafts.models.insert(
-                key,
+                target.key(),
                 ModelSelection {
                     instance_id,
                     model: slug,
@@ -301,26 +290,23 @@ impl Core {
     }
 
     /// Sets the model's effort trait `id` to `value`.
-    pub fn pick_effort(&self, id: String, value: String) {
+    pub fn pick_effort(&self, target: Target, id: String, value: String) {
         self.update(|app, _| {
-            let target = target(&app.session);
             let next = catalog::with_option(&selection(app, &target), &id, &value);
             app.drafts.models.insert(target.key(), next);
         });
     }
 
     /// Build (`false`) or Plan (`true`).
-    pub fn pick_plan(&self, plan: bool) {
+    pub fn pick_plan(&self, target: Target, plan: bool) {
         self.update(|app, _| {
-            let key = target(&app.session).key();
-            app.drafts.plan.insert(key, plan);
+            app.drafts.plan.insert(target.key(), plan);
         });
     }
 
-    pub fn pick_access(&self, access: String) {
+    pub fn pick_access(&self, target: Target, access: String) {
         self.update(|app, _| {
-            let key = target(&app.session).key();
-            app.drafts.access.insert(key, access);
+            app.drafts.access.insert(target.key(), access);
         });
     }
 
