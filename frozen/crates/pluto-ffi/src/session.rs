@@ -158,6 +158,8 @@ pub struct Session {
     /// The scheduled tasks (`scheduledTasks.subscribe`), once listed.
     pub tasks: Option<Result<Vec<Value>, String>>,
     tasks_streaming: bool,
+    /// The kinds of things to draw, and the design being asked for (`library.rs`).
+    pub library: crate::library::Library,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -222,6 +224,7 @@ impl Session {
             usage_answers: HashMap::new(),
             tasks: None,
             tasks_streaming: false,
+            library: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             toast: None,
@@ -601,6 +604,7 @@ impl Session {
             );
         }
         crate::memory::lost(self);
+        crate::library::lost(self);
         for key in std::mem::take(&mut self.pending) {
             if ChatFiles::asked(&key) {
                 continue;
@@ -677,6 +681,7 @@ impl Session {
                             payload: json!({}),
                         });
                     }
+                    crate::library::connected(self);
                     self.open_last_place();
                     if back {
                         // "Reconnected" stays for a moment, then the bar
@@ -1139,6 +1144,11 @@ impl Session {
         }
     }
 
+    /// Whether the message `key` still waits for its receipt.
+    pub fn is_sending(&self, key: &str) -> bool {
+        self.sends.iter().any(|sent| sent.key == key)
+    }
+
     /// Drops the replies under `prefix` (a closed picker's searches).
     pub fn forget(&mut self, prefix: &str) {
         self.replies.retain(|key, _| !key.starts_with(prefix));
@@ -1259,7 +1269,10 @@ impl Session {
 
     fn rpc_result(&mut self, key: String, result: Result<Value, String>) {
         self.pending.remove(&key);
-        if self.older_answered(&key, &result) || crate::memory::answered(self, &key, &result) {
+        if self.older_answered(&key, &result)
+            || crate::memory::answered(self, &key, &result)
+            || crate::library::answered(self, &key, &result)
+        {
             return;
         }
         let result = self.asks.answered(&key, result);
@@ -1278,6 +1291,7 @@ impl Session {
                 self.state.config["settings"][setting] = before;
             }
         }
+        crate::library::launched(self, &key, result.is_ok());
         if let Some(sent) = self.take_send(&key)
             && let Err(error) = &result
         {
@@ -1387,7 +1401,7 @@ pub fn last_activity(thread: &Thread) -> &str {
 }
 
 /// A message as a sentence, for the toasts that go on after it.
-fn sentence(text: &str) -> String {
+pub(crate) fn sentence(text: &str) -> String {
     let text = text.trim();
     if text.ends_with(['.', '!', '?']) {
         text.to_owned()
