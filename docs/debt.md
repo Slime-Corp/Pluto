@@ -306,6 +306,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
+  A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
+  took back meanwhile (read in the code, not tried).
 - A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
   permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has

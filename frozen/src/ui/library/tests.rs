@@ -377,3 +377,127 @@ fn a_design_that_was_cut_is_there_to_be_asked_again() {
     let failed = client.app().toasts.newest();
     assert!(failed.is_none_or(|toast| toast.kind != toasts::Kind::Error));
 }
+
+const TYPED: &str = "A page typed at length";
+
+/// The sheet once its design was asked, and the key of what the server is asked first.
+fn created() -> (Client, String) {
+    let mut client = sheet("Website");
+    client.app().design_home.brief = TYPED.into();
+    client.steps(2);
+    client.click_named("Create the design");
+    let (key, _) = asked(&mut client, "libraryKinds.prepare");
+    (client, key)
+}
+
+fn ready() -> Value {
+    json!({"projectId": "d", "folder": "/home/me/Designs/a-page", "isProjectRoot": false})
+}
+
+#[test]
+fn a_design_whose_thread_is_refused_is_there_to_be_asked_again() {
+    let (mut client, key) = created();
+    client.answer(&key, Ok(ready()));
+    let (key, _) = asked(&mut client, "orchestration.launchThread");
+    assert_eq!(client.app().design_home.brief, "", "it is on its way");
+    client.answer(&key, Err("No such model"));
+    let app = client.app();
+    assert_eq!((app.page, app.selected.clone()), (Some(Page::Design), None));
+    assert_eq!(app.design_home.brief, TYPED);
+    assert_eq!(app.composer, "", "it is not the next thread's");
+    assert!(client.mentions("No such model"));
+    client.click_named("Create the design");
+    let (again, _) = asked(&mut client, "libraryKinds.prepare");
+    client.answer(&again, Ok(ready()));
+    let (key, launch) = asked(&mut client, "orchestration.launchThread");
+    assert_eq!(launch["initialMessage"]["text"], TYPED);
+    client.answer(&key, Ok(json!({})));
+    client.app().open_design_home();
+    client.steps(2);
+    assert_eq!(client.app().design_home.brief, "", "its thread has it");
+}
+
+#[test]
+fn a_design_refused_again_and_again_is_one_design() {
+    let mut client = sheet("Website");
+    let thread = client.app().listed_thread("t1").cloned().expect("a thread");
+    client.app().open_linked_design(&thread);
+    client.app().design_home.brief = TYPED.into();
+    client.steps(3);
+    let mut asked_first = None;
+    for _ in 0..2 {
+        client.click_named("Create the design");
+        let (key, input) = asked(&mut client, "libraryKinds.prepare");
+        assert_eq!(input["place"]["threadId"], "t1");
+        assert_eq!(asked_first.get_or_insert(input.clone()), &input);
+        client.answer(&key, Ok(ready()));
+        let (key, _) = asked(&mut client, "orchestration.launchThread");
+        client.answer(&key, Err("No such model"));
+        assert_eq!(client.app().design_home.brief, TYPED);
+    }
+}
+
+#[test]
+fn what_is_attached_comes_back_with_a_design_that_did_not_start() {
+    let shot = || crate::ui::attachments::ComposerImage {
+        id: "i".into(),
+        name: "shot.png".into(),
+        mime_type: "image/png".into(),
+        bytes: std::sync::Arc::new(vec![1]),
+        preview: std::sync::Arc::new(image::RgbaImage::new(1, 1)),
+    };
+    for step in ["prepare", "upload"] {
+        let mut client = sheet("Website");
+        client.app().design_home.brief = TYPED.into();
+        client.app().composer_images.push(shot());
+        client.steps(2);
+        client.click_named("Create the design");
+        let (mut key, _) = asked(&mut client, "libraryKinds.prepare");
+        if step == "upload" {
+            client.answer(&key, Ok(ready()));
+            (key, _) = asked(&mut client, "assets.persistChatAttachments");
+        }
+        client.answer(&key, Err(NO));
+        let app = client.app();
+        assert_eq!(app.design_home.brief, TYPED, "{step}");
+        assert_eq!(app.composer_images.len(), 1, "{step}");
+        assert!(client.mentions(NO), "{step}");
+    }
+}
+
+#[test]
+fn nothing_is_typed_in_a_design_that_is_being_made() {
+    let (mut client, key) = created();
+    client.click(TYPED);
+    client.type_text(" and the next one");
+    assert_eq!(client.app().design_home.brief, TYPED);
+    client.answer(&key, Err(NO));
+    client.click(TYPED);
+    client.type_text("!");
+    assert!(client.app().design_home.brief.contains('!'));
+}
+
+#[test]
+fn a_design_beside_a_thread_waits_for_the_one_being_made() {
+    let (mut client, key) = created();
+    let thread = client.app().listed_thread("t1").cloned().expect("a thread");
+    client.app().open_linked_design(&thread);
+    client.steps(2);
+    assert!(notice(&mut client).0.contains("Another design"));
+    client.answer(&key, Ok(ready()));
+    let (_, launch) = asked(&mut client, "orchestration.launchThread");
+    assert_eq!(launch["initialMessage"]["text"], TYPED);
+}
+
+#[test]
+fn a_design_refused_while_another_page_shows_is_said_and_kept() {
+    let (mut client, key) = created();
+    client.app().open_library();
+    client.steps(2);
+    client.answer(&key, Err(NO));
+    assert!(notice(&mut client).0.starts_with(NO));
+    let thread = client.app().listed_thread("t1").cloned().expect("a thread");
+    client.app().open_linked_design(&thread);
+    client.steps(3);
+    assert_eq!(client.app().design_home.brief, TYPED);
+}

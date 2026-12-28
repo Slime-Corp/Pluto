@@ -152,6 +152,21 @@ fn a_failure_shows_and_can_be_asked_again() {
 }
 
 #[test]
+fn a_state_that_cannot_be_read_can_be_asked_again() {
+    let core = core();
+    let server = connect(&core);
+    core.watch_library();
+    server.replies(&core, LIVE, Ok(kinds()));
+    server.replies(&core, LIVE, Ok(json!(null)));
+    follows(&server);
+    assert!(core.library().failure.is_some() && core.library().kinds.is_some());
+    core.watch_library();
+    assert!(follows(&server));
+    server.replies(&core, LIVE, Ok(kinds()));
+    assert_eq!(core.library().failure, None);
+}
+
+#[test]
 fn a_design_carries_its_kind_its_size_and_its_look() {
     let core = core();
     let server = opened(&core);

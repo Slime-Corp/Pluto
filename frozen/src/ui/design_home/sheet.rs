@@ -7,13 +7,12 @@ use pluto_core::library_kinds::Kind;
 use pluto_core::library_kinds::sheet::{Look, PREPARE, Place, Prepared, Word};
 use serde_json::{Value, json};
 
-use super::DesignHome;
-use crate::app::{App, Page};
+use crate::app::App;
 use crate::model::ModelSelection;
 use crate::theme::{self, Weight, font};
-use crate::ui::attachments::{ComposerFile, ComposerImage};
 use crate::ui::composer::TurnSend;
 use crate::ui::context_menu::Item;
+use crate::ui::drafts::ComposerDraft;
 use crate::ui::forge::{Chosen, Menu, give_back};
 use crate::ui::settings_parts::show_focus;
 use crate::ui::widgets;
@@ -37,17 +36,17 @@ pub(super) struct Opened {
     button: Id,
 }
 
-/// A design that the server makes ready. What was attached is held here meanwhile, and given back
-/// when it is refused.
+/// A design that the server makes ready.
 pub(super) struct Preparing {
     key: String,
     title: String,
+    /// What the agent is told: the brief, after what is said of the thread that it is beside.
     brief: String,
+    /// The brief as it was typed, and what was attached.
+    held: ComposerDraft,
     model: Value,
     /// How the agent may act (`RuntimeModePicker`).
     runtime: String,
-    images: Vec<ComposerImage>,
-    files: Vec<ComposerFile>,
     attachments: Vec<Value>,
 }
 
@@ -65,12 +64,8 @@ impl App {
         self.design_home.sheet.kind(&state).cloned()
     }
 
-    /// Before the page is drawn: takes back what a refused design held, and the keys of a menu.
+    /// Before the page is drawn: the keys of a menu.
     pub(super) fn begin_sheet(&mut self, ui: &Ui) {
-        if let Some((images, files)) = self.design_home.given_back.take() {
-            self.composer_images.splice(0..0, images);
-            self.composer_files.splice(0..0, files);
-        }
         if let Some(opened) = &mut self.design_home.menu {
             opened.menu.keys(ui);
         }
@@ -235,6 +230,7 @@ impl App {
         };
         let looks = self.library_looks();
         let runtime = self.composer_runtime_mode(true);
+        let held = self.held_design();
         let home = &mut self.design_home;
         let brief = home.brief.trim().to_owned();
         let place = match &home.source {
@@ -260,8 +256,7 @@ impl App {
             },
             model,
             runtime,
-            images: std::mem::take(&mut self.composer_images),
-            files: std::mem::take(&mut self.composer_files),
+            held,
             attachments,
         });
         self.send_request(key, PREPARE, payload);
@@ -280,7 +275,7 @@ impl App {
         let read = |value| Prepared::read(value).ok_or(unreadable);
         match result.as_ref().map_err(String::as_str).and_then(read) {
             Ok(prepared) => self.start_prepared(preparing, &prepared),
-            Err(why) => self.give_design_back(preparing, why),
+            Err(why) => self.give_design_back(preparing.held, why.to_owned()),
         }
         true
     }
@@ -288,14 +283,8 @@ impl App {
     /// Nothing will answer any more: what was asked is there to be asked again.
     pub(crate) fn design_lost(&mut self) {
         if let Some(preparing) = self.design_home.preparing.take() {
-            self.give_design_back(preparing, LOST);
+            self.give_design_back(preparing.held, LOST.to_owned());
         }
-    }
-
-    fn give_design_back(&mut self, preparing: Preparing, why: &str) {
-        // The composer may be another thread's by now: the page takes them as it shows.
-        self.design_home.given_back = Some((preparing.images, preparing.files));
-        self.design_home.error = Some(why.to_owned());
     }
 
     fn start_prepared(&mut self, preparing: Preparing, prepared: &Prepared) {
@@ -311,25 +300,14 @@ impl App {
         );
         prepared.lead(&mut input);
         let mut send = TurnSend {
-            thread_id: thread_id.clone(),
+            thread_id,
             before: Vec::new(),
             message: input,
             launch: true,
-            uploads: crate::ui::attachments::upload_payload(&preparing.images),
+            uploads: crate::ui::attachments::upload_payload(&preparing.held.images),
             redirect: None,
         };
         send.set_attachments(Value::Array(preparing.attachments));
-        self.start_turn(send);
-        self.mark_design_project(&prepared.folder);
-        let mut sheet = std::mem::take(&mut self.design_home.sheet);
-        sheet.started();
-        self.design_home = DesignHome {
-            sheet,
-            ..DesignHome::default()
-        };
-        // Who left the page while the server worked stays where they went.
-        if self.page == Some(Page::Design) {
-            self.select_thread(Some(thread_id));
-        }
+        self.launch_design(send, preparing.held, &prepared.folder);
     }
 }
