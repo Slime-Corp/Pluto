@@ -104,6 +104,13 @@ fun ThreadMenuSheet(id: String) {
     }
     SRow("pencil", "Rename") { nav.openSheet(Sheet.Rename(id)) }
     SRow("pin", if (view.pinned) "Unpin" else "Pin") { command(if (view.pinned) "thread.unpin" else "thread.pin") }
+    val alerts = remember(model.revision, id) { core.chatAlerts(id) }
+    if (alerts != null) {
+        SRow(if (alerts) "bell-off" else "bell", if (alerts) "Stop alerting me of its answers" else "Alert me when it answers") {
+            core.setChatAlerts(id, !alerts)
+            nav.back()
+        }
+    }
     if (!view.chat) {
         if (view.canFork) {
             SRow("git-fork", "Fork thread", enabled = !outcome.busy) {

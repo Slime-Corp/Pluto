@@ -15,6 +15,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.pluto.core.Core
 import app.pluto.core.Listener
+import app.pluto.core.AlertNotice
+import app.pluto.core.AnswerEnd
+import app.pluto.core.PushShown
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 class Model(context: Context) {
@@ -46,6 +50,8 @@ class Model(context: Context) {
                         // Away from the screen, a thread's news become
                         // notifications (empty in the foreground).
                         Notifications.post(app, core.takeNotices())
+                        core.takeAnswers().forEach(::answered)
+                        followConnection()
                         core.takeRetryWait()?.let { retry.plan(it.toLong()) }
                         core.takeNoticeTimer()?.let { timer ->
                             val delay = timer.delay
@@ -66,6 +72,49 @@ class Model(context: Context) {
         Notifications.post(app, core.takeNotices())
     }
     val network = NetworkWatch(SystemNetwork(app)) { core.setNetwork(it) }
+
+    // Whether Pluto shows (MainActivity).
+    var onScreen = false
+
+    // What waits on the disk, the Keystore or another application, in order.
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "pluto-push") }
+    fun work(task: () -> Unit) = worker.execute(task)
+
+    // The alerts that a push service brings; on the worker alone.
+    val push by lazy {
+        Push(AndroidPushApps(app), PushFile(app), CorePush(core) { Notifications.post(app, it) }) { pushState = it }
+    }
+    var pushState by mutableStateOf(PushState())
+        private set
+
+    // The service that sends the answers given from notifications, while it runs.
+    var answers: AnswerService? = null
+
+    private fun answered(end: AnswerEnd) {
+        Notifications.answered(app, end)
+        val (text, thread) = end.answer.text to end.answer.threadId
+        if (end.error != null && text != null && thread != null) {
+            texts[thread] = listOfNotNull(texts[thread]?.ifBlank { null }, text).joinToString("\n\n")
+            keepTexts()
+        }
+        answers?.ended(end.answer.id)
+    }
+
+    // The service goes once pushes bring the notifications, and comes back,
+    // while Android allows it, when they stop.
+    private var keepsConnection: Boolean? = null
+
+    private fun followConnection() {
+        val keeps = core.keepsConnection()
+        val before = keepsConnection
+        if (keeps == before) return
+        keepsConnection = keeps
+        if (!keeps) {
+            if (before != null) ConnectionService.stop(app)
+        } else if (onScreen) {
+            ConnectionService.start(app)
+        }
+    }
 
     val secret = Secret(context)
     val nav = Nav(this)
@@ -113,3 +162,11 @@ class Viewed(
     val bytes: ByteArray,
     val name: String,
 )
+
+private class CorePush(private val core: Core, private val post: (AlertNotice) -> Unit) : PushCore {
+    override fun endpoint(url: String, keys: PushKeys) = core.pushEndpoint(url, keys.p256dh, keys.authText)
+    override fun stopped(why: String?) {
+        core.pushStopped(why)?.let(post)
+    }
+    override fun came(text: String): PushShown = core.pushCame(text)
+}
