@@ -1,0 +1,379 @@
+//! The Library before a server that answers what a test says: its row, the sheet that a kind opens,
+//! and what is asked of the server. The pictures are saved in the folder that
+//! `PLUTO_SETTINGS_SNAPSHOT_DIR` names.
+
+use eframe::egui::{Key, Vec2};
+use egui_kittest::kittest::NodeT;
+use serde_json::{Value, json};
+
+use crate::app::Page;
+use crate::protocol::UNKNOWN_REQUEST;
+use crate::ui::settings_parts::testing::{Client, Sent};
+use crate::ui::toasts;
+
+const WIDE: Vec2 = Vec2::new(1280.0, 800.0);
+const NARROW: Vec2 = Vec2::new(480.0, 800.0);
+const STREAM: &str = "library-kinds:live";
+const NO: &str = "The change could not be written on the server's disk.";
+
+/// Three kinds on the row and one taken off.
+fn told() -> Value {
+    json!({
+        "row": [
+            {"id": "website", "name": "Website", "called": "A website", "shape": "wide",
+                "hint": "A page for the release", "rule": "", "own": false,
+                "sizes": [{"id": "every-screen", "name": "every screen"},
+                    {"id": "desktop-alone", "name": "a desktop alone"}]},
+            {"id": "icon", "name": "Logo or icon", "called": "A logo or icon", "shape": "square",
+                "hint": "A mark", "rule": "It holds at 16 pixels.", "own": false,
+                "sizes": [{"id": "every-size", "name": "every size"}]},
+            {"id": "later", "name": "Hologram", "called": "A hologram", "shape": "cube",
+                "hint": "", "rule": "", "own": true, "sizes": []},
+        ],
+        "off": [{"id": "poster", "name": "Poster", "called": "A poster", "shape": "page",
+            "hint": "", "rule": "", "sizes": [{"id": "a4", "name": "A4 paper"}], "own": false}],
+        "phone": ["website", "icon", "later"],
+        "shapes": [{"id": "wide", "name": "a screen", "width": 160, "height": 100},
+            {"id": "page", "name": "a page", "width": 100, "height": 141},
+            {"id": "square", "name": "a square", "width": 110, "height": 110}],
+    })
+}
+
+/// The client on a server that keeps the Library, which has not told it yet; `prefix` begins the
+/// keys that the test looks at.
+fn waiting(prefix: &'static str, size: Vec2) -> Client {
+    let mut client = Client::new(prefix, size, None);
+    let app = client.app();
+    app.state.config["environment"]["capabilities"]["libraryKinds"] = json!(true);
+    app.state.config["scratchWorkspaceRoot"] = json!("/data/scratch");
+    app.state.config["providers"] = json!([{"instanceId": "codex", "driver": "codex",
+        "enabled": true, "installed": true, "models": [{"slug": "gpt-6", "name": "GPT-6"}]}]);
+    let at = "2026-12-01T10:00:00Z";
+    let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 2, "projects": [
+        {"id": "p", "title": "uwui", "workspaceRoot": "/srv/uwui"},
+        {"id": "c", "title": "Chats", "workspaceRoot": "/data/chats"},
+        {"id": "d", "title": "Designs", "workspaceRoot": "/home/me/Designs"}],
+        "threads": [{"id": "t1", "projectId": "p", "title": "Fix the build", "createdAt": at,
+            "updatedAt": at, "modelSelection": {"instanceId": "codex", "model": "gpt-6"}}]}});
+    app.state.shell(&shell).expect("the shell loads");
+    app.allow_turn_starts();
+    client.steps(3);
+    client
+}
+
+/// The same on the Library's page, once it was told.
+fn opened(size: Vec2) -> Client {
+    let mut client = waiting("library-kinds:", size);
+    let stream = Sent::Stream("libraryKinds.subscribe", STREAM.into(), json!({}));
+    assert_eq!(client.sent(), [stream]);
+    if size == WIDE {
+        client.click_named("Library");
+    }
+    // The list is folded where there is no room for it.
+    client.app().open_library();
+    client.answer(STREAM, Ok(told()));
+    client
+}
+
+/// The sheet of the kind that shows as `name`, whatever is sent being looked at.
+fn sheet(name: &str) -> Client {
+    let mut client = waiting("", WIDE);
+    client.app().open_library();
+    client.answer(STREAM, Ok(told()));
+    client.click(name);
+    client.sent();
+    client
+}
+
+/// What was asked under `method` since the last look: its key and its input.
+#[track_caller]
+fn asked(client: &mut Client, method: &str) -> (String, Value) {
+    let sent = client.sent();
+    let mut found = sent.iter().filter_map(|sent| match sent {
+        Sent::Request(sent, key, input) if *sent == method => Some((key.clone(), input.clone())),
+        _ => None,
+    });
+    let first = found.next();
+    assert_eq!(found.next(), None, "once is enough");
+    first.unwrap_or_else(|| panic!("no {method}: {sent:?}"))
+}
+
+fn choose(client: &mut Client, kind: &str, item: &str) {
+    client.click_named(&format!("Change {kind}"));
+    client.click(item);
+}
+
+fn notice(client: &mut Client) -> (String, Option<String>) {
+    let toast = client.app().toasts.newest().expect("a notice");
+    (toast.title.clone(), toast.description.clone())
+}
+
+#[test]
+fn without_a_library_nothing_says_a_word_of_it() {
+    let mut client = Client::new("library-kinds:", WIDE, None);
+    assert_eq!(client.sent(), [], "nothing is followed");
+    assert!(!client.has_named("Library"));
+    client.app().open_library();
+    client.steps(3);
+    assert!(client.shows("This server has no Library"));
+    // The six kinds that such a server knows are asked as before.
+    client.app().open_design_home();
+    client.steps(3);
+    assert!(client.shows("Let's create a prototype"));
+}
+
+#[test]
+fn a_server_that_loses_its_library_is_followed_no_more() {
+    let mut client = opened(WIDE);
+    client.app().state.config["environment"]["capabilities"]["libraryKinds"] = json!(false);
+    client.steps(3);
+    assert_eq!(client.sent(), [Sent::Stop(STREAM.into())]);
+    assert!(client.shows("This server has no Library"));
+}
+
+#[test]
+fn the_row_shows_every_kind_that_the_server_tells() {
+    for size in [WIDE, NARROW] {
+        let mut client = opened(size);
+        for name in ["Website", "Logo or icon", "Hologram", "Add a kind"] {
+            assert!(client.has_named(name), "{name}: {:?}", client.texts());
+        }
+        assert!(!client.has_named("Poster"), "it was taken off");
+        client.picture("library");
+        assert!(client.rest() > std::time::Duration::from_secs(1), "at rest");
+    }
+}
+
+#[test]
+fn a_kind_is_moved_and_taken_off_then_put_back_where_it_was() {
+    let mut client = opened(WIDE);
+    choose(&mut client, "Website", "Move left");
+    assert_eq!(client.sent(), [], "it is the first already");
+    client.press(Key::Escape);
+    choose(&mut client, "Website", "Move right");
+    let (key, input) = asked(&mut client, "libraryKinds.move");
+    assert_eq!(input, json!({"id": "website", "before": "later"}));
+    client.answer(&key, Err(NO));
+    let failed = ("Could not move: Website".to_owned(), Some(NO.to_owned()));
+    assert_eq!(notice(&mut client), failed);
+
+    choose(&mut client, "Logo or icon", "Take off");
+    let (key, input) = asked(&mut client, "libraryKinds.takeOff");
+    assert_eq!(input, json!({"id": "icon"}));
+    client.answer(&key, Ok(json!(null)));
+    assert_eq!(notice(&mut client).0, "Taken off: Logo or icon");
+    client.read();
+    client.click("Undo");
+    let (key, input) = asked(&mut client, "libraryKinds.putBack");
+    assert_eq!(input, json!({"id": "icon", "before": "later"}));
+    // Refused, it is offered again.
+    client.answer(&key, Err(NO));
+    client.read();
+    client.click("Try again");
+    let (_, again) = asked(&mut client, "libraryKinds.putBack");
+    assert_eq!(again, input);
+}
+
+#[test]
+fn a_kind_taken_off_is_put_back_from_the_menu() {
+    let mut client = opened(WIDE);
+    client.click_named("Add a kind");
+    client.picture("library-add");
+    client.click("Poster");
+    let (_, input) = asked(&mut client, "libraryKinds.putBack");
+    assert_eq!(input, json!({"id": "poster", "before": null}));
+}
+
+#[test]
+fn a_kind_of_ones_own_is_added_and_changed() {
+    let mut client = opened(WIDE);
+    client.click_named("Add a kind");
+    client.click("One of your own\u{2026}");
+    client.steps(3);
+    assert_eq!(client.focused().as_deref(), Some("Name"));
+    client.picture("library-form");
+    client.click("Add");
+    assert!(client.shows("Give the kind a name."));
+    client.click_named("Name");
+    client.type_text("Menu");
+    client.click_named("Drawn on");
+    client.click("a page");
+    client.click_named("What to keep in mind each time");
+    client.type_text("Prices on the right.");
+    client.click("Add");
+    let (key, input) = asked(&mut client, "libraryKinds.add");
+    let menu = json!({"name": "Menu", "shape": "page", "rule": "Prices on the right."});
+    assert_eq!(input, menu);
+    client.answer(&key, Err(NO));
+    assert!(client.shows(NO) && client.shows("Menu"), "nothing is lost");
+    client.click("Add");
+    let (key, _) = asked(&mut client, "libraryKinds.add");
+    client.answer(&key, Ok(json!({"id": "own-1"})));
+    assert!(!client.shows("A kind of your own"));
+
+    choose(&mut client, "Hologram", "Change\u{2026}");
+    client.steps(3);
+    client.click_named("What to keep in mind each time");
+    client.type_text("It turns.");
+    client.click("Save");
+    let (_, input) = asked(&mut client, "libraryKinds.change");
+    assert_eq!(input, json!({"id": "later", "rule": "It turns."}));
+}
+
+/// What was on its way when the connection dropped is said to be cut, and nothing is asked until
+/// the state came again.
+#[test]
+fn a_connection_that_drops_keeps_the_row() {
+    let mut client = opened(WIDE);
+    choose(&mut client, "Website", "Take off");
+    asked(&mut client, "libraryKinds.takeOff");
+    client.lose_connection();
+    assert_eq!(notice(&mut client).0, "Could not take off: Website");
+    assert!(client.has_named("Website"));
+    choose(&mut client, "Website", "Take off");
+    assert_eq!(client.sent(), []);
+    client.press(Key::Escape);
+    client.reconnect();
+    client.answer(STREAM, Ok(told()));
+    choose(&mut client, "Website", "Take off");
+    asked(&mut client, "libraryKinds.takeOff");
+}
+
+#[test]
+fn a_stream_that_ends_is_asked_for_again() {
+    let mut client = opened(WIDE);
+    client.answer(STREAM, Err("The disk is full"));
+    assert!(client.mentions("What follows may be old. The disk is full"));
+    assert_eq!(client.sent(), [], "not at once");
+    client.pass(60.0);
+    let again = Sent::Stream("libraryKinds.subscribe", STREAM.into(), json!({}));
+    assert_eq!(client.sent(), std::slice::from_ref(&again));
+    client.answer(STREAM, Err(UNKNOWN_REQUEST));
+    client.pass(600.0);
+    assert_eq!(client.sent(), [], "it will never know");
+    client.click("Try again");
+    assert_eq!(client.sent(), [again]);
+}
+
+#[test]
+fn a_problem_of_the_server_is_said_over_the_row() {
+    let mut client = opened(WIDE);
+    let mut state = told();
+    state["problem"] = json!("The kinds could not be read: they are set aside.");
+    client.answer(STREAM, Ok(state));
+    assert!(client.shows("The kinds could not be read: they are set aside."));
+}
+
+#[test]
+fn the_sheet_carries_the_kind_its_size_and_its_look() {
+    let mut client = sheet("Website");
+    assert_eq!(client.app().page, Some(Page::Design));
+    let said = |client: &Client| {
+        ["What it is for", "Its look"].map(|name| client.named(name).accesskit_node().value())
+    };
+    let first = ["every screen", "its own look"].map(|text| Some(text.to_owned()));
+    assert_eq!(said(&client), first);
+    client.click_named("What it is for");
+    client.click("a desktop alone");
+    client.click_named("Its look");
+    assert!(!client.shows("the look of Chats") && !client.shows("the look of Designs"));
+    client.click("the look of uwui");
+    let chosen = ["a desktop alone", "the look of uwui"].map(|text| Some(text.to_owned()));
+    assert_eq!(said(&client), chosen);
+    client.picture("library-sheet");
+    client.app().design_home.brief = "A page for the release\nWith its notes".into();
+    client.steps(2);
+    client.click_named("Create the design");
+    let (key, mut input) = asked(&mut client, "libraryKinds.prepare");
+    let id = input["requestId"].take();
+    assert_eq!(
+        input,
+        json!({"requestId": null, "kindId": "website", "sizeId": "desktop-alone",
+            "lookProjectId": "p", "brief": "A page for the release\nWith its notes"})
+    );
+    // Refused, then asked again: it is the same design.
+    client.answer(&key, Err(NO));
+    assert!(client.shows(NO));
+    client.click_named("Create the design");
+    let (key, again) = asked(&mut client, "libraryKinds.prepare");
+    assert_eq!(again["requestId"], id);
+    let folder = "/home/me/Designs/a-page-for-the-release";
+    client.answer(
+        &key,
+        Ok(json!({"projectId": "d", "folder": folder, "isProjectRoot": false})),
+    );
+    let (_, launch) = asked(&mut client, "orchestration.launchThread");
+    assert_eq!(launch["projectId"], "d");
+    let place = json!({"type": "existing_worktree", "worktreePath": folder});
+    assert_eq!(launch["workspaceStrategy"], place);
+    let text = &launch["initialMessage"]["text"];
+    assert_eq!(text, "A page for the release\nWith its notes");
+    let thread = launch["threadId"].as_str();
+    assert_eq!(client.app().selected.as_deref(), thread);
+    assert_eq!(client.app().design_home.brief, "");
+}
+
+#[test]
+fn a_kind_without_a_size_still_reads_as_a_sentence() {
+    let mut client = sheet("Hologram");
+    assert!(!client.has_named("What it is for"));
+    assert!(client.has_named("Its look"));
+    // The kind is changed from the sheet too; what it must keep in mind shows under it.
+    client.click("Hologram");
+    client.click("Logo or icon");
+    assert!(client.shows("It holds at 16 pixels."));
+}
+
+#[test]
+fn a_design_beside_a_thread_or_in_a_chosen_folder_says_so() {
+    let mut client = sheet("Website");
+    client.app().design_home.brief = "A page".into();
+    client.click_named("The design's folder");
+    client.type_text("~/pages/release");
+    client.click_named("Create the design");
+    let (_, input) = asked(&mut client, "libraryKinds.prepare");
+    let folder = json!({"type": "folder", "path": "~/pages/release"});
+    assert_eq!(input["place"], folder);
+
+    let mut client = sheet("Website");
+    let thread = client.app().listed_thread("t1").cloned().expect("a thread");
+    client.app().open_linked_design(&thread);
+    client.app().design_home.brief = "A page".into();
+    client.steps(3);
+    assert!(!client.has_named("The design's folder"));
+    client.click_named("Create the design");
+    let (key, input) = asked(&mut client, "libraryKinds.prepare");
+    let beside = json!({"type": "thread", "threadId": "t1"});
+    assert_eq!(input["place"], beside);
+    let answer = json!({"projectId": "p", "folder": "/srv/uwui/design/a-page"});
+    client.answer(&key, Ok(answer));
+    let (_, launch) = asked(&mut client, "orchestration.launchThread");
+    let text = launch["initialMessage"]["text"].as_str().expect("a text");
+    assert!(text.contains("thread id t1") && text.ends_with("\n\nA page"));
+}
+
+/// A connection that drops gives back what was asked, whole.
+#[test]
+fn a_design_that_was_cut_is_there_to_be_asked_again() {
+    let mut client = sheet("Website");
+    client.app().design_home.brief = "A page".into();
+    client.steps(2);
+    client.click_named("Create the design");
+    let (key, first) = asked(&mut client, "libraryKinds.prepare");
+    client.lose_connection();
+    assert!(client.mentions("The connection dropped before the server answered."));
+    assert_eq!(client.app().design_home.brief, "A page");
+    client.click_named("Create the design");
+    assert!(client.sent().is_empty(), "there is no server");
+    client.reconnect();
+    client.answer(STREAM, Ok(told()));
+    client.sent();
+    client.answer(&key, Ok(json!({"projectId": "d", "folder": "/x"})));
+    assert_eq!(client.app().page, Some(Page::Design), "an answer too late");
+    client.click_named("Create the design");
+    let (_, again) = asked(&mut client, "libraryKinds.prepare");
+    assert_eq!(first, again);
+    assert_eq!(client.toasts(), Vec::<String>::new());
+    let failed = client.app().toasts.newest();
+    assert!(failed.is_none_or(|toast| toast.kind != toasts::Kind::Error));
+}
