@@ -18,9 +18,9 @@ in Rust, for Linux first, under MIT.
 - **Android app**: Kotlin and Compose over the core through UniFFI (`android/`,
   `frozen/crates/pluto-ffi`), fixes, and what the owner asks to add, until it moves to uwui
   after the desktop client ([ADR-0094](docs/adr/0094-the-android-app-moves-to-uwui-too.md)).
-- **The archived harness**: the crates of `crates/` from 2026-11-15 to 2026-12-24, kept whole under
-  the tag `archive/new-foundation-2026-12-24`. Only its tools serve now: `pluto-recording`,
-  `pluto-fake-model`, `pluto-measure`, `pluto-input`. Nothing is added to the others.
+- **The tools** (`crates/`): agents' sessions recorded, a fake model, measures, a virtual keyboard;
+  and the durable write, which the core takes at Stage C. The harness Pluto was to be is out of the
+  tree, under the tag `archive/harness-2026-12-28`.
 
 Agents develop it; the owner sets its direction and validates its decisions. Anyone must understand
 it from the repository alone.
@@ -28,6 +28,8 @@ it from the repository alone.
 ## Read before working
 
 - `docs/PLAN.md`, its *Current* section and the current milestone: what to do now.
+- `docs/plan/`: its README, the order of the milestones to come and what was decided; the
+  milestone's own file. Where one changes what an ADR says, the file is right.
 - When planning, or when the task touches a decision: `docs/ROADMAP.md` (direction, stages, the
   quality bar), `docs/ARCHITECTURE.md` (the code's parts and flows), and `docs/adr/`.
 - `docs/uwui-needs.md` before any change to what the client asks of its UI framework.
@@ -43,7 +45,8 @@ You remember nothing from earlier sessions. What is not written in these files i
   the PLAN gives; what the owner cut stays cut
   ([ADR-0022](docs/adr/0022-the-triage-row-by-row.md)). The Android app takes fixes only, unless the
   owner asks for more.
-- When experience contradicts the roadmap, propose a change; once accepted, record it in an ADR.
+- When experience contradicts the roadmap, propose a change; once accepted, record it in the PLAN
+  or the ROADMAP.
 
 ## Commands
 
@@ -77,7 +80,7 @@ Never, on your own:
   `docs/measurements.md`.
 - `docs/PLAN.md` gives the new status.
 - Every document the change affects is updated and reread as a newcomer would.
-- Every decision a newcomer would question is an ADR.
+- Every decision a newcomer would question is on its topic's page of rules, with what was refused.
 
 Never report as working what was not verified. Never weaken a check to make it pass without the
 owner's go.
@@ -112,7 +115,7 @@ owner's go.
 
 ## Code rules
 
-- No abstraction without a second concrete use, or a benefit an accepted ADR names.
+- No abstraction without a second concrete use, or a benefit that a page of rules or an ADR names.
 - No reimplementation of the standard library without a measurement.
 - A new dependency needs a reason, an alternative weighed and a license checked; ask the owner.
 - Every `unsafe` block has a `// SAFETY:` comment.
@@ -131,7 +134,9 @@ owner's go.
 - Each fact has one home; other documents link to it:
   - the code's documentation: contracts, limits, figures;
   - `docs/ARCHITECTURE.md`: flows across parts;
-  - ADRs: why a decision was taken, what was rejected; only their status changes later;
+  - `docs/rules/<topic>.md`: what holds today on a topic, and what was refused; the milestone that
+    touches a topic writes its page. The ADRs are an archive: none is added
+    ([why](docs/plan/README.md#the-documents));
   - `docs/PLAN.md`: status; `docs/debt.md`: known debt; `docs/ideas.md`: ideas;
   - `CHANGELOG.md`: what changed for users.
 - A change that leaves a document wrong is not finished.
@@ -147,9 +152,10 @@ owner's go.
 
 ## When to stop and ask
 
-Before a decision no ADR covers, a new dependency, a request against the roadmap or an ADR, a plan
-that turns out wrong, or deleting or rewriting a large part of the code. Give the options, their
-trade-offs in plain terms and a recommendation for the long term, one decision at a time.
+Before a decision that no page of rules, plan or ADR covers, a new dependency, a request against
+the roadmap or one of them, a plan that turns out wrong, or deleting or rewriting a large part of
+the code. Give the options, their trade-offs in plain terms and a recommendation for the long term,
+one decision at a time.
 
 ## Reporting
 

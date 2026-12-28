@@ -2,7 +2,7 @@
 
 Pluto's direction: what it is for, its quality bar, the decisions still open, and its stages in
 order. The current work is in [`PLAN.md`](PLAN.md), the decisions in [`adr/`](adr/README.md), the
-stages done in [`history.md`](history.md). A change here comes with its ADR.
+stages done in [`history.md`](history.md), the milestones to come in [`plan/`](plan/README.md).
 
 ## 1. Vision
 
@@ -94,12 +94,11 @@ first-rank (Wayland, sharp fractional scales). The client on uwui meets WCAG 2.2
 
 The decisions taken are the ADRs in force; the [index](adr/README.md) lists them with their status.
 
-Open, each decided by an ADR when it becomes necessary:
+Open, each decided when it becomes necessary:
 
 | Topic | Candidates | Decide at |
 |---|---|---|
 | An addition outside the fork | proposed to T3; written as an ACP agent | when each is next touched |
-| The new foundation's crates | left in the tree; removed, the tag keeping them | the end of stage A |
 | Going public | packages, each provider's terms ([ADR-0020](adr/0020-the-chat.md)) | the owner's go |
 
 ## 4. Stages
@@ -162,7 +161,7 @@ out, and Pluto keeps what T3 lacks.
 
 **Exit.** No row of the inventory waits: each is done, or cut by the owner; DW1, DW2, CH1, PH1 and BT1 are done. Then the stage audit
 ([ADR-0102](adr/0102-stage-b-ends-when-the-inventory-is-empty.md),
-[ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)).
+[ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), which the owner stopped on 2026-12-28 ([why](plan/README.md#the-order)).
 
 **Then the pause**, until uwui can draw the client: the clients take fixes only, and the server T3's
 stable releases.
@@ -173,6 +172,8 @@ stable releases.
 
 - It is uwui's Stage 4, begun as soon as uwui has its common base, its Stage 1: Pluto is its first program
   ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). The Android app follows, then the web.
+- Its milestones, C1 to C6, and why they come in that order, are in [`plan/`](plan/README.md): the core first, what
+  the owner needs to work in it next, the rest and egui's removal last.
 - Built beside the egui client, on the same core and protocol. The egui client's figures are measured
   first.
 - The heavy components are Pluto's own crates on uwui: the terminal, code, differences, Markdown,
@@ -185,7 +186,7 @@ stable releases.
   send for it ([the list](desktop.md#what-the-server-does-not-send-yet)).
 - What the client asks of uwui is in [`uwui-needs.md`](uwui-needs.md).
 
-**Exit.** The client holds no egui and is at least as good as the egui one on each figure; a
+**Exit.** Nothing waits of what the owner kept in the [parity list](plan/c4-the-parity-list.md). The client holds no egui and is at least as good as the egui one on each figure; a
 conversation of 5,000 messages scrolls within the display's rate at p99. The client's budgets are met on the high tier and measured on the HP; the owner works in
 the client on uwui only.
 

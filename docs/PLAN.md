@@ -1,149 +1,51 @@
 # Plan
 
-What is being worked on now: the milestones of the current stage, their status, how each one is
-checked. Direction beyond this stage is in [`ROADMAP.md`](ROADMAP.md); decisions are in
-[`adr/`](adr/README.md); the stages done are in [`history.md`](history.md); the known debt is in
-[`debt.md`](debt.md). A *stage* is a step of the roadmap; a *milestone* is a small, verifiable step
-of a stage.
+What is being worked on now. Direction beyond this stage is in [`ROADMAP.md`](ROADMAP.md); the milestones to come are
+in [`plan/`](plan/README.md), a file each; the stages done are in [`history.md`](history.md); the known debt is in
+[`debt.md`](debt.md). A *stage* is a step of the roadmap; a *milestone* is a small, verifiable step of a stage.
 
 Every milestone ends with the definition of done in [`AGENTS.md`](../AGENTS.md#definition-of-done).
 
 ## Current
 
-- **On 2026-12-24 the owner changed Pluto's direction**: it follows T3 Code's server, with a thin
-  layer of additions, and keeps its own client
-  ([ADR-0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md)). The harness of 2026-11-15
-  is archived under the tag `archive/new-foundation-2026-12-24`.
-- **The owner's server is T3 v0.1.17 with Pluto's additions**, since 2026-12-27 (A3): the branch `pluto`,
-  worktree `~/Projects/pluto-server`. The earlier one is kept as `pluto-0.1.0`. Both have a private copy on GitHub.
-  The next changes to the server are prepared on `a3-switch`, worktree `~/Projects/pluto-server-bt1`.
-- The egui client is worked on again: repairs first (A2). T3's missing features, Stage B of the
-  [roadmap](ROADMAP.md), are already being added alongside, by several agents at once. That stage
-  ends with BT1, the last of what is built before uwui, then its audit ([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)).
-- **Design and Web are planned**, by a design session of 2026-12-25, in the milestones DW1 to DW4 of
-  [Design and Web](design-and-web.md)
-  ([ADR-0107](adr/0107-the-essentials-of-design-and-web-before-uwui.md)). DW1 and DW2 are done.
-- **The chat's foundations are planned**, by a design session of 2026-12-26
-  ([ADR-0114](adr/0114-the-chats-foundations-before-uwui.md)), in the milestones CH1 to CH5 of
-  [The chat](chat.md). CH1 is done.
-- **The order, decided by the owner**: A3 and BT1, then the pause until uwui. Both are done;
-  the audit of Stage B is left. During the pause: fixes, and
-  T3's releases. CH2 to CH5, DW3, DW4 and PH2 to PH5 come after uwui ([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)).
-- **The desktop's interface is designed**, by a session of 2026-12-26, for the client on uwui
-  ([The desktop](desktop.md), [ADR-0123](adr/0123-a-profile-is-a-server-of-its-own.md) to
-  [ADR-0127](adr/0127-images-are-drawn-by-the-agents-plans.md)). Before uwui, today's client takes from it
-  only BT1, the first step of [the Bot](bot.md)
-  ([ADR-0126](adr/0126-the-bot-in-two-steps.md)). An agent that drives the owner's computer is decided and waits for Yuna and
-  Hollow: it is Stage D ([On the screen](on-screen.md)).
-- **The phone's interface is designed**, by a session of 2026-12-26 and 27, for uwui alone
-  ([The phone's interface](mobile-interface.md), [ADR-0129](adr/0129-the-phones-interface-one-thing-at-a-time.md) to
-  [ADR-0131](adr/0131-an-image-is-asked-of-a-model-with-its-effort.md)). Today's app takes nothing of it.
-- The Android app is the owner's daily client on the phone, used a great deal. It stays Pluto's own
-  and moves to uwui after the desktop client
-  ([ADR-0094](adr/0094-the-android-app-moves-to-uwui-too.md)). Until then it takes fixes, and the
-  additions the owner asks for: on 2026-12-26, what makes it work outside, with the computer off, and
-  sure to notify, in the milestones PH1 to PH5 of [The phone](mobile.md)
-  ([ADR-0119](adr/0119-what-the-phone-gains-before-uwui.md)). PH1 is done, the others come after uwui. [What is left](parity/phone-apps.md#what-the-switch-waited-for)
-  of today's app.
-- **On 2026-12-26 the owner decided that DeepSeek's, Mistral's and the local models go through
-  OpenCode**, and that Pluto's three drivers leave the server ([ADR-0112](adr/0112-deepseek-mistral-and-local-models-through-opencode.md)):
-  part of A1. T3 is updated about once a month from then on.
-- **On 2026-12-27 the owner decided that Pluto is the first program on uwui**, as soon as uwui has its common base: the
-  desktop, then the phone, then the web, with the desktop's interface
-  ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). Its look comes whole with it, gradients and blur included
-  ([ADR-0133](adr/0133-plutos-whole-look-comes-with-its-port.md)).
-- **The owner uses `main`'s client every day**, since 2026-12-27. After each lot,
-  once CI is green, `target/release/pluto` in the main checkout is replaced by a fresh release build.
-- **The owner's steps**, which no agent can take: turn on GitHub's private vulnerability reporting; turn Grok Build on and
-  sign in to it; from 2026-12-28, give the database's space back (A3).
+- **The pause** ([ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)). The desktop client and the Android
+  app take fixes only, and what the owner asks. The server follows T3's stable releases, about once a month.
+- **What ends it**: uwui's common base. [Stage C](plan/README.md) then opens, with C1.
+- **Stage B is closed without its audit**: the owner stopped it on 2026-12-28
+  ([why](plan/README.md#the-order)).
+- **The owner's server is T3 v0.1.17 with Pluto's additions**, since 2026-12-27: the branch `pluto`, worktree
+  `~/Projects/pluto-server`. The earlier one is kept as `pluto-0.1.0`. The next changes are prepared on `a3-switch`,
+  worktree `~/Projects/pluto-server-bt1`. All have a private copy on GitHub.
+- **The owner uses `main`'s client every day.** After each lot, once CI is green, `target/release/pluto` in the main
+  checkout is replaced by a fresh release build.
+- **The owner's steps**, which no agent can take: turn on GitHub's private vulnerability reporting; turn Grok Build on
+  and sign in to it; give the database's space back (A3).
 
-## Status
+## Open milestones
 
-| Milestone | Goal | Status |
-|---|---|---|
-| [A1](#a1--the-server-on-v0117) | The fork's additions run on T3 v0.1.17 | Done: built, with the three lots of its closing review. Its memory at rest is [measured](measurements.md#the-server-on-t3-v0117), over its budget, which this architecture does not reach |
-| [A2](#a2--the-client-repaired) | The client understands what the new server sends | Done: built, with the three lots of its closing review, tried on the fixture and [measured](measurements.md#the-client-at-rest). The Android app was tried by the owner on their phone with the new server on 2026-12-27, briefly: pairing, a send, the network cut, an approval refused. Not tried there: a notification, Doze. The owner leaves the rest to the app on uwui |
-| [A3](#a3--the-switch) | The owner's daily server is the new one | Switched on 2026-12-27. Left: a day of use, and the database's space |
-| [A4](#a4--the-next-update) | An update is a written procedure, used once more | Planned |
-| [DW1](design-and-web.md#dw1--the-browser-and-the-pages-in-the-client-2-sessions) | The browser and agents' pages, repaired and safe, in the client | Done. Agents' pages and MCP apps are held to their hosts ([ADR-0109](adr/0109-one-chromium-a-closed-proxy-for-pages.md)), and open no tab, window or mail program; the browser's keys, shortcuts, dialogs, lists, files, downloads, search and tabs after a restart are repaired; pages show at full height, wide ones fitted in the studio. Lists, file choosers and downloads show once A3 has switched the server |
-| [DW2](design-and-web.md#dw2--the-browser-and-the-pages-on-the-server-1-to-2-sessions) | The same on the server's next version: speed, definition, checks for agents | Done; the owner has it since A3 |
-| [CH1](chat.md#ch1--small-repairs-1-session-client) | The chat's small faults in the client gone | Done |
-| [BT1](bot.md#bt1-watches-without-a-model-2-to-3-sessions-server-and-a-small-screen) | The Bot follows threads, watches and reminds, without a model | Done: its closing review's findings are corrected, and it was tried with the new server on real pages. The owner has it since A3 |
-| [CH2](chat.md#ch2--a-chat-of-its-own-2-to-3-sessions-server) | A chat with its own instructions and tools, live search, a ready agent | After uwui |
-| [CH3](chat.md#ch3--one-memory-that-knows-the-owner-2-sessions-server-then-both-clients) | One memory that knows the owner | After uwui |
-| [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-2-sessions-both-clients) | An answer that shows what it used and kept | After uwui |
-| [DW3](design-and-web.md#dw3--versions-comments-export-the-list-of-designs-2-sessions) | Versions, comments, export, the list of designs | After uwui |
-| [CH5](chat.md#ch5--research-whose-quotes-are-checked-2-sessions-both) | Research whose quotes are checked | After uwui |
-| [DW4](design-and-web.md#dw4--three-directions-1-session) | Three directions proposed, one kept | After uwui |
-| [PH1](mobile.md#ph1--sent-once-opened-light-1-to-2-sessions-core-and-app) | A message is sent once, the phone opens light, what waits shows in one place | Done; the owner's phone has it at A3 |
-| [PH2](mobile.md#ph2--the-computer-reached-from-outside-2-sessions) | The phone reaches the computer from outside | After uwui |
-| [PH3](mobile.md#ph3--alerts-that-arrive-2-sessions-server-and-app) | Alerts pushed by the server | After uwui |
-| [PH4](mobile.md#ph4--read-and-prepared-without-the-computer-2-to-3-sessions-core-and-app) | Reading and preparing without the computer | After uwui, never beside CH4 |
-| [PH5](mobile.md#ph5--the-interface-and-the-voice-on-uwui) | The phone's interface and the voice, on uwui | After uwui |
+### A3 — The switch, its end
 
-## Stage A — On T3's current release
-
-### A1 — The server on v0.1.17
-
-- **Goal.** The additions the owner uses run on T3's v0.1.17, as a layer thin enough to move again.
-- **Delivers.**
-  - No driver of Pluto's own: Kimi Code and Z Code are gone
-    ([ADR-0100](adr/0100-of-the-agents-t3-lacks-mistral-vibe-stays.md)); DeepSeek Harness, Mistral
-    Vibe and Ollama leave once OpenCode is shown to take their place
-    ([ADR-0112](adr/0112-deepseek-mistral-and-local-models-through-opencode.md)), their threads still read.
-  - The chat space and its memory; the design projects; `code_run`; the files the client writes and deletes; a delegated task's
-    limits, tokens and cost.
-  - Pluto's tests in files of their own; `PLUTO.md` lists what differs and why.
-  - The Nix package.
-- **Done when.** Types and tests pass; the package builds; the server starts on an empty folder and
-  on a migrated copy of the owner's data, with no agent reachable.
-- **Measured.** The migration's time and the database's size before and after; the server's memory
-  at rest.
-
-### A2 — The client repaired
-
-- **Goal.** Nothing the new server sends is lost, mislabelled or destroyed by the client. The faults
-  are the first group of the [inventory](parity/t3-v0.1.17.md), read in the sources and to be
-  reproduced first.
-- **Delivers**, in this order:
-  - a "Once" scheduled task edited in Pluto stays a "Once" task (1.4): the only fault found that
-    destroys data;
-  - "Edit from here" rewinds to the turn before the message (1.6);
-  - usage asks the owner for each agent's access instead of looking empty (1.1);
-  - an agent's requests always have an answer: links (1.2), secrets of several values (1.3),
-    optional questions (1.12); an approval shows its reason and the hooks a push runs (1.13);
-  - Grok Build under its new identity (1.5); side chats and workflow steps out of the thread list
-    (1.7); the remaining rows of the group;
-  - what the Android app [got wrong](parity/phone-apps.md#what-the-switch-waited-for).
-- **Done when.** Each fault has a test that failed before its repair, or a written reason; the
-  client was run against the new server on the fixture and seen to behave.
-- **How to test.** `scripts/fixture-server.sh` with the new server; `scripts/check.sh`.
-
-### A3 — The switch
-
-- **Goal.** The owner's daily server is the new one.
-- **Delivers.** The steps of the server's `PLUTO.md`, *Moving the owner's server to a new version*:
-  the server stopped, `~/.pluto` copied and checked, the branch the NixOS configuration follows
-  moved. The way back restores that copy first: **the old server does not refuse a migrated
-  database**, it opens it and writes in it. A day later at least, the database's space given back
-  with the server stopped (`pluto-server doctor --fix`; T3's "Reclaim" cannot do it here) and its
-  size read again: about 12 of its 18 GiB are an event log the new server prunes
-  ([the figures](measurements.md#what-fills-the-database)).
-- **Before it.** The Android app, built from the same commit, was run against the new server on the
-  fixture: connection, threads, a request answered, a diff.
-- **Where it stands.** Switched on 2026-12-27 in 368 s, after a rehearsal on a copy
-  ([figures](measurements.md#the-server-on-t3-v0117)). No thread is missing, and the new server logged no fault in its first
-  minutes. The copy of the earlier data is `~/.pluto-before-0.1.17`, the way back `~/pluto-passage/retour-arriere.sh`. Left:
-  the space given back, then the client's settings for the drivers that are gone taken out.
+- **Left.** The database's space, given back with the server stopped (`pluto-server doctor --fix`; T3's "Reclaim" cannot
+  do it here), then its size read again: about 12 of its 18 GiB are an event log the new server prunes
+  ([the figures](measurements.md#what-fills-the-database)). Then the client's settings for the drivers that are gone
+  taken out.
+- **The way back**, until then: the copy of the earlier data is `~/.pluto-before-0.1.17`, the script
+  `~/pluto-passage/retour-arriere.sh`. **The old server does not refuse a migrated database**: it opens it and writes in
+  it, so the copy is restored first.
 - **Done when.** The owner has worked a day on it, on the desktop and on the phone.
-- **By hand.** The switch is the owner's.
 
 ### A4 — The next update
 
 - **Goal.** T3's next stable release is taken by a procedure any agent can follow.
-- **Delivers.** The procedure in `PLUTO.md`, corrected by its first use; the additions T3 has gained
+- **Delivers.** The procedure in the server's `PLUTO.md`, corrected by its first use; the additions T3 has gained
   meanwhile dropped.
 - **Measured.** The time it takes, and the conflicts it meets.
+
+## After uwui
+
+Designed, and waiting for the client on uwui: the chat ([CH2 to CH5](chat.md)), Design and Web
+([DW3 and DW4](design-and-web.md)), the phone ([PH2 to PH5](mobile.md)), the Bot itself ([BT2](bot.md)). Their order is
+the owner's, asked when that work opens.
 
 ## Ideas
 

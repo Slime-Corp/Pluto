@@ -30,7 +30,7 @@ figures wait for the owner's hand.
 
 ### M1.3 — The triage
 
-Every feature in [`features.md`](features.md), marked by the owner; the
+Every feature in [`features.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/features.md), marked by the owner; the
 [specification](specification.md) accepted ([ADR-0018](adr/0018-the-markets-features-and-the-triage.md),
 [ADR-0022](adr/0022-the-triage-row-by-row.md), [ADR-0023](adr/0023-the-specification-accepted.md)).
 Done 2026-11-10.
@@ -112,7 +112,7 @@ the portable crates on Windows and macOS. Not verified: the sign-off job on a re
 ([ADR-0060](adr/0060-errors-with-stable-string-codes-and-diagnostics.md)); the interface's
 languages ([ADR-0061](adr/0061-the-interfaces-languages.md)); the engines' chain in one ADR, with
 the contracts ([ADR-0062](adr/0062-engines-plutos-loop-and-their-seams.md)). The target in
-[`ARCHITECTURE.md`](ARCHITECTURE.md#the-new-foundations-target), the recipes in
+[`ARCHITECTURE.md`](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/ARCHITECTURE.md#the-new-foundations-target), the recipes in
 [`CONTRIBUTING.md`](../CONTRIBUTING.md#adding-an-agent); a newcomer test
 passed in about 15 minutes.
 
@@ -141,8 +141,29 @@ typed actions, outward actions only to named targets, provenance set by code
 included, and hooks that fail closed ([ADR-0074](adr/0074-what-pluto-loads-and-the-trust-gate.md));
 a home-manager module and Pluto's own pinned copy of each engine's CLI
 ([ADR-0075](adr/0075-plutos-nix-packages-and-the-engines-clis.md)). Delivered the
-[trust map](trust-map.md). The challenges reproduced sixteen escapes on the Steam Deck; a sandbox
+[trust map](https://github.com/Slime-Corp/Pluto/blob/archive/harness-2026-12-28/docs/trust-map.md). The challenges reproduced sixteen escapes on the Steam Deck; a sandbox
 starts in about 5 to 6 ms ([measured](measurements.md#a-sandboxs-start-m20d), disturbed). The
 seventh review's four paths (sockets in bound folders, programs git's configuration names, a
 project's other secrets, broad home grants) are closed in the text, not reviewed again; M2.3's
 sandbox tests check them.
+
+## Stages A and B — On T3's release, and the client caught up with it
+
+2026-12-24 to 2026-12-28. No release. ADRs [0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md) to
+[0133](adr/0133-plutos-whole-look-comes-with-its-port.md).
+
+- **A1, the server on v0.1.17**: the additions the owner uses, moved onto T3's release as a layer thin enough to move
+  again; Pluto's own drivers gone ([ADR-0112](adr/0112-deepseek-mistral-and-local-models-through-opencode.md)). Its
+  memory at rest is [measured](measurements.md#the-server-on-t3-v0117), over its budget, which this architecture does
+  not reach.
+- **A2, the client repaired**: the 18 faults of the [inventory's](parity/t3-v0.1.17.md) first group, each with a test
+  that failed first or a written reason. Tried on the fixture; the Android app tried by the owner on their phone,
+  briefly.
+- **A3, the switch**, on 2026-12-27, in 368 s after a rehearsal on a copy. No thread is missing. Its end is still in the
+  [plan](PLAN.md#a3--the-switch-its-end), and [A4](PLAN.md#a4--the-next-update) after it.
+- **Stage B**: every row of the inventory done or cut by the owner; the browser and agents' pages repaired and safe
+  ([DW1 and DW2](design-and-web.md)); the chat's small repairs ([CH1](chat.md)); a message of the phone's sent once
+  ([PH1](mobile.md)); the Bot's first step ([BT1](bot.md)).
+
+Stage B has no audit: the owner stopped it on 2026-12-28 ([why](plan/README.md#the-order)). The harness's crates left the
+tree the same day, whole under the tag `archive/harness-2026-12-28`.

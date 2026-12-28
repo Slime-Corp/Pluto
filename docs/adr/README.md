@@ -4,6 +4,9 @@ An ADR records one decision: its context, the decision, the alternatives rejecte
 consequences. Once accepted, only its status changes, and its links are repointed when their target
 moves.
 
+**No ADR is added since 2026-12-28**: a decision goes on its topic's page of rules
+([the documents](../plan/README.md#the-documents)). What follows is how these were written.
+
 - A decision changed, even in part, is a new ADR that supersedes the old one and states the whole
   rule then in force on its topic: its status is `Accepted; supersedes NNNN`, the old one's
   `Superseded by NNNN`. One ADR is read for a topic, never a chain of amendments.
@@ -18,8 +21,7 @@ moves.
   milestone that next decides its topic, as [Stage 1's audit](../audits/2026-11-18-stage-1.md)
   plans it: one ADR per topic supersedes the chain, the rule stated whole.
 
-New ADRs copy [`0000-template.md`](0000-template.md) and take the next free number. The index
-below is written by `scripts/adr-index.py --write`; `scripts/check.sh` checks it.
+The index below is written by `scripts/adr-index.py --write`; `scripts/check.sh` checks it.
 
 | ADR | Title | Status |
 |---|---|---|
