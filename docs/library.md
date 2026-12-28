@@ -36,8 +36,7 @@ By the owner, in the two drawn interfaces and at their design sessions:
 
 ## Milestones
 
-Two sessions at once, each on worktrees of its own of both repositories: LB1, then LB3 and LB5; and LB2. LB4 is framed beside
-them, with the owner. The names LB are for this document alone.
+Three sessions at once, each on worktrees of its own of both repositories: LB1, then LB3 and LB5; LB2; and LB4. The names LB are for this document alone.
 
 ### LB1 — The kinds and the sheet
 
@@ -72,9 +71,25 @@ them, with the owner. The names LB are for this document alone.
 
 ### LB4 — Files that serve elsewhere
 
-- **Before it**, a framing: which file for each use, which program makes it, how it is checked without a person. The owner decides, since
-  it may add a program to the server's package.
-- **Done when.** Each use has made one real file, opened in the program that it is meant for.
+- **Delivers.** Four files made for real by an agent and checked without a person, then offered by the sheet and found in the list: a
+  spreadsheet (`.xlsx`), a 3D object for a game (`.glb`), a 3D object for a printer (`.3mf`), a motion as a video (MP4, or WebM where the
+  background is transparent).
+- **With what** (owner, 2026-12-28): light tools in the server's package, about 25 MiB together, and Blender for a harder object
+  only where the machine has it already. Each was tried by hand that day, on one object:
+
+  | File | Made with | What the trial showed | What checks it |
+  |---|---|---|---|
+  | Spreadsheet | XlsxWriter; IronCalc computes the values, written in the file beside the formulas | 57 formulas of 58 as LibreOffice computes them; a named constant is an error that shows. Without the values, LibreOffice shows the zeros that the file holds | No error value; each formula has its value |
+  | For a game | three.js and its GLTFExporter, in the server's browser | A lamp's arm bends about the right pivot, at its size in metres, once read by another program | Size, triangles, names, pivots, a pose of each joint |
+  | For a printer | manifold3d, read back by trimesh | A box and its clipped lid, closed, that fit | Closed surface, number of parts, volume, size, overlap once assembled, thinnest wall (not tried) |
+  | Video | A page that draws the moment asked for (`seek`), the browser's pictures, ffmpeg | 120 frames of 120 in 1080p, the same at each run, in 15 s for 2 s; CSS and WebGL | Codec, size, exact count of frames, none frozen |
+
+- **The check is the server's**, not the agent's word: a file that fails it is said to have failed, with why.
+- **Refused**: Blender, LibreOffice and OpenSCAD in the package, over 5 GiB; OpenSCAD also let an open edge through without a word on that
+  same lid. Remotion, whose licence is not free for every firm.
+- **Not known yet**: how Excel opens the spreadsheet; how the object prints; the video's codecs under each country's patents.
+- **Done when.** Each of the four has made one real file from a request of a fake model, opened in the program that it is meant for
+  (Excel and a printer are the owner's to try); each check refuses a file spoilt on purpose.
 
 ### LB5 — A project's look, three directions, and "Build it"
 
