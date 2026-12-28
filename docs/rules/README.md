@@ -1,7 +1,7 @@
 # The rules in force
 
-One page for each topic: what a change must respect, why, and what was refused. No other record of a decision is
-written; Git keeps what a page said before.
+One page for each topic: what a change must respect, why, and what was refused. A decision is written here and nowhere
+else, but for one that waits for its [milestone](../plan/README.md); Git keeps what a page said before.
 
 ```sh
 scripts/rules.py <path>...   # the pages that concern these files: read them before changing the files
@@ -19,8 +19,10 @@ written at once: much would describe a client about to be replaced.
   message says what changed, and why.
 - **`(owner)` after a rule** means that the owner decided it, and alone changes it. Another may be changed with a
   reason, told in the report or the pull request.
-- **A decision whose topic has no page yet** is written in the [file of its milestone](../plan/README.md), or starts
-  the page.
+- **A decision whose topic has no page yet** starts the page, unless a milestone to come owns the topic: then it is
+  written in that [milestone's file](../plan/README.md).
+- **A rule read in an ADR carries no `(owner)`.** The owner decided those on what Pluto does and how it looks, on its
+  architecture, formats, platforms and dependencies, on security and on privacy: ask before changing one.
 - **Two rules that contradict each other**: the later is right when that is plain; else ask the owner.
 - **A rule that a type, a test, a lint or CI comes to hold** leaves the page, unless its reason must be kept.
 
@@ -42,5 +44,6 @@ Concerns: `frozen/src/app.rs`, `frozen/src/ui`
 - A rule is what a change must respect, and what a newcomer would undo: one to four sentences.
 - Left out: how the code does it, a contract or a figure that the code's documentation states, history.
 - A page answers one question, in under 1,000 words. Past that, it is cut in two.
-- The check refuses a page of another form, and a rule in force that cites a path or a name that the repository no
-  longer holds. It cannot tell that a rule is true: the review does.
+- The check refuses a page of another form, and a rule in force that cites a path that the repository no longer holds,
+  or a name of the code that it can tell from a plain word (`has_room`, `Surface::rate`). It cannot tell that a rule is
+  true: the review does.

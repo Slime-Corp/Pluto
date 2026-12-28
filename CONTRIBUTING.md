@@ -34,7 +34,7 @@ needs the Vulkan, Wayland and X11 libraries the flake lists.
 
 ```sh
 scripts/check.sh --fast                   # before each commit; it says what it skipped
-scripts/check.sh                          # every check CI runs; its head lists them
+scripts/check.sh                          # every check CI runs, before a merge or a push to main; its head lists them
 scripts/check.sh --apk                    # the Android app too, in `nix develop .#mobile`
 scripts/rules.py <path>                   # the pages of rules that concern a file
 cargo test -p pluto-fake-model            # one crate of the root workspace
@@ -57,7 +57,7 @@ all of it does.
 ## Where to start
 
 1. [`docs/PLAN.md`](docs/PLAN.md): what is being worked on now. The two clients take fixes only until
-   uwui, the maintainer's UI framework, can draw them.
+   the common base of uwui, the maintainer's UI framework, is ready, unless the maintainer asks.
 2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the parts and how they fit.
 3. [`docs/rules/`](docs/rules/README.md): the rules in force, a page for each topic; for a topic
    without a page, [the older decisions](docs/adr/README.md#topics-without-a-page) that rule
@@ -65,8 +65,9 @@ all of it does.
 4. [`docs/plan/`](docs/plan/README.md): the milestones to come, and what was decided for them.
 5. [`AGENTS.md`](AGENTS.md): the same for coding agents, with what must hold in every file.
 
-A change that is not in the current milestone starts as an issue, so that it can be placed in the
-plan first.
+A change that is not in the current work starts as an issue; the maintainer decides whether it enters
+the plan. A coding agent that works for the maintainer writes the idea in
+[`docs/ideas.md`](docs/ideas.md) instead.
 
 ## The fake model
 
@@ -104,8 +105,8 @@ The word *owner* there means Pluto's maintainer, who decides its direction.
   ([ADR-0066](docs/adr/0066-the-durable-write-and-the-one-writer-lock.md)). In the clients too, a write is atomic.
 - Every reader of outside input (a file, the protocol, a program's output) is fuzzed: a target in `frozen/fuzz/`, its
   regressions replayed by the crate's tests.
-- No abstraction without a second use today, or a benefit that a page of rules names. Nothing of the standard library
-  written again without a measurement.
+- No abstraction without a second use today, or a benefit that a page of rules or an ADR that still rules names. Nothing
+  of the standard library written again without a measurement.
 - Search for a helper before writing one: there is one way to do a thing.
 - It reads plainly to a newcomer: names that say what things are, one job per function, comments that say why, not what.
   No commented-out code, no dead code, no unused parameter.

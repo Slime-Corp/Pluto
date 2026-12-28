@@ -17,6 +17,7 @@ file of the repository holds any more. It cannot tell that a rule is true: the r
     scripts/rules.py <path>...   list the pages that concern these files
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -32,6 +33,8 @@ NAME = re.compile(r"^(?:\w+(?:::|\.))*(\w+)(?:\(\))?$")
 CODE_LIKE = re.compile(r"_|::|\(\)|[a-z][A-Z]")
 # What a build makes: git never holds it, so a page may cite it.
 BUILT = "target/"
+# A file named alone, but for a document: another repository's may be cited.
+FILE_LIKE = re.compile(r"^[\w-][\w.-]*\.(?:json|kts?|lock|nix|py|rs|sh|toml|ts|ya?ml)$")
 PATH_LIKE = re.compile(r"^(?![~$/])[\w.@-]+(?:/[\w.@*-]+)+/?$")
 
 
@@ -53,12 +56,13 @@ def words_of(root, files):
     return words
 
 
+def holds(path, name):
+    """Whether `name` is this path or below it; a `*` stands for any part of a file's or a folder's name."""
+    return path == "." or re.match(re.escape(path.rstrip("/")).replace(r"\*", "[^/]*") + r"(/|$)", name) is not None
+
+
 def exists(path, files):
-    path = path.rstrip("/")
-    if "*" in path:
-        pattern = re.compile(re.escape(path).replace(r"\*", "[^/]*") + r"(/|$)")
-        return any(pattern.match(name) for name in files)
-    return any(name == path or name.startswith(path + "/") for name in files)
+    return any(holds(path, name) for name in files)
 
 
 def concerned(text):
@@ -74,7 +78,7 @@ def problems_of(text, files, words):
     if not paths:
         problems.append("no line `Concerns:` with the files it is about, between backticks")
     problems += [f"it concerns `{path}`, which does not exist" for path in paths if not exists(path, files)]
-    in_force = re.split(r"^## Not built yet$", text, flags=re.MULTILINE)[0]
+    in_force = re.sub(r"^## Not built yet$.*?(?=^## |\Z)", "", text, flags=re.MULTILINE | re.DOTALL)
     if "\n- **" not in text:
         problems.append("it holds no rule, `- **Name.** ...`")
     for cited in dict.fromkeys(CODE.findall(in_force)):
@@ -82,7 +86,10 @@ def problems_of(text, files, words):
         if PATH_LIKE.match(cited):
             if cited not in paths and not cited.startswith(BUILT) and not exists(cited, files):
                 problems.append(f"`{cited}` does not exist: correct the rule, or move it under `## Not built yet`")
-        elif name and CODE_LIKE.search(cited) and name.group(1) not in words:
+        elif FILE_LIKE.match(cited):
+            if not any(file.rsplit("/", 1)[-1] == cited for file in files):
+                problems.append(f"no file is named `{cited}`: correct the rule, or move it under `## Not built yet`")
+        elif name and CODE_LIKE.search(cited) and not words.issuperset(re.findall(r"\w+", cited)):
             problems.append(f"nothing is named `{cited}` any more: correct the rule, or move it under `## Not built yet`")
     count = len(re.sub(r"\]\([^)]*\)", "]", text).split())
     if count > MOST_WORDS:
@@ -111,16 +118,29 @@ def concerning(root, asked):
     found = []
     for page in pages(root):
         for path in concerned(page.read_text(encoding="utf-8")):
-            path = path.rstrip("/")
-            if any(f"{one}/".startswith(f"{path}/") or f"{path}/".startswith(f"{one}/") for one in asked):
+            if any(holds(path, one) or holds(one, path) for one in asked):
                 found.append(page.relative_to(root).as_posix())
                 break
     return found
 
 
+def in_repository(root, here, written):
+    """The path from the repository's root, or None when it leads out of it."""
+    path = Path(os.path.normpath(here / written))
+    return path.relative_to(root).as_posix() if path.is_relative_to(root) else None
+
+
 def main():
     if sys.argv[1:]:
-        print("\n".join(concerning(ROOT, [path.rstrip("/") for path in sys.argv[1:]])) or "no page concerns them")
+        asked = []
+        for written in sys.argv[1:]:
+            path = in_repository(ROOT, Path.cwd(), written)
+            if path is None:
+                sys.exit(f"{written}: outside this repository, {ROOT}")
+            if not (ROOT / path).exists():
+                print(f"{written}: no such file yet", file=sys.stderr)
+            asked.append(path)
+        print("\n".join(concerning(ROOT, asked)) or "no page concerns them")
         return
     files = tracked(ROOT)
     words = words_of(ROOT, files)

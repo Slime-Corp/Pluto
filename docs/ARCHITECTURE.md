@@ -56,7 +56,7 @@ each client gives it (`frozen/crates/pluto-core/src/lib.rs`).
 The connection is in `frozen/crates/pluto-core/src/protocol.rs`, and the calls outside the socket in
 `frozen/crates/pluto-core/src/http.rs`, both shared by the two clients. Only the desktop's view of
 the server's browser tabs opens a socket of its own (`frozen/src/server_browser.rs`). It is T3's
-protocol, not yet Pluto's own ([ADR-0067](adr/0067-plutos-protocol.md)).
+protocol ([the rules](rules/following-t3-code.md#the-client)).
 
 - **Transport.** One WebSocket, `ws(s)://<server>/ws?orchestrationProtocol=2` (`socket_url`),
   through tungstenite and rustls with the system's roots. Plain `ws://` is accepted only towards

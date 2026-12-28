@@ -30,6 +30,14 @@ class Pages(unittest.TestCase):
         self.assertIn("has_space", self.problems(PAGE.replace("has_room", "has_space"))[0])
         self.assertIn("src/old.rs", self.problems(PAGE.replace("see `src/draw.rs`", "see `src/old.rs`"))[0])
 
+    def test_a_file_named_alone_and_each_part_of_a_name_are_looked_up(self):
+        for gone in ("gone.py", "gone.toml", "Gone::has_room"):
+            self.assertIn(gone, self.problems(PAGE.replace("see `src/draw.rs`", f"see `{gone}`"))[0])
+        self.assertEqual(self.problems(PAGE.replace("see `src/draw.rs`", "see `one.rs`, `*.new.test.ts`")), [])
+
+    def test_only_what_is_not_built_yet_may_name_what_does_not_exist(self):
+        self.assertIn("src/old.rs", self.problems(PAGE + "\n## After\n\n- **It draws.** See `src/old.rs`.\n")[0])
+
     def test_plain_words_and_what_a_build_makes_are_let_through(self):
         self.assertEqual(self.problems(PAGE.replace("see `", "`main`, `cargo test --workspace`, `~/a/b`, `target/release/it`, `")), [])
 
@@ -51,7 +59,20 @@ class Pages(unittest.TestCase):
             (root / "docs/rules/README.md").write_text(PAGE)
             self.assertEqual(rules.concerning(root, ["src/draw.rs"]), ["docs/rules/deep/draw.md"])
             self.assertEqual(rules.concerning(root, ["src"]), ["docs/rules/deep/draw.md"])
+            self.assertEqual(rules.concerning(root, ["."]), ["docs/rules/deep/draw.md"])
             self.assertEqual(rules.concerning(root, ["src/draw"]), [])
+            (root / "docs/rules/deep/draw.md").write_text(PAGE.replace("`src/draw.rs`", "`src/*/one.rs`", 1))
+            self.assertEqual(rules.concerning(root, ["src/deep/one.rs"]), ["docs/rules/deep/draw.md"])
+            self.assertEqual(rules.concerning(root, ["src/deep/two.rs"]), [])
+
+    def test_a_path_is_understood_however_it_is_written(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / "src").mkdir()
+            for written in ("src/draw.rs", "./src/draw.rs", "draw/../src/draw.rs", str(root / "src/draw.rs")):
+                self.assertEqual(rules.in_repository(root, root, written), "src/draw.rs")
+            self.assertEqual(rules.in_repository(root, root / "src", "draw.rs"), "src/draw.rs")
+            self.assertIsNone(rules.in_repository(root, root, "/elsewhere/draw.rs"))
 
     def test_what_is_read_whole_stays_short(self):
         with tempfile.TemporaryDirectory() as folder:

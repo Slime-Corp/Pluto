@@ -12,8 +12,9 @@ about 30: the owner accepted it on 2026-11-07.
 | Where | What | Duration | Date |
 |---|---|---|---|
 | The owner's desktop, 8 build jobs | the whole check, nothing built, the crates downloaded | 8 min 50 s, the load at 45 | 2026-12-28 |
-| The owner's desktop, 4 build jobs | `--fast`, after a change of one file of the client | 38 s, the load at 24 | 2026-12-28 |
-| The owner's desktop, 4 build jobs | `--fast`, nothing changed | 21 s, the load at 18 | 2026-12-28 |
+| The owner's desktop, 4 build jobs | the whole check, the dependencies already built | 6 min, other sessions at work | 2026-12-28 |
+| The owner's desktop, 16 build jobs | `--fast`, after a change of one file of the client | 38 s, the load at 24 | 2026-12-28 |
+| The owner's desktop, 16 build jobs | `--fast`, nothing changed | 21 s, the load at 18 | 2026-12-28 |
 | CI, `ubuntu-24.04` | the whole check, with the cache | 7 min 26 s; the job 9 min | 2026-12-28 |
 | CI's Android job, `ubuntu-24.04` | `--apk`, with the cache | the job 16 min | 2026-12-28 |
 | CI, `windows-2025` and `macos-15` | the root's portable crates, with the cache | the job 40 s and 30 s | 2026-12-28 |

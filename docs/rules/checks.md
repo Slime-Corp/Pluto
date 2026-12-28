@@ -3,7 +3,8 @@
 Concerns: `scripts/check.sh`, `.github/workflows`, `scripts/dependency-direction.py`, `dependency-direction.toml`,
 `deny.toml`, `frozen/deny.toml`, `clippy.toml`, `scripts/bench-tools-clippy`, `rust-toolchain.toml`, `flake.nix`,
 `Cargo.toml`, `frozen/Cargo.toml`, `scripts/fork-replay.sh`, `crates/pluto-recording`, `scripts/fuzz.sh`,
-`frozen/fuzz`, `scripts/android-apk.sh`
+`frozen/fuzz`, `scripts/android-apk.sh`, `android`, `frozen/crates/pluto-ffi`, `frozen/crates/pluto-core`,
+`frozen/src/fuzzing.rs`, `scripts/sign-off.py`, `.cargo/config.toml`
 
 What each check does is at the head of `scripts/check.sh`.
 
@@ -14,8 +15,8 @@ What each check does is at the head of `scripts/check.sh`.
   minutes with CI's cache; a run without the cache may take about 30 (owner).
 - **`--fast` is for each commit, never enough to merge or to say that the work is done.** It names what it left out. A
   check that it leaves out stays in the whole run.
-- **`--apk` passes before a commit that changes `android/`, `frozen/crates/pluto-ffi` or `frozen/crates/pluto-core` is
-  pushed**, in `nix develop .#mobile` (owner). CI runs it only when what the app is built from changes, and weekly: a
+- **`--apk` passes before a push that touches `android/`, `frozen/crates/pluto-ffi` or `frozen/crates/pluto-core`**, in
+  `nix develop .#mobile` (owner). CI runs it only when what the app is built from changes, and weekly: a
   crate that `frozen/crates/pluto-ffi` comes to depend on, or a file that its build reads, is added to both lists of
   `.github/workflows/android.yml`.
 - **A check that fails on `main` is repaired before any new work.** Weakening one waits for the owner's go.
@@ -24,14 +25,14 @@ What each check does is at the head of `scripts/check.sh`.
 
 ## Two workspaces
 
-- **The root never depends on `frozen/`,** and its checks never build eframe: `scripts/dependency-direction.py` refuses a
-  path crate outside `crates/`, a crate missing from the table's layers, and a dependency on a higher layer.
+- **The root never depends on `frozen/`,** and its checks never build eframe: `scripts/dependency-direction.py` refuses
+  a path crate outside `crates/`, a crate missing from the table's layers, and a dependency on a higher layer.
 - **One policy of dependencies for each workspace,** `deny.toml` and `frozen/deny.toml`, each exception with its reason.
   Refused: one policy for both, since the exceptions that egui's dependencies need would cover the tools too.
 - **One `target/` for both,** set in `.cargo/config.toml`. `target/release/pluto` is the client that the owner's
   shortcut starts: no binary of the root is named `pluto`.
-- **The compiler's version is in `rust-toolchain.toml` alone,** which the flake and rustup both read. A new compiler is
-  a commit of its own.
+- **The compiler's version is in `rust-toolchain.toml`,** which the flake and rustup both read, and in the
+  `rust-version` of both workspaces' manifests. A new compiler is a commit of its own, which changes the three.
 
 ## What CI cannot run
 
@@ -40,10 +41,10 @@ What each check does is at the head of `scripts/check.sh`.
   `crates/pluto-recording/src`, its manifest, its recordings, `crates/pluto-recording/fork-harness`,
   `scripts/fork-replay.sh` or the crate's locked dependencies makes the plain check fail until that replay. Never write
   the stamp by hand.
-- **Fuzzing runs by hand, for a bounded time and memory,** with `scripts/fuzz.sh`. Every reader of text from outside has
-  a target in `frozen/fuzz`; an input that failed is kept in `frozen/fuzz/regressions`, which the crates' tests replay on the
-  stable compiler. Refused: random inputs in ordinary tests (proptest), which nothing guides and which find less in a
-  parser.
+- **Fuzzing runs by hand, for a bounded time and memory,** with `scripts/fuzz.sh`. Every new reader of text from outside
+  gets a target in `frozen/fuzz`; those that have none yet are in the [debt](../debt.md); an input that failed is kept
+  in `frozen/fuzz/regressions`, which the crates' tests replay on the stable compiler. Refused: random inputs in
+  ordinary tests (proptest), which nothing guides and which find less in a parser.
 - **Nothing becomes public to be fuzzed.** The entry points are in a module that only the `fuzzing` feature and the
   tests compile (`frozen/crates/pluto-core/src/fuzzing.rs`, `frozen/src/fuzzing.rs`).
 
