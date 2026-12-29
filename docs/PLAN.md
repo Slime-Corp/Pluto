@@ -50,6 +50,16 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 - **Refused by the owner that day**: also building the large screens that wait for uwui
   ([the list](chat.md#what-waits)); the computer alone, without the phone.
 
+## The chat beyond CH5
+
+**CH6 through CH8 and a Typst LB6 plugin follow CH5 before uwui**, on desktop and phone together (owner, 2026-12-29),
+[framed, none built](chat-beyond.md#milestones-after-ch5): clean-up, guided setup, honest usage, always-on web search
+with offline switch and `Deep research` rename (CH6); sandboxed Poppler/Tesseract OCR, audio/video STT, Snowball FR/EN
+FTS5 in a separate Pluto DB and a 1-at-a-time Heavy-Job Coordinator (CH7); bidirectional `ChatGuard` and standalone
+read-only MCP connectors for Obsidian, Zotero, RSS/Atom and read-only GitHub (CH8), under [its rules](rules/chat-beyond.md).
+A one-day voice trial runs separately; rich Canvas editing, duplex voice and bulk history import stay deferred;
+multi-model compare and true at-rest encrypted locked chats stay unified in [C8](plan/c8-what-the-drawings-add.md).
+
 ## Open milestones
 
 ### A3 — The switch, its end
