@@ -810,6 +810,35 @@ fn a_browser_tab_reaches_what_it_asks_for() {
     }
 }
 
+/// Chromium asks before it opens a site of the internet over plain http. Its question is shown in the
+/// tab, and its button opens the site.
+#[test]
+fn a_site_over_plain_http_opens_after_the_browsers_question() {
+    let page = "<!doctype html><title>over http</title>";
+    let files = Files::from([("/a".into(), ("text/html".into(), page.into()))]);
+    let port = listen(move |mut stream| {
+        serve(&mut stream, &files, "");
+    });
+    let net = Net::new(&[], &[]);
+    let preview = net.browser();
+    // Chromium asks for a name of the internet, not for one that only a home's network knows.
+    let url = format!("http://device.example.com:{port}/a");
+    preview.open(1, Some(url.clone()));
+    let tab = wait(&preview, "question", |tab| {
+        preview.resize(1, 800, 600, 1.0);
+        tab.url == url && !tab.title.is_empty() && tab.frame.is_some()
+    });
+    assert_ne!(tab.title, "over http", "opened without a question");
+    // The button is made as large as the tab, so that the click finds it in any version.
+    let button = "document.getElementById('proceed-button').style = \
+        'display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999'";
+    preview.evaluate(1, button.into());
+    settle();
+    click(&preview, 400.0, 300.0);
+    let tab = wait(&preview, "site", |tab| tab.title == "over http");
+    assert_eq!(tab.url, url);
+}
+
 /// What a page copies or cuts goes to the computer's clipboard: the browser that draws it has one of
 /// its own.
 #[test]
