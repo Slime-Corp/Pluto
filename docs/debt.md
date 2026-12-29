@@ -318,15 +318,20 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   summary. A reading cut before its news were told is asked again at the next look, and counts twice. The clock of the
   computer put ahead by a day then back lets the limit be passed once, and a wake dated ahead counts until the server
   starts again. No reading was made by a real model: only by the fake one.
-- The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in
-  a memory of its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. A project that its conversation once looked into and that becomes private hides from
-  the chats all that the Bot remembered since. A message that an agent sends there starts no new session, whatever its length.
-  When every session of a day read a page, the next one starts from the questions without their answers. Tried with the fake model
-  alone: how a real one follows its instructions is not known.
-- What the Bot writes first ([step 5 of BT2](bot.md#its-steps)): how a real model chooses between a message and silence is not
-  known. Its cost in dollars is missing where the agent gives none and the prices could not be fetched: the tokens are said. An
-  idea told "Fewer like this" cannot be taken back. Why it wrote is kept for the last hundred messages: an older one looks like an
-  answer. An answer over ten minutes no longer holds its message back, which then comes in the middle of it.
+- The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in a memory of
+  its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. What was remembered
+  in a chat that was deleted since is no longer told to it, even when no page was read there: nothing is left to tell. A
+  project that its conversation or one of its wakes once looked into and that becomes private hides from the chats all
+  that the Bot remembered since; a Bot that looks for ideas soon looked into most of them. A message that an agent sends
+  there starts no new session, whatever its length. When every session of a day read a page, the next one starts from
+  the questions without their answers. Tried with the fake model alone: how a real one follows its instructions is not
+  known.
+- What the Bot writes first ([step 5 of BT2](bot.md#its-steps)): how a real model chooses between a message and silence
+  is not known. Its cost in dollars is missing where the agent gives none and the prices could not be fetched: the
+  tokens are said. An idea told "Fewer like this" cannot be taken back. Why it wrote is kept for the last hundred
+  messages: an older one looks like an answer. An answer over ten minutes no longer holds its message back, which then
+  comes in the middle of it. The thread of a wake goes with it, but T3 keeps the empty rows of its turns, and the agent
+  its transcript in its own home: nothing removes them.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
