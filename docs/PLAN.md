@@ -37,7 +37,7 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
     (done), then LB5, looks, directions and "Build it" (done); and LB2, the versions, the export, the list of what was made and the comments on it (done);
     LB4, the spreadsheets, 3D objects and videos (done), then LB6 (local plugins and Blender 3D/print/render/live
-    window, now), LB7 (Blender 3D video and audio, plus Audio kind) and LB8 (Office `.docx`/`.pptx` and local LibreOffice
+    window, now), LB7 (Blender 3D video and audio, plus Audio kind) and LB8 (Office `.docx`/`.pptx` and local OnlyOffice
     plugin), framed on 2026-12-29 ([rules](rules/local-plugins.md)).
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
