@@ -169,7 +169,9 @@ impl Panel {
 impl Detail {
     /// Whether what shows can be commented: one page, whole.
     fn takes_comments(&self) -> bool {
-        self.views.len() == 1 && self.shown_type() == Some(&FileType::Page)
+        self.beside.shows_page()
+            && self.views.len() == 1
+            && self.shown_type() == Some(&FileType::Page)
     }
 }
 

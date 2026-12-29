@@ -164,6 +164,7 @@ fun MadePage() {
     val core = model.core
     val nav = model.nav
     val view = remember(model.revision) { core.madeOpen() }
+    val parts = remember(model.revision) { core.madeParts() }
     PageFrame(view?.row?.title.orEmpty()) {
         if (view == null) {
             EmptyPage("Not here any more", "Go back to the Library and open it again.")
@@ -188,6 +189,7 @@ fun MadePage() {
         }
         view.busy?.let { PageNote(it) }
         for (note in view.notes) PageNote(note)
+        parts?.let { MadeBeside(it) }
         view.thread?.let { thread ->
             GroupLabel("Where it comes from")
             Group { SetRow("message-square", "Open its conversation") { nav.openPage(Page.Thread(thread)) } }

@@ -326,10 +326,16 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   keeps its old name there until the next change. On the phone, a version of a chat whose first one is among the older chats shows
   apart until that one is loaded, and an archived version is not known: neither goes when the chat is deleted there.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
-  `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
-  a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
+  `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it.
   A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
   took back meanwhile (read in the code, not tried).
+- Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
+  `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
+  agent. A `DESIGN.md` that the code left behind is not noticed: it is read again when the owner asks. Claude asks before it reads the design
+  handed over, which is outside the project, unless its conversation has full access. An agent of code without T3's tools
+  cannot compare. In a narrow window, the buttons over a design already went past its edge; "Build it…" is one more. On the
+  phone, the words to build a design come after those already typed for a new thread, rather than in their place. The place that builds take
+  on the server is counted at each hand-off, not at each comparison.
 - The Library's images ([LB3](library.md#lb3--images)). Grok Build is not offered: its drawing was not tried, and its terms say
   neither that images are in the plan nor how they count; they ask that its images name it. Of Antigravity, one model was
   tried, Gemini Neon; the others are offered on what its documentation says. That its images have run out is read in the words of

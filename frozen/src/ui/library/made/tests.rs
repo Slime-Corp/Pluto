@@ -9,7 +9,7 @@ use crate::app::Page;
 use crate::preview::FakeBrowser;
 use crate::ui::settings_parts::testing::{Client, Sent};
 
-const WIDE: Vec2 = Vec2::new(1280.0, 800.0);
+pub(super) const WIDE: Vec2 = Vec2::new(1280.0, 800.0);
 const NARROW: Vec2 = Vec2::new(480.0, 800.0);
 
 pub(super) fn made(id: &str, title: &str) -> Value {
@@ -19,7 +19,7 @@ pub(super) fn made(id: &str, title: &str) -> Value {
         "threadTitle": "First ideas"})
 }
 
-fn list(made: &[Value]) -> Value {
+pub(super) fn list(made: &[Value]) -> Value {
     json!({"made": made, "total": made.len(), "all": made.len()})
 }
 
@@ -29,7 +29,7 @@ pub(super) fn whole(one: Value) -> Value {
         {"name": "prices.xlsx", "type": "sheet", "sizeBytes": 9, "exports": ["file"]}]})
 }
 
-fn versions(ids: &[&str], can_restore: bool) -> Value {
+pub(super) fn versions(ids: &[&str], can_restore: bool) -> Value {
     let each = ids.iter().map(|id| {
         json!({"id": id, "at": "2026-12-01T10:00:00.000Z", "threadTitle": "First ideas",
             "changed": [format!("{id}.html")], "changedCount": 1})
@@ -39,9 +39,14 @@ fn versions(ids: &[&str], can_restore: bool) -> Value {
 
 /// The client on the Library's page of a server that lists what was made, which has not yet.
 fn waiting(size: Vec2) -> Client {
-    let mut client = Client::new("library-made:", size, None);
-    let app = client.app();
     let capabilities = json!({"libraryKinds": true, "libraryMade": true, "libraryComments": true});
+    waiting_on("library-made:", size, capabilities)
+}
+
+/// The same on a server of these `capabilities`; `prefix` begins the keys that the test looks at.
+pub(super) fn waiting_on(prefix: &'static str, size: Vec2, capabilities: Value) -> Client {
+    let mut client = Client::new(prefix, size, None);
+    let app = client.app();
     app.state.config["environment"]["capabilities"] = capabilities;
     let at = "2026-12-01T10:00:00Z";
     let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 2,
@@ -50,11 +55,14 @@ fn waiting(size: Vec2) -> Client {
             "updatedAt": at, "modelSelection": {"instanceId": "codex", "model": "gpt-6"}}]}});
     app.state.shell(&shell).expect("the shell loads");
     client.steps(3);
-    assert_eq!(
-        client.sent(),
-        [],
-        "nothing is followed while the page is away"
+    let kinds = Sent::Stream(
+        "libraryKinds.subscribe",
+        "library-kinds:live".into(),
+        json!({}),
     );
+    let mut sent = client.sent();
+    sent.retain(|sent| *sent != kinds);
+    assert_eq!(sent, [], "nothing is followed while the page is away");
     client.app().open_library();
     let kinds = json!({"row": [], "off": [], "phone": [], "shapes": []});
     client.answer("library-kinds:live", Ok(kinds));
