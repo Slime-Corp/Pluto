@@ -247,11 +247,7 @@ impl App {
                 .or_else(|| first()?["instanceId"].as_str())
                 .map(str::to_owned);
         }
-        // The picker lists the providers of the server's config: it is lent this list meanwhile.
-        let config = &mut self.state.config;
-        let providers = std::mem::replace(&mut config["providers"], Value::Array(offered));
-        let chosen = self.model_picker_popup(ui, anchor, menu, current, true, None);
-        self.state.config["providers"] = providers;
+        let chosen = self.picker_among(ui, anchor, menu, current, offered);
         if self.open_menu.as_deref() != Some(menu) {
             // The next opening asks again those that failed.
             let lists = &mut self.text_generators.lists;
@@ -260,9 +256,26 @@ impl App {
         chosen
     }
 
+    /// The model picker over `offered`, below `anchor`.
+    pub(in crate::ui) fn picker_among(
+        &mut self,
+        ui: &mut Ui,
+        anchor: Rect,
+        menu: &str,
+        current: ModelSelection,
+        offered: Vec<Value>,
+    ) -> Option<ModelSelection> {
+        // The picker lists the providers of the server's config: it is lent this list meanwhile.
+        let config = &mut self.state.config;
+        let providers = std::mem::replace(&mut config["providers"], Value::Array(offered));
+        let chosen = self.model_picker_popup(ui, anchor, menu, current, true, None);
+        self.state.config["providers"] = providers;
+        chosen
+    }
+
     /// The providers that write texts, then a stand-in for each generator that is on
     /// (`textGeneratorSnapshot`). It never leaves the pickers.
-    fn writers(&self, current: &ModelSelection) -> Vec<Value> {
+    pub(in crate::ui) fn writers(&self, current: &ModelSelection) -> Vec<Value> {
         let generators = wire::generators(&self.state.config["settings"]);
         let named = |id: &Value| {
             let id = id.as_str().unwrap_or_default();

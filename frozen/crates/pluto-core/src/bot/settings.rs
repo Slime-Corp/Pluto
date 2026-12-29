@@ -1,8 +1,10 @@
-//! What the owner sets of the Bot, and what its quiet hours keep for their end.
+//! What the owner sets of the Bot, and what its quiet hours keep for their end. The model that it
+//! may wake is in `wakes`.
 
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 
+use super::wakes::Wakes;
 use crate::forge::filled;
 use crate::timeline::parse_time;
 
@@ -10,6 +12,33 @@ use crate::timeline::parse_time;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings {
     pub quiet: Option<Quiet>,
+    /// None: no model is ever called.
+    pub wakes: Option<Wakes>,
+}
+
+/// What to change of them: what is `None` stays as it is, `Some(None)` turns it off.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Change {
+    pub quiet: Option<Option<Quiet>>,
+    pub wakes: Option<Option<Wakes>>,
+}
+
+impl Change {
+    pub fn is_none(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// As the contract writes it.
+    pub(super) fn written(&self) -> Value {
+        let mut change = json!({});
+        if let Some(quiet) = &self.quiet {
+            change["quiet"] = quiet.as_ref().map_or(Value::Null, Quiet::written);
+        }
+        if let Some(wakes) = &self.wakes {
+            change["wakes"] = wakes.as_ref().map_or(Value::Null, Wakes::written);
+        }
+        change
+    }
 }
 
 /// The hours when only reminders are told, on the wall of a time zone.
@@ -34,6 +63,7 @@ impl Settings {
         value.as_object()?;
         Some(Self {
             quiet: Quiet::read(&value["quiet"]),
+            wakes: Wakes::read(&value["wakes"]),
         })
     }
 }
@@ -59,7 +89,7 @@ impl Quiet {
     }
 
     /// As the contract writes them.
-    pub(super) fn written(&self) -> Value {
+    fn written(&self) -> Value {
         json!({"from": self.from, "to": self.to, "timeZone": self.time_zone})
     }
 
@@ -116,10 +146,14 @@ mod tests {
             "Quiet hours: 2 things wait until 08:00."
         );
 
-        let call = Call::SetQuiet(Some(night));
+        let set = |quiet| {
+            let wakes = None;
+            Call::ChangeSettings(Change { quiet, wakes })
+        };
+        let call = set(Some(Some(night)));
         assert_eq!(call.method(), "bot.changeSettings");
         assert_eq!(call.payload(), json!({ "quiet": quiet }));
-        assert_eq!(Call::SetQuiet(None).payload(), json!({"quiet": null}));
+        assert_eq!(set(Some(None)).payload(), json!({"quiet": null}));
     }
 
     #[test]
