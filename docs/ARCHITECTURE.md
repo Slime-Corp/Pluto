@@ -459,7 +459,7 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
 - `scripts/check.sh` runs every automated check, over both workspaces in turn; CI runs it on every
   push and pull request, runs `--apk` when what the Android app is built from changes, and
   weekly, builds and tests the root workspace's portable crates on Windows and macOS, and checks
-  a pull request's sign-off (`scripts/sign-off.py`) ([ADR-0056](adr/0056-the-checks-and-ci.md)).
+  the sign-off of a contributor's pull request (`scripts/sign-off.py`) ([ADR-0056](adr/0056-the-checks-and-ci.md)).
 - Tests: in the modules of each crate, and `frozen/tests/ui.rs`, which drives the desktop's
   screens with `egui_kittest` without rendering them, so without a GPU. The Android app has
   Kotlin unit tests (`android/app/src/test/`), which `scripts/check.sh --apk` runs. The

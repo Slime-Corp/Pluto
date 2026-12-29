@@ -1,8 +1,8 @@
 # Runs scripts/check.sh, unchanged, in the project's Nix shell, at every push to any branch, on every
 # pull request and once a week; builds and tests the root workspace's portable crates on Windows and
-# macOS; checks a pull request's sign-off (docs/adr/0056-the-checks-and-ci.md). Actions are pinned to
-# commit SHAs, with the release they correspond to in a comment. Pull requests run with
-# `pull_request`, never `pull_request_target`: no secret, and read-only permissions.
+# macOS; checks the sign-off of a contributor's pull request (docs/adr/0056-the-checks-and-ci.md).
+# Actions are pinned to commit SHAs, with the release they correspond to in a comment. Pull requests
+# run with `pull_request`, never `pull_request_target`: no secret, and read-only permissions.
 name: CI
 
 # A new push to the same branch supersedes the run in progress.
@@ -110,10 +110,10 @@ jobs:
             target
           key: portable-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml') }}
 
-  # Every commit of a pull request carries its author's sign-off
-  # (docs/adr/0055-outside-contributions-under-a-dco.md).
+  # Every commit of a pull request from another repository carries its author's sign-off
+  # (docs/rules/checks.md). A branch of this one is the owner's own work, which has none.
   sign-off:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
