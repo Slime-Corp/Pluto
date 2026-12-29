@@ -21,6 +21,7 @@ use std::sync::{Arc, Weak, mpsc};
 use std::time::Duration;
 
 use pluto_core::chat_files::ChatFiles;
+use pluto_core::chat_tools;
 use pluto_core::model::{Project, State, Thread};
 use pluto_core::protocol::{Action, Event, Route};
 use pluto_core::server_link::{Sending, ServerLink, TOO_MANY};
@@ -1210,6 +1211,11 @@ impl Session {
         self.resubscribe = if online { None } else { id };
         if online {
             self.send(selected);
+            let chat = self.selected.as_deref();
+            if let Some(agent) = chat.and_then(|id| self.chat_agent(id)) {
+                let payload = json!({"instanceId": agent});
+                self.request("chat-keep-ready", "chats.keepReady", payload);
+            }
         }
         match self.selected.clone() {
             Some(id) => self.keep_place(Some(&id)),
@@ -1217,6 +1223,15 @@ impl Session {
         }
         self.sweep_temporary();
         self.seek_absent();
+    }
+
+    /// The agent of the chat `id`, for the server to keep ready while the chat is in use; none for a
+    /// thread of code, nor on a server that does not know the request.
+    fn chat_agent(&self, id: &str) -> Option<String> {
+        chat_tools::read(self.settings())?;
+        let thread = self.thread(id)?;
+        let agent = thread.model_selection.instance_id.clone();
+        (self.space(&thread).is_chat() && !agent.is_empty()).then_some(agent)
     }
 
     /// Follows the open thread again after it failed to load.
@@ -1519,6 +1534,21 @@ mod tests {
         let at = "2026-01-01T00:00:00.000Z";
         json!({"id": id, "projectId": project, "title": id, "createdAt": at, "updatedAt": at,
             "status": "idle", "lineage": lineage})
+    }
+
+    #[test]
+    fn a_chat_has_its_agent_kept_ready() {
+        let on_codex = |project| {
+            let mut thread = a_thread(project, project, json!({}));
+            thread["modelSelection"] = json!({"instanceId": "codex", "model": "m"});
+            thread
+        };
+        let mut session = session_with(json!([on_codex("temporary"), on_codex("p")]));
+        assert_eq!(session.chat_agent("temporary"), None, "an older server");
+        session.state.config["settings"] = json!({"chatTools": {}});
+        assert_eq!(session.chat_agent("temporary").as_deref(), Some("codex"));
+        assert_eq!(session.chat_agent("p"), None, "a thread of code");
+        assert_eq!(session.chat_agent("unknown"), None);
     }
 
     fn child_of(parent: &str, relationship: &str, side_chat: bool) -> Value {

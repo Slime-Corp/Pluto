@@ -6,7 +6,7 @@ is served by the same agents as code. The status is in the [plan](PLAN.md); why 
 
 - [ADR-0114](adr/0114-the-chats-foundations-before-uwui.md): what is built, and why;
 - [ADR-0115](adr/0115-one-memory-its-traces-and-who-receives-it.md): the memory;
-- [ADR-0116](adr/0116-what-a-chats-agent-is-given.md): the instructions, tools and search of a chat;
+- [What a chat's agent is given](rules/a-chats-agent.md): the instructions, tools and search of a chat;
 - [ADR-0020](adr/0020-the-chat.md): the whole of what the chat is to become.
 
 ## The need
@@ -114,29 +114,16 @@ design session.
 - **Done** on 2026-12-26, with the edit of any message as a new version, and the look of a chat kept
   while the server reconnects.
 
-### CH2 — A chat of its own (2 to 3 sessions, server)
+### CH2 — A chat of its own, done
 
-- **Delivers.**
-  - The *chat profile* of [ADR-0116](adr/0116-what-a-chats-agent-is-given.md) for Claude Code, Codex
-    and OpenCode: about ten tools, the others refused and not only hidden; instructions without T3's
-    text for code; none of the owner's coding rules, tool servers or connectors but those they tick;
-    mathematics asked for in the form the clients draw; the answer kept in the owner's language.
-  - Live search with Codex; Brave's search and the reading of pages for agents that have none. They
-    are written already, taken from the Ollama driver before it left
-    (`apps/server/src/mcp/toolkits/web/`); no tool offers them yet.
-  - The agent kept ready while the chat is used.
-  - PDF, Office and spreadsheet files tried with each agent; what fails is written down.
-- **Touches.** `McpHttpServer.ts`, `ClaudeAdapter.ts`, `CodexAdapter.ts`, all three already changed by
-  Pluto's layer; the rest in Pluto's packages.
-- **Waits** for A1's lots to be merged. The owner gets it after A3.
-- **Measured.** With the real programs on `pluto-fake-model`, in a throwaway home that holds stand-ins
-  for the owner's rules and for a tool server:
-  - tokens before the first message, for each agent, memory apart: 5,000 at most for Claude; the
-    figure for Codex and OpenCode is set by the first measure;
-  - from sending to the first word shown, ten runs, cold and warm, each part apart;
-  - pandas and matplotlib draw a chart.
-- **Judged by the owner**, on their go: ten of their own questions to the same model, answered by
-  Pluto before, by Pluto after, and by the vendor's own application, noted without knowing which.
+Done on 2026-12-28: what a chat's agent is given, why and what was refused are now [rules](rules/a-chats-agent.md); the figures
+are in the [measurements](measurements.md#a-chats-agent), what falls short in the [debt](debt.md#the-server).
+
+- **Files tried with each agent.** Claude reads a PDF as it is. A spreadsheet and an Office document are read by all three,
+  their text beside the file or through Python. A PDF is not read by Codex, nor by a model of OpenCode that takes none.
+  pandas and matplotlib draw a chart in all three.
+- **Left, for the owner's go**: ten of their own questions to the same model, answered by Pluto before, by Pluto after, and
+  by the vendor's own application, noted without knowing which. It spends their quota, so no agent runs it alone.
 
 ### CH3 — One memory that knows the owner (2 sessions, server, then both clients)
 
@@ -149,7 +136,9 @@ design session.
   copy is kept.
 - **Measured.** At most 1,500 tokens added to a chat, by a stated rule of selection. For each agent: a
   memory corrected is used corrected at the next message of the same chat. Two chats, the background
-  writer and the owner writing at once: nothing lost. Nothing of a private project leaves it.
+  writer and the owner writing at once: nothing lost. Nothing of a private project leaves it. A page of
+  the web cannot have a chat look up other threads or the memory and carry what it finds out: the
+  guard is stated and tested.
 
 ### CH4 — An answer that shows what it did (2 sessions, both clients)
 
@@ -174,7 +163,7 @@ design session.
 
 ## Order
 
-CH1, done. Then CH2, CH3, CH4 and CH5, now, before uwui: the [plan](PLAN.md#the-chat-the-bot-and-the-library) says why.
+CH1 and CH2, done. Then CH3, CH4 and CH5, now, before uwui: the [plan](PLAN.md#the-chat-the-bot-and-the-library) says why.
 CH5 waits for the versions and the export of the [Library](library.md#milestones) (LB2).
 
 ## What waits

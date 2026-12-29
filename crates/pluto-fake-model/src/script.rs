@@ -20,9 +20,12 @@
 //! that tool's call, and the next segment answers once the client sends the tool's result back.
 //! The last segment of a turn has no tool, so that every turn ends. In the server's chat mode, a
 //! turn is one answer: its segments' texts joined ([`Script::chat_text`]), without the tool calls.
+//! A tool's `role` is `shell`, `read` (a `path`) or `named`, any tool by its own name:
+//! `{ "role": "named", "name": "memory_save", "arguments": { "text": "Likes tea." } }`.
 //! A request that is not a turn's (a client's title or summary request) gets `side_answer`, shaped
 //! as the JSON it asks for when it asks for structured output (the routes in [`crate::server`]).
 
+use crate::tools;
 use serde::Deserialize;
 use std::fmt;
 
@@ -109,6 +112,13 @@ pub enum ToolCall {
     Read {
         /// The path of the file to read.
         path: String,
+    },
+    /// Call a tool by its own name, such as one of an MCP server's.
+    Named {
+        /// The tool's name, without what the client puts before it (`mcp__server__`, `server_`).
+        name: String,
+        /// The arguments, sent as they are.
+        arguments: serde_json::Value,
     },
 }
 
@@ -198,6 +208,16 @@ impl Script {
             return Err(ScriptError::Pace);
         }
         Ok(())
+    }
+
+    /// Whether a turn calls `tool` by its own name.
+    pub fn names(&self, tool: &str) -> bool {
+        self.turns
+            .iter()
+            .flat_map(|turn| &turn.segments)
+            .any(|segment| {
+                matches!(&segment.tool, Some(ToolCall::Named { name, .. }) if tools::is_named(tool, name))
+            })
     }
 
     /// A turn's texts as one chat answer: its segments' texts, in order, each a paragraph apart

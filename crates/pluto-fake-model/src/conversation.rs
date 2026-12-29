@@ -185,7 +185,7 @@ pub fn read(api: Api, body: &Value, body_len: usize) -> Result<Conversation, Str
     let tools = fields
         .get("tools")
         .and_then(Value::as_array)
-        .map(|tools| tools.iter().filter_map(tool_spec).collect())
+        .map(|tools| tools.iter().flat_map(tool_specs).collect())
         .unwrap_or_default();
 
     let include_usage = api == Api::ChatCompletions
@@ -271,6 +271,23 @@ fn instructions_bytes(api: Api, body: &Value) -> usize {
             .map(compact_len)
             .sum(),
     }
+}
+
+/// The tools of one entry of `tools`: itself, or, for a `namespace` of Responses (an MCP server's
+/// tools), each it holds, named `<namespace>.<name>`.
+fn tool_specs(entry: &Value) -> Vec<ToolSpec> {
+    let Some(tools) = entry.get("tools").and_then(Value::as_array) else {
+        return tool_spec(entry).into_iter().collect();
+    };
+    let namespace = entry.get("name").and_then(Value::as_str).unwrap_or("");
+    tools
+        .iter()
+        .filter_map(tool_spec)
+        .map(|spec| ToolSpec {
+            name: format!("{namespace}.{}", spec.name),
+            ..spec
+        })
+        .collect()
 }
 
 /// A client's tool, from any API's form: Anthropic's flat `input_schema`, Responses' flat
