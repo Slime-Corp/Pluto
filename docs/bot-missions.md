@@ -35,7 +35,7 @@ the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flow
    Test the flat, the competing plans and the project with a supplied dependency list. A snapshot has a date.
    It cannot tell us what has changed on the person's machine since.
 3. **BT5 — Find what the person did not know to follow.** Search within the agreed limits even if no known page
-   changed. Use [checked quotations](chat.md#ch5--research-whose-quotes-are-checked-2-sessions-both)
+   changed. Use [checked quotations](rules/research.md)
    and [versions](rules/what-agents-made.md) for a report. Pass the thesis and exhibition cases. For projects,
    pass the weekly review and more frequent advisory check below. Verify a fix against an authorised
    revision before claiming it applies. Check fresh inputs even if the upstream advisory has not changed.

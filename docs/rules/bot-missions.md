@@ -43,7 +43,7 @@ The [cases and checks](../bot-missions.md) describe the work after BT2. Until ea
   to add to [personal memory](memory.md) or to disclose anything outside the mission.
 - **External evidence keeps its origin.** Store the source and time of an observation. An excerpt or
   summary shown later still counts as outside material, including in another conversation. Keep it
-  out of the Bot's trusted overview. Check quoted words as in [CH5](../chat.md#ch5--research-whose-quotes-are-checked-2-sessions-both).
+  out of the Bot's trusted overview. Check quoted words as in [a chat's research](research.md).
   Finding the words cannot prove the claim.
 - **Some messages can go automatically to named recipients** (owner). This is a separate permission.
   Searching, reading, drafting and the Bot's level of initiative never grant it. It changes no rule for
