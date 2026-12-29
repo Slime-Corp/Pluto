@@ -886,11 +886,13 @@ fn switches(scale: f32, server: &str) -> Vec<String> {
         // Nothing is asked of Google that no page asked for: without these, Chromium asks for the
         // updates of its parts, for the accounts signed in, for what its search box may offer and
         // for the time, each time it starts; now and then, for models that guess what a page
-        // needs; and for what its fields are for, at each page that has some.
+        // needs; and for what its fields are for, at each page that has some. The last of the features
+        // hides Chromium's notice before a site over plain http, with its button to go on: it asks
+        // in a window of its own, which a browser without a screen never shows.
         "--disable-component-update",
         "--gaia-url=http://127.0.0.1:9",
         "--google-base-url=http://127.0.0.1:9/",
-        "--disable-features=NetworkTimeServiceQuerying,PreconnectToSearch,AutofillServerCommunication",
+        "--disable-features=NetworkTimeServiceQuerying,PreconnectToSearch,AutofillServerCommunication,HttpsFirstDialogUi",
         "--optimization-guide-service-get-models-url=http://127.0.0.1:9",
         "--optimization-guide-service-get-hints-url=http://127.0.0.1:9",
     ]
@@ -1912,8 +1914,11 @@ fn drive(
                 let Some(tab) = tab_of(session) else {
                     continue;
                 };
-                let url = params["frame"]["url"]
-                    .as_str()
+                // A page of the browser's own, which says why a site did not open, stands for it.
+                let missed = params["frame"]["unreachableUrl"].as_str();
+                let url = missed
+                    .filter(|url| url.starts_with("http"))
+                    .or(params["frame"]["url"].as_str())
                     .unwrap_or_default()
                     .to_owned();
                 update(tab, &mut |state| {
@@ -2624,6 +2629,24 @@ mod tests {
     #[test]
     fn the_browser_starts_at_the_windows_scale() {
         assert!(switches(1.5, "").contains(&"--force-device-scale-factor=1.5".to_owned()));
+    }
+
+    /// Chromium's notice before a site over plain http is a page of its own.
+    #[test]
+    fn a_site_that_did_not_open_keeps_its_address() {
+        let mut browser = Browser::new();
+        for (missed, shown) in [
+            ("http://box.test/a", "http://box.test/a"),
+            ("mailto:a@b.test", "chrome-error://chromewebdata/"),
+        ] {
+            browser.write(
+                json!({"method": "Page.frameNavigated", "sessionId": "session",
+                "params": {"frame": {"id": "main-frame", "url": "chrome-error://chromewebdata/",
+                "unreachableUrl": missed}}}),
+            );
+            browser.until("Page.getNavigationHistory");
+            assert_eq!(browser.preview.tab(1).expect("the tab").url, shown);
+        }
     }
 
     /// A page's own world never has the words, and cannot change what counts them.

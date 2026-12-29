@@ -93,7 +93,7 @@ Sent to Yuna on 2026-12-26; its own documents say what it decides.
 | 7 | An agent's input is not the person's presence: it lights no screen | With the desktop's features |
 | 8 | A window's place and its changes given to Hollow, for marks that follow it | With Hollow's interface |
 | 9 | For an agent's own Yuna: a lasting home beside the throwaway one, with a keyring, the network and sound; shown in a window of the desktop, where the person signs in | With the test output in a window |
-| 10 | In `yuna mcp`: wait until a window has settled; refuse a click aimed at a picture that has changed; say what each tool returns | Any time |
+| 10 | In `yuna mcp`: wait until a window has settled; refuse a click aimed at a picture that has changed; say what each tool returns | There since Yuna's M2.20, on an agent's own seat |
 
 Not asked: a live window moved from one compositor to another, which nothing does (a project is opened
 again on the other side, or the agent's screen is shown in a window); a second seat, which Chromium

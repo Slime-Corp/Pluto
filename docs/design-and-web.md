@@ -63,7 +63,8 @@ A session is one agent's work on one milestone; the sizes are rough.
   and the tools' texts; the owner's profile shown, and cleared
   ([ADR-0108](adr/0108-one-browser-profile-for-the-owner.md)); for agents, one check of a page at
   three widths, with its errors, its overflows and captures at full definition, and local styles and
-  scripts taken in as images are.
+  scripts taken in as images are. Added since, at the owner's request: a site over plain `http` opens
+  after Chromium's own notice, by its button, in the owner's tabs; an agent is refused as before.
 - **Touches.** The Nix package, `designCharter.ts`, `apps/server/src/htmlRender/`, the `html` tools,
   additions of Pluto's own.
 - **Measured.** Scrolling at 30 frames a second or more, a click to its frame in 60 ms or less, at
