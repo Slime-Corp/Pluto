@@ -11,6 +11,7 @@
 //   --settings=<file>  a patch of the server's settings, where $HOME is the throwaway home
 //   --idle=<seconds>   a wait before the first message, for what the server's start left running
 //   --ready            opens the chats as a client does, a few seconds before writing
+//   --bot              what a model that the Bot wakes is given instead, to read a log of failed tests
 //   --out=<folder>     where the requests that the model received are kept whole
 // PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
 // binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
@@ -69,6 +70,11 @@ async function enterSandbox() {
   const programs = ["claude", "codex", "opencode", "bash", "sh", "git", "node", "bwrap", "cat", "ls", "ps",
     "grep", "sed", "uname", "printenv", "env", "which", ...(server.length === 1 ? server : [])];
   for (const name of programs) fs.symlinkSync(found(name), path.join(bin, path.basename(name)));
+  if (flags.includes("--bot")) {
+    // GitHub's command line, as the Bot asks it: the branch's checks, then the log of the one that failed.
+    fs.writeFileSync(path.join(bin, "gh"), `#!/bin/sh\ncase "$*" in\n*graphql*) cat "$HOME/checks.json";;\n` +
+      `*/logs) cat "$HOME/job.log";;\n*) exit 1;;\nesac\n`, { mode: 0o755 });
+  }
   if (process.env.PLUTO_SANDBOX_PYTHON) {
     fs.symlinkSync(process.env.PLUTO_SANDBOX_PYTHON, path.join(bin, "python3"));
   }
@@ -149,6 +155,15 @@ args = ["${mail}"]\n`);
     model: "ollama/fake-model",
     mcp: { mail: { type: "local", command: [node, mail] } },
   }));
+  if (flags.includes("--bot")) {
+    // Read with none of this file's settings, Codex is told of the fake model by its arguments.
+    const file = path.join(home, ".codex/config.toml");
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^model_provider = .*\n/m, ""));
+  }
+  const fakeProvider = { name: "Fake", base_url: `http://127.0.0.1:${SEEN_PORT}/v1`, wire_api: "responses", env_key: "FAKE_KEY" };
+  const launchArgs = ["model_provider=fake",
+    ...Object.entries(fakeProvider).map(([key, value]) => `model_providers.fake.${key}=${value}`)]
+    .map((setting) => `-c ${setting}`).join(" ");
   const variables = (record) => Object.entries(record).map(([name, value]) => ({ name, value }));
   write("pluto/userdata/settings.json", JSON.stringify({
     providerInstances: {
@@ -156,7 +171,8 @@ args = ["${mail}"]\n`);
         ANTHROPIC_BASE_URL: `http://127.0.0.1:${SEEN_PORT}`, ANTHROPIC_AUTH_TOKEN: "fake",
         DISABLE_TELEMETRY: "1", DISABLE_ERROR_REPORTING: "1", DISABLE_AUTOUPDATER: "1",
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" }) },
-      codex: { driver: "codex", enabled: true, environment: variables({ FAKE_KEY: "fake" }) },
+      codex: { driver: "codex", enabled: true, environment: variables({ FAKE_KEY: "fake" }),
+        ...(flags.includes("--bot") ? { config: { launchArgs } } : {}) },
       opencode: { driver: "opencode", enabled: true,
         environment: variables({ OPENCODE_DISABLE_MODELS_FETCH: "1" }) },
     },
@@ -280,17 +296,63 @@ function contents(entry) {
   const size = (value) => Buffer.byteLength(JSON.stringify(value ?? ""));
   const messages = body.messages ?? body.input ?? [];
   const roles = (message) => ["system", "developer"].includes(message.role);
-  const tools = (body.tools ?? []).flatMap((tool) =>
+  // Codex gives a model of its own catalogue most of its tools among the messages.
+  const given = [...(body.tools ?? []), ...messages.flatMap((m) => m.type === "additional_tools" ? m.tools : [])];
+  const tools = given.flatMap((tool) =>
     tool.type === "namespace" ? tool.tools.map((inner) => `${tool.name}.${inner.name}`)
       : [tool.name ?? tool.function?.name ?? tool.type]);
   return {
     total: Buffer.byteLength(entry.body),
-    instructions: size(body.system ?? body.instructions) + messages.filter(roles).map(size).reduce((a, b) => a + b, 0),
-    tools: body.tools === undefined ? 0 : size(body.tools),
+    instructions: size(body.system ?? body.instructions) + messages.filter((m) => roles(m) && m.type !== "additional_tools").map(size).reduce((a, b) => a + b, 0),
+    tools: given.length === 0 ? 0 : size(given),
     messages: messages.filter((m) => !roles(m)).map(size).reduce((a, b) => a + b, 0),
     names: tools,
     found: Object.entries(MARKS).filter(([, mark]) => entry.body.includes(mark)).map(([name]) => name),
   };
+}
+
+/** Has each agent read, for the Bot, the log of tests that begin to fail; shows all that its model received. */
+async function measureBot({ ask, home, out, seen }) {
+  const checks = (conclusion) => fs.writeFileSync(path.join(home, "checks.json"), JSON.stringify({ data: { repository: {
+    nameWithOwner: "owner/tool", defaultBranchRef: { name: "main", target: { oid: "abc", committedDate: new Date(),
+      statusCheckRollup: { state: conclusion, contexts: { totalCount: 1, nodes: [{ databaseId: 7, name: "Linux",
+        status: "COMPLETED", conclusion, startedAt: new Date(), completedAt: new Date(),
+        checkSuite: { workflowRun: { workflow: { name: "CI" } } } }] } } } } } } }));
+  fs.writeFileSync(path.join(home, "job.log"), "test adds: 3 is not 4\n##[error]Process completed with exit code 1.\n");
+  let state;
+  ask("bot.subscribe", {}, (next) => { state = next; }).catch(() => {});
+  const { readers } = await until("the readers", async () => {
+    const answer = await ask("bot.readers", {});
+    return agents.every((agent) => answer.readers.some(({ instanceId }) => instanceId === agent)) && answer;
+  });
+  for (const agent of agents) {
+    const { models, name, pays, refusal, terms } = readers.find(({ instanceId }) => instanceId === agent);
+    console.log(`\n${name}: ${models.length} models${refusal === undefined ? "" : `; refused: ${refusal}`}\n  ${pays}\n  ${terms}`);
+    // One that the agent does not offer is refused, whatever the fake model is called.
+    const model = models.some((one) => one.model === MODELS[agent]) ? MODELS[agent] : models[0].model;
+    checks("SUCCESS");
+    // The last one's reading has none of this one's tests.
+    const title = `The owner's own words, for ${agent}`;
+    const watch = { type: "tests", repository: `owner/${agent}`, everyMinutes: 60 };
+    await ask("bot.follow", { title, watch });
+    const follow = await until("the first look", () => state?.follows.find((one) => one.title === title && one.state === "same"));
+    const before = seen.length;
+    await ask("bot.changeSettings", { wakes: { instanceId: agent, model, limit: 5 } });
+    checks("FAILURE");
+    await ask("bot.look", { id: follow.id });
+    const entry = await until("the reading", () => state.journal.findLast(({ followId, read }) => followId === follow.id && read));
+    console.log(`  told: ${state.notices.findLast(({ followId }) => followId === follow.id)?.text}`);
+    console.log(`  journal: ${JSON.stringify(entry.read)}`);
+    const requests = seen.slice(before);
+    for (const [index, request] of requests.entries()) {
+      fs.writeFileSync(path.join(out, `${agent}.bot.${index}.json`), JSON.stringify(JSON.parse(request.body), null, 1));
+      const given = contents(request);
+      const found = [...given.found, ...(/owner's own words|owner\/|tester/.test(request.body) ? ["the owner's words or name"] : [])];
+      console.log(`  request ${index}, ${request.url}: ${given.total} bytes; tools: ${given.names.join(", ") || "none"}; ` +
+        `of the owner's: ${found.join(", ") || "nothing"}`);
+    }
+    if (requests.length === 0) console.log("  no request reached the model");
+  }
 }
 
 async function measure(root) {
@@ -301,7 +363,7 @@ async function measure(root) {
   if (flag("script") === undefined) {
     fs.writeFileSync(script, JSON.stringify({ version: 1,
       pace: { first_token_ms: 0, tokens_per_second: 400, chunk_bytes: 16 },
-      side_answer: "The answer, aside.", turns: [{ segments: [{ text: "The answer, in a few words." }] }] }));
+      side_answer: flags.includes("--bot") ? '{"understood":true,"summary":"The test adds fails."}' : "The answer, aside.", turns: [{ segments: [{ text: "The answer, in a few words." }] }] }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
   const fakeLog = log("fake-model.log");
@@ -324,6 +386,7 @@ async function measure(root) {
     await ask("server.updateSettings", { 
       patch: JSON.parse(fs.readFileSync(flag("settings"), "utf8").replaceAll("$HOME", home)) });
   }
+  if (flags.includes("--bot")) return measureBot({ ask, home, out, seen });
   const code = flag("space", "chats") === "code";
   const folder = code ? path.join(home, "project") : path.join(base, flag("space", "chats"));
   const projectId = randomUUID();
