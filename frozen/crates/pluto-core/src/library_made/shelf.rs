@@ -85,6 +85,8 @@ pub struct Shelf {
     is_known: bool,
     /// What shows is not what the search asks for, or may have changed since.
     is_old: bool,
+    /// Another search or filter: what shows says nothing of how far to read.
+    starts_over: bool,
     /// The end of the list is in sight.
     wants_more: bool,
     asked: Option<Ask>,
@@ -116,6 +118,7 @@ impl Shelf {
     fn start_over(&mut self) {
         self.next = None;
         self.wants_more = false;
+        self.starts_over = true;
         self.changed();
     }
 
@@ -142,11 +145,7 @@ impl Shelf {
         }
         let ask = if self.is_old {
             // As many as show already: a list that is read again does not jump back to its start.
-            let shown = if self.next.is_some() {
-                self.made.len()
-            } else {
-                0
-            };
+            let shown = if self.starts_over { 0 } else { self.made.len() };
             self.ask(None, shown.clamp(PAGE, MOST))
         } else {
             self.ask(Some(self.next.clone()?), PAGE)
@@ -193,6 +192,7 @@ impl Shelf {
         };
         if asked.after.is_none() {
             self.made = made;
+            self.starts_over = false;
         } else {
             let new = |one: &Made| self.made.iter().all(|known| known.id != one.id);
             let made: Vec<_> = made.into_iter().filter(new).collect();
@@ -306,6 +306,16 @@ mod tests {
         shelf.answered(&page(0..900, Some("p")));
         shelf.changed();
         assert_eq!(asked(&mut shelf), Some(json!({"limit": 500})));
+        // Read to its end as well, but for another search, which starts over.
+        shelf.answered(&page(0..100, None));
+        shelf.changed();
+        assert_eq!(asked(&mut shelf), Some(json!({"limit": 100})));
+        shelf.answered(&page(0..100, None));
+        shelf.look_for("shop");
+        assert_eq!(
+            asked(&mut shelf),
+            Some(json!({"limit": 60, "query": "shop"}))
+        );
     }
 
     #[test]

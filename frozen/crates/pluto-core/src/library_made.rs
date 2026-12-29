@@ -258,11 +258,20 @@ fn file_name(name: &str) -> String {
         letter => letter,
     });
     let name: String = kept.collect();
-    match name.trim().trim_start_matches('.') {
-        "" => "export".into(),
-        name => name.to_owned(),
-    }
+    let name = match name.trim().trim_start_matches('.') {
+        "" => return "export".into(),
+        name if name.len() <= LONGEST_NAME => return name.to_owned(),
+        name => name,
+    };
+    // Cut before its extension, which says what the file is.
+    let cut = name.rfind('.').filter(|at| name.len() - at <= 16);
+    let (stem, extension) = name.split_at(cut.unwrap_or(name.len()));
+    let end = stem.floor_char_boundary(LONGEST_NAME - extension.len());
+    format!("{}{extension}", stem[..end].trim_end())
 }
+
+/// In bytes: a disk takes 255, some of them for what tells two files of one name apart.
+const LONGEST_NAME: usize = 200;
 
 /// A state that a thing made had: a design after a conversation's turn, or a page as it was
 /// published.
@@ -522,6 +531,13 @@ mod tests {
         ] {
             assert_eq!(file_name(name), kept, "{name}");
         }
+        // Three bytes each, where a disk takes 255 in all.
+        let long = file_name(&format!("{}.html", "\u{8868}".repeat(120)));
+        assert!(
+            long.len() <= 200 && long.ends_with("\u{8868}.html"),
+            "{long}"
+        );
+        assert!(file_name(&"a.b".repeat(120)).len() <= 200);
     }
 
     #[test]

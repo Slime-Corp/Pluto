@@ -58,6 +58,14 @@ impl View {
         }
     }
 
+    /// Its page is closed. An address lasts an hour: it is asked for another when it shows again.
+    pub(super) fn leave(&mut self) {
+        self.tab = None;
+        if matches!(self.address, Address::Given(_)) {
+            self.drop_address();
+        }
+    }
+
     pub(super) fn try_again(&mut self) {
         if matches!(self.address, Address::Failed(_)) {
             self.drop_address();
@@ -71,12 +79,13 @@ impl App {
         let Some(mut open) = self.library.made.open.take() else {
             return;
         };
+        let file = open.file_name().map(str::to_owned);
         for view in &mut open.views {
             if matches!(view.address, Address::Wanted) {
                 view.address = Address::Asked(self.ask_made(Call::Open {
                     id: open.made.id.clone(),
                     version: view.version.clone(),
-                    file: open.file.clone(),
+                    file: file.clone(),
                 }));
             }
         }
@@ -151,7 +160,7 @@ impl App {
         let Some(mut open) = self.library.made.open.take() else {
             return;
         };
-        let file_type = open.shown_file().map(|file| file.file_type.clone());
+        let file_type = open.shown_type().cloned();
         let width = open.width;
         let mut tries_again = false;
         let mut restarts = false;

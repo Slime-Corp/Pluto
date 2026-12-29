@@ -52,7 +52,8 @@ pub(crate) struct Library {
     /// The menu that is open over the page.
     menu: Option<Opened>,
     form: Option<Form>,
-    made: MadeThings,
+    /// Apart: the client is moved whole on the stack, which has room for no more.
+    made: Box<MadeThings>,
     calls: BTreeMap<u64, Sent>,
     /// How many requests were sent, for each to have a number of its own.
     sent: u64,
@@ -74,7 +75,7 @@ impl Default for Library {
             state: None,
             menu: None,
             form: None,
-            made: MadeThings::default(),
+            made: Box::default(),
             calls: BTreeMap::new(),
             sent: 0,
         }

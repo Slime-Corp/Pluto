@@ -181,6 +181,26 @@ fn a_picture_is_asked_for_once_for_what_shows() {
 }
 
 #[test]
+fn a_picture_that_did_not_come_is_asked_for_on_the_next_connection() {
+    for refusal in [Some("It took too long."), None] {
+        let mut one = made(&format!("design:{refusal:?}"), "Shop front");
+        one["picture"] = json!("17");
+        let mut client = listed(WIDE, &[one]);
+        client.steps(3);
+        let (key, _) = asked(&mut client, "libraryMade.picture");
+        // Refused, or still on its way when the connection drops.
+        if let Some(refusal) = refusal {
+            client.answer(&key, Err(refusal));
+        }
+        client.lose_connection();
+        client.reconnect();
+        client.answer(LIVE, Ok(json!(2)));
+        client.steps(3);
+        asked(&mut client, "libraryMade.picture");
+    }
+}
+
+#[test]
 fn one_opens_with_its_files_and_is_saved_as_what_it_can_be() {
     let mut client = opened(&["b", "a"]);
     assert!(client.shows("It could not be opened."));
@@ -291,12 +311,124 @@ fn two_versions_show_side_by_side_each_with_its_own_address() {
     client.answer(&open, Err("This version is no longer there."));
     assert!(client.shows("This version is no longer there."));
     client.picture("library-made-compare");
+    assert!(
+        !client.shows("Save as\u{2026}"),
+        "of which one, nothing says"
+    );
     client.click_named("Version on the left");
     client.click("a.html");
     let (_, input) = asked(&mut client, "libraryMade.open");
     assert_eq!(input, json!({"id": "design:p", "version": "a"}));
     client.click("One version");
-    assert!(client.has_named("Version"));
+    assert!(client.shows("Now"), "the later one stays");
+}
+
+/// The answer to `libraryMade.open`: the file `name` at an address of its own.
+fn given(name: &str, address: usize) -> Value {
+    json!({"relativeUrl": format!("/api/library/{address}/{name}"), "name": name})
+}
+
+/// The design open on its page, which the test's browser shows.
+fn showing() -> (Client, FakeBrowser) {
+    let mut client = opened(&["c", "b", "a"]);
+    let (preview, browser) = FakeBrowser::new();
+    client.app().preview.engine = Some(preview);
+    client.click("Try again");
+    let (key, _) = asked(&mut client, "libraryMade.open");
+    client.answer(&key, Ok(given("index.html", 0)));
+    assert_eq!(client.app().library.tabs().count(), 1);
+    (client, browser)
+}
+
+#[test]
+fn a_file_that_the_earlier_version_had_not_leaves_the_other_shown() {
+    let (mut client, _browser) = showing();
+    client.click_named("File");
+    client.click("prices.xlsx");
+    let (key, _) = asked(&mut client, "libraryMade.open");
+    client.answer(&key, Ok(given("prices.xlsx", 1)));
+    client.click("Compare");
+    let sent = client.sent();
+    let (open, input) = key_of(&sent, "libraryMade.open");
+    assert_eq!(
+        input,
+        json!({"id": "design:p", "version": "b", "file": "prices.xlsx"})
+    );
+    let reads = |sent: &Sent| matches!(sent, Sent::Request("libraryMade.get", ..));
+    assert!(
+        !sent.iter().any(reads),
+        "the files stay the later version's"
+    );
+    client.answer(&open, Err("This version has no such file."));
+    assert!(client.shows("This version has no such file."));
+    assert!(client.shows("This file opens in another program"));
+    assert!(client.has_named("File"));
+}
+
+#[test]
+fn a_page_come_back_to_is_given_another_address() {
+    let (mut client, _browser) = showing();
+    client.app().page = None;
+    client.steps(3);
+    assert_eq!(client.app().library.tabs().count(), 0);
+    client.app().page = Some(Page::Library);
+    client.steps(3);
+    let (key, _) = asked(&mut client, "libraryMade.open");
+    client.answer(&key, Ok(given("index.html", 1)));
+    assert_eq!(client.app().library.tabs().count(), 1);
+}
+
+/// Chooses the version `b` and restores it; gives the key of the request.
+fn restores(client: &mut Client) -> String {
+    client.click_named("Version");
+    client.click("b.html");
+    client.sent();
+    client.click("Restore");
+    client.press(Key::Tab);
+    client.press(Key::Enter);
+    asked(client, "libraryMade.restore").0
+}
+
+#[test]
+fn what_a_restore_came_to_is_said_though_its_page_was_left() {
+    let mut client = opened(&["c", "b", "a"]);
+    let key = restores(&mut client);
+    client.click_named("Back to the Library");
+    client.click_named("Shop front, Website, First ideas");
+    let sent = client.sent();
+    let (get, _) = key_of(&sent, "libraryMade.get");
+    client.answer(&get, Ok(whole(made("design:p", "Shop front"))));
+    let (told, _) = key_of(&sent, "libraryMade.versions");
+    client.answer(&told, Ok(versions(&["c", "b", "a"], true)));
+    client.click_named("Version");
+    client.click("b.html");
+    assert!(client.shows("Restoring\u{2026}"), "it is on its way still");
+    client.click_named("Back to the Library");
+    client.answer(&key, Err("An agent is working on this design."));
+    let toasts = client.toasts();
+    assert!(
+        toasts
+            .iter()
+            .any(|title| title == "Could not restore this version"),
+        "{toasts:?}"
+    );
+}
+
+#[test]
+fn a_restore_leaves_no_page_open_behind_it() {
+    let (mut client, browser) = showing();
+    let key = restores(&mut client);
+    client.click("Compare");
+    let sent = client.sent();
+    for (at, sent) in sent.iter().enumerate() {
+        if let Sent::Request("libraryMade.open", key, _) = sent {
+            client.answer(key, Ok(given("index.html", 10 + at)));
+        }
+    }
+    assert_eq!(client.app().library.tabs().count(), 2);
+    client.answer(&key, Ok(versions(&["d", "c", "b", "a"], true)));
+    assert_eq!(client.app().library.tabs().count(), 1);
+    assert_eq!(browser.closed().len(), 1);
 }
 
 #[test]

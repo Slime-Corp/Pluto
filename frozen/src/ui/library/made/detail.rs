@@ -3,7 +3,7 @@
 
 use chrono::Utc;
 use eframe::egui::{Id, Key, Pos2, Rect, Ui, Vec2};
-use pluto_core::library_made::{Call, Given, Made, Save, Version, Versions, Whole};
+use pluto_core::library_made::{Call, File, FileType, Given, Made, Save, Version, Versions, Whole};
 use serde_json::Value;
 
 use super::views::View;
@@ -24,19 +24,18 @@ pub(super) const UNREADABLE: &str = "The server's answer is in a form that Pluto
 /// The one that is open.
 pub(super) struct Detail {
     pub(super) made: Made,
-    /// Its files, as the version of the first view had them.
+    /// Its files, as the version of the lasting view had them.
     whole: Option<Whole>,
     versions: Option<Versions>,
     failure: Option<String>,
-    /// The file that shows; the first without a name.
-    pub(super) file: Option<String>,
-    /// What shows: a version, or two side by side.
+    /// The file that was chosen; the first without one.
+    file: Option<File>,
+    /// What shows: a version, or two side by side, the earlier on the left.
     pub(super) views: Vec<View>,
     pub(super) width: Width,
     menu: Option<(Of, Menu, Id)>,
-    /// The number of the export on its way, and of the restore.
+    /// The number of the export on its way.
     exporting: Option<u64>,
-    restoring: Option<u64>,
     /// The version to be written back, once the owner says yes.
     to_restore: Option<Version>,
     /// The page was drawn since the last frame.
@@ -64,7 +63,6 @@ impl Detail {
             width: Width::default(),
             menu: None,
             exporting: None,
-            restoring: None,
             to_restore: None,
             is_drawn: true,
         }
@@ -75,19 +73,41 @@ impl Detail {
     }
 
     pub(super) fn forget_tabs(&mut self) {
-        for view in &mut self.views {
-            view.tab = None;
-        }
+        self.views.iter_mut().for_each(View::leave);
     }
 
-    /// The file that shows, among those of the first view's version.
-    pub(super) fn shown_file(&self) -> Option<&pluto_core::library_made::File> {
-        self.whole.as_ref()?.file(self.file.as_deref())
+    /// The version of the view that stays when two become one: on the right, the later.
+    fn lasting(&self) -> Option<String> {
+        self.views.last()?.version.clone()
+    }
+
+    /// Leaves that view alone; gives the pages of the others, to be closed.
+    fn keep_lasting(&mut self) -> Vec<u64> {
+        let others = self.views.len().saturating_sub(1);
+        self.views
+            .drain(..others)
+            .filter_map(|view| view.tab)
+            .collect()
+    }
+
+    /// The name of the chosen file; none for the first.
+    pub(super) fn file_name(&self) -> Option<&str> {
+        self.file.as_ref().map(|file| file.name.as_str())
+    }
+
+    /// The file that shows. One that was chosen stays so in a version that has it not.
+    fn shown_file(&self) -> Option<&File> {
+        let first = || self.whole.as_ref()?.file(None);
+        self.file.as_ref().or_else(first)
+    }
+
+    pub(super) fn shown_type(&self) -> Option<&FileType> {
+        self.shown_file().map(|file| &file.file_type)
     }
 
     fn saves(&self) -> Vec<Save> {
         let whole = self.whole.as_ref();
-        whole.map_or(Vec::new(), |whole| whole.saves(self.file.as_deref()))
+        whole.map_or(Vec::new(), |whole| whole.saves(self.file_name()))
     }
 
     fn version(&self, id: &str) -> Option<&Version> {
@@ -128,7 +148,7 @@ impl App {
         let Some(open) = &self.library.made.open else {
             return;
         };
-        let (id, version) = (open.made.id.clone(), open.views[0].version.clone());
+        let (id, version) = (open.made.id.clone(), open.lasting());
         self.ask_made(Call::Get { id, version });
         self.ask_made_views();
     }
@@ -139,7 +159,7 @@ impl App {
             return;
         };
         open.views.iter_mut().for_each(View::try_again);
-        let (id, version) = (open.made.id.clone(), open.views[0].version.clone());
+        let (id, version) = (open.made.id.clone(), open.lasting());
         self.ask_made(Call::Versions { id: id.clone() });
         self.ask_made(Call::Get { id, version });
     }
@@ -150,13 +170,16 @@ impl App {
         call: Call,
         result: &Result<Value, String>,
     ) {
-        let read = |what: Option<Versions>| what.ok_or_else(|| UNREADABLE.to_owned());
+        if let Call::Restore { id, .. } = &call {
+            self.made_restored(id, result);
+            return;
+        }
         let Some(open) = &mut self.library.made.open else {
             return;
         };
         match call {
             Call::Get { id, version } if id == open.made.id => {
-                if version != open.views[0].version {
+                if version != open.lasting() {
                     return;
                 }
                 let whole = result.as_ref().map_err(String::clone);
@@ -176,23 +199,8 @@ impl App {
                 self.ask_made_views();
             }
             Call::Versions { id } if id == open.made.id => {
-                if let Ok(versions) = result.clone().and_then(|told| read(Versions::read(&told))) {
+                if let Some(versions) = result.as_ref().ok().and_then(Versions::read) {
                     open.versions = Some(versions);
-                }
-            }
-            Call::Restore { id, .. } if id == open.made.id => {
-                open.restoring = None;
-                match result.clone().and_then(|told| read(Versions::read(&told))) {
-                    Ok(versions) => {
-                        open.versions = Some(versions);
-                        open.views.truncate(1);
-                        open.views[0].show(None);
-                        let title = "Restored as a new version".to_owned();
-                        self.toasts.add(Toast::new(Kind::Success, title));
-                        self.library.made.shelf.changed();
-                        self.read_made();
-                    }
-                    Err(why) => self.made_failed("Could not restore this version", why),
                 }
             }
             Call::Open { .. } => self.made_opened(number, result),
@@ -209,6 +217,27 @@ impl App {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// Says what a restore came to, though the page that asked for it was left.
+    fn made_restored(&mut self, id: &str, result: &Result<Value, String>) {
+        let versions = result.as_ref().map_err(String::clone);
+        let versions = versions.and_then(|told| Versions::read(told).ok_or(UNREADABLE.into()));
+        let versions = match versions {
+            Ok(versions) => versions,
+            Err(why) => return self.made_failed("Could not restore this version", why),
+        };
+        let title = "Restored as a new version".to_owned();
+        self.toasts.add(Toast::new(Kind::Success, title));
+        self.library.made.shelf.changed();
+        let open = self.library.made.open.as_mut();
+        if let Some(open) = open.filter(|open| open.made.id == id) {
+            open.versions = Some(versions);
+            let tabs = open.keep_lasting();
+            open.views.iter_mut().for_each(|view| view.show(None));
+            self.close_made_tabs(tabs);
+            self.read_made();
         }
     }
 
@@ -237,7 +266,7 @@ impl App {
         let Some(open) = &self.library.made.open else {
             return;
         };
-        let (id, version) = (open.made.id.clone(), open.views[0].version.clone());
+        let (id, version) = (open.made.id.clone(), open.lasting());
         let number = self.ask_made(Call::Export {
             id,
             version,
@@ -266,6 +295,9 @@ impl App {
         self.made_bar(ui, bar, &mut open, &mut wishes);
         let failure = open.failure.clone().filter(|_| open.whole.is_none());
         self.library.made.open = Some(open);
+        if self.connected() {
+            self.ask_made_views();
+        }
         match failure {
             Some(failure) => {
                 let blank = crate::ui::forge::Blank {
@@ -315,10 +347,13 @@ impl App {
             "Save as\u{2026}"
         };
         let can_save = listens && !busy && !open.saves().is_empty();
-        let save = Button::new(words, Look::Primary).icon("download");
-        let save = button(ui, save.enabled(can_save), "save");
-        if can_save && save.clicked() {
-            opened = Some((Of::Save, save));
+        // Of two versions, it would not say which one it saves.
+        if open.views.len() == 1 {
+            let save = Button::new(words, Look::Primary).icon("download");
+            let save = button(ui, save.enabled(can_save), "save");
+            if can_save && save.clicked() {
+                opened = Some((Of::Save, save));
+            }
         }
         if open.made.thread.is_some() {
             let talk = Button::new("Conversation", Look::Outline).icon("message-square");
@@ -339,11 +374,12 @@ impl App {
         if has_versions && open.views.len() == 1 {
             let version = open.views[0].version.as_deref();
             if version.is_some() && open.versions.as_ref().is_some_and(|told| told.can_restore) {
-                let words = match open.restoring {
-                    Some(_) => "Restoring\u{2026}",
-                    None => "Restore",
+                let restoring = self.library.made.is_restoring(&open.made.id);
+                let words = match restoring {
+                    true => "Restoring\u{2026}",
+                    false => "Restore",
                 };
-                let can = listens && open.restoring.is_none();
+                let can = listens && !restoring;
                 let restore = Button::new(words, Look::Outline).icon("rotate-ccw");
                 if button(ui, restore.enabled(can), "restore").clicked() && can {
                     open.to_restore = version.and_then(|id| open.version(id)).cloned();
@@ -377,7 +413,7 @@ impl App {
         let after = left + title.size().x + 8.0;
         paint_text(ui, Pos2::new(left, middle - 10.0), title, &open.made.title);
         let files = open.whole.as_ref().map_or(0, |whole| whole.files.len());
-        if files > 1
+        if (files > 1 || open.file.is_some())
             && let Some(file) = open.shown_file()
         {
             let title = file.title();
@@ -465,30 +501,24 @@ impl App {
             }
             Wish::Compare => {
                 if open.views.len() > 1 {
-                    let tabs: Vec<u64> =
-                        open.views[1..].iter().filter_map(|view| view.tab).collect();
-                    open.views.truncate(1);
+                    let tabs = open.keep_lasting();
                     self.close_made_tabs(tabs);
                     return;
                 }
-                let before = open.before(open.views[0].version.as_deref());
+                let before = open.before(open.lasting().as_deref());
                 let mut view = View::default();
                 view.show(before);
-                // The earlier one on the left.
                 open.views.insert(0, view);
-                self.read_made();
+                self.ask_made_views();
             }
             Wish::Restore(version) => {
                 let id = open.made.id.clone();
-                let number = self.ask_made(Call::Restore { id, version });
-                if let Some(open) = &mut self.library.made.open {
-                    open.restoring = Some(number);
-                }
+                self.ask_made(Call::Restore { id, version });
             }
             Wish::Chosen(Of::File, at) => {
                 let files = open.whole.as_ref().map(|whole| &whole.files);
                 if let Some(file) = files.and_then(|files| files.get(at)) {
-                    open.file = Some(file.name.clone());
+                    open.file = Some(file.clone());
                     open.views.iter_mut().for_each(View::drop_address);
                     self.ask_made_views();
                 }
@@ -539,7 +569,7 @@ impl Detail {
             Of::File => {
                 let files = self.whole.iter().flat_map(|whole| &whole.files);
                 let shown = self.shown_file().map(|file| &file.name);
-                let item = |(at, file): (usize, &pluto_core::library_made::File)| Item {
+                let item = |(at, file): (usize, &File)| Item {
                     selected: Some(&file.name) == shown,
                     ..Item::new(at.to_string(), file.title()).icon(super::icon_of(&file.file_type))
                 };

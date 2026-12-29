@@ -52,6 +52,8 @@ pub(crate) struct MadeThings {
     pictures: HashSet<String>,
     /// Those that the server answered, for the next frame to load.
     drawn: Vec<(String, Result<Value, String>)>,
+    /// Those that did not come: asked for again once the server is followed anew.
+    failed: HashSet<String>,
     open: Option<Detail>,
     calls: BTreeMap<u64, Call>,
     /// How many requests were sent, for each to have a number of its own.
@@ -69,6 +71,7 @@ impl Default for MadeThings {
             search: String::new(),
             pictures: HashSet::new(),
             drawn: Vec::new(),
+            failed: HashSet::new(),
             open: None,
             calls: BTreeMap::new(),
             sent: 0,
@@ -81,10 +84,20 @@ impl Default for MadeThings {
 impl MadeThings {
     /// Another server: nothing of the last one's stays, nor the answers to come from it.
     pub(super) fn forget_server(&mut self) {
+        let drawn = self.drawn.drain(..).map(|(key, _)| key);
+        for key in self.pictures.drain().chain(drawn) {
+            attachments::ask_again(&key);
+        }
         *self = Self {
             sent: self.sent,
             ..Self::default()
         };
+    }
+
+    /// The version of a design is being written back.
+    fn is_restoring(&self, id: &str) -> bool {
+        let restores = |call: &Call| matches!(call, Call::Restore { id: one, .. } if one == id);
+        self.calls.values().any(restores)
     }
 
     /// The pages of the one that is open, which the client's browser holds.
@@ -154,7 +167,13 @@ impl App {
         };
         let made = &mut self.library.made;
         if key == LIVE {
+            let was_followed = made.live.is_fresh();
             if made.live.hear(result, Value::as_u64).is_some() {
+                if !was_followed {
+                    for key in made.failed.drain() {
+                        attachments::ask_again(&key);
+                    }
+                }
                 made.shelf.changed();
                 self.made_may_have_changed();
             }
@@ -182,7 +201,7 @@ impl App {
         made.live.lose();
         made.shelf.lost();
         for key in made.pictures.drain() {
-            made.drawn.push((key, Err(super::LOST.into())));
+            attachments::ask_again(&key);
         }
         for (number, call) in std::mem::take(&mut made.calls) {
             self.made_answered(number, call, &Err(super::LOST.into()));
@@ -342,6 +361,7 @@ impl App {
                     attachments::paint_cover(ui, rect, &key, &image, radius);
                     return;
                 }
+                Some(MediaState::Failed) => _ = self.library.made.failed.insert(key),
                 Some(_) => {}
                 None => self.ask_made_picture(key, &one.id),
             }
