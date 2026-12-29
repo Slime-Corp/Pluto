@@ -26,8 +26,8 @@ By the owner, in the two drawn interfaces and at their design sessions:
 
 ## The rules
 
-Three pages hold them: [The Library's kinds](rules/the-librarys-kinds.md), [The Library's images](rules/the-librarys-images.md)
-and [What agents made](rules/what-agents-made.md). For the rest, until it is built:
+Four pages hold them: [The Library's kinds](rules/the-librarys-kinds.md), [The Library's images](rules/the-librarys-images.md),
+[What agents made](rules/what-agents-made.md) and [Local plugins](rules/local-plugins.md). For the rest, until it is built:
 
 - **What was made is found by the server**, from the design projects and the pages of the conversations; no second copy is kept.
 - **A page that shows a file is not the file**: a spreadsheet, a 3D object or a video is made for real, and opened in a program
@@ -95,6 +95,36 @@ drew it, and says a plan's limit with who else can draw. [Its rules](rules/the-l
 - **Delivers.** The look of a code project (its colours, fonts and components) read into a `DESIGN.md`, and used by the sheet; three
   directions from one request ([DW4](design-and-web.md#dw4--three-directions-1-session)); a design handed to a code project in a new thread,
   then compared with what was built.
+
+### LB6 — Local plugins and Blender (3D, print, render, live window)
+
+Framed on 2026-12-29 ([rules](rules/local-plugins.md), built before uwui).
+
+- **Goal.** A small server-side local-plugin foundation with Settings → Plugins, and its first plugin: host Blender for
+  3D game objects (`.glb`), printable objects (`.3mf` from evaluated triangles), 3D still renders (`.png` under 3D), and
+  a Pluto-launched sandboxed Blender window for live co-editing.
+- **Out of scope.** Third-party plugin loading; arbitrary Python inside an already-open personal Blender window
+  ([ADR-0121](adr/0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md)); VSE and Grease Pencil; Blender
+  video (LB7); bundling Blender in `pluto-server`.
+- **Done when.** Settings → Plugins lists Blender's probed status, version, GPU/CPU backend and per-use defaults (read-only
+  host settings on the phone); the Library sheet offers an inline engine choice when two engines exist and snapshots it in
+  `.pluto/design.json`; sandboxed background Blender builds and checks `.glb`, `.3mf` and `.png` with zero network and
+  hash-guarded `.blend` preservation; "Open in Blender" opens a Vulkan window in `bwrap` with live inspection/edits,
+  in-memory backup before mutation and drag/Edit-Mode refusal; hosts without Blender pay zero idle work and degrade cleanly.
+- **Measured at framing.** Verified by real probes on Blender 5.3.1: EEVEE 1080p in `bwrap` with `renderD*` alone takes
+  3.6–5.1 s on the first frame and 0.34–1.2 s on the next (about 1 GiB RAM); Cycles HIP GPU with `/dev/kfd` needs an
+  address cap above 8 GiB; evaluated-triangle `.3mf` passes multi-material and modifier cases where `.glb` fails.
+
+### LB7 — Blender 3D video
+
+Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui).
+
+- **Goal.** 3D scenes rendered by sandboxed Blender (EEVEE or Cycles, PNG frames into the existing `ffmpeg` encoder and
+  video checker) as an engine for Motion → a video, beside web motion (which stays the default for 2D/UI).
+- **Out of scope.** VSE editing, Grease Pencil, audio tracks.
+- **Done when.** A Blender 3D video passes `check_video.py` (exact frame count, pixel-hash determinism, codec/alpha for
+  transparent `.webm`), refuses requests whose estimated render time exceeds `FileMaker`'s ceiling before starting, and
+  reports frame progress while running.
 
 ## What waits for uwui
 
