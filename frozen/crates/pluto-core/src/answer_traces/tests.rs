@@ -395,6 +395,24 @@ fn what_was_kept_is_told_under_the_answer_to_the_message_behind_it() {
 }
 
 #[test]
+fn a_memory_forgotten_is_brought_back_then_forgotten_again() {
+    let cat = entry("c", "Has a cat", json!({"type": "owner"}));
+    let made = change("1", learned(Some("m1")), Some(&cat), None);
+    let rows = || vec![asked("m1"), answered("Forgotten.")];
+    let trace = trace_of(rows(), Some(&memory(&[], std::slice::from_ref(&made))));
+    let step = &trace.steps[0];
+    assert_eq!((step.undone, step.undo_label()), (false, "Bring back"));
+
+    let made = with(made, "undoneBy", json!("2"));
+    let undoing = change("2", json!({"type": "owner"}), None, Some(&cat));
+    let state = memory(std::slice::from_ref(&cat), &[undoing, made]);
+    let trace = trace_of(rows(), Some(&state));
+    let step = &trace.steps[0];
+    assert_eq!((step.undone, step.undo_label()), (true, "Forget again"));
+    assert_eq!(step.undo.as_deref(), Some("2"));
+}
+
+#[test]
 fn what_was_undone_stays_with_a_way_back() {
     let owner = json!({"type": "owner"});
     let tea = entry("t", "Likes tea", learned(Some("m1")));
@@ -413,7 +431,10 @@ fn what_was_undone_stays_with_a_way_back() {
         (step.undo.as_deref(), step.memory.as_deref()),
         (Some("2"), None)
     );
-    assert_eq!(trace.summary.as_deref(), Some("What it kept was undone"));
+    assert_eq!(
+        trace.summary.as_deref(),
+        Some("What it changed in the memory was undone")
+    );
 
     // Brought back, it can be undone again.
     let undoing = with(undoing, "undoneBy", json!("3"));

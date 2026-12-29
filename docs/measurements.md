@@ -503,6 +503,10 @@ and `--memory=5 --learn`, two minutes: each of the three read its finished chat 
   place of 50. With `--memory=200`, a first message carries 5,162 tokens for Claude Code, 4,938 for Codex, 4,266 for OpenCode.
 - **At rest**, a chat whose answers have the line draws nothing for more than 20 s, the whole window's own clock
   (`nothing_is_drawn_again_at_rest_with_the_line_open`).
+- **On the frame bench's thread of 5,000 messages**, each answer with a search and two sources, the same thread read as code,
+  which has no line, then as a chat, three times each on a machine at work (a load of 12 to 22): a frame of the long scroll takes
+  2.8, 2.4 and 4.3 ms without the line, 2.8, 2.7 and 4.3 ms with it; an answer that streams there, 0.46, 0.43 and 0.43 ms
+  without, 0.29, 0.28 and 0.46 ms with it (medians). One line on screen costs about 3.5 µs a frame.
 
 ## The Bot
 

@@ -17,7 +17,7 @@ pub fn without(answer: &str, streaming: bool) -> &str {
     loop {
         let trimmed = kept.trim_end();
         let start = trimmed.rfind('\n').map_or(0, |line| line + 1);
-        let line = &trimmed[start..];
+        let line = trimmed[start..].trim_start();
         let begins = streaming && !line.is_empty() && MARK.starts_with(line);
         if !(line.starts_with(MARK) || begins && kept.len() == answer.len()) {
             // As it came, but for the space that stood before the line.
@@ -35,7 +35,9 @@ pub fn without(answer: &str, streaming: bool) -> &str {
 /// version, `id.version`; an agent may forget the version.
 pub fn named(answer: &str) -> Vec<&str> {
     let mut ids = Vec::new();
-    let lines = answer.lines().filter_map(|line| line.strip_prefix(MARK));
+    let lines = answer
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix(MARK));
     for word in lines.flat_map(|line| line.split([' ', '\t', ',', '(', ')'])) {
         let id = match word.rsplit_once('.') {
             Some((id, version)) if version.parse::<u64>().is_ok() => id,
@@ -53,6 +55,13 @@ mod tests {
     use super::*;
 
     const ANSWER: &str = "You live in Lyon.\n\n[pluto-memories]: # (a1.2 b2.13)";
+
+    #[test]
+    fn a_line_set_back_is_one_too() {
+        let answer = "Yes.\n\n  [pluto-memories]: # (a1.2)";
+        assert_eq!(without(answer, false), "Yes.");
+        assert_eq!(named(answer), ["a1"]);
+    }
 
     #[test]
     fn the_line_is_taken_out_and_the_answer_left_as_it_came() {

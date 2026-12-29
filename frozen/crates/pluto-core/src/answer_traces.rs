@@ -110,6 +110,16 @@ impl Kind {
 }
 
 impl Step {
+    /// What a press on [`Step::undo`] does. What undoing brings back depends on the step: undone,
+    /// a memory forgotten is there again.
+    pub fn undo_label(&self) -> &'static str {
+        match (self.kind, self.undone) {
+            (Kind::Forgot, true) => "Forget again",
+            (Kind::Forgot, false) | (_, true) => "Bring back",
+            (_, false) => "Undo",
+        }
+    }
+
     fn new(kind: Kind, text: String) -> Self {
         Self {
             kind,
@@ -166,7 +176,7 @@ fn summary(steps: &[Step]) -> Option<String> {
         .map(|of_a_kind| of_a_kind[0].counted(of_a_kind.len()))
         .collect();
     Some(match said.is_empty() {
-        true => "What it kept was undone".into(),
+        true => "What it changed in the memory was undone".into(),
         false => capitalized(&said.join(", ")),
     })
 }
@@ -177,24 +187,28 @@ pub struct Runs {
     items: HashMap<String, Vec<Arc<TurnItem>>>,
     /// Each run with its thread, which is another for what a fork took over, and when it began, in
     /// the thread's order.
-    began: Vec<(String, String, Option<DateTime<Utc>>)>,
+    began: Vec<(String, String, String)>,
 }
 
 impl Runs {
     pub fn of(detail: &Detail) -> Self {
         let mut runs = Self::default();
-        for row in &detail.visible {
-            let item = &row.item;
-            let Some(run) = &item.run_id else {
+        // This is done again at each change of a thread that may be long: by runs, not by items.
+        for rows in detail
+            .visible
+            .chunk_by(|a, b| a.item.run_id == b.item.run_id)
+        {
+            let first = &rows[0].item;
+            let Some(run) = &first.run_id else {
                 continue;
             };
             let items = runs.items.entry(run.clone()).or_insert_with(|| {
-                let at = item.started_at.as_deref().unwrap_or(&item.updated_at);
-                let began = (run.clone(), item.thread_id.clone(), parse_time(at));
+                let at = first.started_at.as_ref().unwrap_or(&first.updated_at);
+                let began = (run.clone(), first.thread_id.clone(), at.clone());
                 runs.began.push(began);
                 Vec::new()
             });
-            items.push(item.clone());
+            items.extend(rows.iter().map(|row| row.item.clone()));
         }
         runs
     }
@@ -315,7 +329,10 @@ impl Runs {
     /// The run of `thread` that was the last to begin at a moment.
     fn at(&self, thread: &str, at: Option<DateTime<Utc>>) -> Option<&str> {
         let mut before = self.began.iter().rev().filter(|(_, of, _)| of == thread);
-        let run = before.find(|(_, _, began)| *began <= at && began.is_some())?;
+        let run = before.find(|(_, _, began)| {
+            let began = parse_time(began);
+            began <= at && began.is_some()
+        })?;
         Some(&run.0)
     }
 }

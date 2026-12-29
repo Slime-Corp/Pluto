@@ -56,7 +56,9 @@ pub struct AnswerStep {
     pub memory: Option<String>,
     /// The change to undo to turn round what it says.
     pub undo: Option<String>,
-    /// It holds no more: `undo` brings it back.
+    /// What the press that does so says.
+    pub undo_label: String,
+    /// It holds no more.
     pub undone: bool,
 }
 
@@ -112,6 +114,7 @@ fn view(trace: &Trace) -> AnswerTrace {
             file,
             memory: step.memory.clone(),
             undo: step.undo.clone(),
+            undo_label: step.undo_label().into(),
             undone: step.undone,
         }
     });

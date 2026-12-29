@@ -69,7 +69,7 @@ private fun Step(thread: String, step: AnswerStep) {
     }
     SFact(step.word, step.text, open) {
         step.undo?.let { change ->
-            Btn(if (step.undone) "Bring back" else "Undo", height = 44.dp, fontSize = 14f) { model.core.undoMemory(change) }
+            Btn(step.undoLabel, height = 44.dp, fontSize = 14f) { model.core.undoMemory(change) }
         }
     }
 }

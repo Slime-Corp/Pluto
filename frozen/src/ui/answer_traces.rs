@@ -154,9 +154,7 @@ fn at_right(ui: &mut Ui, row: Rect, right: &mut f32, id: impl egui::AsIdSalt, la
 fn step_row(ui: &mut Ui, id: (&str, usize), step: &Step, width: f32) -> Option<Asked> {
     let labels = [
         step.memory.as_ref().map(|_| "Correct"),
-        step.undo
-            .as_ref()
-            .map(|_| if step.undone { "Bring back" } else { "Undo" }),
+        step.undo.as_ref().map(|_| step.undo_label()),
     ];
     let taken: f32 = labels
         .iter()
