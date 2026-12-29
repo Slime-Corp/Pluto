@@ -34,6 +34,11 @@ says what each step does; it writes its raw output to `/tmp/pluto-measure`. The 
 headless Yuna that draws on the card (`agent-headless --gpu`), 1920 × 1080 at 60 Hz and scale 1,
 which gives its window its place, with a throwaway home and session bus; turns are blocked. The
 figures dated before 2026-12-25 come from a headless weston, in the window's own size, 1440 × 900.
+**A coming Yuna changes that place** (its change was still open on 2026-12-29): a window alone will fill the screen but
+for a margin, 1888 × 1048, where it takes the left half today, 936 × 1048. Figures taken before and after it do not
+compare: measure both versions again. To keep the left half, before the window opens, in `agent-headless`:
+`yuna msg request '{"kind":"set_tiling","tiling":"scrolling"}'`.
+
 The frame bench, `frozen/examples/bench.rs`, runs without a window, in a screen of 1440 × 900 points
 at scale 1, and counts each frame's CPU time only: neither the GPU's work nor the compositor's. A
 window of the high tier's 3840 × 2160 lays out more rows a frame, so the costs there are likely
@@ -324,11 +329,17 @@ budget: two versions shown within 300 ms.
 | 200 versions of a design listed, the first time, then again | 2,866 and 40 ms; 64 for the first on a machine at rest |
 | Two versions with 14 files each, given by the server | 211 to 487 ms; 96 to 177 at rest |
 | A version restored | 773 ms; 295 to 323 at rest |
+| The list where 4,000 of the 5,000 conversations have a folder of their own: after a restart, then again | 359 to 519 ms, and 285 to 361 |
+| 1,000 comments on one design, the most: given by the server, their pictures' addresses signed | 113 ms, 147 at worst |
+| The page and its comments drawn, a frame: none, 20, 1,000 with 714 on the page | 0.07, 0.20 and 1.77 ms; 2.71 at p99 for the last |
+| The page with its comments, nothing moving | 0.3% of a core with its browser, 1 frame drawn in 30 s |
 | A page as an HTML file, a PDF, a picture; a design as a ZIP | 1 to 32 ms, 76 to 529, 111 to 427, 42 to 142 |
 
 How: the first row in the release client, drawn on the processor, against the packaged server with three designs, by the
 frames of a headless compositor. The rows of the list on a made-up database of 614 MB: 5,000 conversations, 125,000
 tool items, 3,000 published pages and 300 designs. The last row by a client of the protocol, with Brave Origin.
+The folders and the comments, on the same day: on a base of 87 MB, the processors waited for 8 to 19% of the time; the frames
+by a test of the release client, 200 of them, without the card; the rest in the development client.
 
 ## The server on T3 v0.1.17
 
@@ -476,6 +487,28 @@ lake at dawn, with a word written on its side, square) at the lowest and the hig
   night, at its low effort in 37.6 s. The change asked next was refused: the plan had no image left for 28 minutes, after three
   images in four and a half hours.
 - **What it does not prove**: one image of each, judged by one agent that looked at them.
+
+## Looks, directions and "Build it"
+
+[LB5](library.md#lb5--a-projects-look-three-directions-and-build-it), on 2026-12-29, on the owner's desktop while other sessions
+built on it (a load average of 50 to 60 on 16 threads), the server from the branch's package, the desktop client in Yuna, and an agent that is a
+script. The three directions are pages with an animation that never ends. Over 20 seconds:
+
+| On the screen | Frames drawn | Processor time of the client and its browser | Wake-ups |
+|---|---|---|---|
+| Three directions, as stills | 1 | under 10 ms | 48 |
+| One of them opened, its page alive | 318 | 39,350 ms | 63,775 |
+| The three again, the page closed | 0 | 10 ms | 205 |
+
+- **Nothing is drawn while directions are compared.** The wake-ups are those of a connection at rest, then of the
+  browser too, which stays ready with no page. The phone, in the emulator, drew nothing either in 20 seconds.
+- **The page is drawn without a graphics card**, in software, which is most of its cost here.
+
+| On the server | Time |
+|---|---|
+| The pictures of three directions, drawn the first time | 3,460 ms |
+| One of them asked again | 3 to 6 ms |
+| A design of three pages copied, to be built | 39 and 211 ms |
 
 ## The memory
 

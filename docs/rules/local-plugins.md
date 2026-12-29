@@ -63,3 +63,7 @@ program the owner uses). Framed on 2026-12-29; nothing is built yet.
   into per-page PNGs so the agent sees every page, slide and chart and the Library keeps a real thumbnail. Without
   LibreOffice, files still build with structural checks (plus IronCalc on `.xlsx`) and a note that layout was not
   rendered visually. No live editing in LibreOffice.
+- **Typst PDF plugin on the LB6 foundation** (owner, after LB6). Where the host has `typst` installed (never bundled in
+  `pluto-server`), a local plugin runs `typst compile` inside `bwrap --unshare-all` with **no network**,
+  `--root <run-dir>` and no `@preview` auto-download so Deep Research (CH5) and Library Documents produce clean PDFs
+  beside the browser export ([the chat beyond CH5](../chat-beyond.md#typst-local-plugin-1-session-lb6-foundation)).

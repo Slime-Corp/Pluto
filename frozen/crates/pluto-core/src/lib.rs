@@ -31,6 +31,7 @@ pub mod generated_images;
 pub mod html_render;
 pub mod http;
 pub mod issues;
+pub mod library_design;
 pub mod library_drawn;
 pub mod library_kinds;
 pub mod library_made;

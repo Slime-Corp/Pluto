@@ -282,6 +282,12 @@ pub fn one_line(text: &str) -> String {
     }
 }
 
+/// A stranger's text of several lines, as it is written, with what would not show named.
+pub fn every_line(text: &str) -> String {
+    let lines = text.lines().map(|line| named(&line.replace('\t', "    ")));
+    lines.collect::<Vec<_>>().join("\n")
+}
+
 /// The text of `value`, for one line; empty when there is none.
 pub(crate) fn line_of(value: &Value) -> String {
     value.as_str().map(one_line).unwrap_or_default()

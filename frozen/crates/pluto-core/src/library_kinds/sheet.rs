@@ -101,28 +101,49 @@ pub struct Prepared {
 
 const OWN_LOOK: &str = "its own look";
 
-/// The projects whose look can be taken: those of code, by their titles.
-pub fn looks<'a>(
+/// A project of code, by its id and its title.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CodeProject {
+    pub id: String,
+    pub title: String,
+}
+
+/// The projects of code, by their titles: neither the owner's designs nor their chats.
+pub fn code_projects<'a>(
     projects: impl IntoIterator<Item = &'a Project>,
     scratch_root: Option<&str>,
-) -> Vec<Look> {
+) -> Vec<CodeProject> {
     let scratch = scratch_root.map(|root| root.trim_end_matches('/'));
-    let has_look = |project: &&Project| {
+    let is_code = |project: &&Project| {
         let root = project.workspace_root.trim_end_matches('/');
         project.archived_at.is_none()
             && space_of(scratch_root, root) == Space::Code
             && Some(root) != scratch
             && root.rsplit('/').next() != Some(DESIGNS)
     };
-    let projects = projects.into_iter().filter(has_look);
-    let mut looks: Vec<Look> = projects
-        .map(|project| Look {
-            project: project.id.clone(),
-            name: format!("the look of {}", one_line(&project.title)),
+    let projects = projects.into_iter().filter(is_code);
+    let mut projects: Vec<CodeProject> = projects
+        .map(|project| CodeProject {
+            id: project.id.clone(),
+            title: one_line(&project.title),
         })
         .collect();
-    looks.sort_by_cached_key(|look| look.name.to_lowercase());
-    looks
+    projects.sort_by_cached_key(|project| project.title.to_lowercase());
+    projects
+}
+
+/// The projects whose look can be taken: those of code.
+pub fn looks<'a>(
+    projects: impl IntoIterator<Item = &'a Project>,
+    scratch_root: Option<&str>,
+) -> Vec<Look> {
+    let projects = code_projects(projects, scratch_root).into_iter();
+    projects
+        .map(|project| Look {
+            name: format!("the look of {}", project.title),
+            project: project.id,
+        })
+        .collect()
 }
 
 /// A design that was asked for, under its own id.
@@ -150,6 +171,14 @@ impl Sheet {
     fn look<'a>(&self, looks: &'a [Look]) -> Option<&'a Look> {
         let chosen = self.look.as_ref();
         looks.iter().find(|look| Some(&look.project) == chosen)
+    }
+
+    /// The id of the project whose look is chosen; none for a kind that has it not in its sentence.
+    pub fn look_project<'a>(&self, offer: Offer<'a>) -> Option<&'a str> {
+        let is_said = |piece: &Piece| piece.word == Some(Word::Look);
+        let look = self.look(offer.looks)?;
+        let said = self.sentence(offer).iter().any(is_said);
+        said.then_some(look.project.as_str())
     }
 
     /// The option taken for `asks`: the first when it is offered no more.
