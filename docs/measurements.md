@@ -440,8 +440,9 @@ included (about 0.3 GB).
 | Lamp with three joints, 2,856 triangles | 2.5 s | 550 MB |
 | Video, 300 pictures in 1080p, MP4 | 30 s | 1.4 GB |
 | The same with a transparent background, WebM | 41 s | 1.4 GB |
+| Video, 36 pictures of 3840 × 2160, MP4 or WebM | 9 s | not measured whole; the encoder 1.2 and 1.7 GB, of the 2 it may use |
 
-The server's package grows by 66 MB, from 3.04 to 3.10 GB with all that it needs; the tool's description adds 2,091 bytes to what an agent
+The server's package grows by 66 MB, from 2.87 to 2.93 GB with all that it needs; the tool's description adds 2,091 bytes to what an agent
 receives when it does not load its tools on demand, as Claude Code does.
 
 ## The rivals' bench, M1.6a

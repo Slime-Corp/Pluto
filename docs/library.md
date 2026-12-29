@@ -67,15 +67,19 @@ the phone, and a design prepared by the server. [Its rules](rules/the-librarys-k
 - **The check is the server's**, not the agent's word: a file that fails it is said to have failed, with why.
 - **With what** (owner, 2026-12-28): XlsxWriter and IronCalc; three.js and Khronos' validator; manifold3d and trimesh, which needs lxml and
   NetworkX for a `.3mf`; ffmpeg. They add 66 MB to the server's package, where 25 MiB were expected: NetworkX alone is 25, ffmpeg almost
-  nothing, since Chromium brings what it needs. Blender serves only where the machine has it already: the agent runs it, and the server
+  nothing, since the browser brings what it needs. Blender serves only where the machine has it already: the agent runs it, and the server
   checks its file as any other.
 - **Refused**: Blender, LibreOffice and OpenSCAD in the package, over 5 GiB; OpenSCAD also let an open edge through without a word on a
   box's lid. Remotion, whose licence is not free for every firm.
+- **Offered** by the sheet: sheets for a spreadsheet, a 3D object for a game or a 3D printer, a motion for a video. A server that has
+  not the tool does not name them, so a client shows them only where they work.
 - **Verified**: Claude Code, Codex and OpenCode, on a fake model, each made all of them through a server's package. LibreOffice, Blender,
   OrcaSlicer and mpv open them. Each check refuses files spoilt on purpose. The times are in the
   [measures](measurements.md#files-that-serve-elsewhere).
-- **Left**: the sheet's uses that ask for such a file, on [LB1](#lb1--the-kinds-and-the-sheet)'s list, and the check shown in the list of what
-  was made, with [LB2](#lb2--versions-comments-export-the-list-of-what-was-made).
+- **What a check does not see**: how a skin follows its bones, how a video sounds, a wall between two of the points that it measures. It
+  says so in its notes.
+- **Left**: the files and what was found of them in the list of what was made, with
+  [LB2](#lb2--versions-comments-export-the-list-of-what-was-made).
 - **Not known yet**, the owner's to try: how Excel opens the spreadsheet; how the object prints. Also the video's codecs under each country's
   patents.
 
