@@ -47,8 +47,9 @@ The server's half, what rings and when, is in `pluto-server`: the section *The p
   it may have arrived. The same answer sent twice counts once.
 - **An alert that Android hides did not arrive**: the permission taken back, or the category closed. The page of the
   alerts says so, and the server does not count it as had.
-- **What stops the alerts is said**: the push application removed, or one that refuses; the keys lost; a new address that
-  the server cannot learn before Pluto opens; a phone that the server signed out, told so by a last push. What a push
+- **What stops the alerts is said**, on screen at once and away by a notification: the push application removed, or one
+  that refuses; the keys lost; a new address that the server may not learn before Pluto opens, a notification that goes
+  once it has it; a phone that the server signed out, told so by a last push. What a push
   service still held for that one shows no more.
 
 ## The owner at the computer

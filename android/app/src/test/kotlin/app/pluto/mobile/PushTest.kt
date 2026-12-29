@@ -43,6 +43,9 @@ class PushTest {
             told += "endpoint $url"
         }
         override fun hasEndpoint() = told.lastOrNull()?.startsWith("endpoint") == true
+        override fun refused(why: String) {
+            told += "refused $why"
+        }
         override fun stopped(why: String?) {
             told += "stopped $why"
         }
@@ -97,11 +100,15 @@ class PushTest {
         assertNull(phone.state.problem)
         // Refused later, it says so and keeps the address that it has.
         push.renew()
-        push.failed(phone.tokens[2], "ACTION_REQUIRED")
+        push.failed(phone.tokens[2], "NETWORK")
+        assertEquals(1, phone.told.count { it.startsWith("refused") })
+        push.renew()
+        push.failed(phone.tokens[3], "ACTION_REQUIRED")
+        assertEquals(2, phone.told.count { it.startsWith("refused") })
         assertTrue(phone.state.problem!!.startsWith("ntfy needs something"))
         assertTrue(phone.state.answered)
         push.renew()
-        assertEquals(phone.tokens[1], phone.tokens[3])
+        assertEquals(phone.tokens[1], phone.tokens[4])
     }
 
     @Test

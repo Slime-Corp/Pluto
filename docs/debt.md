@@ -292,6 +292,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - [Alerts on the phone](rules/phone-alerts.md) ran on an emulator alone, with a push service of the bench's own: neither
   ntfy nor Sunup has carried one ([the week that checks it](mobile.md#checked-by-hand)). The desk knows of its owner by
   Pluto's window alone: at work in another program, they are rung at once.
+- What a subagent of Claude Code wants to run is approved in the app alone: its request is in the main thread and its
+  command in its own, which nothing ties together. A phone signed out then in again may hear of the first afterwards, when
+  its push service kept that word: no alert comes until Pluto opens, as the notification asks.
 - A request that came while the app was on screen, and that its owner left unanswered, is told by a notification without
   buttons: it opens the thread.
 - Some of the Bot's tests on the server fail now and then on a busy machine: *with numbers and dates out of their

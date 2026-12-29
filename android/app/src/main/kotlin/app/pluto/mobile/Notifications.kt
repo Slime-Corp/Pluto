@@ -134,6 +134,9 @@ object Notifications {
         manager.notify(id, notification.build())
     }
 
+    // What was said of the alerts themselves is so no more.
+    fun clearAboutAlerts(context: Context) = NotificationManagerCompat.from(context).cancel(idOf(null))
+
     // Beyond fifty notifications of an app, Android drops the next one without
     // a word: the oldest leaves instead.
     private fun makeRoom(manager: NotificationManagerCompat, id: Int) {

@@ -52,6 +52,7 @@ class Model(context: Context) {
                         Notifications.post(app, core.takeNotices())
                         core.takeAnswers().forEach(::answered)
                         followConnection()
+                        followAddress()
                         core.takeRetryWait()?.let { retry.plan(it.toLong()) }
                         core.takeNoticeTimer()?.let { timer ->
                             val delay = timer.delay
@@ -82,7 +83,7 @@ class Model(context: Context) {
 
     // The alerts that a push service brings; on the worker alone.
     val push by lazy {
-        Push(AndroidPushApps(app), PushFile(app), CorePush(core, { Notifications.canPost(app) }) { Notifications.post(app, it) }) { pushState = it }
+        Push(AndroidPushApps(app), PushFile(app), CorePush(core, { Notifications.canPost(app) }, { main.post { addressUnheard = true } }) { Notifications.post(app, it) }) { pushState = it }
     }
     var pushState by mutableStateOf(PushState())
         private set
@@ -114,6 +115,16 @@ class Model(context: Context) {
         } else if (onScreen) {
             ConnectionService.start(app)
         }
+    }
+
+    // The phone's new address went unsaid to the server, as a notification says:
+    // it goes once the server has it.
+    private var addressUnheard = false
+
+    private fun followAddress() {
+        if (!addressUnheard || !core.alertsView().registered) return
+        addressUnheard = false
+        Notifications.clearAboutAlerts(app)
     }
 
     val secret = Secret(context)
@@ -166,10 +177,18 @@ class Viewed(
 private class CorePush(
     private val core: Core,
     private val canPost: () -> Boolean,
+    // The server may not know the phone's new address: a notification says so.
+    private val unheard: () -> Unit,
     private val post: (AlertNotice) -> Unit,
 ) : PushCore {
     override fun endpoint(url: String, keys: PushKeys) {
-        core.pushEndpoint(url, keys.p256dh, keys.authText)?.let(post)
+        core.pushEndpoint(url, keys.p256dh, keys.authText)?.let {
+            post(it)
+            unheard()
+        }
+    }
+    override fun refused(why: String) {
+        core.pushRefused(why)?.let(post)
     }
     override fun hasEndpoint(): Boolean = core.alertsView().hasEndpoint
     override fun stopped(why: String?) {

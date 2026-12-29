@@ -427,6 +427,16 @@ fn push_within<T>(list: &mut Vec<T>, item: T, most: usize) {
     list.push(item);
 }
 
+/// Says what stands in the way of the alerts: on screen at once, away by the notification given.
+fn say_trouble(session: &mut Session, title: &str, why: String) -> Option<AlertNotice> {
+    if session.notices.on_screen() {
+        session.show_toast(why);
+        None
+    } else {
+        Some(about_alerts(title, why))
+    }
+}
+
 /// "Run a command: make install", the lines of `text` in one.
 fn to_approve(say: &str, text: &str) -> String {
     let act = say
@@ -772,7 +782,9 @@ fn outcome(sent: &Sent, now: DateTime<Utc>) -> String {
 #[uniffi::export]
 impl Core {
     /// The push app gave this phone an address; `p256dh` and `auth` encrypt for it. Gives the
-    /// notification to post when the server cannot learn a new one before Pluto opens.
+    /// notification to post for a new one that comes while Pluto is away: the connection that it
+    /// left behind may be dead without knowing it, and the server learn the address only once Pluto
+    /// opens. It goes once `alerts_view` says that the phone is registered.
     pub fn push_endpoint(&self, url: String, p256dh: String, auth: String) -> Option<AlertNotice> {
         let (store, notice) = self.update(|app, _| {
             let session = &mut app.session;
@@ -787,7 +799,7 @@ impl Core {
                 });
             }
             register(session);
-            let unheard = is_new && !session.net.online() && !session.notices.on_screen();
+            let unheard = is_new && !session.notices.on_screen();
             let notice = unheard.then(|| {
                 let say = "The push app gave this phone a new address, which the server learns when Pluto opens. No alert comes until then.";
                 about_alerts("Open Pluto to keep your alerts", say.to_owned())
@@ -802,24 +814,29 @@ impl Core {
     /// and the notification to post then.
     pub fn push_stopped(&self, why: Option<String>) -> Option<AlertNotice> {
         let (store, notice) = self.update(|app, _| {
-            let was = app.session.alerts.kept.endpoint.is_some();
-            app.session.alerts.change(|kept| {
+            let session = &mut app.session;
+            let was = session.alerts.kept.endpoint.is_some();
+            session.alerts.change(|kept| {
                 kept.endpoint = None;
                 kept.registered = false;
             });
-            app.session.alerts.test = None;
-            app.session.alerts.problem = why.clone();
+            session.alerts.test = None;
+            session.alerts.problem = why.clone();
             if was {
-                unregister(&mut app.session);
+                unregister(session);
             }
-            let away = !app.session.notices.on_screen();
             let notice = why
-                .filter(|_| was && away)
-                .map(|why| about_alerts("Alerts have stopped", why));
-            (app.session.alerts.store.clone(), notice)
+                .filter(|_| was)
+                .and_then(|why| say_trouble(session, "Alerts have stopped", why));
+            (session.alerts.store.clone(), notice)
         });
         store.finish();
         notice
+    }
+
+    /// The push app refused, for `why`: the notification to post when Pluto is away.
+    pub fn push_refused(&self, why: String) -> Option<AlertNotice> {
+        self.update(|app, _| say_trouble(&mut app.session, "Alerts may not come", why))
     }
 
     /// What a push says, decrypted, changes on the phone. `can_post`: Android lets Pluto show
@@ -851,6 +868,15 @@ impl Core {
             });
             give_answers(&mut app.session);
         });
+    }
+
+    /// Whether a newer alert took the place of the one that `answer` answers: the notification
+    /// there is not its own.
+    pub fn is_answer_replaced(&self, answer: AlertAnswer) -> bool {
+        self.read(|app| {
+            let thread = answer.thread_id.as_deref();
+            app.session.alerts.is_replaced(thread, answer.id)
+        })
     }
 
     /// `answer` was given on a locked screen, where none is taken.
@@ -1023,6 +1049,10 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
         None => return PushShown::Nothing,
         Some(Push::SignedOut { environment }) => {
             if !is_ours(session, &environment) {
+                return PushShown::Nothing;
+            }
+            // The server says it again when it does not know that it came.
+            if session.alerts.kept.signed_out {
                 return PushShown::Nothing;
             }
             session.alerts.lost_access();
@@ -1336,6 +1366,8 @@ mod tests {
             posted(&core, push(5, json!({})));
             core.answer_alert(answer(5, Some(true), None));
             posted(&core, push(7, json!({})));
+            assert!(!core.is_answer_replaced(answer(7, Some(true), None)));
+            assert!(core.is_answer_replaced(answer(5, Some(true), None)));
             server.replies(&core, "alerts:answer:5", result);
             assert!(core.take_answers().remove(0).replaced);
             assert_eq!(core.hub.lock().session.alerts.kept.shown[0].id, 7);
@@ -1386,15 +1418,15 @@ mod tests {
         assert_eq!(gives("https://push.example/a"), None);
         assert!(core.alerts_view().registered);
         server.replies(&core, REGISTER, Ok(Value::Null));
-        assert_eq!(gives("https://push.example/b"), None);
+        // The connection left behind may be dead without knowing it.
+        let notice = gives("https://push.example/b").unwrap();
+        assert_eq!(notice.title, "Open Pluto to keep your alerts");
         assert!(!core.alerts_view().registered);
         server.replies(&core, REGISTER, Ok(Value::Null));
         assert!(core.alerts_view().registered);
         server.hangs_up(&core);
         assert_eq!(gives("https://push.example/b"), None);
-        let notice = gives("https://push.example/c").unwrap();
-        assert_eq!(notice.title, "Open Pluto to keep your alerts");
-        assert!(!core.alerts_view().registered);
+        assert!(gives("https://push.example/c").is_some());
         core.set_foreground(true);
         assert_eq!(gives("https://push.example/d"), None);
     }
@@ -1445,6 +1477,17 @@ mod tests {
         assert_eq!(keys(&server), [UNREGISTER]);
         assert!(core.keeps_connection());
         assert_eq!(core.push_stopped(Some("Again.".into())), None);
+        // On screen it is said there.
+        endpoint(&core);
+        core.set_foreground(true);
+        let toast = || core.hub.lock().session.toast.clone().map(|(text, _)| text);
+        assert_eq!(core.push_stopped(Some("The keys are lost.".into())), None);
+        assert_eq!(toast().as_deref(), Some("The keys are lost."));
+        assert_eq!(core.push_refused("ntfy refuses.".into()), None);
+        assert_eq!(toast().as_deref(), Some("ntfy refuses."));
+        core.set_foreground(false);
+        let notice = core.push_refused("ntfy refuses.".into()).unwrap();
+        assert_eq!(notice.say, "ntfy refuses.");
     }
 
     #[test]
@@ -1464,7 +1507,9 @@ mod tests {
     fn a_phone_signed_out_or_that_left_is_alerted_no_more() {
         let (core, server) = alerted();
         let out = json!({"v": 1, "type": "signedOut", "environmentId": "here"}).to_string();
-        assert_eq!(posted(&core, out).unwrap().title, "Pluto was signed out");
+        let notice = posted(&core, out.clone()).unwrap();
+        assert_eq!(notice.title, "Pluto was signed out");
+        assert_eq!(came(&core, out), PushShown::Nothing);
         assert!(!core.alerts_view().registered);
         // What the push service still held.
         assert_eq!(came(&core, push(4, json!({}))), PushShown::Nothing);

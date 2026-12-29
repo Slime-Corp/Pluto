@@ -63,6 +63,8 @@ interface PushCore {
     fun endpoint(url: String, keys: PushKeys)
     // The core believes that this phone has an address.
     fun hasEndpoint(): Boolean
+    // The application refuses, for `why`.
+    fun refused(why: String)
     // No address any more, for `why` when the owner did not ask for it.
     fun stopped(why: String?)
     fun came(text: String): PushShown
@@ -173,13 +175,14 @@ class Push(
         // stays, as the protocol wants, and its owner knows that the application refuses now.
         if (!asked.answered && !keep(asked.with(token = UUID.randomUUID().toString()))) return
         val name = asked.app.name
-        tell(
-            when (reason) {
-                "ACTION_REQUIRED" -> "$name needs something from you first: open it, then come back."
-                "NETWORK" -> "$name has no network now. Pluto asks it again when you come back."
-                else -> "$name did not accept to receive for Pluto. Pluto asks it again when you come back."
-            },
-        )
+        val why = when (reason) {
+            "ACTION_REQUIRED" -> "$name needs something from you first: open it, then come back."
+            "NETWORK" -> "$name has no network now. Pluto asks it again when you come back."
+            else -> "$name did not accept to receive for Pluto. Pluto asks it again when you come back."
+        }
+        tell(why)
+        // Without a network nothing comes anyway, and the address that it has still serves.
+        if (!asked.answered || reason != "NETWORK") core.refused(why)
     }
 
     fun unregistered(token: String?, next: String?) {

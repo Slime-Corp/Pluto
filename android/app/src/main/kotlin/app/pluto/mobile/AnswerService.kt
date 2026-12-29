@@ -59,7 +59,7 @@ class AnswerService : Service() {
             model.secret.load()?.let { (server, token) -> model.core.connect(server, token, true) }
         }
         waiting += answer.id
-        Notifications.sending(this, answer)
+        if (!model.core.isAnswerReplaced(answer)) Notifications.sending(this, answer)
         model.core.answerAlert(answer)
         main.postDelayed({ if (answer.id in waiting) model.core.giveUpAnswer(answer.id) }, WAIT)
         return START_NOT_STICKY
