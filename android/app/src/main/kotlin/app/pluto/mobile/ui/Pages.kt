@@ -2,7 +2,8 @@ package app.pluto.mobile.ui
 
 // The pages pushed over the current view: Settings, the diff, Projects, a
 // project, Scheduled tasks and their editor, Usage, the Library and what is
-// asked of it, Personalization and Licenses, each under its header (`PageHead`).
+// asked of it, Personalization, Alerts and Licenses, each under its header
+// (`PageHead`).
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +39,7 @@ fun PageView(page: Page) {
         Page.Library -> LibraryPage()
         Page.Design -> DesignPage()
         Page.Memory -> MemoryPage()
+        Page.Alerts -> AlertsPage()
         Page.Licenses -> LicensesPage()
     }
 }

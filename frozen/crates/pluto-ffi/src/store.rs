@@ -45,29 +45,28 @@ impl Store {
     }
 
     pub fn write(&self, text: String) {
-        let Some(path) = self.path.clone() else {
+        if self.path.is_none() {
+            return;
+        }
+        *locked(&self.latest) = Some(text);
+        let store = self.clone();
+        std::thread::spawn(move || store.finish());
+    }
+
+    /// Writes here what no writer took yet, and waits for the one at work: for a caller whose
+    /// process may stop right after. Never under the hub's lock, nor on the interface's thread.
+    pub fn finish(&self) {
+        let _writing = locked(&self.writing);
+        let (Some(path), Some(text)) = (&self.path, locked(&self.latest).take()) else {
             return;
         };
-        *locked(&self.latest) = Some(text);
-        let Self {
-            what,
-            latest,
-            writing,
-            hub,
-            ..
-        } = self.clone();
-        std::thread::spawn(move || {
-            let _writing = locked(&writing);
-            let Some(text) = locked(&latest).take() else {
-                return;
-            };
-            let written = pluto_core::durable::write(&path, text.as_bytes());
-            if let (Err(error), Some(hub)) = (written, hub.upgrade()) {
-                hub.update(|app, _| {
-                    app.session
-                        .show_toast(format!("{what} could not be saved: {error}"));
-                });
-            }
-        });
+        let written = pluto_core::durable::write(path, text.as_bytes());
+        if let (Err(error), Some(hub)) = (written, self.hub.upgrade()) {
+            let what = self.what;
+            hub.update(|app, _| {
+                app.session
+                    .show_toast(format!("{what} could not be saved: {error}"));
+            });
+        }
     }
 }

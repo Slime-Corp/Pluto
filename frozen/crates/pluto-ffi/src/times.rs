@@ -40,20 +40,28 @@ pub fn chat_time(iso: &str, now: DateTime<Utc>, format: &str, clock_24h: bool) -
     };
     let local = at.with_timezone(&Local);
     match day_group(iso, now) {
-        "Today" => {
-            let twelve = match format {
-                "12-hour" => true,
-                "24-hour" => false,
-                _ => !clock_24h,
-            };
-            if twelve {
-                local.format("%-I:%M %p").to_string()
-            } else {
-                local.format("%H:%M").to_string()
-            }
-        }
+        "Today" => clock_time(local, format, clock_24h),
         "Yesterday" | "This week" => local.format("%a").to_string(),
         _ => local.format("%b %-d").to_string(),
+    }
+}
+
+/// The hour of a time, as `chat_time` shows today's.
+pub fn clock_time(local: DateTime<Local>, format: &str, clock_24h: bool) -> String {
+    let twelve = match format {
+        "12-hour" => true,
+        "24-hour" => false,
+        _ => !clock_24h,
+    };
+    let format = if twelve { "%-I:%M %p" } else { "%H:%M" };
+    local.format(format).to_string()
+}
+
+/// How long something took: "1s" at least, then as [`elapsed`].
+pub fn took(seconds: i64) -> String {
+    match seconds {
+        ..60 => format!("{}s", seconds.max(1)),
+        _ => elapsed(seconds),
     }
 }
 
