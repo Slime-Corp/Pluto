@@ -374,7 +374,7 @@ impl App {
             return;
         }
         let known = state.unwrap_or_default();
-        let call = match writes.call(&known, &form.text, form.refusal.is_some()) {
+        let call = match writes.call(&known, &form.text, form.refusal.as_deref()) {
             Ok(call) => call,
             Err(why) => return form.refuse(why),
         };

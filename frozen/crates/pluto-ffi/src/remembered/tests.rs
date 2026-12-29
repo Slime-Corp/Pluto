@@ -3,7 +3,7 @@
 use super::*;
 use crate::session::fake_server::{Server, core, online_with};
 
-const CHANGED: &str = "It changed again since";
+const CHANGED: &str = "This memory changed meanwhile. It now says: Lives in Lyon";
 
 fn told() -> Value {
     let entry = |id: &str, text: &str, origin: Value| {
@@ -136,17 +136,27 @@ fn a_correction_replaces_what_changed_only_once_it_was_told() {
     server.replies(&core, &key, Err(CHANGED));
     let mut now = told();
     now["entries"][0]["version"] = json!(4);
-    server.replies(&core, LIVE, Ok(now));
+    server.replies(&core, LIVE, Ok(now.clone()));
     core.write_memory(correction.clone(), "Lives in Nantes".into());
     let (_, _, input) = asked(&server);
     assert_eq!(input["version"], 4);
 
-    // Changed under the sheet, it is shown before it is replaced.
+    // Changed under the sheet, it is shown before it is replaced, and so is each later change.
     core.open_memory_text();
-    core.write_memory(correction, "Lives in Nantes".into());
-    assert_eq!(server.requests(), []);
-    let refusal = page(&core).refusal.expect("why");
-    assert!(refusal.contains("Lives in Lyon"), "{refusal}");
+    let shown = |text: &str| {
+        core.write_memory(correction.clone(), "Lives in Nantes".into());
+        assert_eq!(server.requests(), []);
+        let refusal = page(&core).refusal.expect("why");
+        assert!(refusal.contains(text), "{refusal}");
+    };
+    shown("Lives in Lyon");
+    now["entries"][0]["version"] = json!(5);
+    now["entries"][0]["text"] = json!("Lives in Nice");
+    server.replies(&core, LIVE, Ok(now));
+    shown("Lives in Nice");
+    core.write_memory(correction.clone(), "Lives in Nantes".into());
+    let (_, _, input) = asked(&server);
+    assert_eq!(input["version"], 5);
 }
 
 #[test]

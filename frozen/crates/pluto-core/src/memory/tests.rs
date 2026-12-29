@@ -139,6 +139,14 @@ fn a_change_names_the_version_it_replaces() {
     let expected = json!({"type": "delete", "entries": [{"id": "d", "version": 2}]});
     assert_eq!(all.payload(), expected);
     assert_eq!(state.forget_all(Some("none")), None);
+    // What an undoing could not put back is said; else what shows says it.
+    let undo = Call::Undo { change: "c".into() };
+    let made = |left| Made {
+        change: Some("u".into()),
+        left,
+    };
+    assert_eq!(undo.said(&made(0)), None);
+    assert!(undo.said(&made(1)).is_some());
 }
 
 #[test]
@@ -212,6 +220,13 @@ fn a_long_paragraph_is_cut_after_a_sentence() {
         .map(|line| line.chars().count())
         .collect();
     assert_eq!(lengths, [1000, 1000, 1]);
+    // The server counts two for each of these.
+    let cats = format!("a{}", "\u{1f408}".repeat(brought::LONGEST));
+    let lengths: Vec<_> = brought::lines(&cats)
+        .iter()
+        .map(|line| line.encode_utf16().count())
+        .collect();
+    assert_eq!(lengths, [999, 1000, 2]);
 }
 
 #[test]

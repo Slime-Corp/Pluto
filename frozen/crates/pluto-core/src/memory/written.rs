@@ -24,9 +24,9 @@ impl Writes {
         Self::New { id, project }
     }
 
-    /// What to ask for `text`, or why it cannot be asked. `warned`: the owner was told why the last
-    /// try was refused, and tries again, so that theirs replaces what changed meanwhile.
-    pub fn call(&self, state: &State, text: &str, warned: bool) -> Result<Call, String> {
+    /// What to ask for `text`, or why it cannot be asked. `refusal`: why the last try was refused, as
+    /// the form says it. The text replaces what the owner read there, and nothing later that they never saw.
+    pub fn call(&self, state: &State, text: &str, refusal: Option<&str>) -> Result<Call, String> {
         let text = text.trim();
         if text.is_empty() {
             return Err("Write something first.".into());
@@ -39,8 +39,10 @@ impl Writes {
             Self::Correction { id, version } => {
                 let entry = state.entry(id);
                 let entry = entry.ok_or("It was forgotten meanwhile. Copy your text first.")?;
-                if entry.version != *version && !warned {
-                    let now = entry.shown();
+                let now = entry.shown();
+                let was_read =
+                    refusal.is_some_and(|why| why.contains(&now) || why.contains(&entry.text));
+                if entry.version != *version && !was_read {
                     return Err(format!(
                         "It changed meanwhile: \u{201c}{now}\u{201d}. Save again to replace it."
                     ));

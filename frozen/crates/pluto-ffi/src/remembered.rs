@@ -169,8 +169,8 @@ pub fn lost(session: &mut Session) {
 /// Asks what the sheet holds, or says there why not.
 fn write(session: &mut Session, writes: &Writes, text: &str) {
     let known = session.remembered.state.clone().unwrap_or_default();
-    let warned = session.remembered.refusal.is_some();
-    match writes.call(&known, text, warned) {
+    let refusal = session.remembered.refusal.as_deref();
+    match writes.call(&known, text, refusal) {
         Err(why) => session.remembered.refusal = Some(why),
         Ok(_) if !session.link.synced() => session.remembered.refusal = Some(AWAY.into()),
         Ok(call) => {

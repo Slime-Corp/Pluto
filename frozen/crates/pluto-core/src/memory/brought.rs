@@ -6,7 +6,7 @@ pub const QUESTION: &str = "Export all of my stored memories and any context you
     me from past conversations. Preserve my words verbatim where possible, especially for \
     instructions and preferences.";
 
-/// The longest memory that the server takes, in characters.
+/// The longest memory that the server takes, in UTF-16 units, as it counts them.
 pub const LONGEST: usize = 1000;
 
 /// The memories of `answer`, each once, in its order. Titles, fences and the sentences that announce
@@ -72,11 +72,20 @@ fn undated(line: &str) -> &str {
     rest.trim_start_matches([' ', '-', '\u{2013}', '\u{2014}', ':'])
 }
 
+/// Where to cut `text` at the latest for the server to take it; `None` when it takes it whole.
+fn too_long(text: &str) -> Option<usize> {
+    let mut length = 0;
+    text.char_indices().find_map(|(at, c)| {
+        length += c.len_utf16();
+        (length > LONGEST).then_some(at)
+    })
+}
+
 /// `line` in parts that the server takes, cut after a sentence, else after a word.
 fn cut(line: &str) -> Vec<String> {
     let mut parts = Vec::new();
     let mut rest = line;
-    while let Some((end, _)) = rest.char_indices().nth(LONGEST) {
+    while let Some(end) = too_long(rest) {
         let room = &rest[..end];
         let sentence = room.rfind(". ").map(|at| at + 1);
         let at = sentence.or_else(|| room.rfind(' ')).filter(|at| *at > 0);

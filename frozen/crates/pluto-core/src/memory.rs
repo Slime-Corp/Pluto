@@ -432,6 +432,7 @@ impl Call {
                 Some("Nothing had to change in the memory")
             }
             Self::Say { .. } => Some("The memory changed"),
+            Self::Undo { .. } if made.left > 0 => Some("Undone in part"),
             Self::Add { .. } | Self::Edit { .. } | Self::Undo { .. } | Self::Set(_) => None,
         }
     }

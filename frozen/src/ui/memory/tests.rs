@@ -11,7 +11,7 @@ use crate::ui::settings_parts::testing::{Client, Sent};
 
 const WIDE: Vec2 = Vec2::new(1280.0, 4000.0);
 const NARROW: Vec2 = Vec2::new(480.0, 4000.0);
-const CHANGED: &str = "It changed again since.";
+const CHANGED: &str = "This memory changed meanwhile. It now says: Lives in Lyon.";
 
 fn entry(id: &str, text: &str, origin: Value) -> Value {
     json!({"id": id, "version": 3, "text": text, "origin": origin,
@@ -170,8 +170,16 @@ fn what_changed_while_it_was_corrected_is_shown_before_it_is_replaced() {
     client.click("Save");
     assert_eq!(client.sent(), []);
     assert!(client.mentions("\u{201c}Lives in Nantes\u{201d}. Save again to replace it."));
+    // Again while that is read: it was never seen, so it is shown too.
+    let mut later = told();
+    later["entries"][0]["version"] = json!(5);
+    later["entries"][0]["text"] = json!("Lives in Nice");
+    client.answer(LIVE, Ok(later));
     client.click("Save");
-    assert_eq!(asked(&mut client).2["version"], json!(4));
+    assert_eq!(client.sent(), []);
+    assert!(client.mentions("Lives in Nice"));
+    client.click("Save");
+    assert_eq!(asked(&mut client).2["version"], json!(5));
 }
 
 #[test]
