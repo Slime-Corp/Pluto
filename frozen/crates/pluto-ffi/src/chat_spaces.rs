@@ -30,8 +30,12 @@ const NO_ROOM: &str = "Chats need a server with a Scratch folder.";
 pub struct ChatSpaces {
     /// The places on their way, by folder.
     making: HashMap<String, Making>,
-    /// Those whose answer was lost with the connection: set up if they show all the same.
+    /// Those refused, or whose answer was lost with the connection: set up if they show all the same.
     unanswered: HashMap<String, Making>,
+    /// The connection is a new one, whose list is not there yet: a place may be there already.
+    is_list_old: bool,
+    /// What links the versions of the chats was asked for over this connection.
+    asked_versions: bool,
     /// The spaces asked for by themselves over this connection: refused, they are not again.
     prepared: HashSet<&'static str>,
     /// The folders told to hold chats over this connection.
@@ -40,8 +44,18 @@ pub struct ChatSpaces {
 
 #[derive(Clone, Debug)]
 struct Making {
+    /// The id of its project.
+    id: String,
     space: Space,
     name: String,
+}
+
+impl Making {
+    fn new(space: Space, name: &str) -> Self {
+        let id = uuid::Uuid::new_v4().to_string();
+        let name = name.into();
+        Self { id, space, name }
+    }
 }
 
 /// The folder of `space` beside the server's Scratch folder, and its name.
@@ -56,7 +70,7 @@ fn known(space: Space) -> (&'static str, &'static str) {
 fn make(session: &mut Session, root: String, making: Making) -> (String, String) {
     let chats = session.space_project(Space::Chats);
     let model = chats.and_then(|chats| chats.default_model_selection.clone());
-    let id = uuid::Uuid::new_v4().to_string();
+    let id = making.id.clone();
     let key = format!("{MAKES}{root}");
     let command = json!({
         "type": "project.create",
@@ -67,6 +81,7 @@ fn make(session: &mut Session, root: String, making: Making) -> (String, String)
         "createWorkspaceRootIfMissing": true,
         "defaultModelSelection": model,
     });
+    session.chat_spaces.unanswered.remove(&root);
     session.chat_spaces.making.insert(root, making);
     session.request(key.clone(), "projects.mutate", command);
     // Without a connection, the answer is there already.
@@ -84,9 +99,9 @@ fn make_space(session: &mut Session, space: Space) {
         return;
     };
     let is_there = session.space_project(space).is_some();
-    if !is_there && !session.chat_spaces.making.contains_key(&root) {
-        let name = name.into();
-        make(session, root, Making { space, name });
+    let spaces = &session.chat_spaces;
+    if !is_there && !spaces.is_list_old && !spaces.making.contains_key(&root) {
+        make(session, root, Making::new(space, name));
     }
 }
 
@@ -94,7 +109,8 @@ fn make_space(session: &mut Session, space: Space) {
 /// first message can go.
 pub fn prepare(session: &mut Session, drafts: &Drafts) {
     let is_new_chat = session.chat && session.selected.is_none();
-    if !is_new_chat || !session.listed || !session.net.online() {
+    let is_listed = session.listed && !session.chat_spaces.is_list_old;
+    if !is_new_chat || !is_listed || !session.net.online() {
         return;
     }
     let temporary = drafts.temporary.then_some(Space::Temporary);
@@ -200,10 +216,14 @@ pub fn answered(session: &mut Session, key: &str, result: &Result<Value, String>
     let is_asked = making.space == Space::ChatProject;
     match result {
         Ok(_) => set_up(session, root, &making),
-        Err(why) if !is_asked => {
-            session.show_toast(format!("Could not make the place of the chats: {why}"));
+        Err(why) => {
+            if !is_asked {
+                session.show_toast(format!("Could not make the place of the chats: {why}"));
+            }
+            // An earlier try, whose answer was lost, may have made it.
+            let unanswered = &mut session.chat_spaces.unanswered;
+            unanswered.insert(root.to_owned(), making);
         }
-        Err(_) => {}
     }
     !is_asked
 }
@@ -215,10 +235,28 @@ pub fn lost(session: &mut Session) {
     spaces.unanswered.extend(making);
     spaces.prepared.clear();
     spaces.profiled.clear();
+    spaces.is_list_old = true;
+    spaces.asked_versions = false;
 }
 
-/// Sets up the places that the server made though its answer was lost.
+/// The list of this connection is there: what the server made shows.
+pub fn listed(session: &mut Session) {
+    session.chat_spaces.is_list_old = false;
+}
+
+/// Reads, once over a connection, what links the versions of the chats: a chat is deleted with them.
+fn read_versions(session: &mut Session) {
+    let is_listed = session.listed && !session.chat_spaces.is_list_old;
+    let waits = is_listed && session.net.online() && !session.chat_spaces.asked_versions;
+    if waits && session.space_project(Space::Chats).is_some() {
+        session.chat_spaces.asked_versions = true;
+        crate::memory::read_versions(session);
+    }
+}
+
+/// Sets up the places that the server made though its answer was lost, and reads the versions.
 pub fn go_on(session: &mut Session) {
+    read_versions(session);
     if session.chat_spaces.unanswered.is_empty() || !session.net.online() {
         return;
     }
@@ -308,11 +346,20 @@ impl Core {
     pub fn new_chat_project(&self, name: String) -> Option<NewProject> {
         self.update(|app, _| {
             let session = &mut app.session;
-            let folder = format!("chat-projects/{}", uuid::Uuid::new_v4());
-            let root = beside_scratch(session.scratch_root()?, &folder)?;
-            let making = Making {
-                space: Space::ChatProject,
-                name: name.trim().to_owned(),
+            let name = name.trim();
+            // Tried again, it is the same project: the server may have made it already.
+            let tried = session
+                .chat_spaces
+                .unanswered
+                .iter()
+                .find(|(_, making)| making.space == Space::ChatProject && making.name == name);
+            let (root, making) = match tried {
+                Some((root, making)) => (root.clone(), making.clone()),
+                None => {
+                    let folder = format!("chat-projects/{}", uuid::Uuid::new_v4());
+                    let root = beside_scratch(session.scratch_root()?, &folder)?;
+                    (root, Making::new(Space::ChatProject, name))
+                }
             };
             let (key, id) = make(session, root, making);
             Some(NewProject { key, id })

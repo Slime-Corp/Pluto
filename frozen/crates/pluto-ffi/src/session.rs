@@ -750,7 +750,10 @@ impl Session {
             }
             Event::Data(Route::Shell, value) => {
                 match self.state.shell(&value) {
-                    Ok(()) => self.listed = true,
+                    Ok(()) => {
+                        self.listed = true;
+                        crate::chat_spaces::listed(self);
+                    }
                     Err(error) => self.show_toast(error),
                 }
                 self.notices.pushed = self.alerts.push();

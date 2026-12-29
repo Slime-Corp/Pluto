@@ -91,6 +91,11 @@ fun NewChatProjectSheet() {
     var name by remember { mutableStateOf("") }
     var made by remember { mutableStateOf<String?>(null) }
     val outcome = rememberOutcome { made?.let { nav.openPage(Page.ChatProject(it)) } }
+    // The server made it, though its answer was lost with the connection.
+    LaunchedEffect(model.revision, outcome.error) {
+        val project = made?.takeIf { outcome.error != null && core.chatProject(it) != null }
+        project?.let { nav.openPage(Page.ChatProject(it)) }
+    }
     SField(name, { name = it }, "Name")
     outcome.error?.let { SheetError(it) }
     SheetActions {

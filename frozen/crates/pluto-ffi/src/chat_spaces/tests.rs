@@ -247,6 +247,62 @@ fn a_place_whose_answer_was_lost_is_set_up_once_it_shows() {
 }
 
 #[test]
+fn a_project_asked_for_again_is_the_same_one() {
+    let core = core();
+    let server = online_with(&core, config());
+    lists(&core, &server, all());
+    let new = core.new_chat_project("Garden".into()).expect("a project");
+    let root = asked(&server)[0].1.clone();
+    server.hangs_up(&core);
+    let server = online_with(&core, config());
+    let again = core.new_chat_project("Garden ".into()).expect("a project");
+    assert_eq!(again.id, new.id);
+    assert_eq!(asked(&server), [(again.key.clone(), root.clone())]);
+    // The first try had made it.
+    server.replies(&core, &again.key, Err("The folder belongs to a project"));
+    let garden = json!([project("chats", "/x/chats"), project(&new.id, &root)]);
+    lists(&core, &server, garden);
+    let written = written(&core, &server, &[]);
+    let name = format!("{root}/.pluto/project.json");
+    assert!(written.iter().any(|(path, _)| *path == name));
+    // Another of the same name is another project.
+    let other = core.new_chat_project("Garden".into()).expect("a project");
+    assert_ne!(other.id, new.id);
+}
+
+#[test]
+fn a_new_connection_makes_no_place_before_its_list() {
+    let core = core();
+    let server = online_with(&core, config());
+    core.set_chat(true);
+    lists(&core, &server, json!([]));
+    assert_eq!(asked(&server).len(), 1);
+    server.hangs_up(&core);
+    let server = online_with(&core, config());
+    core.send(Target::Chat, "Hello".into());
+    assert_eq!(asked(&server), [], "the server may have made it");
+    lists(&core, &server, all());
+    assert_eq!(asked(&server), []);
+}
+
+#[test]
+fn a_project_counts_a_chat_with_its_versions_as_one() {
+    let core = core();
+    let server = online_with(&core, config());
+    let chat = |id: &str, from: Value| {
+        json!({"id": id, "projectId": "trip", "title": "Tea", "status": "idle",
+            "createdAt": "2026-12-29T10:00:00.000Z", "updatedAt": "2026-12-29T10:00:00.000Z",
+            "forkedFrom": from})
+    };
+    let fork = json!({"type": "run", "threadId": "a", "runId": "a-1"});
+    let list = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 1, "projects": all(),
+        "threads": [chat("a", Value::Null), chat("b", fork)]}});
+    server.says(&core, Event::Data(Route::Shell, list));
+    assert_eq!(core.chat_projects()[0].chats, "1 chat");
+    assert_eq!(core.chat_project("trip".into()).unwrap().chats.len(), 1);
+}
+
+#[test]
 fn a_project_shows_what_its_chats_alone_remember() {
     let core = core();
     let server = online_with(&core, config());

@@ -322,7 +322,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - [The line under an answer](rules/under-a-chats-answer.md): which memories an answer used is the agent's word, tried only with the
   fake model, which obeys; a real one may forget the line, and then nothing shows. A chat renamed while its answer is on screen
   keeps its old name there until the next change. On the phone, a version of a chat whose first one is among the older chats shows
-  apart until that one is loaded.
+  apart until that one is loaded, and an archived version is not known: neither goes when the chat is deleted there.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.

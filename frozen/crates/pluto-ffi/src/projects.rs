@@ -136,12 +136,17 @@ fn write_override(session: &mut Session, project: &str, key: &str, value: Option
     );
 }
 
-/// The threads of a project, or the chats of a chat project.
+/// The threads of a project, or the chats of a chat project, each with its versions as one.
 pub fn project_threads(s: &Session, id: &str, chats: bool) -> Vec<ProjectThread> {
     let now = chrono::Utc::now();
-    s.listed(chats)
+    let mut threads = s.listed(chats);
+    threads.retain(|t| t.project_id == id);
+    if chats {
+        let conversations = s.conversations(threads).into_iter();
+        threads = conversations.map(|(chat, _)| chat).collect();
+    }
+    threads
         .into_iter()
-        .filter(|t| t.project_id == id)
         .map(|t| {
             let state = match status(&t) {
                 Status::Approval => "Approval".to_owned(),

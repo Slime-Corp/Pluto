@@ -196,6 +196,13 @@ pub fn read_versions(session: &mut Session) {
     }
 }
 
+/// Whether those links are still to be read: until then, a chat's versions are not all known. A file
+/// that cannot be read says nothing more.
+pub fn versions_are_unread(session: &Session) -> bool {
+    let file = chats_file(session, FileKind::Versions);
+    file.is_some_and(|file| session.personalization.files.shown(&file).is_none())
+}
+
 /// The folders of the chat spaces, which all have the instructions.
 fn chat_roots(session: &Session) -> Vec<String> {
     let projects = session.state.projects.iter();

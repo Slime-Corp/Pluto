@@ -16,6 +16,13 @@ fn chat(id: &str, title: &str, hour: u32) -> Value {
 
 /// Tea, with another version of its second message and one of its first, then a chat of its own.
 fn listed() -> (std::sync::Arc<Core>, Server) {
+    let (core, server) = unread();
+    links_read(&core, &server);
+    (core, server)
+}
+
+/// The same before the server said which chats are versions of one another.
+fn unread() -> (std::sync::Arc<Core>, Server) {
     let core = core();
     let config = json!({"settings": {}, "scratchWorkspaceRoot": "/x/scratch"});
     let server = online_with(&core, config);
@@ -31,7 +38,11 @@ fn listed() -> (std::sync::Arc<Core>, Server) {
         "projects": [{"id": "c", "title": "Chats", "workspaceRoot": "/x/chats"}],
         "threads": threads}});
     server.says(&core, Event::Data(Route::Shell, list));
-    core.read_versions();
+    (core, server)
+}
+
+/// The server gives them: asked as soon as it listed the chats, before any list is on screen.
+fn links_read(core: &Core, server: &Server) {
     let mut requests = server.requests();
     requests.retain(|(_, method, _)| *method == "projects.readFile");
     let (key, _, payload) = requests.remove(0);
@@ -39,8 +50,7 @@ fn listed() -> (std::sync::Arc<Core>, Server) {
     let file = json!({"version": 1, "roots": {"c": "a"}}).to_string();
     let read = json!({"relativePath": ".pluto/versions.json", "contents": file,
         "byteLength": file.len(), "truncated": false});
-    server.replies(&core, &key, Ok(read));
-    (core, server)
+    server.replies(core, &key, Ok(read));
 }
 
 fn rows(core: &Core, query: &str) -> Vec<String> {
@@ -218,4 +228,16 @@ fn a_message_further_back_is_read_back_to() {
     core.select(Some("d".into()));
     core.select(Some("a".into()));
     assert_eq!(core.take_shown_message("a".into()), None);
+}
+
+#[test]
+fn a_chat_is_not_deleted_before_its_versions_are_known() {
+    let (core, server) = unread();
+    let key = core.delete_thread("a".into());
+    let state = core.reply_state(key);
+    assert_eq!(state.error.as_deref(), Some(crate::sheets::VERSIONS_UNREAD));
+    assert!(core.hub.lock().session.deleted_chat.is_empty());
+    links_read(&core, &server);
+    core.delete_thread("a".into());
+    assert_eq!(sent(&server), told("thread.delete", &["c", "a", "b"]));
 }

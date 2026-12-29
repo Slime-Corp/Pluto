@@ -11,9 +11,13 @@ use serde_json::{Value, json};
 
 use crate::badge::{Badge, badge};
 use crate::compose::{self, Target};
+use crate::memory::{read_versions, versions_are_unread};
 use crate::session::{Session, last_activity};
 use crate::times::relative_time;
 use crate::{App, Core, catalog};
+
+pub(crate) const VERSIONS_UNREAD: &str =
+    "The versions of this chat are still being read. Try again in a moment.";
 
 /// A value and its label.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -425,6 +429,16 @@ impl Core {
     pub fn delete_thread(&self, id: String) -> String {
         self.update(|app, _| {
             let session = &mut app.session;
+            let is_chat = |thread: Arc<Thread>| session.space(&thread).is_chat();
+            if session.thread(&id).is_some_and(is_chat) && versions_are_unread(session) {
+                // Its other versions would stay behind, and nobody would know.
+                read_versions(session);
+                let key = format!("command:{}", uuid::Uuid::new_v4());
+                session
+                    .replies
+                    .insert(key.clone(), Err(VERSIONS_UNREAD.into()));
+                return key;
+            }
             let versions = session.versions_of(&id).into_iter();
             session.deleted_chat = versions.map(|version| version.id.clone()).collect();
             let commands = commands(session, &id, "thread.delete");
