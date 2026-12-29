@@ -22,7 +22,7 @@ other that the owner uses. How the server does it, its limits and its tests are 
   card is the owner's to allow for files; without it the processor renders, and both the file's notes and the settings say
   so. A window always has it: Blender draws with nothing else.
 - **An agent only builds the scene.** The export, the render and the checks are the server's code, in a run of Blender that
-  opens the saved scene and that the script has no part in: it cannot put forward a file of its own. An object for a printer
+  opens the saved scene and that the script has no part in: it cannot hand over a file as the result. An object for a printer
   is made of the triangles that Blender would render, not of a `.glb`, which opens a mesh of several materials and shows the
   cutters that were hidden.
 - **The window is one that Pluto opens** (owner), from "Open in Blender" on a design made with Blender. Only that design's
@@ -30,7 +30,7 @@ other that the owner uses. How the server does it, its limits and its tests are 
   a compositor lets programs type in other windows or copy the screen, the window goes through a connection that it
   restricts (`security-context`); where that leaves something of the kind, it is not opened. An agent's edit waits while the
   owner drags or is in Edit Mode, has a time limit, is copied before, and is undone in one step. Refused: Python in a
-  Blender that the owner opened ([ADR-0121](../adr/0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md)), and
+  Blender the owner opened ([ADR-0121](../adr/0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md)), and
   an add-on of named actions, which limits the modelling and breaks from a version to the next.
 - **What a window answers is data.** An agent's code runs in the same Blender as the script that answers for it: the server
   follows no path that comes from there, and checks a picture before it passes it on.
@@ -38,7 +38,7 @@ other that the owner uses. How the server does it, its limits and its tests are 
   the `.blend`, too heavy for them. The owner's work in one is never lost. A file that they changed is not replaced by a
   build: a copy is kept, and "Open in Blender" goes on from the file written last. In a window, the scene is copied out of
   the window's reach before each edit of an agent begins, and as Pluto closes it, which says where. What cannot be copied
-  stays open until the owner gives it up. The server keeps the last twenty.
+  stays open until the owner gives it up. The last twenty windows and files stay.
 - **Settings for the default, the Library's sentence for a choice** (owner). Each use starts with the engine that the
   settings name; the sentence offers the others where there are several. The design's profile keeps the one that was chosen. When it is gone
   or turned off, the design refuses: no other engine takes its place unasked. The phone shows the plugins and changes

@@ -333,7 +333,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   bridge that copies the scene: code that sets out to deceive could falsify the copies made after it, never those made
   before, and could outlast its time limit, which leaves the owner to close the window. When the server itself stops, a
   window has four seconds to copy what is not saved; a scene too heavy for that keeps Blender's own copy, two minutes old at
-  most.
+  most. When Blender ends by itself, that copy stays with the others in the server's `library/blend-backups`, and nothing says so
+  on the screen: "Open in Blender" then starts from the last file saved. The copies of a window that hold the owner's work are
+  never sorted out while it is one of the last twenty: on heavy scenes they can take many GB, and only a full disk stops them.
 - The Library's images ([LB3](library.md#lb3--images)). Grok Build is not offered: its drawing was not tried, and its terms say
   neither that images are in the plan nor how they count; they ask that its images name it. Of Antigravity, one model was
   tried, Gemini Neon; the others are offered on what its documentation says. That its images have run out is read in the words of
