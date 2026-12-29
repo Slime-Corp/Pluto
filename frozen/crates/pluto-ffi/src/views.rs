@@ -22,7 +22,7 @@ use crate::badge::{Badge, badge};
 use crate::compose::{self, Target};
 use crate::markdown::{self, Block, BlockKind};
 use crate::session::older::OlderThreads;
-use crate::session::{Net, Sent, Session, last_activity};
+use crate::session::{ELSEWHERE, Net, Sent, Session, last_activity};
 use crate::times::{chat_time, day_group, relative_time};
 use crate::{App, Core, catalog};
 
@@ -1681,7 +1681,7 @@ impl Core {
             }
             ImageSource::Direct(url) => {
                 let parsed = pluto_core::media::remote_image_url(&url)?;
-                let key = format!("direct:{parsed}");
+                let key = format!("{ELSEWHERE}{parsed}");
                 if let Some(bytes) = session.ready_asset(&key) {
                     return Some(bytes.to_vec());
                 }
@@ -1727,7 +1727,7 @@ impl Core {
             return false;
         };
         remote_image_url(&url).is_some_and(|parsed| {
-            self.read(|app| app.session.refused_asset(&format!("direct:{parsed}")))
+            self.read(|app| app.session.refused_asset(&format!("{ELSEWHERE}{parsed}")))
         })
     }
 
@@ -2050,7 +2050,7 @@ mod tests {
         let core = Core::new(String::new(), true, Arc::new(Silent));
         core.hub.lock().session.selected = Some("thread".to_owned());
         let (src, server) = serve_png();
-        let key = format!("direct:{src}");
+        let key = format!("{ELSEWHERE}{src}");
 
         // The rule refused the automatic load: stored as waiting, not as a failure.
         core.hub

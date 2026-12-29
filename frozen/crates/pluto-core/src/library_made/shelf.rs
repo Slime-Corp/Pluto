@@ -5,6 +5,8 @@
 //! when it comes, and asked for again: a list never mixes two of them. What shows stays until the
 //! next answer, so that nothing blinks while one types.
 
+use std::collections::HashSet;
+
 use serde_json::{Value, json};
 
 use super::{Call, Made};
@@ -71,12 +73,22 @@ impl Ask {
     }
 }
 
+/// What came so far of a list that is read again. It shows once it is as long as the one before.
+#[derive(Clone, Debug)]
+struct Again {
+    made: Vec<Made>,
+    next: String,
+    until: usize,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Shelf {
     query: String,
     show: Show,
     /// The latest first.
     made: Vec<Made>,
+    /// The list being read again, while the server gives less at once than shows.
+    again: Option<Again>,
     /// What to ask the next page with; `None` once all are here.
     next: Option<String>,
     total: usize,
@@ -140,20 +152,29 @@ impl Shelf {
 
     /// What to ask the server now, once.
     pub fn next_call(&mut self) -> Option<Call> {
-        if self.asked.is_some() || self.failure.is_some() || !(self.is_old || self.wants_more) {
+        if self.asked.is_some() || self.failure.is_some() {
             return None;
         }
         let ask = if self.is_old {
-            // As many as show already: a list that is read again does not jump back to its start.
-            let shown = if self.starts_over { 0 } else { self.made.len() };
-            self.ask(None, shown.clamp(PAGE, MOST))
-        } else {
+            self.again = None;
+            self.ask(None, self.length_shown().clamp(PAGE, MOST))
+        } else if let Some(again) = &self.again {
+            let left = again.until.saturating_sub(again.made.len());
+            self.ask(Some(again.next.clone()), left.clamp(PAGE, MOST))
+        } else if self.wants_more {
+            self.wants_more = false;
             self.ask(Some(self.next.clone()?), PAGE)
+        } else {
+            return None;
         };
         self.is_old = false;
-        self.wants_more = false;
         self.asked = Some(ask.clone());
         Some(Call::List(ask))
+    }
+
+    /// How many a list that is read again must hold not to shrink under its reader.
+    fn length_shown(&self) -> usize {
+        if self.starts_over { 0 } else { self.made.len() }
     }
 
     fn ask(&self, after: Option<String>, limit: usize) -> Ask {
@@ -190,20 +211,25 @@ impl Shelf {
                 return;
             }
         };
-        if asked.after.is_none() {
-            self.made = made;
-            self.starts_over = false;
-        } else {
-            let new = |one: &Made| self.made.iter().all(|known| known.id != one.id);
-            let made: Vec<_> = made.into_iter().filter(new).collect();
-            self.made.extend(made);
-        }
-        let count = |name: &str| value[name].as_u64().unwrap_or_default() as usize;
-        self.next = value["next"].as_str().map(str::to_owned);
+        let next = value["next"].as_str().map(str::to_owned);
         // A server that gives the place that was asked for would be asked it for ever.
-        if self.next == asked.after {
-            self.next = None;
+        let next = next.filter(|next| Some(next) != asked.after.as_ref());
+        let (mut all, until) = match self.again.take() {
+            Some(again) => (again.made, again.until),
+            None if asked.after.is_none() => (Vec::new(), self.length_shown()),
+            None => (std::mem::take(&mut self.made), 0),
+        };
+        let known: HashSet<_> = all.iter().map(|one| one.id.clone()).collect();
+        all.extend(made.into_iter().filter(|one| !known.contains(&one.id)));
+        if let Some(next) = next.clone().filter(|_| all.len() < until) {
+            let made = all;
+            self.again = Some(Again { made, next, until });
+            return;
         }
+        self.made = all;
+        self.next = next;
+        self.starts_over = false;
+        let count = |name: &str| value[name].as_u64().unwrap_or_default() as usize;
         self.total = count("total").max(self.made.len());
         self.all = count("all").max(self.total);
         self.is_known = true;
@@ -316,6 +342,38 @@ mod tests {
             asked(&mut shelf),
             Some(json!({"limit": 60, "query": "shop"}))
         );
+    }
+
+    #[test]
+    fn a_list_longer_than_the_server_gives_at_once_never_shrinks() {
+        let mut shelf = Shelf::default();
+        shelf.changed();
+        shelf.next_call();
+        shelf.answered(&page(0..900, None));
+        shelf.changed();
+        assert_eq!(asked(&mut shelf), Some(json!({"limit": 500})));
+        shelf.answered(&page(1000..1500, Some("p500")));
+        assert_eq!(shelf.made().len(), 900, "what shows waits for the rest");
+        let rest = json!({"limit": 400, "after": "p500"});
+        assert_eq!(asked(&mut shelf), Some(rest.clone()));
+        // Another change starts it over; so does a failure that is tried again.
+        shelf.changed();
+        shelf.answered(&page(1500..1900, None));
+        assert_eq!(asked(&mut shelf), Some(json!({"limit": 500})));
+        shelf.answered(&page(1000..1500, Some("p500")));
+        assert_eq!(asked(&mut shelf), Some(rest.clone()));
+        shelf.answered(&Err("It took too long.".into()));
+        assert_eq!((shelf.made().len(), asked(&mut shelf)), (900, None));
+        shelf.retry();
+        assert_eq!(asked(&mut shelf), Some(json!({"limit": 500})));
+        shelf.answered(&page(1000..1500, Some("p500")));
+        assert_eq!(asked(&mut shelf), Some(rest));
+        shelf.answered(&page(1500..1900, Some("p900")));
+        assert_eq!((shelf.made().len(), asked(&mut shelf)), (900, None));
+        assert_eq!(shelf.made()[0].id, "m1000");
+        shelf.reached_end();
+        let more = json!({"limit": 60, "after": "p900"});
+        assert_eq!(asked(&mut shelf), Some(more));
     }
 
     #[test]

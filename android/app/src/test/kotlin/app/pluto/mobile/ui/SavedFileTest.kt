@@ -31,6 +31,38 @@ class SavedFileTest {
         assertFalse(opened || error!!.isHalf)
     }
 
+    private class Kept(val length: Long?, val out: OutputStream) : Chosen {
+        var isDeleted = false
+        override fun length() = length
+        override fun open() = out
+        override fun delete() {
+            isDeleted = true
+        }
+    }
+
+    // Android gives a new document, or one that the owner had already.
+    @Test
+    fun aFailureDeletesOnlyWhatHeldNothing() {
+        val full = object : OutputStream() {
+            override fun write(byte: Int) = throw IOException("No space left")
+        }
+        for ((length, isDeleted, why) in listOf(
+            Triple(0L, true, "No space left"),
+            Triple(12L, false, "No space left. What is there is not whole"),
+            Triple(-1L, false, "No space left. What is there is not whole"),
+            Triple(null, false, "No space left. What is there is not whole"),
+        )) {
+            val file = file()
+            val kept = Kept(length, full)
+            assertEquals(why, put(file, kept))
+            assertEquals(isDeleted, kept.isDeleted)
+            file.delete()
+        }
+        val kept = Kept(0L, ByteArrayOutputStream())
+        assertNull(put(file(), kept))
+        assertFalse(kept.isDeleted)
+    }
+
     @Test
     fun aFullDiskLeavesHalfAFileThatIsToldApart() {
         val file = file()

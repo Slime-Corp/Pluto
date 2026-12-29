@@ -94,6 +94,9 @@ impl Net {
     }
 }
 
+/// What the key of an image that the phone downloads by itself starts with.
+pub const ELSEWHERE: &str = "direct:";
+
 /// An image the server serves, by key (`favicon:{project}`,
 /// `attachment:{id}`).
 #[derive(Clone)]
@@ -614,9 +617,11 @@ impl Session {
         crate::alerts::lost(self);
         crate::library::lost(self);
         crate::library_made::lost(self);
-        // An image on its way is asked for again by the screen that shows it.
-        self.assets
-            .retain(|_, asset| !matches!(asset, Asset::Pending));
+        // An image that the server had not given is asked for again by the screen that shows it. One
+        // from elsewhere is still on its way.
+        self.assets.retain(|key, asset| {
+            key.starts_with(ELSEWHERE) || !matches!(asset, Asset::Pending | Asset::Failed(_))
+        });
         for key in std::mem::take(&mut self.pending) {
             if ChatFiles::asked(&key) {
                 continue;
