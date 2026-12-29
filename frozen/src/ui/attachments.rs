@@ -130,6 +130,13 @@ fn store(key: String, state: Loaded) {
     }
 }
 
+/// An image as if it had come, for the tests of what shows it.
+#[cfg(test)]
+pub(crate) fn put_image(key: &str) {
+    let image = image::RgbaImage::new(4, 4);
+    store(key.to_owned(), Loaded::Image(Arc::new(image)));
+}
+
 /// Marks an image as asked for, before its request goes out.
 pub(crate) fn mark_loading(key: &str) {
     if let Ok(mut cache) = cache().lock() {

@@ -56,7 +56,9 @@ pub struct Things {
 /// The one whose page is open.
 struct Open {
     made: Made,
+    /// Its files, as the version `whole_of` had them: the chosen one, once it answered.
     whole: Option<Whole>,
+    whole_of: Option<String>,
     versions: Option<Versions>,
     failure: Option<String>,
     /// The version and the file that are chosen: as it is now, and the first, without one.
@@ -186,7 +188,7 @@ fn told(session: &mut Session, call: Call, result: &Result<Value, String>) {
             match result.and_then(|value| Whole::read(value).ok_or(UNREADABLE.into())) {
                 Ok(whole) => {
                     open.made = whole.made.clone();
-                    open.whole = Some(whole);
+                    (open.whole, open.whole_of) = (Some(whole), version);
                     open.failure = None;
                 }
                 Err(why) => open.failure = Some(why),
@@ -383,6 +385,8 @@ pub struct MadeView {
     pub notes: Vec<String>,
     /// What its check found of the chosen file, and who drew it, a line each.
     pub about: Vec<String>,
+    /// The first of them says a fault.
+    pub is_wrong: bool,
 }
 
 /// A file on the phone, to be put where the owner says.
@@ -428,7 +432,15 @@ impl Open {
         let files = self.whole.iter().flat_map(|whole| &whole.files);
         let shown = self.whole.as_ref();
         let shown = shown.and_then(|whole| whole.file(self.file.as_deref()));
-        let about = shown.map_or(Vec::new(), |file| file.about(self.version.is_none()));
+        let is_now = self.version.is_none();
+        let told = shown.filter(|_| self.version == self.whole_of);
+        let about = told.map_or(Vec::new(), |file| file.about(is_now));
+        let check = told.and_then(|file| file.check.as_ref());
+        // Its picture is of its first file, as it is now: until its files come, that one shows.
+        let first = self.whole.as_ref().and_then(|whole| whole.file(None));
+        let is_first = self.whole.is_none() || (told.is_some() && told == first);
+        let mut row = row(&self.made);
+        row.picture = row.picture.filter(|_| is_now && is_first);
         let files = files.map(|file| MadeChoice {
             name: file.title(),
             detail: None,
@@ -456,7 +468,7 @@ impl Open {
         let can_restore = self.versions.as_ref().is_some_and(|told| told.can_restore);
         let files: Vec<_> = files.collect();
         MadeView {
-            row: row(&self.made),
+            row,
             thread: self.made.thread.clone(),
             failure: self.failure.clone(),
             busy: self.busy.map(str::to_owned),
@@ -467,6 +479,7 @@ impl Open {
             saves: self.saves().into_iter().map(|save| save.label).collect(),
             notes: self.notes.clone(),
             about,
+            is_wrong: is_now && check.is_some_and(|check| !check.ok),
         }
     }
 }
@@ -572,6 +585,7 @@ impl Core {
             session.made.open = made.cloned().map(|made| Open {
                 made,
                 whole: None,
+                whole_of: None,
                 versions: None,
                 failure: None,
                 version: None,

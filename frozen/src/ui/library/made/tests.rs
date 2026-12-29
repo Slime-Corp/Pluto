@@ -80,7 +80,11 @@ fn listed(size: Vec2, made: &[Value]) -> Client {
 
 /// The design of `made` open, with the versions `ids`.
 fn opened(ids: &[&str]) -> Client {
-    let shop = made("design:p", "Shop front");
+    opened_as("design:p", ids)
+}
+
+fn opened_as(id: &str, ids: &[&str]) -> Client {
+    let shop = made(id, "Shop front");
     let mut client = listed(WIDE, std::slice::from_ref(&shop));
     client.click_named("Shop front, Website, First ideas");
     let sent = client.sent();
@@ -88,7 +92,7 @@ fn opened(ids: &[&str]) -> Client {
     client.answer(&key("libraryMade.versions"), Ok(versions(ids, true)));
     client.answer(&key("libraryMade.get"), Ok(whole(shop)));
     let (open, input) = key_of(&sent, "libraryMade.open");
-    assert_eq!(input, json!({"id": "design:p"}));
+    assert_eq!(input, json!({"id": id}));
     client.answer(&open, Err("It could not be opened."));
     client.sent();
     client
@@ -252,54 +256,110 @@ fn another_file_is_chosen_and_one_that_is_no_page_is_only_saved() {
     assert!(client.shows("This file opens in another program"));
 }
 
-/// The design open on a lone object, with what the server says of it.
-fn object(more: Value) -> Client {
-    let mut client = opened(&["b", "a"]);
+/// Two objects of a design, the first of which its picture shows.
+fn objects(id: &str, first: &str, second: &str, more: Value) -> Value {
+    let mut one = made(id, "Shop front");
+    (one["type"], one["picture"]) = (json!("object"), json!("18"));
+    let file = |name: &str| {
+        let mut file = json!({"name": name, "type": "object", "sizeBytes": 9, "exports": ["file"]});
+        let more = more.as_object().unwrap().clone();
+        file.as_object_mut().unwrap().extend(more);
+        file
+    };
+    json!({"made": one, "exports": ["zip"], "files": [file(first), file(second)]})
+}
+
+const PICTURED: &str = "This is a picture of it. Save it to open it.";
+
+/// Whether the picture of the design shows. Pictures are the whole program's: each test has a design
+/// of its own.
+fn is_pictured(client: &mut Client, id: &str) -> bool {
+    let key = format!("made:{}:{id}:18", client.app().connect.server);
+    crate::ui::attachments::put_image(&key);
+    client.steps(2);
+    client.shows(PICTURED)
+}
+
+/// The design `id` open on its first object, `a.glb`, as it is now.
+fn object(id: &str, more: Value) -> Client {
+    let mut client = opened_as(id, &["b", "a"]);
     client.answer(LIVE, Ok(json!(2)));
     let sent = client.sent();
-    let mut one = made("design:p", "Shop front");
-    (one["type"], one["picture"]) = (json!("object"), json!("18"));
-    let mut file =
-        json!({"name": "lamp.glb", "type": "object", "sizeBytes": 9, "exports": ["file"]});
-    let more = more.as_object().unwrap().clone();
-    file.as_object_mut().unwrap().extend(more);
-    let told = json!({"made": one, "exports": ["zip"], "files": [file]});
+    let told = objects(id, "a.glb", "b.glb", more);
     client.answer(&key_of(&sent, "libraryMade.get").0, Ok(told));
     let (open, _) = key_of(&sent, "libraryMade.open");
-    client.answer(&open, Ok(given("lamp.glb", 0)));
+    client.answer(&open, Ok(given("a.glb", 0)));
+    client.sent();
     client
+}
+
+fn check(ok: bool) -> Value {
+    json!({"check": {"ok": ok, "notes": ["The base is open."]}, "drawnBy": "Drawn by a model"})
+}
+
+/// Whether what is said of the first view starts with a fault.
+fn is_marked(client: &mut Client) -> bool {
+    let open = client.app().library.made.open.as_ref();
+    open.expect("one is open").about(0).1
 }
 
 #[test]
 fn a_checked_file_says_what_was_found_and_shows_its_picture() {
-    let check = json!({"check": {"ok": false, "notes": ["The base is open.", "2 parts."]}});
-    let mut client = object(check);
-    client.steps(2);
-    let picture = asked(&mut client, "libraryMade.picture").1;
-    assert_eq!(picture, json!({"id": "design:p"}));
+    let id = "design:checked";
+    let mut client = object(id, check(false));
+    assert!(client.shows("This file opens in another program"));
+    assert!(is_marked(&mut client));
+    assert!(is_pictured(&mut client, id));
     client.picture("library-made-check");
-    for said in [
-        "Checked: something is wrong.",
-        "The base is open.",
-        "2 parts.",
-    ] {
+    for said in ["Checked: something is wrong.", "The base is open."] {
         assert!(client.shows(said), "{said}");
     }
-    assert!(client.shows("This file opens in another program"));
+    assert!(!client.shows("This file opens in another program"));
+    // Another of its files has no picture.
+    client.click_named("File");
+    client.click("b.glb");
+    let (key, _) = asked(&mut client, "libraryMade.open");
+    client.answer(&key, Ok(given("b.glb", 1)));
+    client.steps(2);
+    assert!(!client.shows(PICTURED));
 }
 
 #[test]
-fn what_was_found_of_a_file_is_not_said_of_an_earlier_one() {
-    let check = json!({"check": {"ok": true, "notes": []}, "drawnBy": "Drawn by a model"});
-    let mut client = object(check);
-    assert!(client.shows("Checked: nothing wrong was found."));
-    client.sent();
+fn what_is_known_of_now_is_not_said_of_a_version_nor_the_other_way() {
+    let id = "design:versions";
+    let mut client = object(id, check(true));
+    assert!(client.shows("Checked: nothing wrong was found.") && !is_marked(&mut client));
+    assert!(is_pictured(&mut client, id));
     client.click_named("Version");
     client.click("a.html");
-    let (key, _) = asked(&mut client, "libraryMade.open");
-    client.answer(&key, Ok(given("lamp.glb", 1)));
-    assert!(client.shows("Drawn by a model"));
-    assert!(!client.shows("Checked: nothing wrong was found."));
+    let sent = client.sent();
+    client.answer(&key_of(&sent, "libraryMade.open").0, Ok(given("a.glb", 1)));
+    client.steps(2);
+    // Its files are still those of now.
+    for said in [
+        "Drawn by a model",
+        "Checked: nothing wrong was found.",
+        PICTURED,
+    ] {
+        assert!(!client.shows(said), "{said}");
+    }
+    // The first file was another then.
+    let then = objects(id, "b.glb", "a.glb", json!({"drawnBy": "Drawn by a model"}));
+    client.answer(&key_of(&sent, "libraryMade.get").0, Ok(then));
+    assert!(client.shows("Drawn by a model") && !client.shows(PICTURED));
+    client.click_named("File");
+    client.click("b.glb");
+    client.sent();
+    client.click_named("Version");
+    client.click("Now");
+    let sent = client.sent();
+    client.answer(&key_of(&sent, "libraryMade.open").0, Ok(given("b.glb", 2)));
+    client.steps(2);
+    assert!(!client.shows(PICTURED), "the first file is not known yet");
+    let now = objects(id, "a.glb", "b.glb", check(true));
+    client.answer(&key_of(&sent, "libraryMade.get").0, Ok(now));
+    client.steps(2);
+    assert!(client.shows("Checked: nothing wrong was found.") && !client.shows(PICTURED));
 }
 
 #[test]
@@ -513,4 +573,17 @@ fn a_connection_that_drops_leaves_nothing_waiting() {
     ] {
         key_of(&sent, method);
     }
+}
+
+#[test]
+fn a_version_whose_files_are_refused_says_so() {
+    let mut client = object("design:refused", check(true));
+    client.click_named("Version");
+    client.click("a.html");
+    let sent = client.sent();
+    client.answer(&key_of(&sent, "libraryMade.open").0, Ok(given("a.glb", 1)));
+    client.answer(&key_of(&sent, "libraryMade.get").0, Err("It is gone."));
+    client.steps(2);
+    assert!(client.shows("Could not read its files") && client.shows("It is gone."));
+    assert!(!client.shows("Checked: nothing wrong was found."));
 }

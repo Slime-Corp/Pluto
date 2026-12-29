@@ -183,12 +183,17 @@ fn one_opens_with_its_files_its_versions_and_what_it_is_saved_as() {
         "Drawn by a model",
     ];
     assert_eq!(view.about, about);
+    assert!(!view.is_wrong && view.row.picture.is_some());
     core.choose_made_file(1);
     let second = core.made_open().unwrap();
     assert_eq!(second.saves, ["One HTML file", "All its files (ZIP)"]);
     assert_eq!(second.about, [""; 0]);
+    assert_eq!(second.row.picture, None, "it is of the first file");
     core.choose_made_file(0);
     core.choose_made_version(2);
+    // Its files are still those of now.
+    let view = core.made_open().unwrap();
+    assert_eq!((view.about.len(), view.row.picture), (0, None));
     let payloads = answers(&core, &server);
     assert!(
         payloads.contains(&json!({"id": "design:p", "version": "a"})),
@@ -198,6 +203,11 @@ fn one_opens_with_its_files_its_versions_and_what_it_is_saved_as() {
     assert!(view.versions[2].chosen && view.can_restore);
     // The check is of what is there now.
     assert_eq!(view.about, ["Drawn by a model"]);
+    core.choose_made_version(0);
+    let picture = || core.made_open().unwrap().row.picture;
+    assert_eq!(picture(), None, "the first file now is not known yet");
+    answers(&core, &server);
+    assert!(picture().is_some());
 }
 
 #[test]

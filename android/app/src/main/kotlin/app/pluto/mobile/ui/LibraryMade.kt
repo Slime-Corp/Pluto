@@ -172,7 +172,7 @@ fun MadePage() {
         OpenMadePage()
         MadePicture(view.row, Modifier.fillMaxWidth().aspectRatio(1.6f), 24.dp)
         PageNote(view.row.about)
-        for (line in view.about) PageNote(line)
+        view.about.forEachIndexed { place, line -> PageNote(line, if (place == 0 && view.isWrong) P.warning else P.muted) }
         view.failure?.let {
             PageNote("It could not be read. $it")
             Btn("Try again", Modifier.padding(top = 8.dp)) { core.readMadeAgain() }
@@ -288,8 +288,8 @@ private class Place(context: Context, private val at: Uri) : Chosen {
     }
 }
 
-// Why it could not, or null. A failure leaves no empty document behind, and never
-// deletes one that held something, or that may have.
+// Why it could not, or null. A failure deletes the document only when it is known to
+// have held nothing.
 internal fun put(file: File, to: Chosen): String? {
     val wasEmpty = to.length() == 0L
     val error = fill(file, to::open) ?: return null

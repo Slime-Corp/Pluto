@@ -24,8 +24,9 @@ pub(super) const UNREADABLE: &str = "The server's answer is in a form that Pluto
 /// The one that is open.
 pub(super) struct Detail {
     pub(super) made: Made,
-    /// Its files, as the version of the lasting view had them.
+    /// Its files, as the version `whole_of` had them: that of the lasting view, once it answered.
     whole: Option<Whole>,
+    whole_of: Option<String>,
     versions: Option<Versions>,
     failure: Option<String>,
     /// The file that was chosen; the first without one.
@@ -56,6 +57,7 @@ impl Detail {
         Self {
             made,
             whole: None,
+            whole_of: None,
             versions: None,
             failure: None,
             file: None,
@@ -105,13 +107,13 @@ impl Detail {
         self.shown_file().map(|file| &file.file_type)
     }
 
-    /// The file that shows, as the version of that view has it: `whole` is of the lasting one.
+    /// The file that shows, as the version of that view has it, when the server told that one.
     fn told_file(&self, view: usize) -> Option<&File> {
         let view = self.views.get(view)?;
         let whole = self.whole.as_ref()?;
         whole
             .file(self.file_name())
-            .filter(|_| view.version == self.lasting())
+            .filter(|_| view.version == self.whole_of)
     }
 
     /// What is said under the file of a view, a line each, and whether its check found a fault.
@@ -221,8 +223,12 @@ impl App {
                             open.views.iter_mut().for_each(View::renew);
                         }
                         open.made = whole.made.clone();
-                        open.whole = Some(whole);
+                        (open.whole, open.whole_of) = (Some(whole), version);
                         open.failure = None;
+                    }
+                    // A lost connection is said elsewhere, and what is open is asked again after it.
+                    Err(why) if open.whole.is_some() && why != crate::ui::library::LOST => {
+                        self.made_failed("Could not read its files", why);
                     }
                     Err(why) => open.failure = Some(why),
                 }
