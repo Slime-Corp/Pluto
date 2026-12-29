@@ -312,7 +312,9 @@ impl App {
         let is_drawn = asked.as_ref().is_some_and(|kind| kind.is_drawn);
         let subtitle = linked.as_deref().unwrap_or(match is_drawn {
             true => "Describe it. What is drawn is kept in a folder of its own.",
-            false => "Describe it. The agent designs it in a folder of HTML files you watch live.",
+            false => {
+                "Describe it. The agent makes it in a folder whose pages and files you watch live."
+            }
         });
         let sub_width = widgets::text_width(ui, subtitle, font(14.0, Weight::Regular));
         widgets::text_in(
