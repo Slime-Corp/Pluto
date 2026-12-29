@@ -104,7 +104,7 @@ impl App {
     }
 
     /// Forgets every page drawn here, and its browser: the next page starts another.
-    fn restart_pages(&mut self) {
+    pub(crate) fn restart_pages(&mut self) {
         // The browser takes a moment to stop.
         let engine = self.preview.engine.take();
         std::thread::spawn(move || drop(engine));

@@ -154,17 +154,11 @@ impl App {
         let file_type = open.shown_file().map(|file| file.file_type.clone());
         let width = open.width;
         let mut tries_again = false;
+        let mut restarts = false;
         if let Some(view) = open.views.get_mut(index) {
             match (&view.address, file_type) {
                 (Address::Failed(why), _) => {
-                    let blank = Blank {
-                        icon: "triangle-alert",
-                        title: "Could not open it",
-                        text: why,
-                        buttons: &[super::super::TRY_AGAIN],
-                    };
-                    let mut child = ui.new_child(UiBuilder::new().max_rect(area).id_salt(index));
-                    tries_again = blank.show(&mut child, area).is_some();
+                    tries_again = offers_again(ui, area, index, "Could not open it", why);
                 }
                 (Address::Given(given), Some(FileType::Image)) => {
                     let given = given.url.to_string();
@@ -172,7 +166,14 @@ impl App {
                 }
                 (Address::Given(given), Some(FileType::Page)) => {
                     let url = given.url.to_string();
-                    self.made_document(ui, area, view, &url, width);
+                    let failure = &self.preview_engine(ui.ctx()).failure;
+                    let failure = failure.lock().ok().and_then(|failure| failure.clone());
+                    match failure {
+                        Some(why) => {
+                            restarts = offers_again(ui, area, index, "Could not show it", &why);
+                        }
+                        None => self.made_document(ui, area, view, &url, width),
+                    }
                 }
                 (Address::Given(_), Some(_)) => {
                     let blank = Blank {
@@ -191,6 +192,9 @@ impl App {
             }
         }
         self.library.made.open = Some(open);
+        if restarts {
+            self.restart_pages();
+        }
         if tries_again {
             self.ask_made_views();
         }
@@ -199,12 +203,6 @@ impl App {
     /// The page at `url`, as wide as `width` says, and drawn smaller where there is less room.
     fn made_document(&mut self, ui: &mut Ui, area: Rect, view: &mut View, url: &str, width: Width) {
         let ctx = ui.ctx().clone();
-        let failure = &self.preview_engine(&ctx).failure;
-        let failure = failure.lock().ok().and_then(|failure| failure.clone());
-        if let Some(failure) = failure {
-            say(ui, area, &failure);
-            return;
-        }
         let is_new = view.tab.is_none();
         let tab = *view.tab.get_or_insert_with(|| {
             self.preview.next_tab += 1;
@@ -275,6 +273,18 @@ fn image(ui: &Ui, area: Rect, url: &str) {
         Some(_) => say(ui, area, "This image could not be read."),
         None => attachments::load_direct(url, url, Fetch::Clicked, ui.ctx()),
     }
+}
+
+/// Says that a view shows nothing, and why. Whether to try again.
+fn offers_again(ui: &mut Ui, area: Rect, index: usize, title: &str, why: &str) -> bool {
+    let blank = Blank {
+        icon: "triangle-alert",
+        title,
+        text: why,
+        buttons: &[super::super::TRY_AGAIN],
+    };
+    let mut child = ui.new_child(UiBuilder::new().max_rect(area).id_salt(index));
+    blank.show(&mut child, area).is_some()
 }
 
 /// Words in the middle of `area`.

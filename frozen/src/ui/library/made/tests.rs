@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use super::{LIST, LIVE};
 use crate::app::Page;
+use crate::preview::FakeBrowser;
 use crate::ui::settings_parts::testing::{Client, Sent};
 
 const WIDE: Vec2 = Vec2::new(1280.0, 800.0);
@@ -296,6 +297,20 @@ fn two_versions_show_side_by_side_each_with_its_own_address() {
     assert_eq!(input, json!({"id": "design:p", "version": "a"}));
     client.click("One version");
     assert!(client.has_named("Version"));
+}
+
+#[test]
+fn a_browser_that_stopped_is_said_and_offered_again() {
+    let mut client = opened(&["b", "a"]);
+    let (preview, _browser) = FakeBrowser::new();
+    *preview.failure.lock().expect("no other holds it") = Some("The browser closed".into());
+    client.app().preview.engine = Some(preview);
+    client.click("Try again");
+    let (key, _) = asked(&mut client, "libraryMade.open");
+    let given = json!({"relativeUrl": "/api/library/x/index.html", "name": "index.html"});
+    client.answer(&key, Ok(given));
+    assert!(client.shows("Could not show it") && client.shows("The browser closed"));
+    assert!(client.shows("Try again"));
 }
 
 #[test]
