@@ -63,7 +63,7 @@ const NONE: egui::Modifiers = egui::Modifiers::NONE;
 
 /// The window on the thread `a`, with the thread `b` beside it in the list.
 struct Desk {
-    /// Off the stack: a test that holds several windows would fill its thread's.
+    /// Apart from the stack, which a test may fill with several windows.
     harness: Box<Harness<'static, App>>,
     actions: mpsc::Receiver<Action>,
     events: mpsc::SyncSender<Event>,
@@ -78,25 +78,27 @@ impl Desk {
 
     /// A window whose frames are `seconds` apart.
     fn by_steps_of(seconds: f32) -> Self {
-        let mut harness = Harness::builder()
-            .with_step_dt(seconds)
-            .with_size(egui::vec2(1440.0, 900.0))
-            .build_eframe(|cc| {
-                App::new(
-                    cc,
-                    Options {
-                        server: None,
-                        token: None,
-                        client_settings_path: None,
-                        block_turn_starts: false,
-                    },
-                )
-            });
+        let mut harness = Box::new(
+            Harness::builder()
+                .with_step_dt(seconds)
+                .with_size(egui::vec2(1440.0, 900.0))
+                .build_eframe(|cc| {
+                    App::new(
+                        cc,
+                        Options {
+                            server: None,
+                            token: None,
+                            client_settings_path: None,
+                            block_turn_starts: false,
+                        },
+                    )
+                }),
+        );
         // An address nothing answers at, for a reconnection the app starts.
         harness.state_mut().connect.server = "http://127.0.0.1:1".into();
         let (_, actions, events) = Connection::fake(crate::repaint(&harness.ctx));
         let mut desk = Self {
-            harness: Box::new(harness),
+            harness,
             actions,
             events,
             sequence: 1,

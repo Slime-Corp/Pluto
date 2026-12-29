@@ -160,7 +160,7 @@ impl Draft {
                 let at = zone.from_utc_datetime(&at.naive_utc()).naive_local();
                 (draft.day, draft.hour) = day_and_hour(at);
             }
-            Kind::Summary | Kind::Unknown(_) => return None,
+            Kind::Summary | Kind::Asks | Kind::Unknown(_) => return None,
         }
         draft.before = Some((follow.clone(), draft.day.clone(), draft.hour.clone()));
         Some(draft)
@@ -276,7 +276,7 @@ impl Draft {
                 put(&mut watch, "branch", branch);
             }
             Kind::Reminder => self.reminder(&mut watch, now, zone, name)?,
-            Kind::Summary | Kind::Unknown(_) => {
+            Kind::Summary | Kind::Asks | Kind::Unknown(_) => {
                 return Err("Pluto does not know this kind.".into());
             }
         }
