@@ -52,9 +52,9 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 
 ## The Bot beyond BT2
 
-Framing only. The owner wants a personal assistant for people with different needs, including those who never
-open a code project. [The cases to pass](bot-missions.md) include following several projects as one example.
-The scope, permissions and order of work are open. BT2 continues as planned.
+Framing only. The owner chose [missions](rules/bot-missions.md) through to a result, with public research
+separate from private criteria and limited permission for recurring messages. [The cases to pass](bot-missions.md)
+include following several projects as one example. BT2 continues as planned.
 
 ## Open milestones
 

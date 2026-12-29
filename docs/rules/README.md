@@ -12,7 +12,7 @@ The pages so far: [the checks and CI](checks.md), [following T3 Code](following-
 [the Library's kinds](the-librarys-kinds.md), [the Library's images](the-librarys-images.md),
 [what agents made](what-agents-made.md), [local plugins](local-plugins.md), [what a chat's agent is given](a-chats-agent.md),
 [what the chats remember](memory.md), [the phone's alerts](phone-alerts.md), [the Bot](the-bot.md),
-[what Pluto writes itself](independence.md). For any other topic, the
+[the Bot's missions](bot-missions.md), [what Pluto writes itself](independence.md). For any other topic, the
 [older records of decisions](../adr/README.md#topics-without-a-page), the ADRs, still rule: that table names them. The
 milestone that touches a topic writes its page from them, then takes its row out of the table. They are never all
 written at once: much would describe a client about to be replaced.

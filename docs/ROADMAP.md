@@ -104,7 +104,7 @@ Open, each decided when it becomes necessary:
 
 | Topic | Candidates | Decide at |
 |---|---|---|
-| [The Bot beyond BT2](bot-missions.md) | Extend individual watches, schedule existing agents, or let the Bot follow an objective across sources | The Bot's framing, before implementation |
+| [Bot missions](bot-missions.md) | Which connected services to support first, and what works away from home | Before the first integration and any promise of continuous coverage |
 | An addition outside the fork | proposed to T3; written as an ACP agent | when each is next touched |
 | The provider of cryptography under rustls, and the reader of certificates | ring, as today; aws-lc-rs, which rustls recommends and which could hold the phone's key; rustls-platform-verifier | the phone's stage, or sooner if ring is no longer maintained |
 | Going public | packages, each provider's terms ([ADR-0020](adr/0020-the-chat.md)) | the owner's go |

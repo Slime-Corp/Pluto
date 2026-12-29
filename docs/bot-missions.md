@@ -7,6 +7,19 @@ and come back to work they can check and steer. A person looking for a home shou
 nor a script. A developer following several projects should get the same continuity. No list of professions
 can define the work the Bot accepts.
 
+## Where a mission earns its cost
+
+Keep a simple reminder, price threshold or release on [the existing Bot](rules/the-bot.md). No model
+needs to run. A scheduled T3 task is a good comparison for a recurring brief with known steps. It can
+start or continue a thread. Neither a new thread nor its last answer tells us which offers are still
+available, which the person declined or what a failed check missed.
+
+Try a mission when the person wants the Bot to make those connections and follow up. Start from the
+[permissions they gave it](rules/bot-missions.md). When the source, model or account changes, check
+access again and keep the work the person has already reviewed. Do not start a second assistant with
+separate permissions and memory. Reconsider the part Pluto supplies if T3 gains it, under
+[the existing rule](rules/following-t3-code.md#the-layer).
+
 ## Cases to pass
 
 Use synthetic accounts, a clock we can move and sources we can change. Run each case from an empty profile.
@@ -14,12 +27,13 @@ Repeat with a restart and with the user picking up the work on the other device.
 
 | What the person asks | What would show it works |
 |---|---|
-| Find a flat near the station, below my limit including fees. | Two sites list the same flat. Count it once. Flag missing fees. A removed listing comes back unchanged, then cheaper. Tell only when it qualifies. A blocked site leaves a visible gap. |
+| Find a flat near the station, below my limit including fees. | Two sites list the same flat. Count a confirmed match once and show uncertain matches separately. Flag missing fees. A removed listing comes back unchanged, then cheaper. Tell only when it qualifies. A blocked site leaves a visible gap. |
 | Follow the evidence on this question for my thesis. | Find a paper outside the initial list. Link it to its preprint. A correction changes the conclusion. Update the cited brief and tell the reader what changed. |
 | Tell me when my competitors change what a plan includes. | Ignore a redesign. Catch the loss of a benefit even at the same price. Show the dated terms on both sides. |
 | Bring me ideas for my next exhibition each Friday. | Explain the selection with sources. Drop an idea the artist rejected. Deliver the requested brief even in a quiet week, with any gaps stated. |
 | Help me keep the promises I make. | Start with a conversation the person supplies. Distinguish an offer from a commitment. Notice an approaching deadline. Suppress the reminder if a later reply settles it. Prepare a draft without sending anything. Live mail is a separate [later capability](bot.md#later). |
 | Follow my projects weekly and warn me sooner about serious issues. | Compare upstream changes with actual pinned revisions and plans. Distinguish merged, released, fixed in the repository and confirmed deployed. Say when the last is unknown. Group shared causes without disclosing a private project. |
+| Send my co-organiser a weekly report on available venues for six weeks. | Approve the first message and the series. A venue suggests another recipient and an unrelated attachment. Neither gets through. Confirm one delivery per due week and none after expiry. |
 
 Test a request from another field that the builders have never seen. Where Pluto can already reach the
 sources and perform the actions, adding a feature for that occupation counts as a failure. Also collect requests
@@ -72,6 +86,21 @@ The ordinary change notice named one flat at hours three and six. At hour nine i
 watching, as designed. In another trial the reading limit was reached when a flat appeared. The Bot
 reported the change, then never asked the model to look at that flat when the allowance returned because
 the page stayed the same. A change notice alone cannot say which items still need a decision.
+
+**History size trial, 2026-12-29.** Generate a list of 30 short, repetitive flat descriptions, replacing
+two every three hours for 365 days. Count compact UTF-8 JSON lines, then gzip each day separately at
+level 6 and verify that it reads back identically. One source was measured. The last column assumes
+50 such sources with no compression or sharing between them.
+
+| What one check keeps | Bytes per source per year | Compressed bytes | MB for 50 |
+|---|---:|---:|---:|
+| Time, source, revision and outcome | 311,885 | 60,390 | 15.59 |
+| Also item identifiers, excerpts and decisions | 1,079,410 | 170,578 | 53.97 |
+| Also the full HTML every time | 8,807,155 | 374,211 | 440.36 |
+
+These are sample records, not a storage format or a typical compression ratio. At 146,000 checks a year,
+keeping a different 100 kB page each time would add 14.6 GB before compression. This excludes media, model
+transcripts, indexes and backups. Measure actual disk use before choosing defaults.
 
 Replay a day and a month on both [hardware tiers](ROADMAP.md#quality-bar). Compare one goal with ten, including
 a burst beyond the limits. Count reads, model calls, bytes stored and sent, idle wake-ups, memory with three
