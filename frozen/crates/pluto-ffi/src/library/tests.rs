@@ -361,7 +361,7 @@ fn an_image_is_asked_of_who_draws_it_and_of_nobody_else() {
     let payload = asks(&core, &server);
     assert_eq!(payload["choices"], json!({"versions": "three"}));
     let drawer = json!({"instanceId": "antigravity", "model": "neon",
-        "options": [{"id": "effort", "value": "low"}]});
+        "options": {"effort": "low"}});
     assert_eq!(payload["drawer"], drawer);
     let (_, launch) = is_ready(&core, &server);
     assert_eq!(launch["modelSelection"], drawer, "the same draws");

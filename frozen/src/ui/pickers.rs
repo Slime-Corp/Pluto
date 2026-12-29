@@ -5,6 +5,7 @@ use eframe::egui::{
     Color32, CornerRadius, Event, FocusDirection, Id, Key, Modifiers, Pos2, Rect, Response, Sense,
     Stroke, StrokeKind, Ui, Vec2,
 };
+use pluto_core::library_drawn::Made;
 use pluto_core::model_options::{chosen, default, with};
 use serde_json::{Value, json};
 
@@ -100,6 +101,11 @@ impl App {
     /// start on; a model-only pick keeps the provider's last options.
     pub(crate) fn remember_model(&mut self, draft: bool, selection: &ModelSelection) {
         if selection.instance_id.is_empty() || selection.model.is_empty() {
+            return;
+        }
+        // Who draws an image is chosen for that image: no other thread begins with it, nor with a
+        // model picked before it is known what the thread makes.
+        if !draft && matches!(self.made_here(), None | Some(Some(Made::Images))) {
             return;
         }
         let space = if self.chat_context(draft) {

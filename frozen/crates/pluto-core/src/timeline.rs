@@ -3368,12 +3368,15 @@ fn attach_created_thread_summaries(
 
 /// Keep recovered images after their response and outside its work fold,
 /// before the next prompt written after the file was saved. None where the server keeps the images
-/// that are drawn: they would show twice.
+/// that are drawn: they would show twice. One that it could not keep is still shown from here.
 pub fn insert_generated_images(
     rows: &mut Vec<Row>,
     images: &[crate::generated_images::GeneratedImage],
 ) {
-    if rows.iter().any(|row| matches!(row, Row::Drawn(_))) {
+    if rows
+        .iter()
+        .any(|row| matches!(row, Row::Drawn(entry) if entry.drawn.file.is_some()))
+    {
         return;
     }
     for image in images {
@@ -3750,8 +3753,17 @@ mod tests {
             modified: parse_time("2026-01-01T00:02:30.000Z").unwrap().into(),
             bytes: 128,
         };
-        insert_generated_images(&mut rows, &[same]);
+        insert_generated_images(&mut rows, std::slice::from_ref(&same));
         assert_eq!(rows.len(), 4, "the agent's own copy is the same image");
+        if let Row::Drawn(entry) = &mut rows[2] {
+            entry.drawn.file = None;
+        }
+        insert_generated_images(&mut rows, &[same]);
+        assert_eq!(
+            rows.len(),
+            5,
+            "the server could not keep it: this copy is the only one"
+        );
     }
 
     #[test]

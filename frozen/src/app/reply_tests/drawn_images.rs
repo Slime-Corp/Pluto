@@ -59,3 +59,24 @@ fn a_limit_is_said_with_the_ways_left() {
             .all(|(_, method, _)| *method != "assets.createUrl")
     );
 }
+
+/// Who draws an image is chosen for it alone; in a page's thread the model picked is the next one's.
+#[test]
+fn the_model_picked_for_an_image_starts_no_other_thread() {
+    for (profile, kept) in [
+        (json!({"version": 1, "isDrawn": true}), false),
+        (json!({"version": 1, "kind": "website"}), true),
+    ] {
+        let mut desk = drew(json!({"drawnBy": "Codex"}));
+        let picked = json!({"instanceId": "codex", "model": "gpt"});
+        let picked: crate::model::ModelSelection = serde_json::from_value(picked).expect("a model");
+        desk.app().set_options(false, picked.clone());
+        assert!(desk.app().sticky_models.is_empty(), "nothing says it yet");
+        let folder = desk.app().workspace_cwd().expect("the thread's folder");
+        let key = format!("design-profile:{folder}");
+        let answer = Ok(json!({"contents": profile.to_string()}));
+        assert!(desk.app().design_result(&key, &answer));
+        desk.app().set_options(false, picked);
+        assert_eq!(desk.app().sticky_models.contains_key("code"), kept);
+    }
+}

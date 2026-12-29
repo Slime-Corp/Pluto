@@ -465,8 +465,11 @@ lake at dawn, with a word written on its side, square) at the lowest and the hig
 - **Codex's effort changes nothing**, so it is not offered for an image. Its two images took one point of a hundred of the plan's
   session limit together. Its documentation counts an image as three to five messages.
 - **Antigravity's does**: the model writes a fuller request to its drawing tool.
-- **Neither has a setting for the form**: it is asked in words. Both gave the square that was asked; wide and page were not
-  tried.
+- **Neither has a setting for the form**: it is asked in words. Both gave the square that was asked, and Antigravity a wide one
+  (1344 × 756); a page was not tried.
+- **Antigravity starts from the image that it is given**, and draws from a home that holds its sign-in alone: the same boat, by
+  night, at its low effort in 37.6 s. The change asked next was refused: the plan had no image left for 28 minutes, after three
+  images in four and a half hours.
 - **What it does not prove**: one image of each, judged by one agent that looked at them.
 
 ## The Bot

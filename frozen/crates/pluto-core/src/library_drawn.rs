@@ -82,11 +82,23 @@ impl Problem {
     }
 }
 
-/// Whether a design's `profile` (its `.pluto/design.json`) is of one whose pages show beside its
-/// thread. The images that an agent draws show in the thread.
-pub fn has_pages(profile: &str) -> bool {
-    serde_json::from_str::<Value>(profile)
-        .is_ok_and(|profile| !profile["version"].is_null() && profile["isDrawn"] != true)
+/// What is made in a folder, by its profile (`.pluto/design.json`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Made {
+    /// Pages, which show beside the thread.
+    Pages,
+    /// Images that an agent draws, which show in the thread. Who draws them is chosen for them alone.
+    Images,
+}
+
+/// What `profile` says is made; nothing when it is no design's.
+pub fn made(profile: &str) -> Option<Made> {
+    let profile: Value = serde_json::from_str(profile).ok()?;
+    let version = &profile["version"];
+    (!version.is_null()).then(|| match profile["isDrawn"] == true {
+        true => Made::Images,
+        false => Made::Pages,
+    })
 }
 
 #[cfg(test)]
@@ -147,10 +159,10 @@ mod tests {
 
     #[test]
     fn an_image_has_no_page_to_show() {
-        assert!(has_pages(r#"{"version": 1, "kind": "website"}"#));
-        assert!(!has_pages(
-            r#"{"version": 1, "kind": "image", "isDrawn": true}"#
-        ));
-        assert!(!has_pages("{}") && !has_pages("not a profile"));
+        let page = r#"{"version": 1, "kind": "website"}"#;
+        assert_eq!(made(page), Some(Made::Pages));
+        let image = r#"{"version": 1, "kind": "image", "isDrawn": true}"#;
+        assert_eq!(made(image), Some(Made::Images));
+        assert_eq!((made("{}"), made("not a profile")), (None, None));
     }
 }
