@@ -40,9 +40,8 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
   ([ADR-0082](adr/0082-what-the-bench-is-for.md)).
 - A subset of Terminal-Bench as a public reference for Pluto's bench, run through Harbor: M2.4 until
   2026-12-14, left Stage 2 because it costs quota and serves neither the gate nor the routing
-  ([ADR-0083](adr/0083-the-order-of-the-stages-from-stage-2.md)). M2.2's survey (branch
-  `m2.2-bench-tasks`) sized it: version 4.1's 63 tasks without a GPU, 3 runs. Worth taking again
-  when Pluto's loop grows and needs a public figure.
+  ([ADR-0083](adr/0083-the-order-of-the-stages-from-stage-2.md)). M2.2's survey sized it:
+  version 4.1's 63 tasks without a GPU, 3 runs. Worth taking again when Pluto's loop grows and needs a public figure.
 - Dictation as good as Codex's, which the owner named as particularly good on 2026-12-14: Pluto's
   ([ADR-0095](adr/0095-dictation-follows-the-languages-spoken.md)) is to be measured beside it.
 - Two weeks of local, private counts of which features the owner uses. Kept on the machine, never

@@ -171,10 +171,11 @@ impl Net {
 
     /// The same, started for a window at `scale`.
     pub(super) fn browser_at(&self, scale: f32) -> Preview {
-        self.browser_in(&egui::Context::default(), scale)
+        self.browser_in(&egui::Context::default(), scale, None)
     }
 
-    fn browser_in(&self, ctx: &egui::Context, scale: f32) -> Preview {
+    /// `more` is a switch that comes after the others.
+    fn browser_in(&self, ctx: &egui::Context, scale: f32, more: Option<String>) -> Preview {
         ctx.set_pixels_per_point(scale);
         let mut first = ctx.run_ui(egui::RawInput::default(), |_| {});
         first.textures_delta.clear();
@@ -192,6 +193,7 @@ impl Net {
         if std::env::var_os("PLUTO_TEST_BROWSER_NO_SANDBOX").is_some() {
             switches.push("--no-sandbox".into());
         }
+        switches.extend(more);
         Preview::start_with(ctx.clone(), &self.address(""), switches)
     }
 
@@ -810,6 +812,43 @@ fn a_browser_tab_reaches_what_it_asks_for() {
     }
 }
 
+/// Chromium asks before it opens a site of the internet over plain http. Its question is shown in the
+/// tab, and its button opens the site.
+#[test]
+fn a_site_over_plain_http_opens_after_the_browsers_question() {
+    let page = "<!doctype html><title>over http</title>";
+    let files = Files::from([("/a".into(), ("text/html".into(), page.into()))]);
+    let port = listen(move |mut stream| {
+        serve(&mut stream, &files, "");
+    });
+    let net = Net::new(&[], &[]);
+    // Left to itself, Chromium draws lots in each new profile: some ask, the others do not. This one
+    // is told to ask.
+    let profile = std::env::temp_dir().join(format!("pluto-asks-{}", std::process::id()));
+    std::fs::create_dir_all(profile.join("Default")).expect("a profile");
+    let asks = r#"{"https_only_mode_enabled": true}"#;
+    std::fs::write(profile.join("Default/Preferences"), asks).expect("its settings");
+    let switch = format!("--user-data-dir={}", profile.display());
+    let preview = net.browser_in(&egui::Context::default(), 1.0, Some(switch));
+    let url = format!("http://device.example.com:{port}/a");
+    preview.open(1, Some(url.clone()));
+    let tab = wait(&preview, "question", |tab| {
+        preview.resize(1, 800, 600, 1.0);
+        tab.url == url && !tab.title.is_empty() && tab.frame.is_some()
+    });
+    assert_ne!(tab.title, "over http", "opened without a question");
+    // The button is made as large as the tab, so that the click finds it in any version.
+    let button = "document.getElementById('proceed-button').style = \
+        'display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999'";
+    preview.evaluate(1, button.into());
+    settle();
+    click(&preview, 400.0, 300.0);
+    let tab = wait(&preview, "site", |tab| tab.title == "over http");
+    assert_eq!(tab.url, url);
+    drop(preview);
+    let _ = std::fs::remove_dir_all(&profile);
+}
+
 /// What a page copies or cuts goes to the computer's clipboard: the browser that draws it has one of
 /// its own.
 #[test]
@@ -820,7 +859,7 @@ fn a_page_copies_to_the_computers_clipboard() {
         document.title = 'ready'; </script>";
     let net = Net::new(&[("/site.html", "text/html", site)], &[]);
     let ctx = egui::Context::default();
-    let preview = net.browser_in(&ctx, 1.0);
+    let preview = net.browser_in(&ctx, 1.0, None);
     preview.open(1, Some(net.address("/site.html")));
     wait(&preview, "site", |tab| tab.title == "ready");
     let copied = || {
