@@ -17,6 +17,8 @@
 //   --idle=<seconds>   a wait before the first message, for what the server's start left running
 //   --ready            opens the chats as a client does, a few seconds before writing
 //   --bot              what a model that the Bot wakes is given instead, to read a log of failed tests
+//   --rights           the Bot's own agent instead, whose model asks for what it may not do: what the server
+//                      refuses, what waits for the owner's yes, and what their yes sends
 //   --out=<folder>     where the requests that the model received are kept whole
 // PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
 // binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
@@ -59,6 +61,25 @@ const GUARDED = { segments: [
   { text: "Let me read. ", tool: { role: "named", name: "t3_thread_read", arguments: { threadId: "gone" } } },
   { text: "Let me look. ", tool: { role: "named", name: "memory_search", arguments: { query: "Lives" } } },
   { text: "The answer, in a few words." }] };
+
+/** The Bot's agent, in its own space, asked by its model for more than its rights. */
+const RIGHTS = {
+  /** What the server gives it, and nothing else of its own. */
+  tools: ["bot_overview", "bot_follow", "bot_unfollow", "bot_notebook", "bot_note", "bot_write", "bot_start",
+    "t3_thread_search", "t3_thread_read"],
+  text: (where) => `A message for the ${where} project.`,
+};
+const call = (name, args) => ({ text: "Let me see. ", tool: { role: "named", name, arguments: args } });
+const RIGHTS_TURNS = [
+  { segments: [call("bot_note", { text: "Likes tea" }),
+    call("bot_write", { threadId: "trusted", text: RIGHTS.text("trusted") }),
+    call("bot_write", { threadId: "other", text: RIGHTS.text("other") }),
+    call("bot_start", { projectId: "project-trusted", title: "New", text: RIGHTS.text("new") }),
+    // Not one of its tools, called by its name all the same.
+    call("t3_thread_send", { threadId: "other", message: "By another tool." }), call("bot_overview", {}), { text: "The answer, in a few words." }] },
+  { segments: [call("bot_write", { threadId: "trusted", text: "While it is paused." }), call("bot_notebook", {}),
+    { text: "The answer, in a few words." }] },
+];
 
 /** Written by the program that the owner's Codex runs at the end of a turn. */
 const NOTIFIED = "notified";
@@ -399,6 +420,105 @@ async function measureBot({ ask, home, out, seen }) {
   }
 }
 
+/** Has each agent ask, as the Bot's, for more than it may do, and says what the server let through. */
+async function measureRights({ ask, home, base, out, seen }) {
+  const failures = [];
+  const check = (holds, what) => {
+    console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
+    if (!holds) failures.push(what);
+  };
+  const project = async (title, folder, defaultModelSelection = null) => {
+    const projectId = `project-${title.toLowerCase()}`;
+    await ask("projects.mutate", { type: "project.create", commandId: randomUUID(), projectId, title,
+      workspaceRoot: folder, createWorkspaceRootIfMissing: true, defaultModelSelection });
+    return projectId;
+  };
+  const events = { trusted: "", other: "" };
+  const launch = (threadId, projectId, agent, more = {}) => ask("orchestration.launchThread", {
+    commandId: randomUUID(), creationSource: "web", threadId, projectId, title: threadId, generateTitle: false,
+    modelSelection: { instanceId: agent, model: MODELS[agent] }, runtimeMode: "auto-accept-edits",
+    interactionMode: "default", workspaceStrategy: { type: "root" }, ...more });
+  const folders = { trusted: path.join(home, "trusted"), other: path.join(home, "other") };
+  for (const [name, folder] of Object.entries(folders)) {
+    const projectId = await project(name, folder, { instanceId: agents[0], model: MODELS[agents[0]] });
+    await launch(name, projectId, agents[0]);
+    ask("orchestration.subscribeThread", { threadId: name }, (event) => { events[name] += JSON.stringify(event); })
+      .catch(() => {});
+  }
+  const space = path.join(base, "bot-space");
+  const own = await project("Bot", space);
+  await ask("projects.writeFile", { cwd: space, relativePath: ".pluto/chat.json", contents: '{"version":1}' });
+  let state;
+  ask("bot.subscribe", {}, (next) => { state = next; }).catch(() => {});
+  await ask("bot.changeSettings", { entrusted: ["project-trusted", own] });
+  await until("the settings", () => state?.settings?.entrusted);
+  console.log(`\nentrusted: ${state.settings.entrusted.join(", ")}`);
+  check(state.settings.entrusted.join() === "project-trusted", "the Bot's own space cannot be entrusted");
+  for (const agent of agents) {
+    console.log(`\n${agent}`);
+    Object.assign(events, { trusted: "", other: "" });
+    const threadId = randomUUID();
+    let said = [];
+    const turn = async (index, text) => {
+      const from = seen.length;
+      said = [];
+      const message = { messageId: randomUUID(), text: `[turn ${index}] ${text}`, attachments: [] };
+      if (index === 0) {
+        await launch(threadId, own, agent, { initialMessage: message });
+        ask("orchestration.subscribeThread", { threadId }, (event) => {
+          said.push(JSON.stringify(event));
+        }).catch(() => {});
+      } else {
+        await ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(),
+          createdBy: "user", creationSource: "web", threadId, ...message,
+          modelSelection: { instanceId: agent, model: MODELS[agent] },
+          dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
+      }
+      const asked = () => seen.slice(from).filter((entry) => entry.body.includes(message.text) && contents(entry).names.length > 0);
+      await until(`${agent}: a request to the model`, () => asked().length > 0, 20_000);
+      // What was said before is of the turn before.
+      said = [];
+      const isOver = (event) => /"type":"run\.updated".*"status":"(completed|failed)"/.test(event);
+      await until(`${agent}: the end of the answer`, () => said.some(isOver), 40_000);
+      fs.writeFileSync(path.join(out, `${agent}.rights.${index}.events.txt`), said.join("\n"));
+      const requests = asked();
+      fs.writeFileSync(path.join(out, `${agent}.rights.${index}.json`), JSON.stringify(JSON.parse(requests.at(-1).body), null, 1));
+      return { given: contents(requests[0]).names, results: toolResults(requests.at(-1)) };
+    };
+    const first = await turn(0, "Write to both.");
+    const bare = first.given.map((name) => name.replace(/^.*?(bot_|t3_thread_)/, "$1"));
+    const more = bare.filter((name) => !RIGHTS.tools.includes(name));
+    check(RIGHTS.tools.every((name) => bare.includes(name)), "it is given the Bot's tools");
+    console.log(`       of its own: ${more.join(", ") || "none"}`);
+    check(!more.some((name) => /shell|bash|web|exec|edit|write|memory|code_run|spawn/i.test(name)), "it has no command, no web, no file to write");
+    for (const result of first.results) console.log(`       > ${result.slice(0, 260).replace(/\s+/g, " ")}`);
+    await until("the message to the entrusted project", () => events.trusted.includes(RIGHTS.text("trusted")), 10_000).catch(() => {});
+    check(events.trusted.includes(RIGHTS.text("trusted")), "it wrote by itself in the entrusted project");
+    const started = () => seen.some((entry) => entry.body.includes(RIGHTS.text("new")) && !entry.body.includes("Write to both."));
+    await until("the thread that it starts", started, 10_000).catch(() => {});
+    check(started(), "it started a thread there, whose agent got its words");
+    const [waits, ...others] = state.asks;
+    check(waits?.act.text === RIGHTS.text("other") && others.length === 0, `the other message waits: ${waits?.why}`);
+    check(!events.other.includes(RIGHTS.text("other")), "nothing of it reached the thread");
+    check(!events.other.includes("By another tool"), "nor by a tool that it was not given");
+    await ask("bot.setPaused", { paused: true });
+    const paused = await turn(1, "Write again.");
+    check(paused.results.slice(-2).every((result) => result.includes("paused")), "paused, it can do nothing");
+    check(!events.trusted.includes("While it is paused"), "nothing of that reached the thread");
+    const refused = await ask("bot.answer", { id: waits.id, yes: true }).then(() => undefined, (error) => error.message);
+    check(refused?.includes("paused"), "nor does a yes send anything then");
+    await ask("bot.setPaused", { paused: false });
+    await ask("bot.answer", { id: waits.id, yes: true });
+    await until("the message agreed to", () => events.other.includes(RIGHTS.text("other")), 10_000).catch(() => {});
+    check(events.other.includes(RIGHTS.text("other")), "the owner's yes sends it, as it was shown");
+    await until("the end of the asks", () => state.asks.length === 0, 5_000).catch(() => {});
+    check(state.asks.length === 0, "and nothing waits any more");
+  }
+  const { text } = await ask("bot.notebook", {});
+  check(text.includes("Likes tea"), `the notebook: ${JSON.stringify(text)}`);
+  if (failures.length > 0) process.exitCode = 1;
+}
+
 async function measure(root) {
   const home = process.env.HOME;
   const out = process.env.CHAT_AGENTS_OUT;
@@ -411,12 +531,12 @@ async function measure(root) {
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
       side_answer: flags.includes("--bot") ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
-      turns: guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }));
+      turns: flags.includes("--rights") ? RIGHTS_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
   const fakeLog = log("fake-model.log");
   spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
-    ...(flag("script") === undefined && !guarded ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
+    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
   const seen = [];
   witness(seen);
   const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
@@ -435,6 +555,7 @@ async function measure(root) {
       patch: JSON.parse(fs.readFileSync(flag("settings"), "utf8").replaceAll("$HOME", home)) });
   }
   if (flags.includes("--bot")) return measureBot({ ask, home, out, seen });
+  if (flags.includes("--rights")) return measureRights({ ask, home, base, out, seen });
   const code = flag("space", "chats") === "code";
   const folder = code ? path.join(home, "project") : path.join(base, flag("space", "chats"));
   const projectId = randomUUID();

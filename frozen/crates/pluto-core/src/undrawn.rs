@@ -126,8 +126,14 @@ pub fn parts(text: &str) -> Vec<(Cow<'_, str>, bool)> {
     parts
 }
 
-/// `parts` of a command that someone reads to approve it: several empty lines in a row, which would
-/// push what follows them out of sight, are named too.
+/// A run of blanks in a line that is wider than this, in columns, is named in a command: wrapped, it
+/// leaves lines empty as well.
+const WIDEST_BLANK: usize = 100;
+/// The columns that a tab counts for.
+const TAB: usize = 8;
+
+/// `parts` of a command that someone reads to approve it: several empty lines in a row, or a long run
+/// of blanks, which would push what follows them out of sight, are named too.
 pub fn command_parts(text: &str) -> Vec<(Cow<'_, str>, bool)> {
     let mut shown = Vec::new();
     // Where the text not yet in a part starts.
@@ -143,13 +149,43 @@ pub fn command_parts(text: &str) -> Vec<(Cow<'_, str>, bool)> {
             to = start + line.len();
         } else {
             if count > 1 {
-                shown.extend(parts(&text[rest..from]));
+                shown.extend(line_parts(&text[rest..from]));
                 shown.push((Cow::Owned(format!("{count} empty lines")), true));
                 rest = to;
             }
             count = 0;
         }
         start += line.map_or(0, |line| line.len() + 1);
+    }
+    shown.extend(line_parts(&text[rest..]));
+    shown
+}
+
+/// `parts`, with the long runs of blanks inside the lines named.
+fn line_parts(text: &str) -> Vec<(Cow<'_, str>, bool)> {
+    let mut shown = Vec::new();
+    // Where the text not yet in a part starts.
+    let mut rest = 0;
+    let (mut from, mut count, mut columns) = (0, 0, 0);
+    for (index, c) in text
+        .char_indices()
+        .map(|(index, c)| (index, Some(c)))
+        .chain([(text.len(), None)])
+    {
+        if let Some(c) = c.filter(|c| *c != '\n' && blank(*c)) {
+            if count == 0 {
+                from = index;
+            }
+            count += 1;
+            columns += if c == '\t' { TAB } else { 1 };
+        } else {
+            if columns > WIDEST_BLANK {
+                shown.extend(parts(&text[rest..from]));
+                shown.push((Cow::Owned(format!("{count} blanks")), true));
+                rest = index;
+            }
+            (count, columns) = (0, 0);
+        }
     }
     shown.extend(parts(&text[rest..]));
     shown
@@ -196,6 +232,13 @@ mod tests {
             ("é\n\n\n\u{202E}b", "é\n[2 empty lines]\n[U+202E]b"),
             // One alone parts two blocks, as in any script.
             ("a\n\nb\n\nc\n", "a\n\nb\n\nc\n"),
+            // A line that is empty but so wide that it wraps into many.
+            (&format!("a\n{}\nb", " ".repeat(300)), "a\n[300 blanks]\nb"),
+            (&format!("a{}b", "\t".repeat(13)), "a[13 blanks]b"),
+            (&format!("a{}b", "\u{2800} ".repeat(60)), "a[120 blanks]b"),
+            (&format!("a{}", " ".repeat(101)), "a[101 blanks]"),
+            // As far as a script is ever indented.
+            ("\t\t\t\ta", "\t\t\t\ta"),
             ("a", "a"),
             ("", ""),
         ] {

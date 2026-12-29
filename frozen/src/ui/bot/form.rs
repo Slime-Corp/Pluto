@@ -74,7 +74,7 @@ fn about(kind: &Kind) -> &'static str {
              they pass again."
         }
         Kind::Reminder => "The Bot reminds you at the hour you choose, on this computer's clock.",
-        Kind::Summary | Kind::Unknown(_) => "",
+        Kind::Summary | Kind::Asks | Kind::Unknown(_) => "",
     }
 }
 
@@ -308,7 +308,7 @@ fn fields(
             first
         }
         Kind::Reminder => reminder(ui, draft, form.zone.as_deref().unwrap_or_default()),
-        Kind::Summary | Kind::Unknown(_) => Id::new("bot-title"),
+        Kind::Summary | Kind::Asks | Kind::Unknown(_) => Id::new("bot-title"),
     };
     if draft.looks() {
         ui.add_space(GAP);
