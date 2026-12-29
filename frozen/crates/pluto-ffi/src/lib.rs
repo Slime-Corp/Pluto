@@ -27,6 +27,7 @@ mod texts;
 mod times;
 mod views;
 // The pages and sheets, each with its own `impl Core` block.
+mod alerts;
 mod diff;
 mod library;
 mod licenses;
@@ -130,6 +131,7 @@ impl Core {
         let dir = (!files_dir.is_empty()).then(|| std::path::Path::new(&files_dir));
         let mut session = session::Session::new(prefs::Prefs::load(dir));
         session.notices = notices::Notices::load(dir);
+        session.alerts = alerts::PhoneAlerts::load(dir);
         let app = App {
             session,
             texts: texts::Texts::load(dir),
@@ -145,6 +147,7 @@ impl Core {
             let mut app = hub.lock();
             app.session.prefs.report_to(&hub);
             app.session.notices.report_to(&hub);
+            app.session.alerts.report_to(&hub);
             app.texts.report_to(&hub);
         }
         Arc::new(Self { hub })

@@ -42,6 +42,7 @@ pub mod notifications;
 pub mod order_keys;
 pub mod pasted_secrets;
 pub mod peer_links;
+pub mod phone_alerts;
 pub mod projects;
 pub mod protocol;
 pub mod provider_setup;

@@ -85,6 +85,8 @@ pub struct Notices {
     waiting: Vec<ThreadNotice>,
     /// The app is on screen. It says so when it is; Android may run its service alone.
     foreground: bool,
+    /// The server's pushes tell what happens while the app is away (`alerts.rs`).
+    pub pushed: bool,
     /// What was told before the connection was lost, or the app stopped, until the next whole
     /// list says what happened since.
     since: Option<Told>,
@@ -114,6 +116,7 @@ impl Notices {
             scanner: Scanner::with_asides(),
             waiting: Vec::new(),
             foreground: false,
+            pushed: false,
             since: saved.clone(),
             store,
             saved,
@@ -213,7 +216,9 @@ impl Notices {
                 body: event.body,
             };
             if !self.foreground {
-                self.waiting.push(notice);
+                if !self.pushed {
+                    self.waiting.push(notice);
+                }
             } else if notice.attention {
                 self.asked.push(Asked {
                     notice,
@@ -327,6 +332,9 @@ impl Core {
         // Told as a change: what waits is posted then.
         self.update(|app, _| {
             app.session.notices.show(foreground, Instant::now());
+            if foreground {
+                crate::alerts::on_screen(&mut app.session);
+            }
             app.session.open_last_place();
         });
     }
@@ -414,6 +422,22 @@ mod tests {
             assert_eq!(said, ["side", "step"], "offline: {offline}");
             assert!(notices.waiting.iter().all(|n| !n.attention));
         }
+    }
+
+    /// What the server pushes is not told twice; what it pushed to an app on screen, and that its
+    /// owner did not see there, is.
+    #[test]
+    fn a_pushed_event_is_told_here_only_when_it_was_missed_on_screen() {
+        let mut notices = Notices::load(None);
+        notices.pushed = true;
+        notices.scan(&[thread("running", None)], HERE, true, true);
+        notices.scan(&[asks()], HERE, true, true);
+        assert!(notices.waiting.is_empty());
+        notices.show(true, Instant::now());
+        notices.scan(&[thread("running", None)], HERE, true, true);
+        notices.scan(&[asks()], HERE, true, true);
+        notices.show(false, Instant::now());
+        assert_eq!(notices.waiting.len(), 1);
     }
 
     #[test]

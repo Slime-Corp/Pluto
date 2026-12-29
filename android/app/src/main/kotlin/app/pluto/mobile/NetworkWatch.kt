@@ -14,7 +14,7 @@ import android.os.Handler
 import android.os.Looper
 
 // Who needs the connection.
-enum class Need { Screen, Service }
+enum class Need { Screen, Service, Answer }
 
 // The default network as its callback tells it. Its handle is not enough:
 // with a VPN on, the default network is the VPN, which stays the same one

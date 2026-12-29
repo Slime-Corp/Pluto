@@ -408,6 +408,27 @@ opened a few seconds before as the client does:
 How: `scripts/chat-agents.mjs <agent> --runs=11 --ready`, 25 s for each agent; the times are taken by a client of the protocol
 beside the server, and at the fake model; the memory is the proportional share (`Pss`).
 
+### Its answers, beside ChatGPT's
+
+On 2026-12-29, ten questions in French (explain, compute, search, choose, a false premise, write, data with faults, correct a
+text, quote a page, a daily question) to GPT-6.3 Astra at low effort: Pluto's server before CH2, the one after, both with
+Codex, and ChatGPT's application, asked by the owner. Two judges (Claude Opus 5.6) marked each answer out of 10 by a
+scale written beforehand, the three in an order drawn at random and their markup taken off.
+
+| | First judge | Second judge | Mean |
+|---|---|---|---|
+| Pluto after | 86.5 / 100 | 85.5 / 100 | 8.6 |
+| ChatGPT | 80 / 100 | 79 / 100 | 8.0 |
+| Pluto before | 79.5 / 100 | 78 / 100 | 7.9 |
+
+- Against ChatGPT, Pluto after is ahead on nine questions and level on one, but never by more than a point, which the
+  scale counts as equal: **at least equivalent, a little ahead**. No answer held a serious false statement.
+- What won it points: no sentence before the answer, no code shown, a table where it helps. What it lost: a quotation cut
+  to a part of the sentence, a clumsy turn in a letter.
+- **What it does not prove**: one answer for each question, ten questions, judges of a single maker, who read the charts
+  as a description. ChatGPT knew the owner and Pluto did not. Two of Pluto's answers were asked again, the bench having
+  hidden Python from it.
+
 ## The Bot
 
 [BT1](bot.md), on 2026-12-27, on the owner's desktop: the release client and the packaged server of the branch
@@ -426,6 +447,42 @@ beside the server, and at the fake model; the memory is the proportional share (
 How: the first three by the trial, from the server's times and a stand-in for `notify-send`; the frames of five minutes
 by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.
+
+## Files that serve elsewhere
+
+`make_file` on the desktop, on 2026-12-28, from the call to the answer, check and pictures included. Other sessions were building: the
+load was 24 to 30 on 16 threads, so a calm machine does better. Memory is all of the server's programs together, the test that called them
+included (about 0.3 GB).
+
+| File | Time | Memory at most |
+|---|---:|---:|
+| Spreadsheet, 64 formulas and a chart | 0.7 s | 440 MB |
+| Box and its lid, to print | 2.0 s | 540 MB |
+| Lamp with three joints, 2,856 triangles | 2.5 s | 550 MB |
+| Video, 300 pictures in 1080p, MP4 | 30 s | 1.4 GB |
+| The same with a transparent background, WebM | 41 s | 1.4 GB |
+| Video, 36 pictures of 3840 × 2160, MP4 or WebM | 9 s | not measured whole; the encoder 1.2 and 1.7 GB, of the 2 it may use |
+
+The server's package grows by 66 MB, from 2.87 to 2.93 GB with all that it needs; the tool's description adds 2,091 bytes to what an agent
+receives when it does not load its tools on demand, as Claude Code does.
+
+## Alerts on the phone
+
+[PH3](mobile.md), on 2026-12-28, on the owner's desktop with other work beside: the packaged server of the branch
+`bot-ph3`, an Android 14 emulator, a debug build of the app, `scripts/fake-push-service.mjs`. No figure of a real push
+service nor of a phone: [the week](mobile.md#checked-by-hand) gives them.
+
+| What | Figure |
+|---|---|
+| From a request to its push, nobody at the desk | 0.2 to 0.7 s |
+| From an agent that finishes to its push, which may go on | 5 s, on purpose |
+| From the push to the phone that has it, the app stopped, over 20 alerts | half within 0.6 s, the slowest 7.5 s while the machine lacked memory |
+| A push, whatever it says | 1,126 bytes |
+| The push service refuses, then takes again | sent again after 15 s |
+| The phone away, the request answered meanwhile | nothing shows but the end of the thread |
+| The computer cannot be reached | said after 20 s, the typed text in the composer |
+
+How: the server's own times (`phoneAlerts.open`) and the log of the fake service.
 
 ## The rivals' bench, M1.6a
 
