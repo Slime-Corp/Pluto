@@ -42,19 +42,10 @@ uses. How the server does it, its limits and its tests are in its `PLUTO.md`, *L
   or turned off, the design refuses: no other engine takes its place unasked. The phone shows the plugins, changes
   nothing of them, and offers the same choice.
 - **A 3D render is under 3D, not under Image.** Blender computes it: it names no model, unlike [the images that agents draw](the-librarys-images.md).
+- **Blender's videos** follow this page, and [that of sounds and videos](sounds-and-videos.md).
 
 ## Not built yet
 
-- **Blender 3D video comes after 3D** (owner, LB7). Web motion stays the default for 2D and UI; Blender covers 3D scenes
-  rendered with EEVEE or Cycles (not VSE or Grease Pencil in v1) under an explicit frame and time budget checked before
-  rendering starts, comparing pixel hashes rather than PNG file bytes.
-- **Audio in videos and a sixteenth Audio kind** (owner, LB7). `make_file` muxes audio tracks into `.mp4` (AAC) and
-  `.webm` (Opus) and builds standalone `.wav`, `.ogg` and `.mp3` files for the **Audio** kind (UI sounds, voice-overs,
-  mixing and editing user-supplied audio), using `numpy` and `ffmpeg` already in the server. Every track is checked
-  numerically (duration aligned with video, no unintended silence, no clipping, LUFS loudness) with a note that the
-  server cannot judge sound by ear. Voice-over TTS reuses T3's configured voice
-  ([ADR-0113](../adr/0113-answers-are-read-aloud-by-the-systems-programs.md)) only when asked (never billed silently),
-  or a future local TTS/DAW plugin.
 - **Office files and a local OnlyOffice plugin** (owner, LB8). `make_file` builds `.docx` (`python-docx`) and `.pptx`
   (`python-pptx`) as uses of Document and Slides (their HTML/PDF pages stay the default). Where the host has
   OnlyOffice (never bundled in `pluto-server`), a local plugin runs its converter, `x2t`, inside `bwrap --unshare-all`

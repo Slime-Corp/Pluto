@@ -475,10 +475,22 @@ impl Sheet {
         }
     }
 
-    /// What [`PREPARE`] is asked with. The same thing asked again, after an answer that was lost or
+    /// Whether a voice reads in what is asked, which [`Self::prepare`] is then given.
+    pub fn needs_voice(&self, offer: Offer) -> bool {
+        self.size(offer.kind).is_some_and(|size| size.needs_voice)
+    }
+
+    /// What [`PREPARE`] is asked with; `voice` is what reads aloud, sent only where one is needed: the
+    /// server refuses in words without it. The same thing asked again, after an answer that was lost or
     /// a thread that did not start, is asked under the same id: the server answers with the same
     /// folder.
-    pub fn prepare(&mut self, offer: Offer, brief: &str, place: Option<&Place>) -> Value {
+    pub fn prepare(
+        &mut self,
+        offer: Offer,
+        brief: &str,
+        place: Option<&Place>,
+        voice: Option<Value>,
+    ) -> Value {
         let kind = offer.kind;
         let mut wanted = json!({
             "kindId": kind.id,
@@ -490,8 +502,8 @@ impl Sheet {
         if let Some(engine) = self.engine(kind) {
             wanted["engine"] = json!(engine.id);
         }
-        if let Some(look) = self.look(offer.looks) {
-            wanted["lookProjectId"] = json!(look.project);
+        if let Some(project) = self.look_project(offer) {
+            wanted["lookProjectId"] = json!(project);
         }
         for asks in &kind.choices {
             if let Some(option) = self.option(kind, asks) {
@@ -500,6 +512,9 @@ impl Sheet {
         }
         if let Some(drawer) = self.drawer(offer) {
             wanted["drawer"] = model_options::wire(&drawer);
+        }
+        if let Some(voice) = voice.filter(|_| self.needs_voice(offer)) {
+            wanted["voice"] = voice;
         }
         match place {
             Some(Place::Thread(id)) => wanted["place"] = json!({"type": "thread", "threadId": id}),
@@ -649,7 +664,7 @@ mod tests {
         let mut sheet = Sheet::default();
         sheet.choose(offer(kind, &looks), &Word::Look, 2);
         let ask = |sheet: &mut Sheet, brief: &str, place: Option<&Place>| {
-            let mut payload = sheet.prepare(offer(kind, &looks), brief, place);
+            let mut payload = sheet.prepare(offer(kind, &looks), brief, place, None);
             let id = payload["requestId"].take();
             (payload, id.as_str().expect("an id").to_owned())
         };
@@ -811,7 +826,7 @@ mod tests {
             texts(sheet.drawing(offer)),
             ["GPT-6.3 Astra, with GPT Image"]
         );
-        let payload = sheet.prepare(offer, "A cover", None);
+        let payload = sheet.prepare(offer, "A cover", None, None);
         assert_eq!(
             payload["drawer"],
             json!({"instanceId": "codex", "model": "gpt-6.3-astra"})
@@ -844,7 +859,12 @@ mod tests {
         assert_eq!(sheet.refusal(nobody), Some("Sign in to Codex."));
         assert_eq!(sheet.drawing(nobody), []);
         assert_eq!(sheet.choices(nobody, &Word::Drawer, Utc::now()), []);
-        assert!(sheet.prepare(nobody, "", None).get("drawer").is_none());
+        assert!(
+            sheet
+                .prepare(nobody, "", None, None)
+                .get("drawer")
+                .is_none()
+        );
         // Nobody has to draw a website.
         let website = Offer {
             kind: state.kind("website").expect("a website"),
@@ -856,7 +876,12 @@ mod tests {
             ..website
         };
         assert_eq!(sheet.drawing(website), []);
-        assert!(sheet.prepare(website, "", None).get("drawer").is_none());
+        assert!(
+            sheet
+                .prepare(website, "", None, None)
+                .get("drawer")
+                .is_none()
+        );
     }
 
     #[test]
@@ -893,7 +918,7 @@ mod tests {
         );
         assert!(
             sheet
-                .prepare(offer(three, &[]), "Lamp", None)
+                .prepare(offer(three, &[]), "Lamp", None, None)
                 .get("engine")
                 .is_none()
         );
@@ -910,7 +935,7 @@ mod tests {
             "A 3D object for a game, with its own look, using Blender"
         );
         assert_eq!(
-            sheet.prepare(offer(three, &[]), "Lamp", None)["engine"],
+            sheet.prepare(offer(three, &[]), "Lamp", None, None)["engine"],
             json!("blender")
         );
 
@@ -921,8 +946,68 @@ mod tests {
             "A 3D object for a 3D render, with its own look"
         );
         assert_eq!(
-            sheet.prepare(offer(three, &[]), "Lamp", None)["engine"],
+            sheet.prepare(offer(three, &[]), "Lamp", None, None)["engine"],
             json!("blender")
         );
+    }
+
+    /// Audio as the server says it: no look, and a use that a voice reads in.
+    fn audio() -> State {
+        let mut raw = told();
+        raw["row"].as_array_mut().expect("row").push(json!({
+            "id": "audio",
+            "name": "Audio",
+            "called": "Audio",
+            "shape": "wide",
+            "hint": "The sounds of a chat",
+            "rule": "",
+            "own": false,
+            "sizes": [
+                {"id": "an-interface", "name": "an interface"},
+                {"id": "a-voice-over", "name": "a voice-over", "needsVoice": true},
+            ],
+            "choices": [{"id": "takes", "name": "How many takes",
+                "options": [{"id": "one", "name": "one take"}, {"id": "three", "name": "three takes"}]}],
+            "sentence": [{"text": "Audio for "}, {"choice": "size"}, {"text": ", in "}, {"choice": "takes"}],
+        }));
+        State::read(&raw).expect("state")
+    }
+
+    #[test]
+    fn a_sound_is_asked_without_the_look_chosen_for_another_kind() {
+        let (state, looks) = (audio(), two_looks());
+        let mut sheet = Sheet::default();
+        let website = state.kind("website").expect("a website");
+        sheet.choose(offer(website, &looks), &Word::Look, 1);
+        sheet.turn_to("audio");
+        let audio = state.kind("audio").expect("audio");
+        assert_eq!(
+            said(&sheet, audio, &looks),
+            "Audio for an interface, in one take"
+        );
+        let payload = sheet.prepare(offer(audio, &looks), "Sent, received", None, None);
+        assert_eq!(payload.get("lookProjectId"), None);
+        assert_eq!(payload["choices"], json!({"takes": "one"}));
+        let payload = sheet.prepare(offer(website, &looks), "A page", None, None);
+        assert_eq!(payload["lookProjectId"], "p");
+    }
+
+    #[test]
+    fn the_voice_goes_only_where_one_reads() {
+        let state = audio();
+        let audio = state.kind("audio").expect("audio");
+        let mut sheet = Sheet::default();
+        let voice = json!({"provider": "local", "model": "", "voice": "", "language": "auto"});
+        let ask = |sheet: &mut Sheet, voice: Option<&Value>| {
+            sheet.prepare(offer(audio, &[]), "Welcome", None, voice.cloned())
+        };
+        assert_eq!(ask(&mut sheet, Some(&voice)).get("voice"), None);
+        sheet.choose(offer(audio, &[]), &Word::Size, 1);
+        let with = ask(&mut sheet, Some(&voice));
+        assert_eq!(with["voice"], voice);
+        // Nothing to read with: the server says what to choose, and the next request is another one.
+        let without = ask(&mut sheet, None);
+        assert_eq!(without.get("voice"), None);
+        assert_ne!(without["requestId"], with["requestId"]);
     }
 }

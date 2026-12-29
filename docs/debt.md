@@ -360,6 +360,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   on the screen: "Open in Blender" then starts from the last file saved. The copies of a window all stay until
   they weigh 2 GiB together, and those that hold the owner's work after that too: on heavy scenes they can take many GB, and only
   a full disk stops them. On such a scene, what they changed in a text, a marker or the current frame alone is not known as theirs.
+- Videos and sounds ([LB7](library.md#lb7--blender-3d-video-and-audio)). Nobody listened to one: the checks read figures, and a voice
+  was tried with a stand-in alone, never with a service or a local model. The phone cannot ask for a voice: its app reads aloud
+  with the phone's own. The voice's characters are counted, not its price, which no service says beforehand. An agent that the owner lets run
+  any command acts as them: it could write itself the leave for a voice in the server's file, as it could use their keys. Without the graphics card's
+  leave, or with Cycles, a video of a few seconds can be over the time allowed: it is refused, and nothing carries it on from one
+  request to the next. The weighing takes a few pictures for all: a scene that grows heavy later is stopped at the limit, with nothing
+  kept. A reading cut short, or that the disk did not take, is paid for again. A sound is made
+  whole again for a change, as a video is.
 - Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
   `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
   agent. A `DESIGN.md` that the code left behind is not noticed: it is read again when the owner asks. Claude asks before it reads the design
