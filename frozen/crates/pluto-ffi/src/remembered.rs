@@ -10,7 +10,8 @@ use std::sync::Arc;
 
 use pluto_core::memory::written::{AWAY, Brought, Writes};
 use pluto_core::memory::{
-    Addition, CAPABILITY, Call, Change, KEPT, Made, SUBSCRIBE, Setting, State, brought, taken,
+    Addition, CAPABILITY, Call, Change, Entry, KEPT, Made, SUBSCRIBE, Setting, State, brought,
+    taken,
 };
 use pluto_core::protocol::Action;
 use pluto_core::spaces::Space;
@@ -20,7 +21,7 @@ use crate::Core;
 use crate::memory::relative;
 use crate::session::{Session, sentence};
 
-const LIVE: &str = "memory:live";
+pub(crate) const LIVE: &str = "memory:live";
 const CALL: &str = "memory:call:";
 const LOST: &str =
     "The connection dropped before the server answered, which may have done it all the same.";
@@ -282,7 +283,10 @@ pub enum MemorySwitch {
 /// What the sheet writes.
 #[derive(Clone, Debug, PartialEq, uniffi::Enum)]
 pub enum MemoryText {
-    Added,
+    /// What every chat is to know, or the chats of `project` alone.
+    Added {
+        project: Option<String>,
+    },
     /// The memory `id`, as it was read at `version`.
     Correction {
         id: String,
@@ -304,23 +308,36 @@ fn project_title(session: &Session, id: &str) -> Option<String> {
     Some(session.state.project(id)?.title.clone())
 }
 
+/// ", 3d ago".
+fn since(at: Option<chrono::DateTime<chrono::Utc>>) -> String {
+    let at = at.map(|at| relative(&at.to_rfc3339(), chrono::Utc::now()));
+    at.map(|at| format!(", {at}")).unwrap_or_default()
+}
+
+fn row_of(session: &Session, entry: &Entry) -> RememberedEntry {
+    let title = |id: &str| thread_title(session, id);
+    RememberedEntry {
+        id: entry.id.clone(),
+        version: entry.version,
+        text: entry.text.clone(),
+        from: entry.told_by(title) + &since(entry.updated_at),
+    }
+}
+
+/// What the chats of `project` alone know, once the server told it.
+pub fn project_entries(session: &Session, project: &str) -> Option<Vec<RememberedEntry>> {
+    let state = session.remembered.state()?;
+    let entries = state.of(Some(project));
+    Some(entries.map(|entry| row_of(session, entry)).collect())
+}
+
 fn view(session: &Session) -> RememberedView {
-    let now = chrono::Utc::now();
     let remembered = &session.remembered;
     let none = State::default();
     let state = remembered.state.as_deref().unwrap_or(&none);
-    let since = |at: Option<chrono::DateTime<chrono::Utc>>| {
-        let at = at.map(|at| relative(&at.to_rfc3339(), now));
-        at.map(|at| format!(", {at}")).unwrap_or_default()
-    };
     let title = |id: &str| thread_title(session, id);
     let subjects = state.subjects().into_iter().map(|(name, entries)| {
-        let entries = entries.into_iter().map(|entry| RememberedEntry {
-            id: entry.id.clone(),
-            version: entry.version,
-            text: entry.text.clone(),
-            from: entry.told_by(title) + &since(entry.updated_at),
-        });
+        let entries = entries.into_iter().map(|entry| row_of(session, entry));
         RememberedSubject {
             name,
             entries: entries.collect(),
@@ -408,6 +425,14 @@ impl Core {
         self.read(|app| is_kept(&app.session).then(|| view(&app.session)))
     }
 
+    /// The memory `id`, of every chat or of one project; none once it is forgotten.
+    pub fn remembered_entry(&self, id: String) -> Option<RememberedEntry> {
+        self.read(|app| {
+            let entry = app.session.remembered.state()?.entry(&id)?;
+            Some(row_of(&app.session, entry))
+        })
+    }
+
     /// Follows the memory, for its page; again after a failure.
     pub fn watch_memory(&self) {
         self.update(|app, _| {
@@ -435,9 +460,9 @@ impl Core {
                 return;
             }
             let writes = match kind {
-                MemoryText::Added => Writes::New {
+                MemoryText::Added { project } => Writes::New {
                     id: session.remembered.adds.clone(),
-                    project: None,
+                    project,
                 },
                 MemoryText::Correction { id, version } => Writes::Correction { id, version },
                 MemoryText::Sentence => Writes::Sentence,

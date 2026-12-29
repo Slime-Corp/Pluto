@@ -21,6 +21,7 @@ use zeroize::Zeroizing;
 use crate::answer_traces::AnswerLine;
 use crate::asks::{self, RequestCard, SecretCard};
 use crate::badge::{Badge, badge};
+use crate::chat_spaces;
 use crate::compose::{self, Target};
 use crate::markdown::{self, Block, BlockKind};
 use crate::session::older::OlderThreads;
@@ -67,6 +68,8 @@ pub struct HomeView {
     pub image: bool,
     /// The Code draft's project.
     pub project: Option<Badge>,
+    /// The chat project where the new chat goes, by its name.
+    pub chat_project: Option<String>,
     /// Continue: the space's latest thread.
     pub latest: Option<Latest>,
     pub worktree: bool,
@@ -140,6 +143,7 @@ pub struct DrawerView {
     pub host: String,
     pub state: String,
     pub dot: Dot,
+    /// Those of the place on screen.
     pub projects: u32,
     pub tasks: Option<u32>,
     /// The server keeps a Library.
@@ -1348,8 +1352,10 @@ impl Core {
     /// The draft of the place on screen, which the owner asked for.
     pub fn open_draft(&self) {
         self.update(|app, _| {
+            app.drafts.chat_project = None;
             app.session.select(None);
             app.session.keep_place(None);
+            chat_spaces::prepare(&mut app.session, &app.drafts);
         });
     }
 
@@ -1358,12 +1364,20 @@ impl Core {
             app.session.change_place(chat);
             if !chat {
                 app.drafts.temporary = false;
+                app.drafts.chat_project = None;
             }
+            chat_spaces::prepare(&mut app.session, &app.drafts);
         });
     }
 
     pub fn set_temporary(&self, on: bool) {
-        self.update(|app, _| app.drafts.temporary = on);
+        self.update(|app, _| {
+            app.drafts.temporary = on;
+            if on {
+                app.drafts.chat_project = None;
+            }
+            chat_spaces::prepare(&mut app.session, &app.drafts);
+        });
     }
 
     /// Research and Image: one at a time.
@@ -1409,6 +1423,7 @@ impl Core {
                 research: d.research,
                 image: d.image,
                 project: project.as_ref().map(badge),
+                chat_project: chat_spaces::chosen(s, d).map(|p| p.title.clone()),
                 latest,
                 worktree,
                 base: d.base.clone().unwrap_or_else(|| "main".into()),
@@ -1559,12 +1574,17 @@ impl Core {
             } else {
                 Vec::new()
             };
+            let projects = if chat {
+                chat_spaces::projects(s).count()
+            } else {
+                s.code_projects().len()
+            };
             DrawerView {
                 chat,
                 host: s.host(),
                 state: state.into(),
                 dot,
-                projects: s.code_projects().len() as u32,
+                projects: projects as u32,
                 tasks: s
                     .tasks
                     .as_ref()

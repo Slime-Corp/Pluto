@@ -136,12 +136,10 @@ fn write_override(session: &mut Session, project: &str, key: &str, value: Option
     );
 }
 
-fn project_view(app: &App, id: &str) -> Option<ProjectView> {
-    let s = &app.session;
-    let project = s.state.project(id).filter(|p| p.archived_at.is_none())?;
+/// The threads of a project, or the chats of a chat project.
+pub fn project_threads(s: &Session, id: &str, chats: bool) -> Vec<ProjectThread> {
     let now = chrono::Utc::now();
-    let threads = s
-        .listed(false)
+    s.listed(chats)
         .into_iter()
         .filter(|t| t.project_id == id)
         .map(|t| {
@@ -165,7 +163,13 @@ fn project_view(app: &App, id: &str) -> Option<ProjectView> {
                 line: format!("{branch}{state}"),
             }
         })
-        .collect();
+        .collect()
+}
+
+fn project_view(app: &App, id: &str) -> Option<ProjectView> {
+    let s = &app.session;
+    let project = s.state.project(id).filter(|p| p.archived_at.is_none())?;
+    let threads = project_threads(s, id, false);
     let entry = overrides(s.settings(), id);
     let (model, model_mark) = catalog::selection(&entry["defaultModelSelection"])
         .map(|m| {

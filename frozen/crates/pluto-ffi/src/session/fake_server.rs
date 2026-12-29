@@ -62,7 +62,7 @@ pub(crate) fn silent() -> (TcpListener, String) {
 impl Server {
     pub fn says(&self, core: &Core, event: Event) {
         self.events.send(event).unwrap();
-        core.update(|app, hub| app.session.drain(hub, false));
+        core.update(|app, hub| app.drain(hub, false));
     }
 
     pub fn hangs_up(self, core: &Core) {

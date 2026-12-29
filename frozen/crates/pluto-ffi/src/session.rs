@@ -169,6 +169,8 @@ pub struct Session {
     pub library: crate::library::Library,
     /// What agents made (`library_made.rs`).
     pub made: crate::library_made::Things,
+    /// The places of the chats being made.
+    pub chat_spaces: crate::chat_spaces::ChatSpaces,
     /// What the open chat's answers did.
     pub answer_traces: crate::answer_traces::AnswerTraces,
     pub prefs: Prefs,
@@ -244,6 +246,7 @@ impl Session {
             tasks_streaming: false,
             library: Default::default(),
             made: Default::default(),
+            chat_spaces: Default::default(),
             answer_traces: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
@@ -592,7 +595,7 @@ impl Session {
     }
 
     /// Applies the connection's waiting events; true once it ended.
-    fn drain(&mut self, hub: &Arc<Hub>, remembered: bool) -> bool {
+    pub fn drain(&mut self, hub: &Arc<Hub>, remembered: bool) -> bool {
         for event in self.link.events() {
             if let Event::Disconnected(error) = event {
                 self.failed(error, remembered);
@@ -601,6 +604,8 @@ impl Session {
             self.apply(hub, event);
         }
         self.go_on_seeking();
+        crate::chat_spaces::go_on(self);
+        crate::memory::go_on_sharing(self);
         self.deliver(hub);
         false
     }
@@ -638,6 +643,7 @@ impl Session {
         crate::library::lost(self);
         crate::library_made::lost(self);
         crate::answer_traces::lost(self);
+        crate::chat_spaces::lost(self);
         // An image that the server had not given is asked for again by the screen that shows it. One
         // from elsewhere is still on its way.
         self.assets.retain(|key, asset| {
@@ -1372,6 +1378,7 @@ impl Session {
             || crate::memory::answered(self, &key, &result)
             || crate::remembered::answered(self, &key, &result)
             || crate::library::answered(self, &key, &result)
+            || crate::chat_spaces::answered(self, &key, &result)
         {
             return;
         }
@@ -1475,7 +1482,7 @@ fn pump(hub: Weak<Hub>, woken: mpsc::Receiver<()>, generation: u64, remembered: 
                 ended = true;
                 return;
             }
-            ended = app.session.drain(hub, remembered);
+            ended = app.drain(hub, remembered);
         });
         if ended {
             return;
