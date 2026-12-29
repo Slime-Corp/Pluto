@@ -30,7 +30,8 @@ One memory of the owner, whatever the model they talk to. The code is the server
   after it, or one whose history it holds, looked there, nor that chat. This is between chats: a code thread sees them all,
   as in T3.
 - **A finished chat is read by its own provider, a local model's by that model alone** (owner). What it costs is shown. Refused: one
-  model that reads them all, which would send a local chat to a company.
+  model that reads them all, which would send a local chat to a company. Tried with the real programs by
+  `scripts/chat-agents.mjs --memory=5 --learn`.
 - **Health, beliefs and money are not noted unless the owner turns it on** (owner). The reading of finished chats drops what the model says is
   of these; an agent that saves during a chat is told not to.
 - **A page from the web cannot have a chat look into the owner's things by itself, nor carry them out.** Once a chat has text from

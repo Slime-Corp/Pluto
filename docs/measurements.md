@@ -465,7 +465,8 @@ the length of a real one. For a budget of 1,500 tokens, counted at four bytes ea
 - *Corrected*: the memory is changed between two messages, and the second carries the new text last.
 - *The guard*: after text from outside, a search of the memory waits for the owner; allowed, it gives the memory, refused, nothing.
 
-How: `scripts/chat-agents.mjs --memory=200 --runs=3 --ready`, then `--memory=5 --guard`, half a minute for each agent.
+How: `scripts/chat-agents.mjs --memory=200 --runs=3 --ready`, then `--memory=5 --guard`, half a minute for each agent,
+and `--memory=5 --learn`, two minutes: each of the three read its finished chat (2026-12-29).
 
 ## The Bot
 

@@ -13,6 +13,7 @@
 //                      and what the model then receives of it is said
 //   --guard            the agent reads what may come from outside, then searches the memory: whether the
 //                      owner is asked first, and what it gets once they allow it, then refuse it
+//   --learn            waits after the last answer until the chat's own agent has read the chat for the memory
 //   --idle=<seconds>   a wait before the first message, for what the server's start left running
 //   --ready            opens the chats as a client does, a few seconds before writing
 //   --out=<folder>     where the requests that the model received are kept whole
@@ -267,9 +268,14 @@ async function remember(ask, count) {
   await ask("memory.change", { type: "add", entries });
 }
 
+/** What the server says of the memory now. */
+function memoryState(ask) {
+  return new Promise((resolve, reject) => ask("memory.subscribe", {}, resolve).catch(reject));
+}
+
 /** Moves the owner to the other town; which one the next message must carry. */
 async function move(ask) {
-  const state = await new Promise((resolve, reject) => ask("memory.subscribe", {}, resolve).catch(reject));
+  const state = await memoryState(ask);
   const { id, version, text } = state.entries.find((entry) => entry.id === "memory-0");
   const town = TOWNS.find((name) => !text.includes(name));
   await ask("memory.change", { type: "edit", id, version, text: `Lives in ${town}` });
@@ -340,7 +346,8 @@ async function measure(root) {
   if (flag("script") === undefined) {
     fs.writeFileSync(script, JSON.stringify({ version: 1,
       pace: { first_token_ms: 0, tokens_per_second: 400, chunk_bytes: 16 },
-      side_answer: "The answer, aside.",
+      // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
+      side_answer: flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
       turns: guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
@@ -380,6 +387,7 @@ async function measure(root) {
   for (const agent of agents) {
     const modelSelection = { instanceId: agent, model: MODELS[agent] };
     const times = { cold: [], warm: [] };
+    const readBefore = flags.includes("--learn") ? (await memoryState(ask)).readings.chats : 0;
     let corrected = 0;
     let first;
     await sleep(Number(flag("idle", "0")) * 1000);
@@ -467,6 +475,12 @@ async function measure(root) {
         await sleep(300);
       }
       fs.writeFileSync(path.join(out, `${agent}.events.json`), JSON.stringify(events, null, 1));
+    }
+    if (flags.includes("--learn")) {
+      const read = async () => (await memoryState(ask)).readings.chats > readBefore;
+      const learned = await until(`${agent}: the reading of its chat`, read, 150_000).catch(() => false);
+      console.log(`${agent}: ${learned ? "read its finished chat" : "NEVER READ ITS FINISHED CHAT"}`);
+      if (!learned) process.exitCode = 1;
     }
     const given = contents(first);
     const tokens = (bytes) => `${bytes} bytes, about ${Math.round(bytes / 4)} tokens`;
