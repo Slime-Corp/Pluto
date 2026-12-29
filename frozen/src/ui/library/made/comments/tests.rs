@@ -190,6 +190,14 @@ fn what_is_written_stays_though_the_page_is_left() {
     assert!(!client.shows("Save") && client.shows("Bigger and red"));
 }
 
+#[test]
+fn a_comments_picture_is_loaded_when_it_shows() {
+    let pictured = json!({"picture": "/api/library/9/a.png"});
+    let (mut client, _browser, _) = commented(&[comment("pictured", pictured)]);
+    let key = format!("comment:{}:pictured", client.app().connect.server);
+    assert!(attachments::media_state(&key).is_some(), "asked for");
+}
+
 /// What the server gathers for one message.
 fn batch(comments: &[Value]) -> Result<Value, &'static str> {
     Ok(

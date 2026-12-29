@@ -7,6 +7,7 @@ use eframe::egui::{
     Vec2, WidgetInfo, WidgetType,
 };
 use pluto_core::library_made::comments::{Comment, LONGEST, Places, State};
+use serde_json::json;
 
 use super::super::detail::Detail;
 use super::{Draft, On, Panel, Wish};
@@ -157,9 +158,20 @@ impl App {
             open,
             leaving: remarks.leaving.is_some(),
         };
+        let mut to_load = Vec::new();
         for (at, comment) in remarks.listed().iter().enumerate() {
             let key = format!("comment:{server}:{}", comment.id);
-            row.show(ui, at + 1, comment, &key, wishes);
+            let place = row.show(ui, at + 1, comment, &key, wishes);
+            if let Some(picture) = &comment.picture
+                && ui.is_rect_visible(place)
+                && attachments::media_state(&key).is_none()
+            {
+                to_load.push((key, json!({"relativeUrl": picture})));
+            }
+        }
+        for (key, picture) in to_load {
+            attachments::mark_loading(&key);
+            self.attachment_url(&key, Ok(picture), ui.ctx());
         }
     }
 
@@ -192,6 +204,7 @@ impl Panel {
             (true, true) => "Its element is gone",
             (true, false) => "Not in this version",
             _ if places.is_hidden(comment) => "Hidden at this width",
+            _ if places.is_changed(comment) => "Its text has changed",
             _ => return None,
         };
         Some(said.into())
@@ -259,7 +272,15 @@ struct Row<'a> {
 }
 
 impl Row<'_> {
-    fn show(&self, ui: &mut Ui, number: usize, it: &Comment, key: &str, wishes: &mut Vec<Wish>) {
+    /// Draws one, and gives where.
+    fn show(
+        &self,
+        ui: &mut Ui,
+        number: usize,
+        it: &Comment,
+        key: &str,
+        wishes: &mut Vec<Wish>,
+    ) -> Rect {
         let start = ui.cursor().min + Vec2::new(0.0, 8.0);
         let picture = it.picture.as_ref().map(|_| THUMB + 8.0).unwrap_or_default();
         let left = start.x + picture;
@@ -324,6 +345,7 @@ impl Row<'_> {
         show_focus(ui, &response, whole, theme::CONTROL_RADIUS);
         ui.advance_cursor_after_rect(place);
         line(ui, 8.0);
+        place
     }
 
     /// Whether it was sent, and where it is; whether something is wrong with it.

@@ -417,7 +417,11 @@ fn image(number: usize, base64: &str) -> Value {
 
 /// Where the page that shows has the elements of the comments: read again as it changes.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Places(HashMap<String, Option<Area>>);
+pub struct Places(HashMap<String, Option<Place>>);
+
+/// Where an element is, and whether its text is another.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Place(Area, bool);
 
 impl Places {
     /// What the page is asked for: for each comment its selector, its tag and its text.
@@ -439,15 +443,21 @@ impl Places {
     pub fn read(told: &Value) -> Option<Self> {
         let each = told.as_array()?.iter().map(|one| {
             let id = one[0].as_str()?.to_owned();
-            Some((id, Area::read(&one[1])))
+            let place = Area::read(&one[1]);
+            Some((id, place.map(|area| Place(area, one[2] == true))))
         });
         each.collect::<Option<_>>().map(Self)
     }
 
     /// Where the comment is; `None` while its element is not found, or takes no room at this width.
     pub fn area(&self, comment: &Comment) -> Option<Area> {
-        let element = self.0.get(&comment.id).copied().flatten()?;
+        let Place(element, _) = self.0.get(&comment.id).copied().flatten()?;
         (element.width > 0.0 && element.height > 0.0).then(|| comment.area(element))
+    }
+
+    /// What is in the place of its element has another text: it was changed, or it is another one.
+    pub fn is_changed(&self, comment: &Comment) -> bool {
+        matches!(self.0.get(&comment.id), Some(Some(Place(_, true))))
     }
 
     /// Its element is there, and takes no room at this width.
@@ -646,11 +656,17 @@ mod tests {
         assert_eq!(wanted[0], json!(["a", "#title", "h1", "Welcome"]));
         let hidden = json!({"x": 0, "y": 0, "width": 0, "height": 0});
         let found = json!({"x": 1, "y": 2, "width": 3, "height": 4});
-        let places = Places::read(&json!([["a", found], ["b", null], ["c", hidden]])).unwrap();
+        let places = Places::read(&json!([
+            ["a", found, true],
+            ["b", null],
+            ["c", hidden, false]
+        ]))
+        .unwrap();
         assert_eq!(places.area(a), Some(area(1.0, 2.0, 3.0, 4.0)));
         for one in [b, c, d] {
             assert_eq!(places.area(one), None);
         }
+        assert!(places.is_changed(a) && !places.is_changed(c) && !places.is_changed(b));
         assert!(places.is_hidden(c) && !places.is_hidden(a) && !places.is_hidden(b));
         let lost: Vec<bool> = [a, b, c, d].map(|one| places.is_lost(one)).into();
         assert_eq!(lost, [false, true, false, false]);

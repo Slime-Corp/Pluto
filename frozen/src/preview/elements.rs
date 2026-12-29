@@ -72,10 +72,12 @@ const DESCRIBE: &str = r#"(function (x, y, w, h) {
 })"#;
 
 /// `(wanted, brought)`: where each `[id, selector, tag, text]` is, from the page's top left corner,
-/// or null once its element is gone. The one named `brought` is scrolled to first.
+/// or null once its element is gone, then whether that has another text. The one named `brought` is
+/// scrolled to first.
 ///
 /// The element is the one that the selector finds with the same text; else the only one with that
-/// tag and that text, which moved; else what the selector finds, whose text was changed.
+/// tag and that text, which moved; else what the selector finds, whose text was changed, or that
+/// took the place of the one that is gone.
 const LOCATE: &str = r#"(function (wanted, brought) {
   TEXT
   var tags = {};
@@ -93,16 +95,17 @@ const LOCATE: &str = r#"(function (wanted, brought) {
     var same = found.filter(function (e) { return text(e) === said; });
     return same[0] || moved(tag, said) || found[0] || null;
   }
-  var all = wanted.map(function (one) { return [one[0], find(one[1], one[2], one[3])]; });
+  var all = wanted.map(function (one) { return [one[0], find(one[1], one[2], one[3]), one[3]]; });
   all.forEach(function (one) {
     if (one[0] === brought && one[1]) {
       one[1].scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     }
   });
   return all.map(function (one) {
-    if (!one[1]) return [one[0], null];
+    if (!one[1]) return [one[0], null, false];
     var r = one[1].getBoundingClientRect();
-    return [one[0], { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }];
+    var place = { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height };
+    return [one[0], place, text(one[1]) !== one[2]];
   });
 })"#;
 
@@ -175,6 +178,10 @@ footer{height:900px}
     /// The same, after its agent wrote it again: a card more before the others, and no fourth.
     const LATER: &str = r#"<!doctype html><title>Shop</title><style>body{margin:0} p{margin:0;height:40px}
 </style><div><main><div class="card"><p>New</p></div><div class="card"><p>One</p></div></main></div>"#;
+
+    /// The cards, with other words in the first.
+    const REWORDED: &str = r#"<!doctype html><title>Shop</title><div><div><div><div><div><main>
+<div class="card"><p>First</p></div></main></div></div></div></div></div>"#;
 
     fn open(page: &str, width: u32) -> (Net, Preview) {
         let net = Net::new(&[(PAGE, "text/html", page)], &[]);
@@ -273,6 +280,11 @@ footer{height:900px}
             (true, true),
             "{places:?}"
         );
+        assert_eq!(told[0][2], false);
+        drop((_net, preview));
+        let (_net, preview) = open(REWORDED, 860);
+        let told = located(&preview, 5, &[&one], None);
+        assert!(told[0][1].is_object() && told[0][2] == true, "{told}");
     }
 
     #[test]

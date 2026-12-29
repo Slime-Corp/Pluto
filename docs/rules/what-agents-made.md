@@ -41,8 +41,8 @@ is in its own repository, whose `PLUTO.md` says what it holds to.
 - **Only the page can say that an element is gone**, and only the version that shows: it is not kept. A page that has not come,
   or does not answer, says nothing; one that hides the element at this width still has it.
 - **An element is found again** by its selector with the same text; else by its text, when only one has it, since a new version moves
-  things; else by its selector alone, since the text is what changes most. Deleted, one that nothing but its place told from its
-  neighbours may so be taken for the next one: its picture and its text are there to see it.
+  things; else by its selector alone, since the text is what changes most. The client then says that its text has changed: when it
+  was deleted, the next one like it may have taken its place, and only its picture tells.
 - **A region is a part of an element**, the smallest that holds it, so that it follows it at another width.
 - **The page is asked in a world of the client's own**, at most four times a second, and only when it moved: never at rest.
 - What a page says of its elements is a stranger's: it is cut to the server's limits, shown on one line, and never run.
