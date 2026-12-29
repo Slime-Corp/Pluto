@@ -209,3 +209,19 @@ fn a_connection_that_drops_gives_the_plan_back() {
     );
     assert!(desk.shows("Why?"));
 }
+
+#[test]
+fn a_plan_that_was_hidden_comes_back_as_another_one() {
+    let mut desk = on(false);
+    tell(&mut desk, research(json!({})));
+    let texts = desk.texts();
+    let button = texts.iter().find(|(text, _)| text == "Read and start");
+    let button = button.expect("the button shows").1;
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    desk.steps(3);
+    desk.click_at(button.right_center() + egui::vec2(8.0 + 2.0 + 12.0, 0.0));
+    desk.steps(2);
+    assert!(!desk.shows("Plan ready: Bees"), "{:?}", desk.texts());
+    tell(&mut desk, research(json!({"revision": 2})));
+    assert!(desk.shows("Plan ready: Bees"));
+}

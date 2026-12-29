@@ -258,7 +258,7 @@ impl App {
         let looked = |_: &[String]| chat.looked.map_or(Looked::default(), |(_, looked)| looked);
         let said = research::notice(chat.known.as_ref()?, place, looked)?;
         let mut notice = Notice::new(
-            format!("research:{}:{:?}", said.research, said.press),
+            format!("research:{}", said.key),
             Variant::Info,
             Priority::Activity,
             "file-search",

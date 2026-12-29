@@ -425,6 +425,11 @@ fn report(research: &Research, run: &str) -> Vec<Step> {
             format!("{count} quotes")
         }
     };
+    if report.unwritten {
+        let text = "Its page could not be written on the server's disk. Try again".to_owned();
+        let again = Opens::LookAgain(research.id.clone());
+        steps.push(step(Kind::Missed, text, Some(again)));
+    }
     let (missing, unreadable, waiting) = (
         research.missing(),
         research.unreadable(),

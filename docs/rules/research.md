@@ -11,7 +11,8 @@ the server looks for each quote on its page. The server's half, with its limits,
   be read, and why. "12 of 15 quotes have their words on the page" is as far as Pluto goes, on the page of the report, under the
   answer and to the agent. Those whose words are not there are counted apart, under the answer too. Refused: a mark of
   confidence, a colour that would read as *true*.
-- **Nothing is searched before the owner starts it**, but for a search or two that the plan needs. The plan is text, a title then a step
+- **Nothing is searched before the owner starts it**, but for a search or two that the plan needs. The server refuses the steps and the
+  report of the run that made the plan; in a later one, it takes the owner's message for their agreement. The plan is text, a title then a step
   on each line, beside what is left of their plan with that agent. It is sent with its number: one that changed meanwhile is refused,
   and what was typed stays. The number of questions that the agent may ask first is three.
 - **The work is the server's.** A client shows what it is told, and may close at any moment. It follows the researches of the
@@ -20,7 +21,8 @@ the server looks for each quote on its page. The server's half, with its limits,
   address. The addresses are shown whole, each on a line, and those taken out of the field stay closed. Agreeing to a plan opens
   none. Codex does not say what its search found: all its pages wait, in one question.
 - **One notice, above the composer or at the end of the conversation on the phone**, for the last research alone: the plan, the
-  step under way with the searches and pages of its runs, the quotes being looked for, what waits. It goes once the research is over,
+  step under way with the searches and pages of its runs, the quotes being looked for, what waits. A plan stays until it is
+  started, another takes its place or it is hidden, and quotes until they were all looked for. The rest goes once the research is over,
   or once the chat went on to something else; what is left to do stays under the answer.
 - **The report is a page of [the Library](what-agents-made.md)**: its versions, its export, its comments and how it opens are theirs. It
   runs nothing and loads nothing, no picture either.

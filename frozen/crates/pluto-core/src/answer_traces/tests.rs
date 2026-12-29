@@ -602,6 +602,12 @@ fn a_research_leaves_its_report_and_what_is_left_to_do_for_its_quotes() {
             .to_lowercase()
             .contains("wrote a report")
     );
+    let mut unwritten = researched(&["found"], false);
+    let report = unwritten[0].report.as_mut().unwrap();
+    (report.made, report.unwritten) = (None, true);
+    let steps = of(&unwritten, "r1").steps;
+    let opens: Vec<_> = steps.into_iter().map(|step| step.opens).collect();
+    assert_eq!(opens, [None, Some(Opens::LookAgain("bees".into()))]);
     // Nothing is said of the quotes before the server looked for all of them, nor under the runs
     // that came before the last.
     let checking = of(&researched(&["found", "checking"], true), "r1");

@@ -59,6 +59,8 @@ pub struct Report {
     pub quotes: Vec<Quote>,
     /// Its page in the Library, once the first check is over.
     pub made: Option<String>,
+    /// Its page could not be written: what `made` opens is the one before it.
+    pub unwritten: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -156,6 +158,7 @@ impl Research {
                 checking: report["checking"] == true,
                 quotes: quotes.collect(),
                 made: filled(&report["madeId"]),
+                unwritten: report["unwritten"] == true,
             }),
         })
     }
@@ -285,6 +288,8 @@ pub struct Looked {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
     pub research: String,
+    /// What it speaks of: one that was hidden comes back for another plan.
+    pub key: String,
     pub title: String,
     pub about: Option<String>,
     pub press: Option<Press>,
@@ -329,6 +334,7 @@ pub fn notice(
     let notice = |title: String, about: Option<String>, press| {
         Some(Notice {
             research: research.id.clone(),
+            key: format!("{}:{}:{press:?}", research.id, research.revision),
             title,
             about,
             press,
