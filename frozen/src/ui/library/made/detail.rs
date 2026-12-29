@@ -6,6 +6,7 @@ use eframe::egui::{Id, Key, Pos2, Rect, Ui, Vec2};
 use pluto_core::library_made::{Call, File, FileType, Given, Made, Save, Version, Versions, Whole};
 use serde_json::Value;
 
+use super::comments::Panel;
 use super::views::View;
 use crate::app::App;
 use crate::theme::{self, Weight, font};
@@ -40,6 +41,7 @@ pub(super) struct Detail {
     exporting: Option<u64>,
     /// The version to be written back, once the owner says yes.
     to_restore: Option<Version>,
+    pub(super) panel: Panel,
     /// The page was drawn since the last frame.
     pub(super) is_drawn: bool,
 }
@@ -67,6 +69,7 @@ impl Detail {
             menu: None,
             exporting: None,
             to_restore: None,
+            panel: Panel::default(),
             is_drawn: true,
         }
     }
@@ -102,6 +105,11 @@ impl Detail {
     fn shown_file(&self) -> Option<&File> {
         let first = || self.whole.as_ref()?.file(None);
         self.file.as_ref().or_else(first)
+    }
+
+    /// Its name: a comment is on a file.
+    pub(super) fn shown_name(&self) -> Option<&str> {
+        self.shown_file().map(|file| file.name.as_str())
     }
 
     pub(super) fn shown_type(&self) -> Option<&FileType> {
@@ -172,6 +180,7 @@ impl App {
         self.library.menu = None;
         let id = made.id.clone();
         self.library.made.open = Some(Detail::new(made));
+        self.ask_comments(&id);
         self.ask_made(Call::Versions { id });
         self.read_made();
     }
@@ -180,6 +189,8 @@ impl App {
         let tabs: Vec<u64> = self.library.made.tabs().collect();
         self.close_made_tabs(tabs);
         self.library.made.open = None;
+        let remarks = &mut self.library.made.remarks;
+        remarks.retain(|_, remarks| remarks.is_busy());
     }
 
     /// Asks the files of what shows, and an address for each view that has none.
@@ -199,6 +210,7 @@ impl App {
         };
         open.views.iter_mut().for_each(View::try_again);
         let (id, version) = (open.made.id.clone(), open.lasting());
+        self.ask_comments(&id);
         self.ask_made(Call::Versions { id: id.clone() });
         self.ask_made(Call::Get { id, version });
     }
@@ -211,6 +223,9 @@ impl App {
     ) {
         if let Call::Restore { id, .. } = &call {
             self.made_restored(id, result);
+            return;
+        }
+        if self.comments_answered(number, &call, result) {
             return;
         }
         let Some(open) = &mut self.library.made.open else {
@@ -282,7 +297,7 @@ impl App {
         }
     }
 
-    fn made_failed(&mut self, title: &str, why: String) {
+    pub(super) fn made_failed(&mut self, title: &str, why: String) {
         self.toasts
             .add(Toast::new(Kind::Error, title).description(why));
     }
@@ -352,7 +367,10 @@ impl App {
                     self.read_made();
                 }
             }
-            None => self.made_views(ui, under),
+            None => {
+                let page = self.made_with_comments(ui, under);
+                self.made_views(ui, page);
+            }
         }
         self.made_menu(ui, &mut wishes);
         self.made_confirmation(ui, &mut wishes);
@@ -374,7 +392,8 @@ impl App {
         }
         let mut right = bar.right() - 12.0;
         let mut opened = None;
-        // From the right: what it is saved as, its conversation, two versions, the width, versions.
+        // From the right: what it is saved as, its conversation, its comments, two
+        // versions, the version, the width.
         let mut button = |ui: &Ui, button: Button<'_>, of: &str| {
             right -= button.width(ui);
             let at = Pos2::new(right, middle - BUTTON / 2.0);
@@ -401,6 +420,13 @@ impl App {
             let talk = Button::new("Conversation", Look::Outline).icon("message-square");
             if button(ui, talk, "talk").clicked() {
                 wishes.push(Wish::Conversation);
+            }
+        }
+        if self.has_comments(open) {
+            let label = self.comments_label(&open.made.id);
+            let comments = Button::new(&label, Look::Outline).icon("message-square-plus");
+            if button(ui, comments.named("Comments"), "comments").clicked() {
+                wishes.push(Wish::Comments);
             }
         }
         let has_versions = !open.earlier().is_empty();
@@ -531,12 +557,35 @@ impl App {
         open.to_restore = None;
     }
 
+    /// Shows the file `name` of the one that is open, unless it does.
+    pub(super) fn show_made_file(&mut self, name: &str) {
+        let Some(open) = &mut self.library.made.open else {
+            return;
+        };
+        if open.shown_name() == Some(name) {
+            return;
+        }
+        let whole = open.whole.as_ref();
+        if let Some(file) = whole.and_then(|whole| whole.file(Some(name))).cloned() {
+            self.choose_made_file(file);
+        }
+    }
+
+    fn choose_made_file(&mut self, file: File) {
+        if let Some(open) = &mut self.library.made.open {
+            open.file = Some(file);
+            open.views.iter_mut().for_each(View::drop_address);
+            self.ask_made_views();
+        }
+    }
+
     fn do_made(&mut self, wish: Wish) {
         let Some(open) = &mut self.library.made.open else {
             return;
         };
         match wish {
             Wish::Close => self.close_made(),
+            Wish::Comments => self.toggle_comments(),
             Wish::Conversation => {
                 let thread = open.made.thread.clone();
                 self.select_thread(thread);
@@ -559,10 +608,8 @@ impl App {
             }
             Wish::Chosen(Of::File, at) => {
                 let files = open.whole.as_ref().map(|whole| &whole.files);
-                if let Some(file) = files.and_then(|files| files.get(at)) {
-                    open.file = Some(file.clone());
-                    open.views.iter_mut().for_each(View::drop_address);
-                    self.ask_made_views();
+                if let Some(file) = files.and_then(|files| files.get(at)).cloned() {
+                    self.choose_made_file(file);
                 }
             }
             Wish::Chosen(Of::Version(view), at) => {
@@ -585,6 +632,7 @@ impl App {
 enum Wish {
     Close,
     Conversation,
+    Comments,
     Compare,
     Restore(String),
     /// The item of a menu at this place.
