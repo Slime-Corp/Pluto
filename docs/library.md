@@ -66,7 +66,8 @@ Three sessions at once, each on worktrees of its own of both repositories: LB1, 
 ### LB3 — Images
 
 - **Delivers.** The models that draw, with their efforts, as each signed-in agent declares them; an image asked from the sheet, in a
-  form (wide, square, page), in one version or three; who drew it, said on the image.
+  form (wide, square, page), in one version or three, from an image given to start from if there is one; who drew it, said on
+  the image.
 - **Before it.** Each agent's way is tried once with the owner's go, since it spends their plan; its terms are read.
 
 ### LB4 — Files that serve elsewhere

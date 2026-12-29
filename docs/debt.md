@@ -406,5 +406,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   run there again.
   A second test, `many_pieces_take_the_paced_time_without_drift`, failed once on CI's macOS on
   2026-12-14 (commit 43c7f31) and passed when the job ran again: the same drift, not ignored, which
-  the owner decides.
+  the owner decides. It failed again on 2026-12-29, twice in a row on one commit (609 and 627 ms for
+  500), and passed the third time.
 
