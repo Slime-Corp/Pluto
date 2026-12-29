@@ -1,8 +1,8 @@
 //! Drives the phone's core, without its screens, against a running fixture server
 //! (`scripts/fixture-server.sh`), whose Claude calls no model: connects, lists the threads, sends a
 //! prompt, approves a command, answers questions, reads a turn's diff, stops a turn, comes back
-//! by itself after the network is cut, and has a design made when the server keeps the Library. Any
-//! step that does not end within 20 seconds fails.
+//! by itself after the network is cut, has a design made when the server keeps the Library, then finds
+//! what was made and restores a version. Any step that does not end within 20 seconds fails.
 //!
 //! usage: cargo run -p pluto-ffi --example against_server -- <port> <token-file>
 //!
@@ -236,6 +236,7 @@ fn main() {
     if core.drawer(String::new()).library {
         asks_for_a_design(&core);
     }
+    finds_what_was_made(&core);
     println!("all seen");
 }
 
@@ -257,4 +258,58 @@ fn asks_for_a_design(core: &Core) {
             .contains("a page for the release")
             .then_some(())
     });
+}
+
+/// The first design that has an earlier version: its picture, its page, its files, a restore.
+fn finds_what_was_made(core: &Core) {
+    core.show_made(true);
+    if core.made().is_none() {
+        return println!("    this server does not list what was made");
+    }
+    let rows = until("what was made is listed", || {
+        let list = core.made()?;
+        (!list.rows.is_empty()).then_some(list.rows)
+    });
+    let folder = std::env::temp_dir().join(format!("pluto-made-{}", std::process::id()));
+    let folder = folder.to_string_lossy().into_owned();
+    let has_versions = |id: &str| {
+        core.open_made(id.to_owned(), folder.clone());
+        until("one is read", || {
+            core.made_open().filter(|view| !view.saves.is_empty())
+        });
+        // They come apart, and one that has none says nothing.
+        std::thread::sleep(Duration::from_millis(500));
+        core.made_open()
+            .is_some_and(|view| !view.versions.is_empty())
+    };
+    let Some(row) = rows.iter().find(|row| has_versions(&row.id)) else {
+        return println!("    none has an earlier version");
+    };
+    println!("    {}: {}", row.title, row.about);
+    let picture = row.picture.clone().expect("a design with a page has one");
+    until("its picture came", || {
+        core.made_picture(row.id.clone(), picture.clone())
+    });
+    let open = || core.made_open().expect("it is open");
+    let before = open().versions.len();
+    core.choose_made_version(before as u32 - 1);
+    until("the version is read", || {
+        (!open().saves.is_empty()).then_some(())
+    });
+    core.show_made_page();
+    let page = until("its page has an address", || core.take_made_page());
+    assert!(page.contains("/api/library/"), "{page}");
+    for (place, save) in open().saves.iter().enumerate() {
+        core.save_made(place as u32);
+        let file = until("a file was brought", || core.take_made_file());
+        let bytes = std::fs::metadata(&file.path).expect("the file").len();
+        println!("    {save}: {} ({}), {bytes} bytes", file.name, file.mime);
+        assert!(bytes > 0);
+    }
+    core.restore_made();
+    until("it is restored as a new version", || {
+        (open().versions.len() > before).then_some(())
+    });
+    core.show_made(false);
+    std::fs::remove_dir_all(folder).expect("its own folder");
 }
