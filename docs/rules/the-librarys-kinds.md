@@ -36,7 +36,5 @@ its own repository, whose `PLUTO.md` lists it.
 
 ## Not built yet
 
-- **Audio**, the sixteenth kind (owner, LB7): standalone UI sounds, voice-overs and audio editing or mixing, ready for a
-  future DAW or local audio plugin.
 - **Word (`.docx`) and PowerPoint (`.pptx`) uses** under Document and Slides (owner, LB8), beside their default web/PDF
   sheets.

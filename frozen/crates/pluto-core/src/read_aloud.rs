@@ -152,6 +152,16 @@ impl Settings {
         self.server() == Some(environment)
     }
 
+    /// The voice that `environment` is asked to read a design with (`LibraryVoice`); none when it was
+    /// not chosen to read, or not with a voice of the server's.
+    pub fn voice_of_a_design(&self, environment: &str) -> Option<Value> {
+        let reads = self.service.on_the_server() && self.reads_on(environment);
+        reads.then(|| {
+            json!({"provider": self.service.id(), "model": self.model, "voice": self.voice,
+                "language": self.language})
+        })
+    }
+
     /// `setting` with `changes`, and all that this client does not know in it.
     pub fn changed(setting: &Value, changes: &Value) -> Value {
         let mut whole = unset();

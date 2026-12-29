@@ -11,24 +11,24 @@ screens plain. [C7](plan/c7-the-library.md) then draws them.
 
 By the owner, in the two drawn interfaces and at their design sessions:
 
-- **Fifteen kinds, in this order**: prototype, document, slides, sheets, desktop app, mobile app, website, 3D, image,
-  motion, dashboard, logo or icon, diagram, email, poster — with a sixteenth kind (**Audio**) framed on 2026-12-29 for
-  [LB7](#lb7--blender-3d-video-and-audio). The drawings have two more, the
+- **Sixteen kinds, in this order**: prototype, document, slides, sheets, desktop app, mobile app, website, 3D, image,
+  motion, dashboard, logo or icon, diagram, email, poster, and audio, which the owner added on 2026-12-29
+  ([LB7](#lb7--blender-3d-video-and-audio)) and which the drawings do not show. The drawings have two more, the
   game scene and the game interface. The owner took them out on 2026-12-28, for a [plugin for SlimeEngine](ideas.md) where an
   agent works in the engine itself: the Library offers them nowhere.
 - **A kind** has a name, a shape of sheet (phone, screen, slide, page, square), an example of what to ask, and what the agent
   must keep in mind each time. One is added, changed, moved or taken off; what was made with it stays.
 - **The sheet** is one sentence to complete, with no form: a kind, for a size or a use, with its own look or a project's, in
   one direction or three.
-- **Some uses ask for a file that serves elsewhere**: a spreadsheet; a 3D object for a game or a printer; a motion as a video.
-  A motion for a game goes to that plugin.
+- **Some uses ask for a file that serves elsewhere**: a spreadsheet; a 3D object for a game or a printer; a motion as a video;
+  audio always. A motion for a game goes to that plugin.
 - **Images** are drawn by a signed-in agent, on its plan
   ([ADR-0127](adr/0127-images-are-drawn-by-the-agents-plans.md), [ADR-0131](adr/0131-an-image-is-asked-of-a-model-with-its-effort.md)).
 
 ## The rules
 
-Four pages hold them: [The Library's kinds](rules/the-librarys-kinds.md), [The Library's images](rules/the-librarys-images.md),
-[What agents made](rules/what-agents-made.md) and [Local plugins](rules/local-plugins.md). For the rest, until it is built:
+Five pages hold them: [The Library's kinds](rules/the-librarys-kinds.md), [The Library's images](rules/the-librarys-images.md),
+[Its sounds and videos](rules/sounds-and-videos.md), [What agents made](rules/what-agents-made.md) and [Local plugins](rules/local-plugins.md). For the rest, until it is built:
 
 - **What was made is found by the server**, from the design projects and the pages of the conversations; no second copy is kept.
 - **A page that shows a file is not the file**: a spreadsheet, a 3D object or a video is made for real, and opened in a program
@@ -120,20 +120,16 @@ Built on 2026-12-29 ([rules](rules/local-plugins.md), [measures](measurements.md
 
 ### LB7 — Blender 3D video and audio
 
-Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui).
+Built on 2026-12-29 ([rules](rules/sounds-and-videos.md), [measures](measurements.md#videos-of-blenders-and-sounds-lb7)); what falls
+short is in the [debt](debt.md).
 
-- **Goal.** (a) 3D scenes rendered by sandboxed Blender (EEVEE or Cycles, PNG frames into the existing `ffmpeg` encoder
-  and video checker) as an engine for Motion → a video, beside web motion (which stays the default for 2D/UI); (b) audio
-  tracks muxed into `.mp4` (AAC) and `.webm` (Opus) videos, using `numpy` and `ffmpeg` already in the server plus opt-in
-  TTS voice-over reusing T3's voice setting ([ADR-0113](adr/0113-answers-are-read-aloud-by-the-systems-programs.md)); and
-  (c) a sixteenth Library kind, **Audio**, for standalone `.wav`/`.ogg`/`.mp3` files (UI sounds, voice-overs, audio
-  editing/mixing), ready for a future DAW or local audio plugin.
-- **Out of scope.** VSE editing, Grease Pencil, music-generation models, DAW live bridge.
-- **Done when.** A Blender 3D video passes `check_video.py` (exact frame count, pixel-hash determinism, codec/alpha for
-  transparent `.webm`), refuses requests whose estimated render time exceeds `FileMaker`'s ceiling before starting, and
-  reports frame progress while running; video audio and standalone Audio files pass numeric server checks (duration
-  alignment, silence, clipping, LUFS loudness) and explicitly note that sound quality is not judged by ear; TTS never
-  runs or bills unless explicitly requested and configured.
+- **A video made with Blender**, beside the web's, which stays first: the sheet's sentence offers both where the computer has
+  Blender. The server weighs it before it draws it, says how far it is, and checks it as it does the others.
+- **Sound under a video**, in a `.mp4` (AAC) or a `.webm` (Opus), new or made already.
+- **Audio, the sixteenth kind**: sounds for an interface, a voice-over, a mix, in one take or three, as `.wav`, `.ogg` or
+  `.mp3`.
+- **A voice**, for a voice-over or a video that has one: the one set to read answers aloud, on the desktop alone.
+- **Out of scope**: Blender's video editor, Grease Pencil, models that make music, a DAW driven live.
 
 ### LB8 — Office files (.docx, .pptx) and local OnlyOffice plugin
 

@@ -31,6 +31,7 @@ words! {
         Sheet = "sheet",
         Object = "object",
         Video = "video",
+        Audio = "audio",
         Image = "image",
     }
 }
@@ -52,6 +53,7 @@ impl FileType {
             Self::Sheet => "Spreadsheet",
             Self::Object => "3D object",
             Self::Video => "Video",
+            Self::Audio => "Sound",
             Self::Image => "Image",
             Self::Unknown(word) => unknown(word),
         }

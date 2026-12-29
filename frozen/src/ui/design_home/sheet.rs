@@ -297,6 +297,9 @@ impl App {
             false => self.composer_runtime_mode(true),
         };
         let held = self.held_design();
+        let voice = self
+            .read_aloud_settings()
+            .voice_of_a_design(self.voice_environment());
         let home = &mut self.design_home;
         let brief = home.brief.trim().to_owned();
         let place = match &home.source {
@@ -304,7 +307,7 @@ impl App {
             None if home.folder.trim().is_empty() => None,
             None => Some(Place::Folder(home.folder.trim().to_owned())),
         };
-        let payload = home.sheet.prepare(offer, &brief, place.as_ref());
+        let payload = home.sheet.prepare(offer, &brief, place.as_ref(), voice);
         // The request's own id stands for the design, and this for one try at it.
         let key = format!("{KEY}{}", uuid::Uuid::new_v4());
         home.error = None;

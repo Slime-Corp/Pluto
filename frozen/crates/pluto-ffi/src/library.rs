@@ -141,7 +141,7 @@ pub fn ask(session: &mut Session, mut asked: Asked) -> Result<(), String> {
         asked.access = "approval-required".into();
         asked.interaction = "default";
     }
-    let payload = library.sheet.prepare(offer, &asked.text, None);
+    let payload = library.sheet.prepare(offer, &asked.text, None, None);
     session.request(PREPARING, PREPARE, payload);
     if let Some(Err(error)) = session.replies.remove(PREPARING) {
         return Err(error);

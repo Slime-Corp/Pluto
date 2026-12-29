@@ -97,6 +97,8 @@ pub struct Size {
     pub shape: Option<String>,
     /// Engines offered for this use when local plugins apply; the first is the Settings default.
     pub engines: Vec<Named>,
+    /// A voice reads in it, which may cost the owner money: the one that reads answers is sent.
+    pub needs_voice: bool,
 }
 
 /// A sheet that a kind is drawn on: how it reads in "drawn on …", and its proportions.
@@ -246,6 +248,7 @@ impl Size {
             name,
             shape,
             engines,
+            needs_voice: value["needsVoice"] == true,
         })
     }
 }
