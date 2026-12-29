@@ -98,7 +98,7 @@ class AnswerService : Service() {
 
         // The buttons of an alert's notification. Android asks to unlock first.
         fun actions(context: Context, notice: AlertNotice): List<NotificationCompat.Action> = buildList {
-            if (notice.approve) add(action(context, notice, APPROVE, "Approve", null))
+            if (notice.approve && Notifications.showsFolded(context, notice)) add(action(context, notice, APPROVE, "Approve", null))
             if (notice.decline) add(action(context, notice, DECLINE, "Decline", null))
             notice.reply?.let { hint ->
                 val input = RemoteInput.Builder(TEXT).setLabel(hint).build()

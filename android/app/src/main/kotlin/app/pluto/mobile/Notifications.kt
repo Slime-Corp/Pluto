@@ -17,6 +17,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.TextPaint
+import android.util.TypedValue
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -33,6 +35,9 @@ object Notifications {
     const val THREAD = "app.pluto.mobile.thread"
     // As many as the core remembers (`alerts.rs`).
     private const val MOST = 40
+    // What stands beside the text of a folded notification: the icon, the arrow
+    // that unfolds it and the edges (Android 14: 140 dp).
+    private const val FOLDED_MARGINS = 148
 
     fun channels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -99,6 +104,16 @@ object Notifications {
             .setPublicVersion(public)
         AnswerService.actions(context, notice).forEach(notification::addAction)
         notify(context, idOf(notice.threadId), notification)
+    }
+
+    // Whether the command of `notice` is seen whole while the notification is
+    // folded, where Android puts the buttons too: with a large text or on a
+    // narrow phone, less holds on its line. The reason may follow and be cut.
+    fun showsFolded(context: Context, notice: AlertNotice): Boolean {
+        val metrics = context.resources.displayMetrics
+        val room = minOf(metrics.widthPixels, metrics.heightPixels) - FOLDED_MARGINS * metrics.density
+        val text = TextPaint().apply { textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, metrics) }
+        return text.measureText(notice.folded.substringBefore(" ↵ ")) <= room
     }
 
     // The answer is on its way: its notification can be answered no more.

@@ -25,10 +25,10 @@ The server's half, what rings and when, is in `pluto-server`: the section *The p
 
 - **On the locked screen, that an agent needs you, and nothing of what** (owner). Android obeys when it is set to hide
   sensitive content there; the page of the alerts says so.
-- **A yes only to a command shown whole.** The server says what can be approved, a command alone, with the reason that
-  the agent gives; anything else is approved in the app. The phone offers no yes either for a text
-  that was cut, that it changed or that holds what does not show. Android puts the buttons under a folded notification
-  too: its single line then gives the command itself, cut with an ellipsis where it is long. Checked by
+- **A yes only to a command shown whole, on a single line** (owner). Android puts the buttons under a folded notification
+  too: the server offers a yes for a command of 40 characters at most, and the phone for one that its folded line holds,
+  with its width and its size of text. The reason that the agent gives comes after, and is read whole unfolded. Anything
+  else is approved in the app, and so is a text that was cut or holds what does not show. Checked by
   `only_what_is_shown_whole_is_approved` and `a_yes_is_never_offered_without_what_it_allows`.
 - **Every answer needs the phone unlocked** (owner). Before Android 12 the system does not ask for it: the answer is
   refused, and a notification says so.

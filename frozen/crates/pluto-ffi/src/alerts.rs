@@ -393,7 +393,7 @@ impl PhoneAlerts {
             None => alert.say.clone(),
         };
         let folded = match &alert.text {
-            Some(text) if alert.approve => to_approve(&say, text),
+            Some(text) if alert.approve => to_approve(text),
             _ => say.clone(),
         };
         Some(AlertNotice {
@@ -437,16 +437,10 @@ fn say_trouble(session: &mut Session, title: &str, why: String) -> Option<AlertN
     }
 }
 
-/// "Run a command: make install", the lines of `text` in one.
-fn to_approve(say: &str, text: &str) -> String {
-    let act = say
-        .strip_prefix("Waits for your approval to ")
-        .unwrap_or(say);
-    let mut letters = act.chars();
-    let first = letters.next().into_iter().flat_map(char::to_uppercase);
-    let act: String = first.chain(letters).collect();
+/// "Run: make install", the lines of `text` in one.
+fn to_approve(text: &str) -> String {
     let text: Vec<_> = text.trim().lines().map(str::trim_end).collect();
-    format!("{act}: {}", text.join(" ↵ "))
+    format!("Run: {}", text.join(" ↵ "))
 }
 
 /// A notification about the alerts themselves, which opens Pluto.
@@ -1226,9 +1220,13 @@ mod tests {
     #[test]
     fn a_yes_is_never_offered_without_what_it_allows() {
         let (core, _server) = alerted();
-        let notice = posted(&core, push(5, json!({"text": "make clean \nmake install"}))).unwrap();
+        let notice = posted(
+            &core,
+            push(5, json!({"text": "make install\nWhy: to try it"})),
+        )
+        .unwrap();
         assert!(notice.approve);
-        assert_eq!(notice.folded, "Run a command: make clean ↵ make install");
+        assert_eq!(notice.folded, "Run: make install ↵ Why: to try it");
         let more = json!({"text": "make install", "answers": {"decline": true}});
         let notice = posted(&core, push(6, more)).unwrap();
         assert_eq!(notice.folded, notice.say);
