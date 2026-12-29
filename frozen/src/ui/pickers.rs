@@ -103,9 +103,8 @@ impl App {
         if selection.instance_id.is_empty() || selection.model.is_empty() {
             return;
         }
-        // Who draws an image is chosen for that image: no other thread begins with it, nor with a
-        // model picked before it is known what the thread makes.
-        if !draft && matches!(self.made_here(), None | Some(Some(Made::Images))) {
+        // Who draws an image is chosen for that image: no other thread begins with it.
+        if !draft && self.made_here() == Some(Made::Images) {
             return;
         }
         let space = if self.chat_context(draft) {

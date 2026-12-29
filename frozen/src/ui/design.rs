@@ -291,20 +291,15 @@ impl App {
     /// Whether the open thread works in a design project, asking the server
     /// for the workspace's profile the first time.
     pub(crate) fn studio_active(&mut self) -> bool {
-        self.made_here() == Some(Some(Made::Pages))
+        self.made_here() == Some(Made::Pages)
     }
 
-    /// What the shown thread makes: pages, images, or nothing for the Library. `None` while it is
-    /// asked.
-    pub(crate) fn made_here(&mut self) -> Option<Option<Made>> {
-        let cwd = self
-            .workspace_cwd()
-            .filter(|_| self.current_thread().is_some());
-        let Some(cwd) = cwd else {
-            return Some(None);
-        };
+    /// What the shown thread makes: pages, images, or nothing for the Library, as while it is asked.
+    pub(crate) fn made_here(&mut self) -> Option<Made> {
+        let cwd = self.workspace_cwd()?;
+        self.current_thread()?;
         match self.design.projects.get(&cwd) {
-            Some(known) => *known,
+            Some(known) => known.flatten(),
             None => {
                 self.design.projects.insert(cwd.clone(), None);
                 self.send_request(

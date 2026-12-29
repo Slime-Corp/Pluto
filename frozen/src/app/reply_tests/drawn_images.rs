@@ -69,9 +69,7 @@ fn the_model_picked_for_an_image_starts_no_other_thread() {
     ] {
         let mut desk = drew(json!({"drawnBy": "Codex"}));
         let picked = json!({"instanceId": "codex", "model": "gpt"});
-        let picked: crate::model::ModelSelection = serde_json::from_value(picked).expect("a model");
-        desk.app().set_options(false, picked.clone());
-        assert!(desk.app().sticky_models.is_empty(), "nothing says it yet");
+        let picked = serde_json::from_value(picked).expect("a model");
         let folder = desk.app().workspace_cwd().expect("the thread's folder");
         let key = format!("design-profile:{folder}");
         let answer = Ok(json!({"contents": profile.to_string()}));

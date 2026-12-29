@@ -320,6 +320,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   image or a page, which are asked in words; no page was tried, nor a change to an image already drawn, stopped by that limit.
   Codex was not tried with an image given to start from, nor its fast mode. While an image is drawn, nothing says how long is left. An image that Codex drew just before a stop stays
   in Codex's own folder. A Codex that keeps its sign-in in the system's keyring beside a `.env` file does not draw, and says why.
+  On the desktop, a model changed in an image's thread in the instant before its folder is read is still proposed to the next thread.
 - What the Library's sheet makes, an image or a page, is missing from the list of what was made: the sheet puts each design in
   a folder of its own inside one project, and the list reads only the folders of projects (seen on a trial, 2026-12-29). The
   design is in its thread and in its folder. The list is [LB2's](library.md#lb2--versions-comments-export-the-list-of-what-was-made).
