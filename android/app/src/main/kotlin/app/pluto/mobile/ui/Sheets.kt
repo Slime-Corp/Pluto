@@ -53,6 +53,8 @@ private fun title(sheet: Sheet): String = when (sheet) {
     is Sheet.Model -> "Model"
     is Sheet.Attach -> "Attach"
     is Sheet.Design -> designChoiceTitle(sheet.choice)
+    Sheet.MadeSaves -> "Save as"
+    Sheet.MadeRestore -> "Restore this version?"
     Sheet.Project -> "Project"
     Sheet.Workspace -> "Workspace"
     Sheet.Branch -> ""
@@ -152,6 +154,8 @@ private fun SheetBody(sheet: Sheet) {
         is Sheet.ThreadMenu -> ThreadMenuSheet(sheet.id)
         is Sheet.Attach -> AttachSheet(sheet.composer)
         is Sheet.Design -> DesignChoiceSheet(sheet.choice)
+        Sheet.MadeSaves -> MadeSavesSheet()
+        Sheet.MadeRestore -> MadeRestoreSheet()
         Sheet.Project -> ProjectSheet()
         Sheet.Workspace -> WorkspaceSheet()
         Sheet.Branch -> BranchSheet()

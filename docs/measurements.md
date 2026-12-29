@@ -309,6 +309,27 @@ other work on up to 15 % of the processor:
 | Memory (PSS), a tab of a profile that lasts | 455 MB | 472 MB |
 | Memory (PSS), a private tab | 411 MB | 385 MB |
 
+## What agents made
+
+[LB2](library.md#lb2--versions-comments-export-the-list-of-what-was-made), on 2026-12-29, on the owner's desktop while other
+sessions built on it: every figure is disturbed, by twice more work than processors where it is not said otherwise. The
+budget: two versions shown within 300 ms.
+
+| What | Figure |
+|---|---|
+| Two versions of a design side by side, from the click to the last picture, 15 runs | 166 ms, 250 at worst |
+| The list, the very first time, then after a restart of the server | 1,650 and 416 ms |
+| The list again, and a search | 157 to 218 ms, and 257 |
+| The list while it is watched and nothing changed | 0.3 ms |
+| 200 versions of a design listed, the first time, then again | 2,866 and 40 ms; 64 for the first on a machine at rest |
+| Two versions with 14 files each, given by the server | 211 to 487 ms; 96 to 177 at rest |
+| A version restored | 773 ms; 295 to 323 at rest |
+| A page as an HTML file, a PDF, a picture; a design as a ZIP | 1 to 32 ms, 76 to 529, 111 to 427, 42 to 142 |
+
+How: the first row in the release client, drawn on the processor, against the packaged server with three designs, by the
+frames of a headless compositor. The rows of the list on a made-up database of 614 MB: 5,000 conversations, 125,000
+tool items, 3,000 published pages and 300 designs. The last row by a client of the protocol, with Brave Origin.
+
 ## The server on T3 v0.1.17
 
 The server's next version, `pluto-0.1.17` at `efe4a1f126`, on 2026-12-24 (Stage A),

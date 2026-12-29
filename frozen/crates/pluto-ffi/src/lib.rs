@@ -30,6 +30,7 @@ mod views;
 mod alerts;
 mod diff;
 mod library;
+mod library_made;
 mod licenses;
 mod memory;
 mod notices;
