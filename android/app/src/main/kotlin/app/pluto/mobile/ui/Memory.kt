@@ -69,7 +69,7 @@ fun MemoryPage() {
         if (!view.hasChats) {
             EmptyPage(
                 "No chats yet",
-                "Memory belongs to Chat: open Chat once in Pluto on the computer, then what your chats save about you will appear here.",
+                "Memory belongs to Chat: start a chat, then what your chats save about you will appear here.",
             )
             return@PageFrame
         }

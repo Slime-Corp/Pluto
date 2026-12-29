@@ -21,13 +21,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pluto.core.Badge
 import app.pluto.core.ModelGroup
+import app.pluto.core.OlderThreads
 import app.pluto.mobile.LocalModel
 import app.pluto.mobile.Page
 import app.pluto.mobile.Sheet
 
 // `.prow`: a 72dp row of a page's group, its badge first.
 @Composable
-private fun PRow(
+fun PRow(
     badge: Badge?,
     title: String,
     line: String,
@@ -91,6 +92,13 @@ fun ProjectsPage() {
     }
 }
 
+/// The rest of a page's threads. It draws every row it has: it asks for more on a tap only.
+@Composable
+fun MoreThreads(older: OlderThreads, load: () -> Unit) {
+    if (older.failed) PageNote("Could not load the older threads.")
+    Btn("Show more (${older.left} older)", Modifier.fillMaxWidth().padding(top = 12.dp), enabled = older.ready, onClick = load)
+}
+
 @Composable
 fun ProjectPage(id: String) {
     val model = LocalModel.current
@@ -127,15 +135,7 @@ fun ProjectPage(id: String) {
                 }
             }
         }
-        // The page draws every row it has: it asks for more on a tap only.
-        view.older?.let { older ->
-            if (older.failed) PageNote("Could not load the older threads.")
-            Btn(
-                "Show more (${older.left} older)",
-                Modifier.fillMaxWidth().padding(top = 12.dp),
-                enabled = older.ready,
-            ) { core.loadOlder(id) }
-        }
+        view.older?.let { MoreThreads(it) { core.loadOlder(id) } }
         GroupLabel("New threads")
         Group {
             SetRow("bot", "Model", view.model, mark = view.modelMark) { nav.openSheet(Sheet.ProjectSetting(id, "model")) }

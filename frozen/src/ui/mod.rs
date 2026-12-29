@@ -3,6 +3,7 @@ pub mod access_settings;
 pub mod action_editor;
 pub mod agent_requests;
 pub(crate) mod announcer;
+pub(crate) mod answer_traces;
 pub mod attachments;
 pub mod backdrop;
 pub mod bot;

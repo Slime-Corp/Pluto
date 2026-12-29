@@ -8,6 +8,7 @@
 //   edit      adds a line to notes.md in the thread's folder
 //   slow      works in small steps for ten minutes
 //   stubborn  the same, and ignores a request to stop
+//   recall    says the memories that the server told it, and names them as an agent of a chat does
 // Any other prompt is repeated.
 //
 // FIXTURE_AGENT_LOG names a file that receives every line the server sends.
@@ -43,6 +44,8 @@ const usage = {
 };
 /** The requests sent to the server, each with what resolves its answer. */
 const answers = new Map();
+/** Whatever the server said so far, to find the memories in. */
+let heard = args.join("\n");
 let stopped = false;
 let stubborn = false;
 let started = false;
@@ -217,6 +220,7 @@ async function turn(prompt) {
   else if (/ask/i.test(prompt)) await ask();
   else if (/edit/i.test(prompt)) await edit();
   else if (/slow|stubborn/i.test(prompt)) await work();
+  else if (/recall/i.test(prompt)) await recall();
   else await text(`**Understood.** You said: ${prompt.slice(0, 200)}`);
   say({
     type: "result",
@@ -231,6 +235,14 @@ async function turn(prompt) {
     result: "",
     stop_reason: "end_turn",
   });
+}
+
+async function recall() {
+  // Each told again after a change: the last time counts.
+  const told = [...heard.matchAll(/^- \[([\w-]+\.\d+)\] (.*)$/gm)];
+  const last = [...new Map(told.map(([, mark, words]) => [mark.split(".")[0], { mark, words }])).values()];
+  const marks = last.map(({ mark }) => mark).join(" ");
+  await text(`I know: ${last.map(({ words }) => words).join("; ")}.\n\n[pluto-memories]: # (${marks})`);
 }
 
 /** What the server asks of the CLI itself: its answer, by the request's subtype. */
@@ -263,6 +275,7 @@ createInterface({ input: process.stdin })
     if (!line.trim()) return;
     const log = process.env.FIXTURE_AGENT_LOG;
     if (log) fs.appendFileSync(log, `${line}\n`);
+    heard += `\n${line.replaceAll("\\n", "\n")}`;
     const frame = JSON.parse(line);
     if (frame.type === "control_response") {
       answers.get(frame.response.request_id)?.(frame.response.response);
@@ -287,7 +300,8 @@ createInterface({ input: process.stdin })
               .map((block) => block.text)
               .join("\n");
       turns = turns
-        .then(() => turn(prompt))
+        // What the server tells a chat of the user's comes with their words, and holds many.
+        .then(() => turn(prompt.replace(/<pluto_memory>.*?<\/pluto_memory>/gs, "").trim()))
         .catch((error) => {
           console.error(error);
           process.exit(1);

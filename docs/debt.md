@@ -316,11 +316,15 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   summary. A reading cut before its news were told is asked again at the next look, and counts twice. The clock of the
   computer put ahead by a day then back lets the limit be passed once, and a wake dated ahead counts until the server
   starts again. No reading was made by a real model: only by the fake one.
-- A chat of Codex on one of OpenAI's own models is given eleven tools that its settings do not name (`exec`, `clock.sleep`,
-  sub-agents), 6,570 tokens in all where [the rule](rules/a-chats-agent.md) says 5,000: what Codex knows of the model gives
-  them, and `scripts/chat-agents.mjs` measured a model that Codex does not know. The Bot's readings are rid of them by
-  `agents.enabled` and `model_catalog_json` (the server's `codexReader.ts`); a chat, which has tools of its own, was not
-  tried. Left to CH4.
+- A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
+  (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
+  under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
+  against what these models were trained for. The fake model writes no such program, so the guard was tried with a model that Codex
+  does not know; the question to the owner is the server's, whichever way the tool is called.
+- [The line under an answer](rules/under-a-chats-answer.md): which memories an answer used is the agent's word, tried only with the
+  fake model, which obeys; a real one may forget the line, and then nothing shows. A chat renamed while its answer is on screen
+  keeps its old name there until the next change. On the phone, a version of a chat whose first one is among the older chats shows
+  apart until that one is loaded, and an archived version is not known: neither goes when the chat is deleted there.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
@@ -374,6 +378,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)): the risk is the owner's accounts. Kept by the
   owner's decision of 2026-11-18; the Rust server ports neither
   ([ADR-0022](adr/0022-the-triage-row-by-row.md)).
+- With the MCP gateway on, a tool server ticked for chats but switched off for the other threads is refused to the chats:
+  the gateway admits only what the other threads have (`gatewayStillAllows`, in `apps/server/src/mcp/mcpGatewayPolicy.ts`),
+  where the chats' list takes it whatever that switch (`chatAgentTools`). Read in the code on 2026-12-29, not run. Until it
+  is fixed, leave such a server on.
 - The fork listens on every address, and the ACP and Pi children receive their tokens in
   their environment, readable by the owner's other processes.
 - The fork checks the providers' CLIs every 5 minutes, even at rest, and the egui client can no

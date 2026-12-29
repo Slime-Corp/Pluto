@@ -76,7 +76,7 @@ A session is one agent's work on one milestone; the sizes are rough.
 
 ### DW3 — Versions, comments, export, the list of designs (2 sessions)
 
-- **All but the comments is built**, as [LB2 of the Library](library.md#lb2--versions-comments-export-the-list-of-what-was-made)
+- **Built**, as [LB2 of the Library](library.md#lb2--versions-comments-export-the-list-of-what-was-made)
   says. There is no slider: two versions stand side by side.
 - **Versions** are the hidden Git references the server already keeps after each turn. Two are shown
   side by side or under a slider, each with its own images and styles. Restoring writes the old

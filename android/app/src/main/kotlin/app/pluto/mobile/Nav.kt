@@ -26,6 +26,8 @@ sealed interface Page {
     data class Diff(val thread: String, val run: String?, val focus: String?) : Page
     data object Projects : Page
     data class Project(val id: String) : Page
+    data object ChatProjects : Page
+    data class ChatProject(val id: String) : Page
     data object Tasks : Page
     /** The task editor: an existing task's id, or a new task. */
     data class TaskEdit(val id: String?) : Page
@@ -69,6 +71,9 @@ sealed interface Sheet {
     data class RemoveProject(val project: String) : Sheet
     data class DeleteThread(val id: String) : Sheet
     data class Rename(val id: String) : Sheet
+    /** What the answer of `run` did, in a chat. */
+    data class AnswerTrace(val thread: String, val run: String) : Sheet
+    data object NewChatProject : Sheet
     data class TaskMenu(val id: String) : Sheet
     /** A task editor field (`project`, `workspace`, `model`). */
     data class TaskField(val field: String) : Sheet

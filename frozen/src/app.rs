@@ -218,6 +218,8 @@ pub struct App {
         Option<String>,
         std::collections::HashMap<String, Arc<std::collections::HashSet<String>>>,
     ),
+    /// What each answer of the open chat did.
+    pub(crate) answer_traces: crate::ui::answer_traces::AnswerTraces,
     pub(crate) tasks_open: bool,
     /// The queued messages' banner above the composer.
     pub(crate) queue: crate::ui::queue::QueueUi,
@@ -948,6 +950,7 @@ impl App {
             expanded_user_messages: Default::default(),
             user_text_sizes: Default::default(),
             answer_sources: Default::default(),
+            answer_traces: Default::default(),
             tasks_open: false,
             queue: Default::default(),
             mcp_apps: Default::default(),
@@ -1338,6 +1341,7 @@ impl App {
                         app.finish_reply(&id, None);
                         app.rewind_done(&id, None);
                         app.sent_done(&format!("command:{id}"));
+                        app.comments_sent(&id);
                         app.version_taken(&format!("command:{id}"));
                         app.edit_saved(&id);
                         app.turn_command_done(&id, true);
@@ -1481,6 +1485,7 @@ impl App {
             || self.side_chat_settled(id, Some(&message))
             || self.command_settled(id, Some(&message))
             || self.version_refused(&format!("command:{id}"), &message)
+            || self.comments_unsent(id, Some(&message))
         {
             return;
         }

@@ -144,6 +144,7 @@ struct ParkedPane {
     picker_cycle: Option<i32>,
     bubble_popover: Option<(Rect, serde_json::Value)>,
     answer_sources: (u64, Option<String>, HashMap<String, Arc<HashSet<String>>>),
+    answer_traces: crate::ui::answer_traces::AnswerTraces,
     tasks_open: bool,
     tasks_thread: Option<String>,
     find: crate::ui::thread_find::ThreadFind,
@@ -816,6 +817,7 @@ impl App {
             expanded_user_messages: _,
             user_text_sizes: _,
             answer_sources,
+            answer_traces,
             tasks_open,
             queue,
             mcp_apps: _,
@@ -1039,6 +1041,7 @@ impl App {
             picker_cycle: parked_picker_cycle,
             bubble_popover: parked_bubble_popover,
             answer_sources: parked_answer_sources,
+            answer_traces: parked_answer_traces,
             tasks_open: parked_tasks_open,
             tasks_thread: parked_tasks_thread,
             find: parked_find,
@@ -1090,6 +1093,7 @@ impl App {
         swap(picker_cycle, parked_picker_cycle);
         swap(bubble_popover, parked_bubble_popover);
         swap(answer_sources, parked_answer_sources);
+        swap(answer_traces, parked_answer_traces);
         swap(tasks_open, parked_tasks_open);
         swap(tasks_thread, parked_tasks_thread);
         swap(find, parked_find);

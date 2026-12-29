@@ -112,6 +112,15 @@ impl Client {
         });
     }
 
+    /// The server's answer to the command `id`.
+    pub fn answer_command(&mut self, id: &str, result: Result<(), &str>) {
+        let route = Route::Command(id.to_owned());
+        self.receive(match result {
+            Ok(()) => Event::Data(route, json!({"sequence": 1})),
+            Err(error) => Event::Failed(route, error.to_owned()),
+        });
+    }
+
     fn receive(&mut self, event: Event) {
         self.events.send(event).expect("the client listens");
         self.steps(3);

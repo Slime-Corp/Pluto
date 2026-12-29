@@ -52,8 +52,9 @@ the phone, and a design prepared by the server. [Its rules](rules/the-librarys-k
 - **How.** On the server, `packages/contracts/src/libraryMade.ts` and `apps/server/src/library/made/`. The list is read from what
   exists: the design projects, and the pages that conversations published. The list, the export and the versions are on the phone too;
   the comments and two versions side by side stay on the computer.
-- **Built**: the list, the export, the versions and their restore, on the server, in `pluto-core` and on both clients. What
-  the server holds to is in its `PLUTO.md`, *What agents made*. **Left**: the comments, on the computer.
+- **Built**: the list, the export, the versions and their restore, on the server, in `pluto-core` and on both clients; the
+  comments, on the server and on the computer. [Its rules](rules/what-agents-made.md); what the server holds to is in its
+  `PLUTO.md`, *What agents made*.
 - **A restore is refused rather than lose a file** that Git does not hold as it is: one that is ignored, in a repository of its
   own, or that a filter or a line's end changes on its way into Git.
 

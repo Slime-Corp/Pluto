@@ -784,8 +784,14 @@ impl TurnItem {
         self.get(key).as_str()
     }
 
+    /// What it says. An answer's comes without the line that names the memories it rests on.
     pub fn text(&self) -> &str {
-        self.str("text").unwrap_or_default()
+        let text = self.str("text").unwrap_or_default();
+        if self.kind == "assistant_message" {
+            crate::used_memories::without(text, self.flag("streaming"))
+        } else {
+            text
+        }
     }
 
     pub fn flag(&self, key: &str) -> bool {
