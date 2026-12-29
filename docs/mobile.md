@@ -127,7 +127,8 @@ A session is one agent's work on one milestone; the sizes are rough.
 ### PH2 — The computer reached from outside (2 sessions)
 
 - **Before it, a trial without code**, with the owner: [below](#checked-by-hand). If it fails behind the
-  phone's VPN, the decision comes back to the owner.
+  phone's VPN, the decision comes back to the owner. It comes back in any case, with iroh's weight in the app beside something
+  lighter ([why](rules/independence.md#the-boundary)).
 - **Delivers.** `pluto-link`, a small Rust program beside the server, which takes paired devices by their
   key and passes their connection on, reading nothing; the same transport in the app; the pairing code
   that carries both; a device removed at once from both; a session renewed while the phone is used.

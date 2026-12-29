@@ -49,7 +49,7 @@ deny = [
     { crate = "uniffi-bindgen", reason = "frozen; the Android app's bindings generator (ADR-0038)" },
     { crate = "eframe", reason = "the frozen egui client's framework; the client moves to uwui (ADR-0038)" },
     { crate = "egui", reason = "the frozen egui client's framework; the client moves to uwui (ADR-0038)" },
-    { crate = "chrono", reason = "unmaintained (RUSTSEC-2026-0543); this workspace uses jiff (ADR-0054)" },
+    { crate = "chrono", reason = "unmaintained (RUSTSEC-2026-0543); dates are Pluto's own from C1 (docs/rules/independence.md)" },
     # Crates that write files their own way: pluto-platform's durable write is the one way to write
     # a whole file (ADR-0066). If it ever needs one of them, the line gains wrappers =
     # ["pluto-platform"], so that it enters there alone.

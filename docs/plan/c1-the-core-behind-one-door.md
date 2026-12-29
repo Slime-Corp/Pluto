@@ -8,14 +8,19 @@ rest becomes plain state that is given its inputs. The core's own whole-file wri
 alone, gives way to [`pluto-platform`'s](../adr/0066-the-durable-write-and-the-one-writer-lock.md). The egui client and
 the phone follow in the same change: they keep working at each step.
 
+**The dates are Pluto's own from here** ([the rule](../rules/independence.md)): a crate in the place of chrono, which `deny.toml`
+refuses in `crates/`. It opens with a trial. It keeps what the callers rely on: an hour that a change of clock skips is refused,
+one that it repeats is the earlier, a reminder keeps the zone that it was written in. Android keeps its time zones in one file of
+its own form. The WebSocket keeps its library, behind the door.
+
 **First**, the notes of Stage B's audit are sorted. What is the core's or the phone's is checked, then corrected with
 the test that failed first. What is an egui screen's becomes a test that the new client must pass.
 
 **Also here.** The lines of `deny.toml` that refuse `pluto-core` go; it enters `dependency-direction.toml` as a pure
 layer; `debt.md` is sorted; the page of rules of the core is written.
 
-**Out of scope.** What the core tells its screens (C2); any new crate for the interface.
+**Out of scope.** The other parts that Pluto writes itself; what the core tells its screens (C2); any new crate for the interface.
 
 **Done when** the core builds for WebAssembly in CI; the direction check holds it pure; no other place opens a socket or
-a file, or reads the time; the egui client and the Android app pass their checks on it, and the owner has used both for
+a file, or reads the time; chrono has left the three crates and its exception `frozen/deny.toml`; the egui client and the Android app pass their checks on it, and the owner has used both for
 a day; the sorted notes leave none without a test or a written reason.
