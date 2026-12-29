@@ -9,6 +9,7 @@ mod page;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use eframe::egui::{Pos2, Rect};
@@ -142,6 +143,8 @@ pub(super) struct Panel {
     look: Glance,
     /// The field has just come: what is typed goes to it.
     takes_keys: bool,
+    /// How high each row of the list was: far from what is in view, its place is kept, not drawn.
+    heights: HashMap<String, f32>,
 }
 
 /// What was asked of the panel while it was drawn.

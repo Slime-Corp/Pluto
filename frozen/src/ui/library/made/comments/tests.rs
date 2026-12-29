@@ -198,6 +198,27 @@ fn a_comments_picture_is_loaded_when_it_shows() {
     assert!(attachments::media_state(&key).is_some(), "asked for");
 }
 
+#[test]
+fn only_the_rows_near_what_is_in_view_are_drawn_again() {
+    let many: Vec<_> = (0..300)
+        .map(|n| comment(&format!("c{n}"), json!({"text": format!("Remark {n}")})))
+        .collect();
+    let (mut client, ..) = commented(&many);
+    client.steps(2);
+    assert!(client.has_named("Comment 1") && !client.has_named("Comment 200"));
+    // Their places are kept: the end of the list is where it was.
+    let over = client.named("Comment 1").rect().center();
+    client.harness.event(egui::Event::PointerMoved(over));
+    client.harness.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::Vec2::new(0.0, -1_000_000.0),
+        phase: egui::TouchPhase::Move,
+        modifiers: egui::Modifiers::NONE,
+    });
+    client.steps(20);
+    assert!(client.shows("Remark 299") && !client.has_named("Comment 1"));
+}
+
 /// What the server gathers for one message.
 fn batch(comments: &[Value]) -> Result<Value, &'static str> {
     Ok(

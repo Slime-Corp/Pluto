@@ -152,6 +152,7 @@ impl App {
             return;
         }
         let server = &self.connect.server;
+        let mut heights = std::mem::take(&mut open.panel.heights);
         let row = Row {
             width,
             listens,
@@ -159,9 +160,24 @@ impl App {
             leaving: remarks.leaving.is_some(),
         };
         let mut to_load = Vec::new();
+        // A screen more on each side: the keyboard goes from a row to the next, which must be there.
+        let clip = ui.clip_rect();
+        let near = clip.expand2(Vec2::new(0.0, clip.height()));
         for (at, comment) in remarks.listed().iter().enumerate() {
+            let top = ui.cursor().top();
+            if let Some(height) = heights.get(&comment.id)
+                && (top > near.bottom() || top + height < near.top())
+            {
+                line(ui, *height);
+                continue;
+            }
             let key = format!("comment:{server}:{}", comment.id);
             let place = row.show(ui, at + 1, comment, &key, wishes);
+            let height = ui.cursor().top() - top;
+            match heights.get_mut(&comment.id) {
+                Some(known) => *known = height,
+                None => drop(heights.insert(comment.id.clone(), height)),
+            }
             if let Some(picture) = &comment.picture
                 && ui.is_rect_visible(place)
                 && attachments::media_state(&key).is_none()
@@ -169,6 +185,7 @@ impl App {
                 to_load.push((key, json!({"relativeUrl": picture})));
             }
         }
+        open.panel.heights = heights;
         for (key, picture) in to_load {
             attachments::mark_loading(&key);
             self.attachment_url(&key, Ok(picture), ui.ctx());

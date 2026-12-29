@@ -324,11 +324,17 @@ budget: two versions shown within 300 ms.
 | 200 versions of a design listed, the first time, then again | 2,866 and 40 ms; 64 for the first on a machine at rest |
 | Two versions with 14 files each, given by the server | 211 to 487 ms; 96 to 177 at rest |
 | A version restored | 773 ms; 295 to 323 at rest |
+| The list where 4,000 of the 5,000 conversations have a folder of their own: after a restart, then again | 359 to 519 ms, and 285 to 361 |
+| 1,000 comments on one design, the most: given by the server, their pictures' addresses signed | 113 ms, 147 at worst |
+| The page and its comments drawn, a frame: none, 20, 1,000 with 714 on the page | 0.07, 0.20 and 1.77 ms; 2.71 at p99 for the last |
+| The page with its comments, nothing moving | 0.3% of a core with its browser, 1 frame drawn in 30 s |
 | A page as an HTML file, a PDF, a picture; a design as a ZIP | 1 to 32 ms, 76 to 529, 111 to 427, 42 to 142 |
 
 How: the first row in the release client, drawn on the processor, against the packaged server with three designs, by the
 frames of a headless compositor. The rows of the list on a made-up database of 614 MB: 5,000 conversations, 125,000
 tool items, 3,000 published pages and 300 designs. The last row by a client of the protocol, with Brave Origin.
+The folders and the comments, on the same day: on a base of 87 MB, the processors waited for 8 to 19% of the time; the frames
+by a test of the release client, 200 of them, without the card; the rest in the development client.
 
 ## The server on T3 v0.1.17
 
