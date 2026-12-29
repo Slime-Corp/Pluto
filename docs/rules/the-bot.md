@@ -22,8 +22,9 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 - **One event makes one alert**, and stale news are not told: after a sleep, a stop or a pause, each thing is looked at once
   and all is said in one message.
 - **In the quiet hours only reminders come**, one that was missed included: the owner chose their moment. The rest waits
-  for the end of the hours and comes in one message; of a thread, of tests and of a price only the last word is told. The
-  Bot goes on looking, and its page says how much waits. The desktop alerts what the Bot tells, so it is quiet too.
+  for the end of the hours and comes in one message; of a thread, of tests and of a price only the last word is told, and
+  only while it is so: an approval given in the night is not asked for in the morning. The Bot goes on looking, and its
+  page says how much waits. The desktop alerts what the Bot tells, so it is quiet too.
 - **The quiet hours are off until the owner turns them on.** The drawing has 23:00 to 08:00 at first: that is for the
   first meeting, not for a Bot already at work, whose alerts would become late without a word.
 - **They are the Bot's alone.** The alerts of the agents that wait, on the phone and on the desktop, have their own rules
