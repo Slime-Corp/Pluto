@@ -272,6 +272,12 @@ private fun Menu(view: DrawerView) {
         } else {
             MenuRow("folder-closed", "Projects", view.projects.toString()) { nav.openPage(Page.Projects) }
         }
+        if (view.library) {
+            MenuRow("panels-top-left", "Library") {
+                model.core.watchLibrary()
+                nav.openPage(Page.Library)
+            }
+        }
         MenuRow("calendar-clock", "Scheduled tasks", view.tasks?.toString()) {
             model.core.watchTasks()
             nav.openPage(Page.Tasks)

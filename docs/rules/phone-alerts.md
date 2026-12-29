@@ -55,8 +55,8 @@ The server's half, what rings and when, is in `pluto-server`: the section *The p
 ## The owner at the computer
 
 - **The desktop client tells the server that it is used**, once a minute at most and never by a timer: the phone then
-  waits three minutes before it rings (`AtDesk`). It sees its own window alone: an owner at work in another program is
-  taken for one who is away.
+  waits three minutes before it rings (`AtDesk`). It sees its own window alone, and that is enough (owner): one at work in
+  another program is taken for one who is away. Refused: asking the compositor whether the computer is used.
 
 ## Not built yet
 

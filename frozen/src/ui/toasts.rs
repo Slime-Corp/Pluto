@@ -54,6 +54,8 @@ pub(crate) enum Action {
     OpenAlert(Opens),
     /// Asks something of the Bot: to follow again what it was just told to leave.
     AskBot(Box<pluto_core::bot::Call>),
+    /// Asks something of the Library: to put back a kind that was just taken off.
+    AskLibrary(Box<pluto_core::library_kinds::Call>),
     /// Opens a file in the preferred editor (`shell.openInEditor`).
     OpenInEditor(String),
     /// The permission notice answered: Open Connections (`true`) or Dismiss.
@@ -87,6 +89,7 @@ impl Action {
             self,
             Self::OpenAlert(_)
                 | Self::AskBot(_)
+                | Self::AskLibrary(_)
                 | Self::GitAction(_)
                 | Self::Clone { .. }
                 | Self::OpenProject(_)

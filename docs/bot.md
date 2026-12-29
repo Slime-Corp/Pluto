@@ -38,7 +38,10 @@ trust is lost by stale messages, and by a stop that does not stop.
 ## BT2: the Bot (6 to 7 sessions)
 
 - **Delivers.** Its conversation; the notebook the owner reads and corrects; the three levels of initiative; wakes with a
-  cap; rights by project; its face; the phone.
+  cap; rights by project; its face; the phone. As drawn, also: its name and its colour; hours of quiet, after which what
+  could wait comes in one message; under a message that it wrote by itself, what woke it, what it read and what it cost, and
+  "Fewer like this" under an idea; a page, a thread or a reminder asked for in the conversation, and a page shared from the
+  phone.
 - **Waits** for CH3 and PH3. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
 - **How.**
   - **One history on screen, short sessions behind it.** A wake starts from the instructions, the memory, the notebook and

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.pluto.core.Badge
 import app.pluto.core.RefSwitch
+import app.pluto.core.Target
 import app.pluto.mobile.LocalModel
 import kotlinx.coroutines.launch
 import app.pluto.mobile.Page
@@ -38,19 +39,19 @@ import app.pluto.mobile.Sheet
 import kotlinx.coroutines.delay
 
 @Composable
-fun ModelSheet() {
+fun ModelSheet(composer: Target) {
     val model = LocalModel.current
     val core = model.core
-    val view = remember(model.revision) { core.modelSheet() }
+    val view = remember(model.revision, composer) { core.modelSheet(composer) }
     view.effort?.let { effort ->
         SheetLabel("Effort")
-        Choices(effort.options.map { it.value to it.label }, effort.chosen) { core.pickEffort(effort.id, it) }
+        Choices(effort.options.map { it.value to it.label }, effort.chosen) { core.pickEffort(composer, effort.id, it) }
     }
     if (!view.chat) {
         SheetLabel("Mode")
-        Seg(listOf("build" to "Build", "plan" to "Plan"), if (view.plan) "plan" else "build") { core.pickPlan(it == "plan") }
+        Seg(listOf("build" to "Build", "plan" to "Plan"), if (view.plan) "plan" else "build") { core.pickPlan(composer, it == "plan") }
         SheetLabel("Access")
-        Choices(view.accesses.map { it.value to it.label }, view.access) { core.pickAccess(it) }
+        Choices(view.accesses.map { it.value to it.label }, view.access) { core.pickAccess(composer, it) }
         // `.seg-note`: what the access lets the agent do.
         T(
             view.accessNote,
@@ -68,7 +69,7 @@ fun ModelSheet() {
         SheetLabel(provider.name)
         for (choice in provider.models) {
             Choice(choice.label, choice.checked, mark = provider.mark) {
-                core.pickModel(provider.instanceId, choice.slug)
+                core.pickModel(composer, provider.instanceId, choice.slug)
                 model.nav.back()
             }
         }
@@ -147,16 +148,11 @@ fun ThreadMenuSheet(id: String) {
 }
 
 @Composable
-fun AttachSheet() {
+fun AttachSheet(composer: String) {
     val model = LocalModel.current
     val core = model.core
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // The composer the sheet acts for: the shown thread, else the draft.
-    val composer = remember {
-        val shell = core.shell()
-        shell.selected ?: if (shell.chat) "chat" else "code"
-    }
     val take = { uris: List<android.net.Uri> ->
         if (uris.isNotEmpty()) {
             model.nav.back()

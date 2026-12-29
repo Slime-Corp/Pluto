@@ -29,6 +29,7 @@ mod views;
 // The pages and sheets, each with its own `impl Core` block.
 mod alerts;
 mod diff;
+mod library;
 mod licenses;
 mod memory;
 mod notices;
@@ -42,6 +43,7 @@ mod waiting;
 
 pub use badge::Badge;
 pub use compose::Target;
+pub use library::DesignChoice;
 pub use markdown::{Block, BlockKind, Span};
 pub use session::Net;
 pub use views::*;

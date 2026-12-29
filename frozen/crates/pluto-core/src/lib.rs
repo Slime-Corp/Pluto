@@ -29,6 +29,7 @@ pub mod generated_images;
 pub mod html_render;
 pub mod http;
 pub mod issues;
+pub mod library_kinds;
 mod listing;
 pub mod local_servers;
 pub mod mcp_app;

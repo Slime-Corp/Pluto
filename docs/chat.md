@@ -131,7 +131,9 @@ are in the [measurements](measurements.md#a-chats-agent), what falls short in th
   only writer, each memory with its origin, undone for 30 days; the owner's memory known in every
   project; the names and dates of code and design projects under way; old chats and threads looked up
   when they help; the switch for each provider and the private projects; what other assistants know
-  of the owner, pasted, then kept or refused line by line.
+  of the owner, pasted, then kept or refused line by line. As drawn, the memory's page also needs of the server: its lines by
+  subject; a change said in a sentence, which adds, corrects or forgets; the whole exported, a file for each subject; a
+  switch, off to begin with, for private subjects (health, beliefs, money).
 - **Migration.** `memory.json` stays readable by today's phone until the phone reads the new form; a
   copy is kept.
 - **Measured.** At most 1,500 tokens added to a chat, by a stated rule of selection. For each agent: a
@@ -176,10 +178,10 @@ CH5 waits for the versions and the export of the [Library](library.md#milestones
 **For the client on uwui:**
 - a document written together beside the chat, a selection changed alone;
 - an image changed by a remark on a region, the library of images;
-- several models side by side on one question;
+- several models side by side on one question ([C8](plan/c8-what-the-drawings-add.md));
 - a selected text explained;
 - the look: motion, glass, typography;
-- a large library of files searched by meaning; chats locked; morning summaries.
+- a large library of files searched by meaning; chats locked ([C8](plan/c8-what-the-drawings-add.md)); morning summaries.
 
 **For Yuna's desktop and Hollow**: a small window over the desktop, the screen shown to the model
 ([On the screen](on-screen.md)).

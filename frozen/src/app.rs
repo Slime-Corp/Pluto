@@ -534,6 +534,8 @@ pub struct App {
     pub(crate) page: Option<Page>,
     pub(crate) workflows: crate::ui::workflows::Workflows,
     pub(crate) bot: crate::ui::bot::Bot,
+    /// The Library's kinds (`crate::ui::library`).
+    pub(crate) library: crate::ui::library::Library,
     /// `server.discoverSourceControl` for the Source Control settings.
     pub(crate) discovery: crate::ui::source_control::Discovery,
     /// The instance open in the Providers settings editor.
@@ -803,6 +805,7 @@ pub(crate) enum Page {
     Design,
     Workflows,
     Bot,
+    Library,
 }
 
 #[derive(Default)]
@@ -1136,6 +1139,7 @@ impl App {
             settings_picker: None,
             page: None,
             workflows: crate::ui::workflows::Workflows::read(&drafts),
+            library: Default::default(),
             bot: crate::ui::bot::Bot::read(
                 &read_ui_state(options.client_settings_path.as_deref())["botNotices"],
             ),
@@ -1410,6 +1414,8 @@ impl App {
             self.server_settings_lost();
             self.workflows_lost();
             self.bot_lost();
+            self.library_lost();
+            self.design_lost();
             self.pull_requests_lost();
             self.issues_lost();
             self.links_connection_lost();
@@ -2361,6 +2367,8 @@ impl App {
         self.read_aloud.forget_server();
         self.workflows.forget_server();
         self.bot.forget_server();
+        self.library.forget_server();
+        self.design_lost();
         self.toasts.forget_server();
         self.forget_pull_requests();
         self.forget_issues();
@@ -2396,6 +2404,7 @@ impl App {
             }
             Some(crate::ui::toasts::Action::OpenAlert(opens)) => self.open_alert(opens),
             Some(crate::ui::toasts::Action::AskBot(call)) => self.ask_bot_again(*call),
+            Some(crate::ui::toasts::Action::AskLibrary(call)) => self.ask_library_again(*call),
             Some(crate::ui::toasts::Action::OpenInEditor(path)) => {
                 if let Some(editor) = self.preferred_editor() {
                     self.open_in_editor(&path, editor);
@@ -2543,6 +2552,7 @@ impl eframe::App for App {
         self.watch_read_aloud(ui.ctx());
         self.watch_workflows();
         self.watch_bot(ui.ctx());
+        self.watch_library(ui.ctx());
         self.watch_pull_requests(ui.ctx());
         self.watch_issues(ui.ctx());
         self.watch_links();
@@ -2614,6 +2624,7 @@ impl eframe::App for App {
                         Page::Design => self.design_home_page(ui, main),
                         Page::Workflows => self.workflows_page(ui, main),
                         Page::Bot => self.bot_page(ui, main),
+                        Page::Library => self.library_page(ui, main),
                     }
                 } else if place == Place::Alone {
                 } else if let Some(height) = self
@@ -2968,6 +2979,7 @@ impl App {
             || self.text_generators_result(&key, &result)
             || self.workflows_result(&key, &result)
             || self.bot_result(&key, &result)
+            || self.library_result(&key, &result)
             || self.pull_request_result(&key, &result)
             || self.issue_result(&key, &result)
             || self.server_settings_result(&key, &result)

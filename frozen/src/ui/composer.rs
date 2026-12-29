@@ -13,6 +13,7 @@ use crate::model::{ModelSelection, RETIRED_DRIVERS, is_retired};
 use crate::requests::{PendingApproval, PendingUserInput, Question, approval_answer};
 use crate::theme::{self, Weight, font};
 use crate::ui::composer_fold::LINE;
+use crate::ui::design_home::DRAFT;
 use crate::ui::requests_panel::OVERLAP;
 use crate::ui::{cite, request_wait, widgets};
 
@@ -2945,6 +2946,7 @@ impl App {
             match result {
                 Ok(_) => {
                     self.sent_done(key);
+                    self.design_started(key);
                     self.version_taken(key);
                     if self.background_launches.remove(thread) {
                         self.started_in_background(thread);
@@ -3003,8 +3005,12 @@ impl App {
 
     /// A message that did not go comes back to its composer, and says why.
     fn refused_send(&mut self, key: &str, thread: &str, error: &str) {
+        let is_design = self.held_for(key) == Some(DRAFT);
         let given_back = self.unsend(key, thread);
-        self.refused(error.to_owned(), given_back);
+        match is_design {
+            true => self.design_refused(error.to_owned()),
+            false => self.refused(error.to_owned(), given_back),
+        }
     }
 
     /// A message that did not go: a new thread that will not exist leaves
@@ -3015,6 +3021,9 @@ impl App {
         }
         if self.selected.as_deref() == Some(thread) {
             self.select_thread(None);
+            if self.held_for(key) == Some(DRAFT) {
+                self.open_design_home();
+            }
         }
         self.give_back_launch(key, thread)
     }

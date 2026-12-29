@@ -106,7 +106,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   more than text to call: mermaid's renderer (`md_mermaid::render`, five seconds a diagram),
   syntect's highlighting, the preview's screencast frames (`preview::decode_frame`, from the
   client's own Chromium), the copy of a selection (`md_copy`, which needs a laid-out galley) and the
-  decoding of the server's JSON into the model (`pluto-core`'s `model`). The `terminal` target runs
+  decoding of the server's JSON into the model (`pluto-core`'s `model`), and of the Library's kinds
+  (`library_kinds.rs`), which leaves out what it cannot read. The `terminal` target runs
   some 40 inputs a second, a new Alacritty terminal each. No fuzzing runs in CI, and
   `scripts/check.sh` never builds `frozen/fuzz/`.
 - Two long answers growing at once, one in each thread on screen, while scrolling: the frame bench
@@ -290,8 +291,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - The alarm that wakes the phone for a finished thread has never run on a phone. After a restart the
   phone remembers only the last request told per thread: an earlier one that comes back is told again.
 - [Alerts on the phone](rules/phone-alerts.md) ran on an emulator alone, with a push service of the bench's own: neither
-  ntfy nor Sunup has carried one ([the week that checks it](mobile.md#checked-by-hand)). The desk knows of its owner by
-  Pluto's window alone: at work in another program, they are rung at once.
+  ntfy nor Sunup has carried one ([the week that checks it](mobile.md#checked-by-hand)).
 - What a subagent of Claude Code wants to run is approved in the app alone: its request is in the main thread and its
   command in its own, which nothing ties together. A phone signed out then in again may hear of the first afterwards, when
   its push service kept that word: no alert comes until Pluto opens, as the notification asks.
@@ -313,6 +313,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   threads say: to split before BT2 adds to it. The whole state goes to the client twice at each look:
   to weigh before the phone reads it. Two sites that no longer exist, followed alone, read as a
   computer without a network.
+- The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
+  `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
+  a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
+  A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
+  took back meanwhile (read in the code, not tried).
 - A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
   permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has
@@ -419,5 +424,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   run there again.
   A second test, `many_pieces_take_the_paced_time_without_drift`, failed once on CI's macOS on
   2026-12-14 (commit 43c7f31) and passed when the job ran again: the same drift, not ignored, which
-  the owner decides.
+  the owner decides. It failed again on 2026-12-29, twice in a row on one commit (609 and 627 ms for
+  500), and passed the third time.
 
