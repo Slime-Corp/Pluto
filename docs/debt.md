@@ -441,7 +441,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   neither the fake model nor `pluto-measure`, and checks `frozen/src/` for no change; Zed's and T3
   Code's retries could double a slow prompt; `summary.sh` prints large numbers as `1.343e+04`; a
   store path is parsed three ways (`run.sh`'s `store_name`, `pluto.sh`'s `package_of`, `t3code.sh`).
-  None changed a figure of M1.6b1. The branch `m16b2b` carries more of it, unreviewed.
+  None changed a figure of M1.6b1.
 - The rivals' bench counts frames but cannot judge them on time, and has no energy yet
   ([ADR-0026](adr/0026-the-rivals-measured-how.md)).
 - The rivals' figures of M1.6a and M1.6b1 are provisional, taken while other sessions loaded the
