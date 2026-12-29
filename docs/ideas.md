@@ -4,7 +4,7 @@ Ideas outside the current work, kept until the owner makes one a milestone, move
 issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
 
 - **A plugin for SlimeEngine**, for all that is about games (owner, 2026-12-28), in place of files that the Library would make
-  blind: a SlimeEngine project recognised, its tools for agents (its MCP server, `slime-mcp`) given to the thread by itself; the
+  blind: sits in the [local plugins](rules/local-plugins.md) foundation (LB6), with a SlimeEngine project recognised, its tools for agents (its MCP server, `slime-mcp`) given to the thread by itself; the
   game or the editor seen in Pluto while the agent works; a scene, a game's interface and a motion for a game made in the
   engine; a change shown before it is applied, and undone. It begins with a framing session, once the engine's agents can run
   the editor's declared actions (its milestone M6d.9b2). Pluto connects to what the engine offers and builds no second way in.
