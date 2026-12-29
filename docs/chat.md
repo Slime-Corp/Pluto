@@ -120,10 +120,11 @@ Done on 2026-12-28: what a chat's agent is given, why and what was refused are n
 are in the [measurements](measurements.md#a-chats-agent), what falls short in the [debt](debt.md#the-server).
 
 - **Files tried with each agent.** Claude reads a PDF as it is. A spreadsheet and an Office document are read by all three,
-  their text beside the file or through Python. A PDF is not read by Codex, nor by a model of OpenCode that takes none.
+  their text beside the file or through Python. Codex, and a model of OpenCode that takes no PDF, read its text through
+  `pypdf` (owner, 2026-12-29), but not a scanned one.
   pandas and matplotlib draw a chart in all three.
-- **Left, for the owner's go**: ten of their own questions to the same model, answered by Pluto before, by Pluto after, and
-  by the vendor's own application, noted without knowing which. It spends their quota, so no agent runs it alone.
+- **Its answers compared**, with the owner's go: at least as good as ChatGPT's, and better than Pluto's before
+  ([the notes](measurements.md#its-answers-beside-chatgpts)).
 
 ### CH3 — One memory that knows the owner (2 sessions, server, then both clients)
 
