@@ -6,6 +6,7 @@
 
 mod comments;
 mod detail;
+mod parts;
 #[cfg(not(test))]
 mod save;
 #[cfg(test)]
@@ -33,6 +34,7 @@ use crate::ui::settings_parts::show_focus;
 use crate::ui::widgets;
 use comments::Remarks;
 use detail::Detail;
+pub(super) use detail::UNREADABLE;
 
 const PREFIX: &str = "library-made:";
 const LIVE: &str = "library-made:live";
@@ -378,19 +380,21 @@ impl App {
             Some(MediaState::Ready(image)) => return Some((key, image)),
             Some(MediaState::Failed) => _ = self.library.made.failed.insert(key),
             Some(_) => {}
-            None => self.ask_made_picture(key, &one.id),
+            None => {
+                let call = Call::Picture { id: one.id.clone() };
+                self.ask_made_picture(key, call.method(), call.payload());
+            }
         }
         None
     }
 
-    fn ask_made_picture(&mut self, key: String, id: &str) {
+    /// Asks for a picture that the server draws, to be kept under `key`.
+    fn ask_made_picture(&mut self, key: String, method: &'static str, payload: Value) {
         if !self.connected() || self.library.made.pictures.len() >= DRAWN_AT_ONCE {
             return;
         }
         attachments::mark_loading(&key);
-        let call = Call::Picture { id: id.to_owned() };
-        let request = format!("{PREFIX}picture:{key}");
-        self.send_request(request, call.method(), call.payload());
+        self.send_request(format!("{PREFIX}picture:{key}"), method, payload);
         self.library.made.pictures.insert(key);
     }
 }

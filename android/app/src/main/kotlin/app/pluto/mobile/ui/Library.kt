@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pluto.core.DesignChoice
+import app.pluto.core.DesignLook
 import app.pluto.core.DesignWord
 import app.pluto.core.LibraryView
 import app.pluto.core.Target
@@ -112,10 +113,45 @@ fun DesignPage() {
             return@Column
         }
         view.notice?.let { T(it, 14f, P.muted2, line = 1.4f, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) }
+        view.look?.let { LookLine(it) }
         Words(view.words, view.icon)
         Words(view.drawing, view.icon)
         Composer(Target.Design, view.hint.ifEmpty { "Describe it" })
         Spacer(height = 8.dp)
+    }
+}
+
+// Where the look of the project that the design takes is told, and what can be done about it.
+@Composable
+private fun LookLine(look: DesignLook) {
+    val model = LocalModel.current
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        T(look.about, 14f, P.muted2, line = 1.4f, modifier = Modifier.weight(1f))
+        when {
+            look.busy -> Spinner(P.icon)
+            look.isFailure -> Btn("Try again", height = 40.dp, fontSize = 14f) { model.core.lookAgain() }
+            look.text != null -> Btn("See it", height = 40.dp, fontSize = 14f) { model.nav.openSheet(Sheet.DesignLook) }
+            look.canRead -> Btn("Read its look", height = 40.dp, fontSize = 14f) { model.core.readLook() }
+        }
+    }
+}
+
+@Composable
+fun DesignLookSheet() {
+    val model = LocalModel.current
+    val look = remember(model.revision) { model.core.design()?.look } ?: return
+    look.text?.let { LookText(it, Modifier.padding(horizontal = 16.dp)) }
+    if (look.isCut) Box(Modifier.padding(horizontal = 16.dp)) { PageNote("This is its start alone.") }
+    SheetActions {
+        Btn("Read it again", Modifier.weight(1f), enabled = look.canRead && !look.busy) {
+            model.nav.back()
+            model.core.readLook()
+        }
+        Btn("Close", Modifier.weight(1f), tone = Tone.Primary) { model.nav.back() }
     }
 }
 

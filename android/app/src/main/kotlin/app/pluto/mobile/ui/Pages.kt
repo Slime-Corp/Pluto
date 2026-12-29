@@ -41,6 +41,8 @@ fun PageView(page: Page) {
         Page.Library -> LibraryPage()
         Page.Design -> DesignPage()
         Page.Made -> MadePage()
+        Page.MadeLook -> MadeLookPage()
+        Page.MadePair -> MadePairPage()
         Page.Memory -> MemoryPage()
         Page.Alerts -> AlertsPage()
         Page.Plugins -> PluginsPage()

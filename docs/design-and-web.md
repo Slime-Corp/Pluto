@@ -93,6 +93,8 @@ A session is one agent's work on one milestone; the sizes are rough.
 
 ### DW4 — Three directions (1 session)
 
+Built with [LB5 of the Library](library.md#lb5--a-projects-look-three-directions-and-build-it).
+
 - One agent, one request, three named directions; stills side by side at the same width, one page
   live at a time; one kept, the others still found. A new design starts with one direction, the owner's choice of
   2026-12-27: three are asked for.

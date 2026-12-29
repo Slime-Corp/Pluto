@@ -8,6 +8,7 @@
 //! `kinds` draws them, with what changes them; `pluto_core::library_kinds` reads them and holds the
 //! rules. This is a plain page: the one on uwui is drawn already.
 
+mod design;
 mod kinds;
 mod made;
 #[cfg(test)]
@@ -18,7 +19,7 @@ use std::sync::Arc;
 
 use eframe::egui::{self, Pos2, Rect, ScrollArea, Ui, UiBuilder, Vec2};
 use pluto_core::library_kinds::draft::Draft;
-use pluto_core::library_kinds::sheet::{self, Look};
+use pluto_core::library_kinds::sheet::{self, CodeProject, Look};
 use pluto_core::library_kinds::{CAPABILITY, Call, SUBSCRIBE, State};
 use serde_json::Value;
 
@@ -29,6 +30,7 @@ use crate::ui::forge::{Blank, Notice};
 use crate::ui::settings_parts::{hairline, paint_text};
 use crate::ui::toasts::{self, Kind, Toast};
 use crate::ui::widgets;
+use design::Designs;
 pub(crate) use kinds::kind_icon;
 use kinds::{Form, Opened};
 use made::MadeThings;
@@ -54,6 +56,7 @@ pub(crate) struct Library {
     form: Option<Form>,
     /// Apart: the client is moved whole on the stack, which has room for no more.
     made: Box<MadeThings>,
+    design: Box<Designs>,
     calls: BTreeMap<u64, Sent>,
     /// How many requests were sent, for each to have a number of its own.
     sent: u64,
@@ -76,6 +79,7 @@ impl Default for Library {
             menu: None,
             form: None,
             made: Box::default(),
+            design: Box::default(),
             calls: BTreeMap::new(),
             sent: 0,
         }
@@ -89,6 +93,7 @@ impl Library {
         made.forget_server();
         *self = Self {
             made,
+            design: Box::new(self.design.of_another_server()),
             sent: self.sent,
             ..Self::default()
         };
@@ -137,6 +142,12 @@ impl App {
     pub(crate) fn library_looks(&self) -> Vec<Look> {
         let scratch = self.state.config["scratchWorkspaceRoot"].as_str();
         sheet::looks(&self.state.projects, scratch)
+    }
+
+    /// The projects that a design can be built in.
+    fn code_projects(&self) -> Vec<CodeProject> {
+        let scratch = self.state.config["scratchWorkspaceRoot"].as_str();
+        sheet::code_projects(&self.state.projects, scratch)
     }
 
     /// Every frame: follows the state for as long as the server has a Library.
@@ -208,7 +219,8 @@ impl App {
     /// The answers to all that this module asks.
     pub(crate) fn library_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
         let Some(rest) = key.strip_prefix(PREFIX) else {
-            return self.library_made_result(key, result);
+            return self.library_made_result(key, result)
+                || self.library_design_result(key, result);
         };
         match rest.strip_prefix("call:").map(str::parse) {
             Some(Ok(number)) => self.library_answered(number, result),
@@ -276,6 +288,7 @@ impl App {
     pub(crate) fn library_lost(&mut self) {
         self.library.live.lose();
         self.library_made_lost();
+        self.library_design_lost();
         let calls: Vec<u64> = self.library.calls.keys().copied().collect();
         for number in calls {
             self.library_answered(number, &Err(LOST.into()));

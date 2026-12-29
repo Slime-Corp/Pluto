@@ -8,6 +8,7 @@ use pluto_core::library_made::{Call, FileType, Given};
 use serde_json::Value;
 
 use super::comments::Shown;
+use super::detail::Detail;
 use crate::app::App;
 use crate::theme::{self, Weight, font};
 use crate::ui::attachments::{self, Fetch, MediaState};
@@ -82,7 +83,8 @@ impl View {
 impl App {
     /// Asks an address for each view that wants one.
     pub(super) fn ask_made_views(&mut self) {
-        let Some(mut open) = self.library.made.open.take() else {
+        let wants = |open: &mut Detail| open.beside.wants_page();
+        let Some(mut open) = self.library.made.open.take_if(wants) else {
             return;
         };
         let file = open.file_name().map(str::to_owned);
@@ -131,10 +133,18 @@ impl App {
             return;
         };
         if !std::mem::take(&mut open.is_drawn) {
-            let tabs: Vec<u64> = open.tabs().collect();
-            open.forget_tabs();
-            self.close_made_tabs(tabs);
+            self.close_made_pages();
         }
+    }
+
+    /// Closes the pages of the one that is open, which stays so.
+    pub(super) fn close_made_pages(&mut self) {
+        let Some(open) = &mut self.library.made.open else {
+            return;
+        };
+        let tabs: Vec<u64> = open.tabs().collect();
+        open.forget_tabs();
+        self.close_made_tabs(tabs);
     }
 
     pub(super) fn made_views(&mut self, ui: &mut Ui, body: Rect) {
@@ -385,7 +395,7 @@ fn offers_again(ui: &mut Ui, area: Rect, index: usize, title: &str, why: &str) -
 }
 
 /// Words in the middle of `area`.
-fn say(ui: &Ui, area: Rect, text: &str) {
+pub(super) fn say(ui: &Ui, area: Rect, text: &str) {
     let regular = font(13.0, Weight::Regular);
     let width = widgets::text_width(ui, text, regular.clone()).min(area.width() - 16.0);
     let place = Rect::from_center_size(area.center(), Vec2::new(width + 1.0, 18.0));

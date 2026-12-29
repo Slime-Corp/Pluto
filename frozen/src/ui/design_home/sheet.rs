@@ -58,6 +58,7 @@ impl App {
         // First what comes back: the kind and the place are those chosen now.
         self.take_back_design();
         self.design_home.sheet.turn_to(id);
+        self.look_again();
         self.design_home.source = None;
         self.open_design_home();
     }
