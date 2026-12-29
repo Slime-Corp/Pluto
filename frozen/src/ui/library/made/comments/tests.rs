@@ -360,6 +360,24 @@ fn a_page_that_stops_answering_says_nothing_and_is_not_asked_at_each_frame() {
 }
 
 #[test]
+fn a_window_at_rest_wakes_to_drop_what_a_silent_page_said() {
+    let (mut client, browser, tab) = commented(&[comment("a", json!({}))]);
+    place(&mut client, &browser, tab, Some(json!([["a", null]])));
+    client.pass(1.0);
+    browser.comments();
+    browser.change(tab, |tab| tab.frame_seq += 1);
+    // The frame that asks may be the last: nothing else moves.
+    let rest = client.frame(0.02);
+    assert_eq!(browser.comments().1.len(), 1);
+    assert!(rest <= std::time::Duration::from_secs(5), "{rest:?}");
+    // Once answered, it wakes for nothing.
+    let (asked, places) = (2, Some(json!([["a", null]])));
+    browser.change(tab, |tab| tab.located = Some(Located { asked, places }));
+    client.steps(3);
+    assert!(client.rest() > std::time::Duration::from_secs(10));
+}
+
+#[test]
 fn an_answer_that_comes_late_is_read_again() {
     let (mut client, browser, tab) = commented(&[]);
     write(&mut client, &browser, tab, "Bigger");

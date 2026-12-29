@@ -1921,6 +1921,7 @@ fn drive(
                     state.documents += 1;
                     state.content_width = None;
                     state.scroll = (0.0, 0.0);
+                    state.inspected = None;
                 });
                 if let Some(page) = pages.get_mut(&tab) {
                     page.heights = HeightFollower::default();

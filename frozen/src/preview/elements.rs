@@ -17,8 +17,9 @@ const WORLD: &str = "pluto-elements";
 /// `read(element, part, gap)` gives `part` the texts in it, in order, whether the page's width
 /// shows them or not, and calls `gap` where the page parts them.
 ///
-/// `letters(element)` is the start of its text without its spaces, which depend on its layout, and
-/// `is(element, said)` whether that is the text `said`, which `DESCRIBE` cut.
+/// `letters(element)` is the start of its text without its spaces, which depend on its layout: each
+/// is read once. `saying(said)` tells of an element whether that is the text `said`, which `DESCRIBE`
+/// cut: both read as many letters, however far apart these are in the file.
 const COMMON: &str = r#"var E = Element.prototype, D = Document.prototype;
   function own(proto, name) {
     var get = Object.getOwnPropertyDescriptor(proto, name).get;
@@ -47,14 +48,19 @@ const COMMON: &str = r#"var E = Element.prototype, D = Document.prototype;
       }
     })(e, 0);
   }
+  function bare(said) { return said.replace(/\s+/g, ''); }
+  var known = new Map();
   function letters(e) {
-    var said = '';
-    read(e, function (part) { said += part.replace(/\s+/g, ''); return said.length < 80; });
-    return said.slice(0, 80);
+    var said = known.get(e);
+    if (said !== undefined) return said;
+    said = '';
+    read(e, function (part) { said += bare(part); return said.length < 80; });
+    known.set(e, said = said.slice(0, 80));
+    return said;
   }
-  function is(e, said) {
-    var wanted = said.replace(/\s+/g, ''), found = letters(e);
-    return said.length < 79 ? found === wanted : found.indexOf(wanted) === 0;
+  function saying(said) {
+    var wanted = bare(said), whole = said.length < 79;
+    return function (e) { return whole ? letters(e) === wanted : letters(e).startsWith(wanted); };
   }"#;
 
 /// `(x, y, w, h, pick)`: describes the element at a point of the viewport, or the smallest that holds
@@ -72,8 +78,12 @@ const DESCRIBE: &str = r#"(function (x, y, w, h, pick) {
   if (w) while (up(el) && el !== body && !holds(el)) el = up(el);
   // The start of its text, on one line; never half of a character.
   function text(e) {
-    var said = '';
-    read(e, function (part) { said += part; return said.length < 400; }, function () { said += ' '; });
+    var said = '', count = 0;
+    read(e, function (part) {
+      said += part;
+      count += bare(part).length;
+      return count < 80;
+    }, function () { said += ' '; });
     return said.replace(/\s+/g, ' ').trim().slice(0, 80).replace(/[\ud800-\udbff]$/, '');
   }
   function alone(selector) { return all(selector).length === 1; }
@@ -133,12 +143,12 @@ const LOCATE: &str = r#"(function (wanted, brought) {
   function moved(name, said) {
     if (!said) return null;
     var alike = tags[name] = tags[name] || all(CSS.escape(name));
-    var same = alike.filter(function (e) { return is(e, said); });
+    var same = alike.filter(saying(said));
     return same.length === 1 ? same[0] : null;
   }
   function find(selector, name, said) {
     var found = all(selector).filter(function (e) { return tag(e) === name; });
-    var same = found.filter(function (e) { return is(e, said); });
+    var same = found.filter(saying(said));
     return same[0] || moved(name, said) || found[0] || null;
   }
   var each = wanted.map(function (one) { return [one[0], find(one[1], one[2], one[3]), one[3]]; });
@@ -151,7 +161,7 @@ const LOCATE: &str = r#"(function (wanted, brought) {
     if (!one[1]) return [one[0], null, false];
     var r = box(one[1]);
     var place = { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height };
-    return [one[0], place, !is(one[1], one[2])];
+    return [one[0], place, !saying(one[2])(one[1])];
   });
 })"#;
 
@@ -377,7 +387,7 @@ document.forms[0].className = 'c'.repeat(1e6);
 
     #[test]
     fn the_pointer_is_answered_where_it_stops() {
-        let (_net, preview) = open(CARDS, 860);
+        let (net, preview) = open(CARDS, 860);
         preview.evaluate(1, "scrollTo(0, 700)".into());
         wait(&preview, "scroll", |tab| tab.scroll.0 == 700.0);
         for step in 0..200 {
@@ -390,6 +400,11 @@ document.forms[0].className = 'c'.repeat(1e6);
         let told = tab.inspected.expect("an element");
         assert_eq!((&told["text"], &told["html"]), (&json!("Two"), &json!("")));
         assert!(tab.picked.is_empty());
+        // It is not said of the page that comes next.
+        let documents = tab.documents;
+        preview.navigate(1, format!("{}?next", net.address(PAGE)));
+        let next = wait(&preview, "the next page", |tab| tab.documents > documents);
+        assert_eq!(next.inspected, None);
     }
 
     #[test]
@@ -415,6 +430,23 @@ class="price">12 €</span><ul><li><a>Home</a></li><li><a>Pricing</a></li></ul><
         let part = picked(&preview, 10.0, 25.0, None);
         assert_eq!(part.element.text, "a".repeat(79));
         let told = located(&preview, 2, &[&part], None);
+        assert_eq!(told[0][2], false, "{told}");
+    }
+
+    /// Lines and indentation are not read, however many: only the letters count.
+    #[test]
+    fn a_text_far_apart_in_its_file_is_the_same_until_the_page_changes() {
+        let gap = "\n".repeat(150);
+        let items: String = (0..40)
+            .map(|at| format!("<li>{gap}<a>{gap}Entry {at}{gap}</a>{gap}</li>"))
+            .collect();
+        let page = format!("<!doctype html><style>ul{{margin:0}}</style><ul>{items}</ul>");
+        let (_net, preview) = open(&page, 860);
+        let list = picked(&preview, 20.0, 20.0, Some((400.0, 400.0)));
+        assert_eq!(list.element.tag, "ul");
+        assert!(list.element.text.starts_with("Entry 0 Entry 1 Entry 2 "));
+        assert!(list.element.text.len() >= 79, "{}", list.element.text);
+        let told = located(&preview, 1, &[&list], None);
         assert_eq!(told[0][2], false, "{told}");
     }
 

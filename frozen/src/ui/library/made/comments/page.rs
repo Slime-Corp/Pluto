@@ -127,6 +127,9 @@ impl Panel {
         let on_page = |id: &String| here.iter().any(|comment| comment.id == *id);
         let brought = self.brought.take().filter(on_page);
         engine.locate(shown.tab, look.asked, wanted, brought);
+        // This frame may be the last, when the page does not answer.
+        let late = std::time::Duration::from_secs_f64(LATE);
+        ui.ctx().request_repaint_after(late);
     }
 
     /// The element under the pointer, and a click or a drag that picks it or a region.
