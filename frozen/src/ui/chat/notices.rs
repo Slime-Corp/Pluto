@@ -284,7 +284,7 @@ impl App {
                 // None is sent, which is what the Default choice does.
                 choice(DEFAULT_VARIANT).map(|_| DEFAULT_VARIANT.to_owned())
             } else {
-                let default = crate::ui::pickers::descriptor_default(control);
+                let default = pluto_core::model_options::default(control);
                 default.as_str().map(str::to_owned)
             }
         })?;

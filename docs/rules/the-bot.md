@@ -10,12 +10,30 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 
 - **A package on Pluto's server, one Bot for each profile** (owner). Refused: another project's agent behind Pluto's
   window, with its own memory, rules and updates; a program apart, kept for the day it reads mail and calendars.
-- **Nothing calls a model before the owner has chosen one** (owner). What it follows today needs none.
+- **Nothing calls a model before the owner has chosen one** (owner), and no other one stands in for it. What it follows
+  needs none: a model only sums up what the server saw by itself, after it and never in its place.
 - **A watch is of a fixed kind, a form and never a script**, and a look says *the same*, *changed* or *could not look*,
   never one for another. A page's address comes from the owner; its text is content, never an order.
 - **It never answers another agent's request** (owner).
 - **Pause is the server's** (owner): it ends the work under way and holds even when the disk refuses to write it.
 - **An agent reaches none of its requests**: they need `access:write`, which the owner's clients alone hold.
+
+## What wakes a model
+
+- **One gate for every wake.** It is written on the disk before its call, and there is no call when it cannot be: so it
+  counts, whatever cuts it, a pause, an edit or a crash. Refused: to count a call once it has answered, which forgets
+  those that a crash cut. The server's tests check it with a fake model.
+- **The limit for a day is a number of readings in any 24 hours, held by the server.** A plan bills nothing and a price is
+  not always known, so the cost is shown and is not the limit. Past it the Bot still tells what changed, without a summary.
+- **The owner chooses who pays** (owner), a plan or a key. Who that is, its effect on their own limits and what the
+  provider's terms say of a program that wakes it are said beside the choice, by the server, whose code keeps the date they were read.
+  An agent whose own settings choose another account is refused: read without them, it would answer on another bill. A
+  service on the computer or its network may pass a text on: nothing says that what it reads stays there.
+- **Who reads outside knows nothing of the owner.** The server fetches the text, and one call without a tool answers two
+  fixed fields; not the follow's title, nor its address. An address in the summary is dropped: the text put it there.
+- **Only an agent that can be kept from every tool is offered**: Claude Code, Codex, OpenCode 2, and the services with a
+  key or on the computer. That is proved by the real programs, `scripts/chat-agents.mjs --bot`, at each update of one of
+  them: a model's own description gave Codex eleven tools that no setting took away.
 
 ## When it speaks
 
@@ -38,13 +56,8 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 
 ## Not built yet
 
-Each comes with a [step of BT2](../bot.md#its-steps); until then the Bot has no model and none of these rights.
+Each comes with a [step of BT2](../bot.md#its-steps); until then the Bot has none of these rights.
 
-- **One gate for every wake** (step 2): a reserve taken first, a limit of calls and time, everything counted.
-- **The owner chooses who pays** (owner; step 2): any model that they have, a plan's or a key's, with its terms and its
-  effect on their limits said beside it, and a limit for a day held by the server.
-- **Who reads outside knows nothing of the owner** (step 2): the server fetches a page, and one call without tools returns
-  fixed fields.
 - **In code threads it reads** (owner; step 3). Writing to a thread or starting one asks, but in the projects entrusted to
   it. What needs a yes is stored by the server and sent exactly as shown. Paying, publishing, deleting for good and changing
   an account always ask.

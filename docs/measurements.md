@@ -456,6 +456,28 @@ scale written beforehand, the three in an order drawn at random and their markup
   as a description. ChatGPT knew the owner and Pluto did not. Two of Pluto's answers were asked again, the bench having
   hidden Python from it.
 
+## The Library's images
+
+[LB3](library.md#lb3--images), on 2026-12-29, on the owner's plans and with their go: the same request (a paper boat on a
+lake at dawn, with a word written on its side, square) at the lowest and the highest effort of one model of each agent, one image each.
+
+| Agent, model | Effort | Time | Thought tokens | Image |
+|---|---|---|---|---|
+| Codex, GPT-6.3 Astra | low | 35.5 s | 0 | 1254 × 1254, PNG, 1.7 MB |
+| Codex, GPT-6.3 Astra | max | 33.0 s | 0 | the same size, as good |
+| Antigravity, Gemini Neon | low | 29.9 s | 428 | 1024 × 1024, JPEG, 0.5 MB |
+| Antigravity, Gemini Neon | xhigh | 53.8 s | 4,475 | the same size, closer to what was asked |
+
+- **Codex's effort changes nothing**, so it is not offered for an image. Its two images took one point of a hundred of the plan's
+  session limit together. Its documentation counts an image as three to five messages.
+- **Antigravity's does**: the model writes a fuller request to its drawing tool.
+- **Neither has a setting for the form**: it is asked in words. Both gave the square that was asked, and Antigravity a wide one
+  (1344 × 756); a page was not tried.
+- **Antigravity starts from the image that it is given**, and draws from a home that holds its sign-in alone: the same boat, by
+  night, at its low effort in 37.6 s. The change asked next was refused: the plan had no image left for 28 minutes, after three
+  images in four and a half hours.
+- **What it does not prove**: one image of each, judged by one agent that looked at them.
+
 ## The memory
 
 [CH3](chat.md#ch3--one-memory-that-knows-the-owner-done), on 2026-12-29, on the owner's desktop: the server of the branch `chat-ch3`,

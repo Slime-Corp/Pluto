@@ -326,5 +326,9 @@ fn entry_row(ui: &Ui, at: Pos2, width: f32, entry: &Entry) -> f32 {
         room,
         6,
     );
+    if let Some(read) = &entry.read {
+        let at = Pos2::new(left, y);
+        y += words(ui, "read", at, &read.said(), small(muted), room, 6);
+    }
     y + 6.0 - at.y
 }

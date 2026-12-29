@@ -22,6 +22,7 @@
 use std::collections::{HashMap, HashSet};
 
 use eframe::egui::{self, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
+use pluto_core::library_drawn::Made;
 use pluto_core::library_made::comments::Element;
 use serde_json::{Value, json};
 
@@ -83,7 +84,7 @@ pub(crate) struct DesignState {
     drawn: bool,
     shown: bool,
     /// Workspaces known to be design projects or not (`None` while asked).
-    projects: HashMap<String, Option<bool>>,
+    projects: HashMap<String, Option<Option<Made>>>,
     /// Threads already opened in the studio layout once.
     studio_threads: HashSet<String>,
     /// The studio's chat width, as the user dragged it (0 until then).
@@ -176,7 +177,7 @@ impl App {
         };
         let cwd = self
             .workspace_cwd()
-            .filter(|cwd| self.design.projects.get(cwd) == Some(&Some(true)));
+            .filter(|cwd| self.design.projects.get(cwd) == Some(&Some(Some(Made::Pages))));
         let mut pages: Vec<HtmlRender> = Vec::new();
         for row in &detail.visible {
             if let Some(render) = crate::html_render::from_tool_item(&row.item) {
@@ -283,20 +284,23 @@ impl App {
 
     /// Marks a workspace as a design project (it was just made one).
     pub(crate) fn mark_design_project(&mut self, cwd: &str) {
-        self.design.projects.insert(cwd.to_owned(), Some(true));
+        self.design
+            .projects
+            .insert(cwd.to_owned(), Some(Some(Made::Pages)));
     }
 
     /// Whether the open thread works in a design project, asking the server
     /// for the workspace's profile the first time.
     pub(crate) fn studio_active(&mut self) -> bool {
-        let Some(cwd) = self.workspace_cwd() else {
-            return false;
-        };
-        if self.current_thread().is_none() {
-            return false;
-        }
+        self.made_here() == Some(Made::Pages)
+    }
+
+    /// What the shown thread makes: pages, images, or nothing for the Library, as while it is asked.
+    pub(crate) fn made_here(&mut self) -> Option<Made> {
+        let cwd = self.workspace_cwd()?;
+        self.current_thread()?;
         match self.design.projects.get(&cwd) {
-            Some(known) => *known == Some(true),
+            Some(known) => known.flatten(),
             None => {
                 self.design.projects.insert(cwd.clone(), None);
                 self.send_request(
@@ -304,7 +308,7 @@ impl App {
                     "projects.readFile",
                     json!({"cwd": cwd, "relativePath": ".pluto/design.json"}),
                 );
-                false
+                None
             }
         }
     }
@@ -335,12 +339,11 @@ impl App {
     /// The design requests' answers; true when `key` was one of them.
     pub(crate) fn design_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
         if let Some(cwd) = key.strip_prefix("design-profile:") {
-            let design = result.as_ref().is_ok_and(|value| {
-                value["contents"]
-                    .as_str()
-                    .is_some_and(|contents| contents.contains("\"version\""))
-            });
-            self.design.projects.insert(cwd.to_owned(), Some(design));
+            let made = result
+                .as_ref()
+                .ok()
+                .and_then(|value| pluto_core::library_drawn::made(value["contents"].as_str()?));
+            self.design.projects.insert(cwd.to_owned(), Some(made));
             return true;
         }
         if let Some(version) = key.strip_prefix("design-version:") {

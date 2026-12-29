@@ -1,8 +1,8 @@
 package app.pluto.mobile.ui
 
 // The Library: the kinds of things that an agent can draw, and the page that
-// one is asked for on: a sentence, the words of it that can be chosen, and
-// the composer. The server makes the design ready, then its thread opens.
+// one is asked for on: a sentence, the words of it that can be chosen, who
+// draws it when it is an image, and the composer. The server makes the design ready, then its thread opens.
 // The core (`library.rs`) decides; these draw, plainly.
 
 import androidx.compose.foundation.background
@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pluto.core.DesignChoice
+import app.pluto.core.DesignWord
 import app.pluto.core.LibraryView
 import app.pluto.core.Target
 import app.pluto.mobile.LocalModel
@@ -110,29 +111,43 @@ fun DesignPage() {
             LoadingNote("Making it ready…")
             return@Column
         }
-        if (view.words.isNotEmpty()) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (word in view.words) {
-                    val icon = if (word.choice == DesignChoice.SIZE) view.icon else "palette"
-                    Chip(icon, word.text) { nav.openSheet(Sheet.Design(word.choice)) }
-                }
-            }
-        }
+        view.notice?.let { T(it, 14f, P.muted2, line = 1.4f, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) }
+        Words(view.words, view.icon)
+        Words(view.drawing, view.icon)
         Composer(Target.Design, view.hint.ifEmpty { "Describe it" })
         Spacer(height = 8.dp)
     }
 }
 
-fun designChoiceTitle(choice: DesignChoice) = if (choice == DesignChoice.SIZE) "What it is for" else "Its look"
+// What can be chosen, on a line that scrolls: what it is about shows on its sheet.
+@Composable
+private fun Words(words: List<DesignWord>, icon: String) {
+    val nav = LocalModel.current.nav
+    if (words.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (word in words) {
+            val shown = when (word.choice) {
+                is DesignChoice.Size, is DesignChoice.Own -> icon
+                is DesignChoice.Look -> "palette"
+                is DesignChoice.Drawer -> "sparkles"
+                is DesignChoice.Setting -> "brain"
+            }
+            Chip(shown, word.text) { nav.openSheet(Sheet.Design(word.choice, word.title)) }
+        }
+    }
+}
 
 @Composable
 fun DesignChoiceSheet(choice: DesignChoice) {
     val model = LocalModel.current
     val options = remember(model.revision, choice) { model.core.designOptions(choice) }
     options.forEachIndexed { place, option ->
+        option.group?.takeIf { it != options.getOrNull(place - 1)?.group }?.let {
+            Box(Modifier.padding(horizontal = 16.dp)) { GroupLabel(it) }
+        }
         Choice(option.name, option.chosen) {
             model.core.chooseDesign(choice, place.toUInt())
             model.nav.back()

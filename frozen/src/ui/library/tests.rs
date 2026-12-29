@@ -543,3 +543,91 @@ fn a_design_refused_while_another_page_shows_is_said_and_kept() {
     client.steps(3);
     assert_eq!(client.app().design_home.brief, TYPED);
 }
+
+/// An image, which Antigravity and Codex can draw, Codex once its limit is over.
+fn an_image() -> Value {
+    let mut told = told();
+    let named = |id: &str, name: &str| json!({"id": id, "name": name});
+    told["row"].as_array_mut().expect("a row").push(json!({
+        "id": "image", "name": "Image", "called": "An image", "shape": "wide", "hint": "A cover",
+        "rule": "", "own": false, "isDrawn": true,
+        "sizes": [{"id": "image-wide", "name": "wide", "shape": "wide"},
+            {"id": "image-page", "name": "page", "shape": "page"}],
+        "choices": [{"id": "versions", "name": "How many versions",
+            "options": [named("one", "one version"), named("three", "three versions")]}],
+        "sentence": [{"text": "A "}, {"choice": "size"}, {"text": " image, with "},
+            {"choice": "look"}, {"text": ", in "}, {"choice": "versions"}],
+    }));
+    let effort = json!({"id": "effort", "label": "Reasoning", "type": "select", "options": [
+        {"id": "low", "label": "Low"}, {"id": "high", "label": "High", "isDefault": true}]});
+    told["drawers"] = json!({"agents": [
+        {"instanceId": "antigravity", "name": "Antigravity", "tool": "Nano Banana",
+            "models": [{"slug": "neon", "name": "Gemini Neon",
+                "capabilities": {"optionDescriptors": [effort]}}]},
+        {"instanceId": "codex", "name": "Codex", "tool": "GPT Image", "account": "ChatGPT Pro",
+            "models": [{"slug": "gpt-6", "name": "GPT-6"}],
+            "limit": {"text": "The plan has no image left.",
+                "resetsAt": "2099-01-01T00:00:00.000Z"}}]});
+    told
+}
+
+#[test]
+fn an_image_is_asked_of_who_draws_it() {
+    let mut client = waiting("", WIDE);
+    let agent = client.app().composer_model_selection(true);
+    client.app().open_library();
+    client.answer(STREAM, Ok(an_image()));
+    client.click("Image");
+    client.sent();
+    assert!(client.has_named("Its form") && client.has_named("Reasoning"));
+    client.click_named("How many versions");
+    client.click("three versions");
+    client.click_named("Who draws it");
+    client.steps(3);
+    assert!(client.shows("Codex, with GPT Image · ChatGPT Pro · nothing left for now"));
+    client.picture("library-image-who");
+    client.click("GPT-6");
+    assert!(!client.has_named("Reasoning"), "it changes nothing there");
+    let limit = |(text, _): &(String, eframe::egui::Rect)| {
+        text.starts_with("The plan has no image left. It comes back ")
+    };
+    assert!(client.texts().iter().any(limit), "{:?}", client.texts());
+    client.click_named("Who draws it");
+    client.click("Gemini Neon");
+    client.click_named("Reasoning");
+    client.click("Low");
+    client.app().design_home.brief = "A cover".into();
+    client.steps(2);
+    client.picture("library-image-sheet");
+    client.click_named("Create the design");
+    let (key, input) = asked(&mut client, "libraryKinds.prepare");
+    let drawer =
+        json!({"instanceId": "antigravity", "model": "neon", "options": {"effort": "low"}});
+    assert_eq!(input["drawer"], drawer);
+    assert_eq!(input["sizeId"], "image-wide");
+    assert_eq!(input["choices"], json!({"versions": "three"}));
+    client.answer(&key, Ok(ready()));
+    let (_, launch) = asked(&mut client, "orchestration.launchThread");
+    assert_eq!(launch["modelSelection"], drawer, "the same draws");
+    assert_eq!(launch["runtimeMode"], "approval-required");
+    // What was chosen for the image is not the agent of the next design.
+    assert_eq!(client.app().composer_model_selection(true), agent);
+    assert!(!client.app().studio_active(), "it has no page to show");
+}
+
+#[test]
+fn an_image_that_nobody_draws_is_not_asked() {
+    let mut client = waiting("", WIDE);
+    client.app().open_library();
+    let mut told = an_image();
+    told["drawers"] = json!({"agents": [], "none": "Sign in to Codex to draw."});
+    client.answer(STREAM, Ok(told));
+    client.click("Image");
+    client.app().design_home.brief = "A cover".into();
+    client.steps(2);
+    client.sent();
+    assert!(client.shows("Sign in to Codex to draw."));
+    assert!(!client.has_named("Who draws it"));
+    client.click_named("Create the design");
+    assert_eq!(client.sent(), []);
+}

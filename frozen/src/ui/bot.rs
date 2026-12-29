@@ -49,6 +49,8 @@ use settings::Settings;
 
 const PREFIX: &str = "bot:";
 const LIVE: &str = "bot:live";
+/// The answer that lists the models which can read for the Bot, after `PREFIX`.
+const READERS: &str = "readers";
 const LOST: &str =
     "The connection dropped before the server answered, which may have done it all the same.";
 const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
@@ -348,6 +350,12 @@ impl App {
         let Some(rest) = key.strip_prefix(PREFIX) else {
             return false;
         };
+        if rest == READERS {
+            if let Some(settings) = self.bot.settings.as_mut() {
+                settings.take_readers(result);
+            }
+            return true;
+        }
         match rest.strip_prefix("call:").map(str::parse) {
             Some(Ok(number)) => self.bot_answered(number, result),
             Some(Err(_)) => {}
@@ -397,7 +405,7 @@ impl App {
         }
         let title = match call {
             Call::Follow { .. } => format!("Could not follow{named}"),
-            Call::Edit { .. } | Call::SetQuiet(_) => "Could not save the change".into(),
+            Call::Edit { .. } | Call::ChangeSettings(_) => "Could not save the change".into(),
             Call::Unfollow { .. } => format!("Could not stop following{named}"),
             Call::Look { .. } => format!("Could not look now{named}"),
             Call::SetPaused(true) => "Could not pause the Bot".into(),
@@ -449,6 +457,9 @@ impl App {
         self.bot.heard_since = None;
         self.bot.failure = None;
         self.bot.marked.clear();
+        if let Some(settings) = self.bot.settings.as_mut() {
+            settings.lose_readers();
+        }
         let calls: Vec<u64> = self.bot.calls.keys().copied().collect();
         for number in calls {
             self.bot_answered(number, &Err(LOST.into()));

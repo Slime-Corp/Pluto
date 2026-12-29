@@ -12,7 +12,8 @@ screens plain. [C7](plan/c7-the-library.md) then draws them.
 By the owner, in the two drawn interfaces and at their design sessions:
 
 - **Fifteen kinds, in this order**: prototype, document, slides, sheets, desktop app, mobile app, website, 3D, image,
-  motion, dashboard, logo or icon, diagram, email, poster. The drawings have two more, the
+  motion, dashboard, logo or icon, diagram, email, poster — with a sixteenth kind (**Audio**) framed on 2026-12-29 for
+  [LB7](#lb7--blender-3d-video-and-audio). The drawings have two more, the
   game scene and the game interface. The owner took them out on 2026-12-28, for a [plugin for SlimeEngine](ideas.md) where an
   agent works in the engine itself: the Library offers them nowhere.
 - **A kind** has a name, a shape of sheet (phone, screen, slide, page, square), an example of what to ask, and what the agent
@@ -26,8 +27,8 @@ By the owner, in the two drawn interfaces and at their design sessions:
 
 ## The rules
 
-Two pages hold them: [The Library's kinds](rules/the-librarys-kinds.md) and [What agents made](rules/what-agents-made.md).
-For the rest, until it is built:
+Four pages hold them: [The Library's kinds](rules/the-librarys-kinds.md), [The Library's images](rules/the-librarys-images.md),
+[What agents made](rules/what-agents-made.md) and [Local plugins](rules/local-plugins.md). For the rest, until it is built:
 
 - **What was made is found by the server**, from the design projects and the pages of the conversations; no second copy is kept.
 - **A page that shows a file is not the file**: a spreadsheet, a 3D object or a video is made for real, and opened in a program
@@ -59,10 +60,12 @@ the phone, and a design prepared by the server. [Its rules](rules/the-librarys-k
 
 ### LB3 — Images
 
-- **Delivers.** The models that draw, with their efforts, as each signed-in agent declares them; an image asked from the sheet, in a
-  form (wide, square, page), in one version or three, from an image given to start from if there is one; who drew it, said on
-  the image.
-- **Before it.** Each agent's way is tried once with the owner's go, since it spends their plan; its terms are read.
+Built on 2026-12-29: an image is asked from the sheet, in a form (wide, square, page), in one version or three, from an image
+given to start from if there is one, of the models that Codex and Antigravity draw with. It is kept in its folder, says who
+drew it, and says a plan's limit with who else can draw. [Its rules](rules/the-librarys-images.md),
+[what was tried](measurements.md#the-librarys-images); what falls short is in the [debt](debt.md).
+
+- **Grok Build is not offered**: the owner left its trial for later. Its part is on the server alone.
 
 ### LB4 — Files that serve elsewhere
 
@@ -94,6 +97,59 @@ the phone, and a design prepared by the server. [Its rules](rules/the-librarys-k
 - **Delivers.** The look of a code project (its colours, fonts and components) read into a `DESIGN.md`, and used by the sheet; three
   directions from one request ([DW4](design-and-web.md#dw4--three-directions-1-session)); a design handed to a code project in a new thread,
   then compared with what was built.
+
+### LB6 — Local plugins and Blender (3D, print, render, live window)
+
+Framed on 2026-12-29 ([rules](rules/local-plugins.md), built before uwui).
+
+- **Goal.** A small server-side local-plugin foundation with Settings → Plugins, and its first plugin: host Blender for
+  3D game objects (`.glb`), printable objects (`.3mf` from evaluated triangles), 3D still renders (`.png` under 3D), and
+  a Pluto-launched sandboxed Blender window for live co-editing.
+- **Out of scope.** Third-party plugin loading; arbitrary Python inside an already-open personal Blender window
+  ([ADR-0121](adr/0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md)); VSE and Grease Pencil; Blender
+  video (LB7); bundling Blender in `pluto-server`.
+- **Done when.** Settings → Plugins lists Blender's probed status, version, GPU/CPU backend and per-use defaults (read-only
+  host settings on the phone); the Library sheet offers an inline engine choice when two engines exist and snapshots it in
+  `.pluto/design.json`; sandboxed background Blender builds and checks `.glb`, `.3mf` and `.png` with zero network and
+  hash-guarded `.blend` preservation; "Open in Blender" opens a Vulkan window in `bwrap` with live inspection/edits,
+  in-memory backup before mutation and drag/Edit-Mode refusal; hosts without Blender pay zero idle work and degrade cleanly.
+- **Measured at framing.** Verified by real probes on Blender 5.3.1: EEVEE 1080p in `bwrap` with `renderD*` alone takes
+  3.6–5.1 s on the first frame and 0.34–1.2 s on the next (about 1 GiB RAM); Cycles HIP GPU with `/dev/kfd` needs an
+  address cap above 8 GiB; evaluated-triangle `.3mf` passes multi-material and modifier cases where `.glb` fails.
+
+### LB7 — Blender 3D video and audio
+
+Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui).
+
+- **Goal.** (a) 3D scenes rendered by sandboxed Blender (EEVEE or Cycles, PNG frames into the existing `ffmpeg` encoder
+  and video checker) as an engine for Motion → a video, beside web motion (which stays the default for 2D/UI); (b) audio
+  tracks muxed into `.mp4` (AAC) and `.webm` (Opus) videos, using `numpy` and `ffmpeg` already in the server plus opt-in
+  TTS voice-over reusing T3's voice setting ([ADR-0113](adr/0113-answers-are-read-aloud-by-the-systems-programs.md)); and
+  (c) a sixteenth Library kind, **Audio**, for standalone `.wav`/`.ogg`/`.mp3` files (UI sounds, voice-overs, audio
+  editing/mixing), ready for a future DAW or local audio plugin.
+- **Out of scope.** VSE editing, Grease Pencil, music-generation models, DAW live bridge.
+- **Done when.** A Blender 3D video passes `check_video.py` (exact frame count, pixel-hash determinism, codec/alpha for
+  transparent `.webm`), refuses requests whose estimated render time exceeds `FileMaker`'s ceiling before starting, and
+  reports frame progress while running; video audio and standalone Audio files pass numeric server checks (duration
+  alignment, silence, clipping, LUFS loudness) and explicitly note that sound quality is not judged by ear; TTS never
+  runs or bills unless explicitly requested and configured.
+
+### LB8 — Office files (.docx, .pptx) and local LibreOffice plugin
+
+Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui).
+
+- **Goal.** Add `.docx` (`python-docx`) under Document and `.pptx` (`python-pptx`) under Slides in `make_file` (HTML/PDF
+  stays the default for both), and add a **local LibreOffice plugin** in the LB6 foundation that converts `.docx`, `.pptx`
+  and `.xlsx` to PDF inside `bwrap --unshare-all` with no network and splits pages via `pdftoppm` (`poppler-utils`) into
+  PNGs so the agent sees every page, slide and chart and the Library keeps real thumbnails.
+- **Out of scope.** Bundling LibreOffice in `pluto-server`; live editing in LibreOffice; Typst.
+- **Dependencies & measured facts.** `python-docx` 1.2.0 (3.2 MiB unpacked, MIT), `python-pptx` 1.0.2 (3.9 MiB unpacked,
+  MIT), and `poppler-utils` 26.11.0 (7.0 MiB unpacked, GPL CLI) — total closure delta on `pluto-server` to be measured
+  when added. Verified on LibreOffice 26.8.3.1 in `bwrap` offline on `budget.xlsx`: 1.2 s to PDF, 0.6 s to PNG; note that
+  `soffice.bin` exits `81` on first run with a fresh profile to bootstrap it before converting.
+- **Done when.** Agents build and check `.docx`, `.pptx` and `.xlsx`; on hosts with LibreOffice, every page, slide and
+  chart renders offline in `bwrap` to PNG previews and Library thumbnails; on hosts without LibreOffice, files still build
+  with structural checks (and IronCalc for `.xlsx`) and clearly note that visual layout was not rendered.
 
 ## What waits for uwui
 

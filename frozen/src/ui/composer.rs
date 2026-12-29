@@ -2284,7 +2284,7 @@ impl App {
             .and_then(Value::as_str)
             .map(str::to_owned)
             .or_else(|| {
-                crate::ui::pickers::descriptor_default(&descriptor)
+                pluto_core::model_options::default(&descriptor)
                     .as_str()
                     .map(str::to_owned)
             })?;

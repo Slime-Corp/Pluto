@@ -222,7 +222,7 @@ fn a_kind_of_one_size_offers_no_other() {
     core.open_design("document".into());
     let view = core.design().expect("a kind");
     assert_eq!(view.sentence, "A document for A4 paper, with its own look");
-    let choices: Vec<_> = view.words.iter().map(|word| word.choice).collect();
+    let choices: Vec<_> = view.words.into_iter().map(|word| word.choice).collect();
     assert_eq!(choices, [DesignChoice::Look]);
 }
 
@@ -292,4 +292,116 @@ fn another_server_takes_nothing_of_the_last_one() {
     assert_eq!(core.library().kinds, None);
     assert_eq!(core.design(), None);
     assert_eq!(core.take_design(), None);
+}
+
+/// The same with an image, which Codex and Antigravity can draw, Codex until its limit.
+fn with_images() -> Value {
+    let mut told = kinds();
+    let named = |id: &str, name: &str| json!({"id": id, "name": name});
+    told["row"].as_array_mut().expect("a row").push(json!({
+        "id": "image", "name": "Image", "called": "An image", "shape": "wide", "hint": "",
+        "rule": "", "own": false, "isDrawn": true,
+        "sizes": [named("image-wide", "wide"), named("image-page", "page")],
+        "choices": [{"id": "versions", "name": "How many versions",
+            "options": [named("one", "one version"), named("three", "three versions")]}],
+        "sentence": [{"text": "A "}, {"choice": "size"}, {"text": " image, in "},
+            {"choice": "versions"}],
+    }));
+    let effort = json!({"id": "effort", "label": "Reasoning", "type": "select", "options": [
+        {"id": "low", "label": "Low"}, {"id": "high", "label": "High", "isDefault": true}]});
+    told["drawers"] = json!({"agents": [
+        {"instanceId": "antigravity", "name": "Antigravity", "tool": "Nano Banana",
+            "models": [{"slug": "neon", "name": "Gemini Neon",
+                "capabilities": {"optionDescriptors": [effort]}}]},
+        {"instanceId": "codex", "name": "Codex", "tool": "GPT Image",
+            "models": [{"slug": "astra", "name": "GPT-6.3 Astra"}],
+            "limit": {"text": "The plan has no image left.",
+                "resetsAt": "2099-01-01T00:00:00.000Z"}}]});
+    told
+}
+
+#[test]
+fn an_image_is_asked_of_who_draws_it_and_of_nobody_else() {
+    let core = core();
+    let server = connect(&core);
+    core.watch_library();
+    server.replies(&core, LIVE, Ok(with_images()));
+    core.open_design("website".into());
+    assert!(core.composer(Target::Design).has_model);
+    assert_eq!(core.design().expect("a kind").drawing, []);
+    core.open_design("image".into());
+    server.requests();
+    let composer = core.composer(Target::Design);
+    assert!(!composer.has_model && !composer.code);
+
+    let versions = DesignChoice::Own {
+        id: "versions".into(),
+    };
+    core.choose_design(versions.clone(), 1);
+    let view = core.design().expect("a kind");
+    assert_eq!(view.icon, "image");
+    assert_eq!(view.sentence, "A wide image, in three versions");
+    let words = view.words.iter();
+    let words: Vec<_> = words.map(|word| (&*word.title, &*word.text)).collect();
+    let said = [
+        ("What it is for", "wide"),
+        ("How many versions", "three versions"),
+    ];
+    assert_eq!(words, said);
+    let drawing = view.drawing.iter();
+    let drawing: Vec<_> = drawing.map(|word| (&*word.title, &*word.text)).collect();
+    let said = [
+        ("Who draws it", "Gemini Neon, with Nano Banana"),
+        ("Reasoning", "High"),
+    ];
+    assert_eq!(drawing, said);
+    assert_eq!(view.notice, None);
+    core.choose_design(view.drawing[1].choice.clone(), 0);
+
+    let payload = asks(&core, &server);
+    assert_eq!(payload["choices"], json!({"versions": "three"}));
+    let drawer = json!({"instanceId": "antigravity", "model": "neon",
+        "options": {"effort": "low"}});
+    assert_eq!(payload["drawer"], drawer);
+    let (_, launch) = is_ready(&core, &server);
+    assert_eq!(launch["modelSelection"], drawer, "the same draws");
+    assert_eq!(launch["runtimeMode"], "approval-required");
+}
+
+#[test]
+fn a_limit_and_the_lack_of_who_draws_are_said() {
+    let core = core();
+    let server = connect(&core);
+    core.watch_library();
+    server.replies(&core, LIVE, Ok(with_images()));
+    core.open_design("image".into());
+    let agents = core.design_options(DesignChoice::Drawer);
+    let agents: Vec<_> = agents
+        .into_iter()
+        .map(|one| (one.name, one.group.unwrap_or_default(), one.chosen))
+        .collect();
+    let said = [
+        ("Gemini Neon", "Antigravity, with Nano Banana", true),
+        (
+            "GPT-6.3 Astra",
+            "Codex, with GPT Image · nothing left for now",
+            false,
+        ),
+    ];
+    let said = said.map(|(name, group, chosen)| (name.to_owned(), group.to_owned(), chosen));
+    assert_eq!(agents, said);
+    core.choose_design(DesignChoice::Drawer, 1);
+    let notice = core.design().expect("a kind").notice.expect("a limit");
+    assert!(notice.starts_with("The plan has no image left. It comes back "));
+
+    let mut nobody = with_images();
+    nobody["drawers"] = json!({"agents": [], "none": "Sign in to Codex to draw."});
+    server.replies(&core, LIVE, Ok(nobody));
+    let view = core.design().expect("a kind");
+    assert_eq!(view.drawing, []);
+    assert_eq!(view.notice.as_deref(), Some("Sign in to Codex to draw."));
+    server.requests();
+    let refused = core.send(Target::Design, ASKED.into());
+    assert_eq!(refused.error.as_deref(), Some("Sign in to Codex to draw."));
+    assert_eq!(server.requests().len(), 0);
 }

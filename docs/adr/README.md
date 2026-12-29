@@ -28,7 +28,7 @@ Their words for the harness that Pluto was to become are in the
 | Secrets, privacy, what leaves the machine | [0072](0072-privacy-secrets-and-the-sandbox.md), [0073](0073-permissions-approvals-and-provenance.md), [0081](0081-the-engines-sandboxes-and-what-leaves-the-machine.md), [0096](0096-the-images-of-a-pull-request.md), [0099](0099-the-servers-keys-live-in-the-keyring.md) |
 | Agents' pages, MCP apps and the browser | [0051](0051-agents-pages-and-mcp-apps-under-a-default-deny-policy.md), [0106](0106-agents-pages-reach-a-short-list-of-hosts.md), [0108](0108-one-browser-profile-for-the-owner.md), [0109](0109-one-chromium-a-closed-proxy-for-pages.md), [0111](0111-agents-may-look-at-the-owners-tabs.md) |
 | Requests and approvals | [0125](0125-how-a-request-is-answered-and-where-it-shows.md) |
-| The chat's images, the providers' terms (the table of them that 0020 asks for was removed on 2026-12-28) | [0020](0020-the-chat.md), [0127](0127-images-are-drawn-by-the-agents-plans.md), [0131](0131-an-image-is-asked-of-a-model-with-its-effort.md) |
+| The chat's images (the Library's have [a page](../rules/the-librarys-images.md)), the providers' terms (the table of them that 0020 asks for was removed on 2026-12-28) | [0020](0020-the-chat.md), [0127](0127-images-are-drawn-by-the-agents-plans.md) |
 | Voice: dictation, reading aloud | [0095](0095-dictation-follows-the-languages-spoken.md), [0113](0113-answers-are-read-aloud-by-the-systems-programs.md) |
 | Mathematics in an answer, until [Pluto's own](../rules/independence.md) | [0104](0104-mathematics-are-drawn-through-ratex.md) |
 | The interface's language | [0097](0097-the-interface-stays-in-english.md) |

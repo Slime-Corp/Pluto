@@ -298,14 +298,16 @@ fun Composer(target: Target, placeholder: String) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Tool(label = "Attach", round = true, onClick = { nav.openSheet(Sheet.Attach(key)) }) { Icon("plus", P.text) }
-                Tool(
-                    label = "Model: ${view.modelLabel}",
-                    modifier = Modifier.weight(1f, fill = false),
-                    onClick = { nav.openSheet(Sheet.Model(target)) },
-                ) {
-                    view.mark?.let { Mark(it) }
-                    T(view.modelLabel, 15f, weight = FontWeight.Medium, lines = 1, line = 1.2f, modifier = Modifier.weight(1f, fill = false))
-                    Icon("chevron-down", P.muted, size = 16.dp)
+                if (view.hasModel) {
+                    Tool(
+                        label = "Model: ${view.modelLabel}",
+                        modifier = Modifier.weight(1f, fill = false),
+                        onClick = { nav.openSheet(Sheet.Model(target)) },
+                    ) {
+                        view.mark?.let { Mark(it) }
+                        T(view.modelLabel, 15f, weight = FontWeight.Medium, lines = 1, line = 1.2f, modifier = Modifier.weight(1f, fill = false))
+                        Icon("chevron-down", P.muted, size = 16.dp)
+                    }
                 }
                 if (view.code) {
                     Tool(label = "Access and mode", quiet = true, onClick = { nav.openSheet(Sheet.Model(target)) }) {

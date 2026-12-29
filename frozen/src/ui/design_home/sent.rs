@@ -54,8 +54,14 @@ impl App {
         }
     }
 
-    /// Starts the thread of a design whose `folder` is ready.
-    pub(super) fn launch_design(&mut self, send: TurnSend, held: ComposerDraft, folder: &str) {
+    /// Starts the thread of a design whose folder is ready. `pages` is that folder, when the
+    /// design's pages show beside the thread.
+    pub(super) fn launch_design(
+        &mut self,
+        send: TurnSend,
+        held: ComposerDraft,
+        pages: Option<&str>,
+    ) {
         let (key, thread) = (send.send_key(), send.thread_id.clone());
         let mut home = std::mem::take(&mut self.design_home);
         home.launched.push(Launched {
@@ -77,7 +83,9 @@ impl App {
             self.give_back(&key);
             return;
         }
-        self.mark_design_project(folder);
+        if let Some(folder) = pages {
+            self.mark_design_project(folder);
+        }
         // Who left the page meanwhile stays where they went.
         if self.page == Some(Page::Design) {
             self.select_thread(Some(thread));
