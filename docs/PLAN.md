@@ -35,8 +35,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
     notebook and its rights are done; its conversation (now) and its memory use CH3's. PH3, alerts that arrive on the phone,
     is built and waits for [a week on the owner's](mobile.md#checked-by-hand).
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
-    (done), then LB5 (now); and LB2, the versions, the export and the list of what was made (done), then the comments
-    (now); LB4, the spreadsheets, 3D objects and videos (done), then LB6 (local plugins and Blender 3D/print/render/live
+    (done), then LB5 (now); and LB2, the versions, the export, the list of what was made and the comments on it (done);
+    LB4, the spreadsheets, 3D objects and videos (done), then LB6 (local plugins and Blender 3D/print/render/live
     window, now), LB7 (Blender 3D video and audio, plus Audio kind) and LB8 (Office `.docx`/`.pptx` and local LibreOffice
     plugin), framed on 2026-12-29 ([rules](rules/local-plugins.md)).
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both

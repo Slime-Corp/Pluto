@@ -361,7 +361,7 @@ The screens of `frozen/src/ui/`, by group:
 | Settings | `settings*`, `shown_items` (what the sidebar's rows and a thread's details show), `setting_inheritance`, `providers*` (and `providers/`), `server_settings` (and `server_settings/`), `access_settings`, `qr_code` (a pairing link drawn as a code), `links_settings`, `diagnostics_settings` (and their folders), `settings_parts`, `usage*`, `scheduled_tasks`, `custom_model_editor`, `action_editor` |
 | Workflows | `workflows` (and `workflows/`): the runs, the questions that wait, the files and their editor |
 | The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, what it asks (`asks.rs`), its notebook, its settings, its alerts |
-| The Library | `library` (and `library/`): its page and the changes to its row; `library/made` (and `library/made/`): what agents made, one of them with its versions and its export; `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
+| The Library | `library` (and `library/`): its page and the changes to its row; `library/made` (and `library/made/`): what agents made, one of them with its versions, its export and the comments on it; `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | The memory | `memory` (and `memory/`): what the server remembers of the owner, its part of the Personalization page and the form that changes it; `memory_settings`: that page, and the files of a server that has no memory of its own |
 | Reading aloud | `read_aloud` (and `read_aloud/`): the reading, its player and its bar; `markdown/read_aloud`: the word marked in the text; `voice_settings/page/read_aloud`: its settings |
@@ -390,7 +390,7 @@ The screens of `frozen/src/ui/`, by group:
 | `memory.rs` (and `memory/`) | What the chats remember of the owner as the server says it, and what is asked of it: what the form writes (`written.rs`), what another assistant said (`brought.rs`), the files it is taken away in (`taken.rs`) |
 | `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); who draws an image (`drawers.rs`); a kind of the owner's own (`draft.rs`) |
 | `library_drawn.rs` | What came of an image: its file, who drew it, or why there is none |
-| `library_made.rs` (and `library_made/`) | What agents made, its files and versions as the server says them, and what is asked of it; the list as it is searched and scrolled (`shelf.rs`) |
+| `library_made.rs` (and `library_made/`) | What agents made, its files and versions as the server says them, and what is asked of it; the list as it is searched and scrolled (`shelf.rs`); the owner's comments and the message that takes them (`comments.rs`) |
 | `model_options.rs` | The options of a model, as a selection keeps them and as they are sent |
 | `time_zone.rs` | The name of the time zone that this computer's hours are read in |
 | `local_servers.rs` | Which of the machine's local servers belong to a thread |
