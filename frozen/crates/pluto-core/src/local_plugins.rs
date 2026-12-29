@@ -207,6 +207,8 @@ impl UseDefault {
 pub struct LiveSession {
     pub session_id: String,
     pub design_folder: String,
+    /// Other paths by which the same folder was asked for, through a link.
+    pub other_paths: Vec<String>,
     pub blend_file: Option<String>,
     pub started_at: String,
     pub backend: Option<String>,
@@ -217,6 +219,12 @@ impl LiveSession {
         Some(Self {
             session_id: filled(&value["sessionId"])?,
             design_folder: filled(&value["designFolder"])?,
+            other_paths: value["otherPaths"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(filled)
+                .collect(),
             blend_file: filled(&value["blendFile"]),
             started_at: filled(&value["startedAt"]).unwrap_or_default(),
             backend: filled(&value["backend"]).map(|s| one_line(&s)),
@@ -232,6 +240,9 @@ pub struct Plugin {
     pub enabled: bool,
     pub probe: Probe,
     pub settings: BlenderSettings,
+    /// The memory and the threads that the server's computer can give at most, where it says so.
+    pub most_memory_mib: Option<i64>,
+    pub most_threads: Option<i64>,
     pub defaults: Vec<UseDefault>,
 }
 
@@ -253,6 +264,8 @@ impl Plugin {
             enabled: value["enabled"] == true,
             probe: Probe::read(&value["probe"]),
             settings: BlenderSettings::read(&value["settings"]),
+            most_memory_mib: value["most"]["memoryLimitMiB"].as_i64(),
+            most_threads: value["most"]["maxThreads"].as_i64(),
             defaults,
         })
     }
@@ -332,10 +345,11 @@ impl State {
     }
 
     pub fn live_session_for(&self, design_folder: &str) -> Option<&LiveSession> {
-        let trimmed = design_folder.trim_end_matches('/');
+        let is_it =
+            |path: &String| path.trim_end_matches('/') == design_folder.trim_end_matches('/');
         self.live_sessions
             .iter()
-            .find(|s| s.design_folder.trim_end_matches('/') == trimmed)
+            .find(|s| is_it(&s.design_folder) || s.other_paths.iter().any(is_it))
     }
 }
 
@@ -379,13 +393,64 @@ pub fn open_live_payload(design_folder: &str, blend_file: Option<&str>) -> Value
     }
 }
 
-pub fn close_live_payload(session_id: &str) -> Value {
-    json!({ "sessionId": session_id })
+/// `anyway`: even when what is not saved in the window cannot be copied.
+pub fn close_live_payload(session_id: &str, anyway: bool) -> Value {
+    if anyway {
+        json!({ "sessionId": session_id, "anyway": true })
+    } else {
+        json!({ "sessionId": session_id })
+    }
+}
+
+/// How the closing of a window ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Closing {
+    /// With the place, on the server's computer, of a copy of what was not saved.
+    Closed { copy: Option<String> },
+    /// It stays open: what is not saved in it could not be copied, for this reason.
+    StaysOpen(String),
+}
+
+impl Closing {
+    pub fn read(value: &Value) -> Self {
+        match filled(&value["notCopied"]) {
+            Some(why) => Self::StaysOpen(one_line(&why)),
+            // A window that was no longer there is closed too.
+            None => Self::Closed {
+                copy: filled(&value["copyKeptAt"]),
+            },
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_is_found_by_each_path_that_asked_for_it() {
+        let state = State::read(&json!({"plugins": [], "liveSessions": [{"sessionId": "s",
+            "designFolder": "/link", "otherPaths": ["/designs/lamp", 3]}]}));
+        let state = state.expect("a state");
+        for path in ["/link", "/designs/lamp/"] {
+            assert!(state.live_session_for(path).is_some(), "{path}");
+        }
+        assert!(state.live_session_for("/designs").is_none());
+    }
+
+    #[test]
+    fn a_closing_says_what_became_of_the_unsaved_work() {
+        let closed = |copy: Option<&str>| Closing::Closed {
+            copy: copy.map(str::to_owned),
+        };
+        let read = |value| Closing::read(&value);
+        assert_eq!(read(json!({"closed": true})), closed(None));
+        assert_eq!(read(json!({"closed": false})), closed(None));
+        let kept = json!({"closed": true, "copyKeptAt": "/kept/a.blend"});
+        assert_eq!(read(kept), closed(Some("/kept/a.blend")));
+        let open = json!({"closed": false, "notCopied": "No space\nleft"});
+        assert_eq!(read(open), Closing::StaysOpen("No space left".into()));
+    }
 
     #[test]
     fn reads_blender_state_and_live_sessions() {

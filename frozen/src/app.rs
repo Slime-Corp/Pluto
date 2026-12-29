@@ -2416,6 +2416,9 @@ impl App {
             Some(crate::ui::toasts::Action::AskBot(call)) => self.ask_bot_again(*call),
             Some(crate::ui::toasts::Action::AskLibrary(call)) => self.ask_library_again(*call),
             Some(crate::ui::toasts::Action::AskMemory(call)) => self.ask_memory_again(*call),
+            Some(crate::ui::toasts::Action::CloseBlenderAnyway(window)) => {
+                self.close_blender(&window, true);
+            }
             Some(crate::ui::toasts::Action::OpenInEditor(path)) => {
                 if let Some(editor) = self.preferred_editor() {
                     self.open_in_editor(&path, editor);

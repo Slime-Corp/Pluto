@@ -1,12 +1,13 @@
 //! Blender's own window on a design, which the owner opens and closes beside the design's page.
 
 use eframe::egui::{Pos2, Rect, Ui};
-use pluto_core::local_plugins::{self as lp, CLOSE_LIVE, OPEN_LIVE};
+use pluto_core::local_plugins::{self as lp, CLOSE_LIVE, Closing, OPEN_LIVE};
 
 use super::{Call, WINDOW_KEY};
 use crate::app::App;
 use crate::theme;
 use crate::ui::settings_parts::{Button, Look};
+use crate::ui::toasts::{Action, Kind, Toast};
 use crate::ui::widgets;
 
 const ICON: &str = "box";
@@ -45,14 +46,42 @@ impl App {
         self.connected() && self.plugins.live.is_fresh() && !self.plugins.waits_for(WINDOW_KEY)
     }
 
-    pub(super) fn close_blender(&mut self, window: &str) {
-        let asked = lp::close_live_payload(window);
-        self.ask_plugins(WINDOW_KEY, CLOSE_LIVE, asked, Call::CloseWindow);
+    /// `anyway`: even when what is not saved in it cannot be copied.
+    pub(crate) fn close_blender(&mut self, window: &str, anyway: bool) {
+        let asked = lp::close_live_payload(window, anyway);
+        let call = Call::CloseWindow(window.to_owned());
+        self.ask_plugins(WINDOW_KEY, CLOSE_LIVE, asked, call);
+    }
+
+    /// Says what became of the unsaved work. It waits to be read: it is the only place that does.
+    pub(super) fn blender_answered_closing(&mut self, window: &str, closing: Closing) {
+        let mut toast = match closing {
+            Closing::Closed { copy: None } => return,
+            Closing::Closed { copy: Some(copy) } => {
+                let said =
+                    format!("What was not saved in it is on the server's computer, in {copy}");
+                let mut toast = Toast::new(Kind::Info, "Blender is closed").description(said);
+                toast.action = Some(("Copy the path".into(), Action::Copy(copy)));
+                toast
+            }
+            Closing::StaysOpen(why) => {
+                let said = format!(
+                    "What is not saved in it could not be copied: {}. Save it in Blender, then close.",
+                    why.trim_end_matches('.')
+                );
+                let mut toast = Toast::new(Kind::Warning, "Blender stays open").description(said);
+                let anyway = Action::CloseBlenderAnyway(window.to_owned());
+                toast.action = Some(("Close and lose it".into(), anyway));
+                toast
+            }
+        };
+        toast.timeout = None;
+        self.toasts.add(toast);
     }
 
     fn toggle_design_window(&mut self, window: &DesignWindow) {
         match &window.open {
-            Some(id) => self.close_blender(id),
+            Some(id) => self.close_blender(id, false),
             None => {
                 let asked = lp::open_live_payload(&window.folder, None);
                 self.ask_plugins(WINDOW_KEY, OPEN_LIVE, asked, Call::OpenWindow);

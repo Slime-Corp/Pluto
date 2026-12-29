@@ -185,6 +185,19 @@ fn an_engine_starts_a_kind_of_design() {
 }
 
 #[test]
+fn a_limit_that_the_computer_cannot_give_is_not_offered() {
+    let small = json!({"memoryLimitMiB": 4096, "maxThreads": 2});
+    let mut client = opened(WIDE, with(|blender| blender["most"] = small));
+    client.sent();
+    client.click("8 GiB");
+    client.click("8");
+    assert_eq!(requests(&mut client), []);
+    client.click("2 GiB");
+    let within = settings(json!({"memoryLimitMiB": 2048, "maxThreads": 4}));
+    assert_eq!(requests(&mut client), [within]);
+}
+
+#[test]
 fn an_open_window_is_closed_from_the_page() {
     let mut state = told("available");
     state["liveSessions"] = json!([{"sessionId": "s", "designFolder": "/designs/lamp",
@@ -197,6 +210,38 @@ fn an_open_window_is_closed_from_the_page() {
     client.answer(LIVE, Ok(told("available")));
     client.answer(WINDOW_KEY, Ok(json!({"closed": true})));
     assert!(!client.shows("Open Blender windows"));
+}
+
+#[test]
+fn a_window_whose_work_cannot_be_copied_stays_open_until_told_otherwise() {
+    let mut state = told("available");
+    state["liveSessions"] = json!([{"sessionId": "s", "designFolder": "/designs/lamp"}]);
+    let mut client = opened(WIDE, state);
+    client.click("Close");
+    client.sent();
+    let refused = json!({"closed": false, "notCopied": "No space left"});
+    client.answer(WINDOW_KEY, Ok(refused));
+    assert_eq!(client.toasts(), ["Blender stays open"]);
+    assert!(client.mentions("could not be copied: No space left. Save it in Blender"));
+    client.picture("plugins-stays-open");
+    client.read();
+    client.click("Close and lose it");
+    let close = (lp::CLOSE_LIVE, json!({"sessionId": "s", "anyway": true}));
+    assert_eq!(requests(&mut client), [close]);
+}
+
+#[test]
+fn a_window_closed_with_unsaved_work_says_where_its_copy_is() {
+    let mut state = told("available");
+    state["liveSessions"] = json!([{"sessionId": "s", "designFolder": "/designs/lamp"}]);
+    let mut client = opened(WIDE, state);
+    client.click("Close");
+    let copy = "/server/library/blend-backups/lamp-live-s/before-close-1.blend";
+    client.answer(WINDOW_KEY, Ok(json!({"closed": true, "copyKeptAt": copy})));
+    assert_eq!(client.toasts(), ["Blender is closed"]);
+    assert!(client.mentions(copy));
+    assert!(client.shows("Copy the path"));
+    client.picture("plugins-copy-kept");
 }
 
 #[test]

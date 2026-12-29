@@ -41,7 +41,8 @@ enum Call {
         path: Option<String>,
     },
     OpenWindow,
-    CloseWindow,
+    /// The window, by its session.
+    CloseWindow(String),
 }
 
 impl Call {
@@ -50,7 +51,7 @@ impl Call {
             Self::Probe => "Could not check Blender",
             Self::Change { .. } => "Could not change the plugin",
             Self::OpenWindow => "Could not open Blender",
-            Self::CloseWindow => "Could not close Blender",
+            Self::CloseWindow(_) => "Could not close Blender",
         }
     }
 }
@@ -168,7 +169,11 @@ impl App {
         let failure = match (call, result) {
             (_, Err(error)) => Some(error.as_str()),
             // The stream says which windows are open.
-            (Call::OpenWindow | Call::CloseWindow, Ok(_)) => None,
+            (Call::OpenWindow, Ok(_)) => None,
+            (Call::CloseWindow(window), Ok(value)) => {
+                self.blender_answered_closing(window, lp::Closing::read(value));
+                None
+            }
             (Call::Probe | Call::Change { .. }, Ok(value)) => {
                 // What was typed since then is kept.
                 if matches!(call, Call::Change { path: Some(path) } if *path == self.plugins.path) {

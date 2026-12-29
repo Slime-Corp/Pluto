@@ -93,7 +93,7 @@ impl App {
                     let change = lp::set_binary_path_payload(BLENDER, &typed);
                     self.change_plugin(change, Some(typed));
                 }
-                Act::Close(window) => self.close_blender(&window),
+                Act::Close(window) => self.close_blender(&window, false),
             }
         }
         bottom
@@ -306,7 +306,7 @@ impl Card<'_> {
     fn gpu(&mut self, ui: &mut Ui, blender: &Plugin) {
         let on = blender.settings.gpu_enabled;
         let about = "Renders that an agent starts reach the graphics card from their sandbox. Off, \
-            they use the processor.";
+            they use the processor. Blender's own window always uses the card.";
         let change = lp::set_gpu_payload(BLENDER, !on);
         self.switched(ui, "GPU access", about, on, change);
     }
@@ -329,17 +329,16 @@ impl Card<'_> {
         let sizes = [2048, 4096, 8192].into_iter().map(|mib| Choice {
             label: format!("{} GiB", mib / 1024),
             is_current: memory == mib,
-            enabled: true,
+            enabled: blender.most_memory_mib.is_none_or(|most| mib <= most),
             change: lp::set_limits_payload(BLENDER, mib, threads),
         });
-        // The server holds it within what the computer has.
         let title = format!("Memory of a render: {:.3} GiB", memory as f64 / 1024.0);
         let title = title.replace(".000", "");
         self.choices(ui, &title, None, sizes.collect());
         let counts = [2, 4, 8].into_iter().map(|count| Choice {
             label: count.to_string(),
             is_current: threads == count,
-            enabled: true,
+            enabled: blender.most_threads.is_none_or(|most| count <= most),
             change: lp::set_limits_payload(BLENDER, memory, count),
         });
         let title = format!("Processor threads: {threads}");
