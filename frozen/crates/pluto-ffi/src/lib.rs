@@ -45,10 +45,12 @@ mod usage;
 mod usage_access;
 mod waiting;
 
+pub use answer_traces::AnswerLine;
 pub use badge::Badge;
 pub use compose::Target;
 pub use library::DesignChoice;
 pub use markdown::{Block, BlockKind, Span};
+pub use remembered::MemoryText;
 pub use session::Net;
 pub use views::*;
 

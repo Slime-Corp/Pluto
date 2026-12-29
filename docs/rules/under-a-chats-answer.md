@@ -1,0 +1,23 @@
+# What shows under a chat's answer
+
+Concerns: `frozen/crates/pluto-core/src/answer_traces.rs`, `frozen/crates/pluto-core/src/answer_traces`,
+`frozen/src/ui/answer_traces.rs`, `frozen/crates/pluto-ffi/src/answer_traces.rs`,
+`android/app/src/main/kotlin/app/pluto/mobile/ui/AnswerTraces.kt`
+
+One line under a finished answer says what it used, made and kept; opened, it gives each thing. The server's part is in its
+`PLUTO.md`, *The memory* and *What a chat's agent is given*.
+
+- **It says what happened, never what the agent claims**, but for one thing: which memories the answer rests on. Pages, searches,
+  calculations, files and chats read come from the tools that ran; what was kept, from the memory's own list of changes.
+- **The agent names the memories that its answer rests on**, in a last line that no client shows and the server takes out of
+  what a chat's readers and searches get. All those that a chat is told would say nothing: there may be a hundred. So the
+  line may forget one, and a memory that is no longer there is not shown.
+- **What it computes is in `pluto-core`**: the steps, their order, the sentence. A client draws them, and holds one answer's
+  whole until its run or the memory changes: a line on screen costs no more than its text, and wakes nothing.
+- **It is short.** At most five things of a kind, then how many more. A search or a calculation that failed then worked says
+  nothing; what the owner refused is not a failure. A calculation or a failure is in the line only when nothing else is.
+- **A source is a page that the answer links to, or else one that it read.** An agent whose search does not say what it found
+  (Codex) has the links of its answer as sources, but these never let [an image](memory.md) load by itself.
+- **Only the last answer of a run has it, in a chat.** A thread of code has its own tools on screen.
+- **What it kept is undone there**, by the memory's own undo ([the memory](memory.md)); a memory is corrected or forgotten there too,
+  and a chat, a file or a page opened. What the reading of a finished chat kept shows under the answer that it came after.

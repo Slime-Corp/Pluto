@@ -1,7 +1,7 @@
 package app.pluto.mobile.ui
 
 // The drawer (`#drawer`, Grok's second screen): the connection header, what
-// waits for you in both places, the menu (Projects or Memory, Scheduled
+// waits for you in both places, the menu (Projects, Memory in Chat, Scheduled
 // tasks, Usage), then Code's Threads and Settled, or Chat's chats by day;
 // Search, Settings and New at the bottom. The list pulls down to refresh.
 
@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import app.pluto.core.Dot
 import app.pluto.core.DrawerView
 import app.pluto.core.OlderThreads
+import app.pluto.core.SaidRow
 import app.pluto.core.ThreadRow
 import app.pluto.mobile.LocalModel
 import app.pluto.mobile.Model
@@ -116,6 +117,8 @@ fun Drawer(open: Boolean) {
         if (query.isNotBlank()) delay(200)
         core.searchOlder(query)
     }
+    // The computer may have made versions of a chat since.
+    LaunchedEffect(open, view.chat) { if (open && view.chat) core.readVersions() }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val pull = remember { Animatable(0f) }
@@ -268,6 +271,7 @@ private fun Menu(view: DrawerView) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (view.chat) {
+            MenuRow("folder-closed", "Projects", view.projects.toString()) { nav.openPage(Page.ChatProjects) }
             MenuRow("brain", "Memory") { nav.openPage(Page.Memory) }
         } else {
             MenuRow("folder-closed", "Projects", view.projects.toString()) { nav.openPage(Page.Projects) }
@@ -319,6 +323,8 @@ private fun LazyListScope.content(
                 item(key = "day:${day.label}") { Section(day.label, null, null) }
                 for (row in day.rows) item(key = row.id) { Box(Modifier.animateItem()) { TRow(row, view) } }
             }
+            if (view.said.isNotEmpty()) item(key = "s:said") { Section("In messages", null, null) }
+            for (row in view.said) item(key = "said:${row.id}") { Box(Modifier.animateItem()) { Said(row) } }
             view.older?.let { item(key = "older:chat") { Older(it, open) } }
         }
         else -> {
@@ -338,11 +344,12 @@ private fun LazyListScope.content(
             }
         }
     }
-    if (view.searching) item(key = "searching") { Note("Searching the older threads…") }
+    if (view.searching) item(key = "searching") { Note(if (view.chat) "Searching the messages…" else "Searching the older threads…") }
     if (view.listed && view.empty) {
         item(key = "empty") {
             Note(
                 when {
+                    query.isNotBlank() && view.chat -> "No chats match “$query”."
                     query.isNotBlank() -> "No threads match “$query”."
                     view.chat -> "No chats yet."
                     else -> "No threads yet."
@@ -460,6 +467,27 @@ private fun TRow(row: ThreadRow, view: DrawerView) {
             },
             contentAlignment = Alignment.Center,
         ) { Icon("ellipsis-vertical", P.muted) }
+    }
+}
+
+// A chat where the words of the search were said; it opens there.
+@Composable
+private fun Said(row: SaidRow) {
+    val model = LocalModel.current
+    val interaction = remember { MutableInteractionSource() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .pressRow(interaction)
+            .tap(interaction = interaction) {
+                model.nav.openThread(row.id)
+                row.message?.let { model.core.showMessage(row.id, it) }
+            }
+            .padding(horizontal = 22.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        T(row.title, 17f, line = 1.35f, lines = 1)
+        T(row.excerpt, 14f, P.muted, lines = 2)
     }
 }
 

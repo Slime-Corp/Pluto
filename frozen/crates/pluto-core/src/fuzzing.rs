@@ -116,6 +116,7 @@ pub fn core_text(data: &[u8]) {
         let shown = crate::used_memories::without(&text, streaming);
         assert!(text.starts_with(shown), "{shown:?} of {text:?}");
     }
+    let _ = crate::message_search::words(&text);
     let _ = crate::used_memories::named(&text);
     crate::answer_traces::fuzz(&text, &other);
 }

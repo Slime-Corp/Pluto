@@ -121,7 +121,14 @@ fun Home() {
                                     append("No memory, deleted from the server once you leave it.")
                                 }
                             }
-                            chat -> append("How can I help?")
+                            chat -> {
+                                append("How can I help")
+                                home.chatProject?.let {
+                                    append(" with ")
+                                    withStyle(SpanStyle(color = P.text, fontWeight = FontWeight.SemiBold)) { append(it) }
+                                }
+                                append("?")
+                            }
                             project != null -> {
                                 append("What should we build in ")
                                 withStyle(SpanStyle(color = P.text, fontWeight = FontWeight.SemiBold)) { append(project.title) }
@@ -142,6 +149,7 @@ fun Home() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (chat) {
+                    home.chatProject?.let { Chip("x", it, sub = "In", on = true) { core.newChatIn(null) } }
                     if (!home.temporary) {
                         Chip("globe", "Research", on = home.research) { core.setResearch(!home.research) }
                         Chip("image", "Image", on = home.image) { core.setImage(!home.image) }

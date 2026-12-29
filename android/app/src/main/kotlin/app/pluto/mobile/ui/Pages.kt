@@ -33,6 +33,8 @@ fun PageView(page: Page) {
         is Page.Diff -> DiffPage(page.thread, page.run, page.focus)
         Page.Projects -> ProjectsPage()
         is Page.Project -> ProjectPage(page.id)
+        Page.ChatProjects -> ChatProjectsPage()
+        is Page.ChatProject -> ChatProjectPage(page.id)
         Page.Tasks -> TasksPage()
         is Page.TaskEdit -> TaskEditPage(page.id)
         Page.Usage -> UsagePage()

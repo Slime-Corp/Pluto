@@ -134,6 +134,16 @@ fun ThreadMenuSheet(id: String) {
     SRow("archive", if (view.settled) "Unsettle" else "Settle") {
         command(if (view.settled) "thread.unsettle" else "thread.settle")
     }
+    if (view.versions.isNotEmpty()) SheetLabel("Versions")
+    for (version in view.versions) {
+        Choice(version.name, version.current, detail = version.`when`) {
+            when {
+                version.current -> nav.back()
+                nav.pages.isEmpty() -> nav.openThread(version.thread)
+                else -> nav.openPage(Page.Thread(version.thread))
+            }
+        }
+    }
     SRow("trash-2", "Delete", danger = true, enabled = !outcome.busy) {
         if (view.confirmDelete) {
             nav.openSheet(Sheet.DeleteThread(id))
@@ -387,7 +397,8 @@ fun DeleteThreadSheet(id: String) {
         nav.back()
         core.toast("Deleted")
     }
-    SheetConfirm("This deletes the thread and its chat history.")
+    val hasVersions = remember(id) { core.threadMenu(id)?.versions.orEmpty().isNotEmpty() }
+    SheetConfirm("This deletes the thread and its chat history${if (hasVersions) ", with all its versions" else ""}.")
     outcome.error?.let { SheetError(it) }
     SheetActions {
         Btn("Cancel", Modifier.weight(1f)) { nav.back() }

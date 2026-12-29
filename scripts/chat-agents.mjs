@@ -8,6 +8,7 @@
 //   --space=<name>     chats (default), temporary-chats, or code, a plain project to compare with
 //   --say=<text>       the message; --attach=<file> sends a file with it, as often as given
 //   --script=<file>    the fake model's script; what the tools that it calls gave back is shown
+//   --codex-model=<m>  a model that Codex knows, such as gpt-6.2-sol: what it knows of it changes the tools
 //   --settings=<file>  a patch of the server's settings, where $HOME is the throwaway home
 //   --memory=<n>       the chats know n memories of the owner; one is corrected before each second message,
 //                      and what the model then receives of it is said
@@ -40,7 +41,7 @@ const flag = (name, fallback) => all(name).at(-1) ?? fallback;
 const chosen = words.filter((word) => !word.startsWith("--"));
 const agents = chosen.length > 0 ? chosen : ["claudeAgent", "codex", "opencode"];
 
-const MODELS = { claudeAgent: "claude-sonnet-5-6", codex: "fake-model", opencode: "ollama/fake-model" };
+const MODELS = { claudeAgent: "claude-sonnet-5-6", codex: flag("codex-model", "fake-model"), opencode: "ollama/fake-model" };
 const PORT = 3773;
 const FAKE_PORT = 11435;
 const SEEN_PORT = 11436;
