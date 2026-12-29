@@ -46,6 +46,22 @@ pub fn chat_time(iso: &str, now: DateTime<Utc>, format: &str, clock_24h: bool) -
     }
 }
 
+/// "It comes back at 14:05.", "It comes back Wed at 14:05.", until then.
+pub fn return_line(
+    at: Option<DateTime<Utc>>,
+    now: DateTime<Utc>,
+    format: &str,
+    clock_24h: bool,
+) -> Option<String> {
+    let at = at.filter(|at| *at > now)?.with_timezone(&Local);
+    let time = clock_time(at, format, clock_24h);
+    let when = match at.date_naive() == now.with_timezone(&Local).date_naive() {
+        true => format!("at {time}"),
+        false => format!("{} at {time}", at.format("%a")),
+    };
+    Some(pluto_core::library_drawn::comes_back(&when))
+}
+
 /// The hour of a time, as `chat_time` shows today's.
 pub fn clock_time(local: DateTime<Local>, format: &str, clock_24h: bool) -> String {
     let twelve = match format {

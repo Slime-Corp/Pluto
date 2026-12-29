@@ -2,10 +2,10 @@
 //! are chosen from menus, and the request that has the server make the design's folder and its
 //! project, which the other servers leave to this client.
 
-use eframe::egui::{Id, Key, Pos2, Rect, Sense, Ui, Vec2, WidgetInfo, WidgetType};
+use eframe::egui::{Color32, Id, Key, Pos2, Rect, Sense, Ui, Vec2, WidgetInfo, WidgetType};
 use pluto_core::library_kinds::Kind;
-use pluto_core::library_kinds::sheet::{Look, PREPARE, Place, Prepared, Word};
-use serde_json::{Value, json};
+use pluto_core::library_kinds::sheet::{Offer, PREPARE, Piece, Place, Prepared, Word};
+use serde_json::Value;
 
 use crate::app::App;
 use crate::model::ModelSelection;
@@ -24,7 +24,7 @@ const LOST: &str = "The connection dropped before the server answered. Ask again
 const LINE: f32 = 36.0;
 
 /// What a menu of the sheet changes.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) enum Choosing {
     Kind,
     Word(Word),
@@ -79,13 +79,12 @@ impl App {
         ui: &mut Ui,
         area: Rect,
         top: f32,
-        kind: &Kind,
-        looks: &[Look],
+        offer: Offer,
     ) -> f32 {
         let look = font(24.0, Weight::SemiBold);
         // A word to choose stays whole, and what begins with a comma stays with what is before it.
         let mut parts: Vec<(String, Option<Word>)> = Vec::new();
-        for piece in self.design_home.sheet.sentence(kind, looks) {
+        for piece in self.design_home.sheet.sentence(offer) {
             match piece.word {
                 Some(_) => parts.push((piece.text, piece.word)),
                 None => {
@@ -117,7 +116,7 @@ impl App {
                 let rect = Rect::from_min_size(Pos2::new(x, y), Vec2::new(own + 1.0, LINE));
                 x += own;
                 match word {
-                    Some(word) => self.sheet_word(ui, rect, &text, word),
+                    Some(word) => self.sheet_word(ui, rect, &text, word, 24.0, offer),
                     None => {
                         widgets::text_in(ui, rect, &text, look.clone(), theme::foreground());
                     }
@@ -128,16 +127,58 @@ impl App {
         y
     }
 
-    /// A word of the sentence that a menu changes.
-    fn sheet_word(&mut self, ui: &mut Ui, rect: Rect, text: &str, word: Word) {
-        let (id, name) = match word {
-            Word::Size => ("sheet-size", "What it is for"),
-            Word::Look => ("sheet-look", "Its look"),
+    /// Who draws, with its settings, between `chip` and `create`. What does not fit is cut, the
+    /// settings last.
+    pub(super) fn sheet_drawing(&mut self, ui: &mut Ui, chip: Rect, create: Rect, offer: Offer) {
+        let mut right = create.left() - 8.0;
+        // The clip that attaches stands after the chip.
+        let left = chip.right() + 48.0;
+        let pieces = self.design_home.sheet.drawing(offer);
+        for Piece { text, word } in pieces.into_iter().rev() {
+            let Some(word) = word else { continue };
+            let wide = widgets::text_width(ui, &text, font(13.0, Weight::Medium)) + 20.0;
+            let wide = wide.min(right - left);
+            if wide < 40.0 {
+                break;
+            }
+            let at = Pos2::new(right - wide, create.top() + 1.0);
+            let rect = Rect::from_min_size(at, Vec2::new(wide, 30.0));
+            self.sheet_word(ui, rect, &text, word, 13.0, offer);
+            right = rect.left() - 12.0;
+        }
+    }
+
+    /// What to know before asking for a kind that is drawn: that nobody can, or that who draws has
+    /// nothing left.
+    pub(super) fn sheet_notices(&self, offer: Offer) -> Vec<(String, Color32)> {
+        let sheet = &self.design_home.sheet;
+        if let Some(why) = sheet.refusal(offer) {
+            return vec![(why.to_owned(), theme::warning_foreground())];
+        }
+        let Some(limit) = sheet.limit(offer, chrono::Utc::now()) else {
+            return Vec::new();
         };
-        let id = Id::new(id);
+        let back = crate::ui::drawn_image::return_line(limit.resets_at);
+        let said = [Some(limit.text.clone()), back];
+        let said: Vec<String> = said.into_iter().flatten().collect();
+        vec![(said.join(" "), theme::warning_foreground())]
+    }
+
+    /// A word that a menu changes, its text `size` high.
+    fn sheet_word(
+        &mut self,
+        ui: &mut Ui,
+        rect: Rect,
+        text: &str,
+        word: Word,
+        size: f32,
+        offer: Offer,
+    ) {
+        let name = self.design_home.sheet.title(offer, &word);
+        let id = Id::new(("sheet-word", &word));
         let response = ui.interact(rect, id, Sense::click());
         response.widget_info(|| {
-            let mut info = WidgetInfo::labeled(WidgetType::ComboBox, true, name);
+            let mut info = WidgetInfo::labeled(WidgetType::ComboBox, true, &name);
             info.current_text_value = Some(text.to_owned());
             info
         });
@@ -146,7 +187,11 @@ impl App {
             false => theme::muted_foreground(),
         };
         let words = Rect::from_min_max(rect.min, rect.max - Vec2::new(18.0, 0.0));
-        widgets::text_in(ui, words, text, font(24.0, Weight::SemiBold), color);
+        let weight = match size > 20.0 {
+            true => Weight::SemiBold,
+            false => Weight::Medium,
+        };
+        widgets::text_in(ui, words, text, font(size, weight), color);
         let arrow = Pos2::new(rect.right() - 10.0, rect.center().y + 1.0);
         let arrow = Rect::from_center_size(arrow, Vec2::splat(14.0));
         theme::paint_icon(ui, "chevron-down", arrow, 14.0, color);
@@ -167,7 +212,7 @@ impl App {
     }
 
     /// The menu that is open, over the page.
-    pub(super) fn sheet_menu(&mut self, ui: &mut Ui, kind: &Kind, looks: &[Look]) {
+    pub(super) fn sheet_menu(&mut self, ui: &mut Ui, offer: Offer) {
         let Some(mut opened) = self.design_home.menu.take() else {
             return;
         };
@@ -179,20 +224,32 @@ impl App {
             selected: chosen,
             ..Item::new(place.to_string(), name)
         };
-        let mut items: Vec<Item> = match opened.of {
+        let mut items: Vec<Item> = match &opened.of {
             Choosing::Kind => {
                 let row = state.row.iter().enumerate();
                 row.map(|(place, one)| {
-                    let icon = crate::ui::library::shape_icon(&state.shape_of(one).id);
-                    item(place, &one.name, one.id == kind.id).icon(icon)
+                    let icon = crate::ui::library::kind_icon(&state, one);
+                    item(place, &one.name, one.id == offer.kind.id).icon(icon)
                 })
                 .collect()
             }
             Choosing::Word(word) => {
-                let choices = sheet.choices(kind, looks, word).into_iter().enumerate();
-                choices
-                    .map(|(place, choice)| item(place, &choice.name, choice.chosen))
-                    .collect()
+                let choices = sheet.choices(offer, word, chrono::Utc::now());
+                let mut items = Vec::new();
+                let mut under = None;
+                for (place, choice) in choices.into_iter().enumerate() {
+                    if choice.group != under
+                        && let Some(group) = &choice.group
+                    {
+                        items.push(Item {
+                            note: Some(theme::muted_foreground()),
+                            ..Item::new(format!("group-{place}"), group)
+                        });
+                    }
+                    items.push(item(place, &choice.name, choice.chosen));
+                    under = choice.group;
+                }
+                items
             }
         };
         match opened.menu.show(ui, &mut items) {
@@ -212,14 +269,14 @@ impl App {
                             sheet.turn_to(&kind.id);
                         }
                     }
-                    Choosing::Word(word) => sheet.choose(kind, looks, word, place),
+                    Choosing::Word(word) => sheet.choose(offer, &word, place),
                 }
             }
         }
     }
 
     /// Asks the server for the design's folder and its project. The thread starts once it answers.
-    pub(super) fn prepare_design(&mut self, selection: &ModelSelection, kind: &Kind) {
+    pub(super) fn prepare_design(&mut self, selection: &ModelSelection, offer: Offer) {
         if !self.library_listens() || !self.may_start_turn(&selection.instance_id) {
             return;
         }
@@ -230,8 +287,11 @@ impl App {
                 return;
             }
         };
-        let looks = self.library_looks();
-        let runtime = self.composer_runtime_mode(true);
+        // An agent that draws does nothing else: the server holds it to that.
+        let runtime = match offer.kind.is_drawn {
+            true => "approval-required".to_owned(),
+            false => self.composer_runtime_mode(true),
+        };
         let held = self.held_design();
         let home = &mut self.design_home;
         let brief = home.brief.trim().to_owned();
@@ -240,13 +300,9 @@ impl App {
             None if home.folder.trim().is_empty() => None,
             None => Some(Place::Folder(home.folder.trim().to_owned())),
         };
-        let payload = home.sheet.prepare(kind, &looks, &brief, place.as_ref());
+        let payload = home.sheet.prepare(offer, &brief, place.as_ref());
         // The request's own id stands for the design, and this for one try at it.
         let key = format!("{KEY}{}", uuid::Uuid::new_v4());
-        let mut model = json!({"instanceId": selection.instance_id, "model": selection.model});
-        if let Some(options) = &selection.options {
-            model["options"] = options.clone();
-        }
         home.error = None;
         home.menu = None;
         home.preparing = Some(Preparing {
@@ -256,7 +312,7 @@ impl App {
                 Some(source) => format!("{}\n\n{brief}", source.introduction()),
                 None => brief,
             },
-            model,
+            model: pluto_core::model_options::wire(selection),
             runtime,
             held,
             attachments,

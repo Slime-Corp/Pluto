@@ -1155,7 +1155,10 @@ impl App {
                         let is_read = cut
                             && !matches!(
                                 row,
-                                Row::GeneratedImage { .. } | Row::HtmlRender(_) | Row::McpApp(_)
+                                Row::GeneratedImage { .. }
+                                    | Row::Drawn(_)
+                                    | Row::HtmlRender(_)
+                                    | Row::McpApp(_)
                             );
                         let line = is_read.then(|| view.line_moved(*key, at, &blocks));
                         drawn.push((*key, blocks));
@@ -1505,6 +1508,10 @@ impl App {
                     ui.add_space(16.0);
                 }
             }
+            Row::Drawn(image) => {
+                self.drawn_row(ui, image, width);
+                ui.add_space(16.0);
+            }
             Row::Plan(plan) => {
                 blocks = self.plan_row(ui, plan, width);
                 ui.add_space(16.0);
@@ -1521,8 +1528,7 @@ impl App {
         blocks
     }
 
-    /// A generated image, at most 384px wide, a click opening it in the
-    /// expanded preview; nothing when the server is remote or Codex saved
+    /// A generated image; nothing when the server is remote or Codex saved
     /// no file for the native thread. Upstream shows nothing for these items.
     fn generated_image_row(
         &mut self,
@@ -1534,12 +1540,38 @@ impl App {
             return false;
         }
         let image = attachments::generated_image(generated, ui.ctx());
+        let key = generated.key();
+        // The menu copies Codex's saved file and reads its bytes from it.
+        let local_file = attachments::local_file(&key);
+        let source = crate::ui::media::Source {
+            name: "Generated image".into(),
+            reference: local_file.as_ref().map(|path| {
+                crate::ui::media::file_reference(
+                    &path.to_string_lossy(),
+                    self.workspace_cwd().as_deref(),
+                )
+            }),
+            key,
+            local_file,
+        };
+        self.picture_row(ui, source, image, width);
+        true
+    }
+
+    /// A picture that an agent made, at most 384px wide, a click opening it in the expanded preview.
+    pub(crate) fn picture_row(
+        &mut self,
+        ui: &mut Ui,
+        source: crate::ui::media::Source,
+        image: Option<std::sync::Arc<image::RgbaImage>>,
+        width: f32,
+    ) {
         let frame_width = width.min(384.0);
         let Some(image) = image else {
             let (rect, _) =
                 ui.allocate_exact_size(Vec2::new(width, frame_width * 0.75), Sense::hover());
             let failed = matches!(
-                attachments::media_state(&generated.key()),
+                attachments::media_state(&source.key),
                 Some(attachments::MediaState::Failed)
             );
             widgets::text_in(
@@ -1553,41 +1585,31 @@ impl App {
                 font(12.0, Weight::Regular),
                 theme::muted_foreground(),
             );
-            return true;
+            return;
         };
         let height = (frame_width * image.height() as f32 / image.width().max(1) as f32)
             .min(frame_width * 1.25);
         let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
         let frame = Rect::from_min_size(rect.min, Vec2::new(frame_width, height));
         let radius = CornerRadius::same(8);
-        let key = generated.key();
-        attachments::paint_cover(ui, frame.shrink(1.0), &key, &image, CornerRadius::same(7));
+        let inner = frame.shrink(1.0);
+        attachments::paint_cover(ui, inner, &source.key, &image, CornerRadius::same(7));
         ui.painter().rect_stroke(
             frame,
             radius,
             egui::Stroke::new(1.0, theme::alpha(theme::border(), 0.8)),
             egui::StrokeKind::Inside,
         );
-        // The menu copies Codex's saved file and reads its bytes from it.
-        let local_file = attachments::local_file(&key);
-        let source = crate::ui::media::Source {
-            name: "Generated image".into(),
-            reference: local_file.as_ref().map(|path| {
-                crate::ui::media::file_reference(
-                    &path.to_string_lossy(),
-                    self.workspace_cwd().as_deref(),
-                )
-            }),
-            key: key.clone(),
-            local_file,
-        };
-        let response = ui
-            .interact(
-                frame,
-                ui.id().with(("generated-image", &generated.path)),
-                Sense::click(),
+        let id = ui.id().with(("generated-image", &source.key));
+        let response = ui.interact(frame, id, Sense::click());
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(
+                egui::WidgetType::Button,
+                true,
+                format!("Open {}", source.name),
             )
-            .on_hover_text(source.tooltip().to_owned());
+        });
+        let response = response.on_hover_text(source.tooltip().to_owned());
         if response.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::ZoomIn);
         }
@@ -1599,15 +1621,14 @@ impl App {
         if response.clicked() {
             self.open_lightbox(
                 vec![crate::ui::lightbox::Item {
-                    name: "Generated image".into(),
-                    key,
+                    name: source.name.clone(),
+                    key: source.key.clone(),
                     image,
                     source: Some(source),
                 }],
                 0,
             );
         }
-        true
     }
 
     /// One image cell (`aspect-[4/3] overflow-hidden rounded-lg border

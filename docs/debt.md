@@ -318,6 +318,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
   A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
   took back meanwhile (read in the code, not tried).
+- The Library's images ([LB3](library.md#lb3--images)). Grok Build is not offered: its drawing was not tried, and its terms say
+  neither that images are in the plan nor how they count; they ask that its images name it. Of Antigravity, one model was
+  tried, Gemini Neon; the others are offered on what its documentation says. Whether its drawing tool receives the image given
+  to start from is not known, nor how it says that its images have run out: its own words show then, without the ways left.
+  Only a square image was tried: neither agent has a setting for a wide one or a page, which are asked in words. Codex's fast
+  mode was not tried. While an image is drawn, nothing says how long is left.
 - A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
   permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has

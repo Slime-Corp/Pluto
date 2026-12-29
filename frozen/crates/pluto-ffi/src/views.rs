@@ -9,10 +9,11 @@ use std::sync::Arc;
 
 use pluto_core::background_tasks;
 use pluto_core::forge::one_line;
+use pluto_core::library_drawn::Drawn;
 use pluto_core::model::{Detail, Run, needs_user_action};
 use pluto_core::notifications::{Status, is_unread, status};
 use pluto_core::requests::{self, DraftAnswer, PendingApproval, PendingUserInput, Question};
-use pluto_core::timeline::{self, Row, RunChanges, WorkEntry};
+use pluto_core::timeline::{self, DrawnEntry, Row, RunChanges, WorkEntry};
 use pluto_core::undrawn;
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
@@ -84,6 +85,17 @@ pub struct ComposerView {
     pub online: bool,
     /// Code's access and mode button shows.
     pub code: bool,
+    /// The model is chosen here: who draws an image is chosen on its own page.
+    pub has_model: bool,
+}
+
+/// A picture of the Library (`generated_image`).
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct DrawnPicture {
+    /// The thread that drew it.
+    pub thread: String,
+    pub name: String,
+    pub path: String,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -240,6 +252,17 @@ pub enum Item {
     Image {
         key: String,
         path: String,
+    },
+    /// What came of an image of the Library.
+    Drawn {
+        key: String,
+        picture: Option<DrawnPicture>,
+        /// Who drew it.
+        by: Option<String>,
+        /// Why there is none.
+        problem: Option<String>,
+        /// What can be done then: when to ask again, and who else can be asked.
+        ways: Option<String>,
     },
 }
 
@@ -554,6 +577,7 @@ fn row_key(row: &Row) -> String {
         Row::McpApp(entry) => format!("mcp:{}", entry.id),
         Row::Event { id, .. } => format!("event:{id}"),
         Row::GeneratedImage { image } => format!("image:{}", image.path.display()),
+        Row::Drawn(image) => format!("drawn:{}", image.id),
         Row::WorktreeSetup { .. } => "worktree-setup".into(),
     }
 }
@@ -841,7 +865,11 @@ fn changes(run: RunChanges) -> Option<Changes> {
     })
 }
 
-fn items(rows: Vec<Row>, thread: &str) -> Vec<Item> {
+fn items(
+    rows: Vec<Row>,
+    thread: &str,
+    return_line: impl Fn(chrono::DateTime<chrono::Utc>) -> Option<String>,
+) -> Vec<Item> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
     for (index, row) in rows.into_iter().enumerate() {
@@ -935,6 +963,29 @@ fn items(rows: Vec<Row>, thread: &str) -> Vec<Item> {
                 key,
                 path: image.path.display().to_string(),
             },
+            Row::Drawn(image) => {
+                let DrawnEntry {
+                    source_thread_id: thread,
+                    drawn: Drawn { file, by, problem },
+                    ..
+                } = *image;
+                let ways = problem.as_ref().map(|problem| {
+                    let back = problem.resets_at.and_then(&return_line);
+                    let ways = [back, problem.ways_left()].into_iter().flatten();
+                    ways.collect::<Vec<_>>().join(" ")
+                });
+                Item::Drawn {
+                    key,
+                    picture: file.map(|file| DrawnPicture {
+                        thread,
+                        name: file.name,
+                        path: file.path,
+                    }),
+                    by,
+                    problem: problem.map(|problem| problem.text),
+                    ways: ways.filter(|ways| !ways.is_empty()),
+                }
+            }
             Row::HtmlRender(_) | Row::McpApp(_) => Item::Note {
                 key,
                 text: "Open this thread in Pluto on the computer to see this page".into(),
@@ -1319,6 +1370,7 @@ impl Core {
                 Target::Thread { id } => s.thread(id),
                 _ => None,
             };
+            let has_model = target != Target::Design || !crate::library::is_drawn(s);
             ComposerView {
                 model_label,
                 mark: catalog::mark(&driver).map(str::to_owned),
@@ -1330,7 +1382,8 @@ impl Core {
                     Target::Chat => false,
                     Target::Code | Target::Design => true,
                     Target::Thread { .. } => thread.as_ref().is_some_and(|t| !s.space(t).is_chat()),
-                },
+                } && has_model,
+                has_model,
             }
         })
     }
@@ -1532,7 +1585,11 @@ impl Core {
                             timeline::insert_generated_images(&mut rows, images);
                         }
                         rows.extend(queued_messages(detail));
-                        items(rows, &id)
+                        let format = s.prefs.get("timestampFormat");
+                        let format = format.as_str().unwrap_or("locale");
+                        items(rows, &id, |at| {
+                            crate::times::return_line(Some(at), now, format, app.clock_24h)
+                        })
                     }
                     _ => Vec::new(),
                 },
@@ -1630,7 +1687,7 @@ impl Core {
             .map(|bytes| bytes.to_vec())
     }
 
-    /// An image Codex generated for `thread`, asked for on first use.
+    /// An image that `thread` generated, asked for on first use.
     pub fn generated_image(&self, thread: String, path: String) -> Option<Vec<u8>> {
         self.hub
             .lock()
@@ -2198,6 +2255,45 @@ mod tests {
         let mut lines = lines(kind, fields);
         assert_eq!(lines.len(), 1, "{lines:?}");
         lines.remove(0)
+    }
+
+    #[test]
+    fn an_image_of_the_library_says_who_drew_it_or_who_can() {
+        let drawn = |drawn: serde_json::Value| {
+            let items = after(
+                "dynamic_tool",
+                json!({"title": "Generate image", "drawn": drawn}),
+            );
+            let mut found = items
+                .into_iter()
+                .filter(|item| matches!(item, Item::Drawn { .. }));
+            (found.next().expect("the image"), found.count())
+        };
+        let kept = json!({"file": {"name": "image-1.png", "path": "/d/image-1.png"},
+            "drawnBy": "Codex, GPT-6.3 Astra, with GPT Image"});
+        let picture = Item::Drawn {
+            key: "drawn:i".into(),
+            picture: Some(DrawnPicture {
+                thread: "t".into(),
+                name: "image-1.png".into(),
+                path: "/d/image-1.png".into(),
+            }),
+            by: Some("Codex, GPT-6.3 Astra, with GPT Image".into()),
+            problem: None,
+            ways: None,
+        };
+        assert_eq!(drawn(kept), (picture, 0));
+        let limit = json!({"problem": {"text": "No image left.", "others": ["Antigravity"],
+            "resetsAt": "2020-01-01T00:00:00.000Z"}});
+        let without = Item::Drawn {
+            key: "drawn:i".into(),
+            picture: None,
+            by: None,
+            problem: Some("No image left.".into()),
+            // It came back already.
+            ways: Some("This image can still be asked of Antigravity.".into()),
+        };
+        assert_eq!(drawn(limit), (without, 0));
     }
 
     #[test]

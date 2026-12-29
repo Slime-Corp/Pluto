@@ -18,6 +18,7 @@ mod chats;
 mod command_outputs;
 mod deleted_threads;
 mod desk;
+mod drawn_images;
 mod effort_choice;
 mod fallback_model;
 mod files_and_connections;

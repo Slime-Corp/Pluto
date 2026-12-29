@@ -39,6 +39,7 @@ mod dialog_parts;
 pub mod diff_panel;
 pub mod diff_review;
 pub mod drafts;
+mod drawn_image;
 pub mod emoji;
 pub mod fallback_model;
 pub mod favicon;

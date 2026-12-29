@@ -212,31 +212,12 @@ pub fn effort(all: &[Value], selection: &ModelSelection) -> Option<Trait> {
 
 /// The selection with trait `id` set to `value`.
 pub fn with_option(selection: &ModelSelection, id: &str, value: &str) -> ModelSelection {
-    let mut next = selection.clone();
-    next.options = Some(match next.options.take() {
-        Some(Value::Array(mut list)) => {
-            match list.iter_mut().find(|o| o["id"] == id) {
-                Some(entry) => entry["value"] = json!(value),
-                None => list.push(json!({"id": id, "value": value})),
-            }
-            Value::Array(list)
-        }
-        Some(mut map) if map.is_object() => {
-            map[id] = json!(value);
-            map
-        }
-        _ => json!({ id: value }),
-    });
-    next
+    pluto_core::model_options::with(selection, id, &json!(value))
 }
 
 /// The selection as sent on the wire.
 pub fn wire(selection: &ModelSelection) -> Value {
-    let mut model = json!({"instanceId": selection.instance_id, "model": selection.model});
-    if let Some(options) = &selection.options {
-        model["options"] = options.clone();
-    }
-    model
+    pluto_core::model_options::wire(selection)
 }
 
 /// `RUNTIME_MODES` (`pickers.rs`): value, label, icon, description.

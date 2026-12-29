@@ -29,7 +29,7 @@ use std::sync::mpsc::Receiver;
 use eframe::egui::{
     self, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, WidgetType,
 };
-use pluto_core::library_kinds::sheet::Sheet;
+use pluto_core::library_kinds::sheet::{Offer, Sheet};
 use serde_json::{Value, json};
 
 use crate::app::{App, Page};
@@ -243,6 +243,13 @@ impl App {
             Some(_) => self.library_looks(),
             None => Vec::new(),
         };
+        let library = self.library.state();
+        let offer = asked.as_ref().zip(library.as_ref());
+        let offer = offer.map(|(kind, library)| Offer {
+            kind,
+            looks: &looks,
+            drawers: &library.drawers,
+        });
         if let Some(picked) = &self.design_home.picking
             && let Ok(picked) = picked.try_recv()
         {
@@ -267,9 +274,9 @@ impl App {
         let mut y = (area.top() + area.height() * 0.14).max(area.top() + 48.0);
 
         // The sentence to complete, or "Let's create" and the kind.
-        let title = match &asked {
-            Some(kind) => {
-                y = self.sheet_sentence(ui, area, y, kind, &looks) - 36.0;
+        let title = match offer {
+            Some(offer) => {
+                y = self.sheet_sentence(ui, area, y, offer) - 36.0;
                 String::new()
             }
             None if in_library => self.library_absence().0,
@@ -297,9 +304,11 @@ impl App {
                 source.title
             )
         });
-        let subtitle = linked.as_deref().unwrap_or(
-            "Describe it. The agent designs it in a folder of HTML files you watch live.",
-        );
+        let is_drawn = asked.as_ref().is_some_and(|kind| kind.is_drawn);
+        let subtitle = linked.as_deref().unwrap_or(match is_drawn {
+            true => "Describe it. What is drawn is kept in a folder of its own.",
+            false => "Describe it. The agent designs it in a folder of HTML files you watch live.",
+        });
         let sub_width = widgets::text_width(ui, subtitle, font(14.0, Weight::Regular));
         widgets::text_in(
             ui,
@@ -382,21 +391,20 @@ impl App {
             crate::ui::attachments::add_dropped_files(&self.incoming_images, ui.ctx(), dropped);
         }
         let row_y = card.bottom() - 44.0;
-        // The agent's button comes first: the kinds take the room it leaves.
-        let selection = self
-            .design_home
-            .model
-            .clone()
-            .unwrap_or_else(|| self.composer_model_selection(true));
-        let (model_label, model_icon) = self.model_label(&selection);
-        let label_width = widgets::text_width(ui, &model_label, font(13.0, Weight::Medium));
+        let selection = match offer.and_then(|offer| self.design_home.sheet.drawer(offer)) {
+            Some(drawer) => drawer,
+            None => {
+                let chosen = self.design_home.model.clone();
+                chosen.unwrap_or_else(|| self.composer_model_selection(true))
+            }
+        };
         // The kind of deliverable: one chip and its menu (OpenDesign's mode chip).
-        let (kind_label, kind_icon) = match &asked {
-            Some(kind) => (
+        let (kind_label, kind_icon) = match (&asked, &library) {
+            (Some(kind), Some(library)) => (
                 kind.name.as_str(),
-                crate::ui::library::shape_icon(&kind.shape),
+                crate::ui::library::kind_icon(library, kind),
             ),
-            None => (
+            _ => (
                 KINDS[self.design_home.kind].1,
                 KINDS[self.design_home.kind].2,
             ),
@@ -476,7 +484,10 @@ impl App {
         let attach = Rect::from_min_size(Pos2::new(chip.right() + 6.0, row_y), Vec2::splat(30.0));
         let attach_response = ui
             .interact(attach, ui.id().with("design-attach"), Sense::click())
-            .on_hover_text("Attach images or files as references");
+            .on_hover_text(match is_drawn {
+                true => "An image to start from",
+                false => "Attach images or files as references",
+            });
         if attach_response.hovered() {
             ui.painter()
                 .rect_filled(attach, CornerRadius::same(8), theme::accent());
@@ -501,7 +512,10 @@ impl App {
             Vec2::splat(32.0),
         );
         let has_place = match in_library {
-            true => asked.is_some() && self.library_listens(),
+            true => {
+                let refused = offer.and_then(|offer| self.design_home.sheet.refusal(offer));
+                offer.is_some() && refused.is_none() && self.library_listens()
+            }
             false => !self.design_home.folder.trim().is_empty(),
         };
         let ready = !self.design_home.brief.trim().is_empty() && has_place && !busy;
@@ -532,8 +546,100 @@ impl App {
             16.0,
             theme::primary_foreground(),
         );
+        match offer.filter(|offer| offer.kind.is_drawn) {
+            Some(offer) => self.sheet_drawing(ui, chip, create, offer),
+            None => self.design_agent(ui, create, &selection),
+        }
+        let submit = ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter));
+        if ready && (create_response.clicked() || submit) {
+            match offer {
+                Some(offer) => self.prepare_design(&selection, offer),
+                None => self.create_design(&selection),
+            }
+        }
+        y = card.bottom() + 12.0;
+        if let Some(offer) = offer {
+            let muted = theme::muted_foreground();
+            let rule = Some(offer.kind.rule.clone()).filter(|rule| !rule.is_empty());
+            let lines = rule.map(|rule| (rule, muted));
+            for (text, color) in lines.into_iter().chain(self.sheet_notices(offer)) {
+                let at = Pos2::new(left + 12.0, y);
+                y += wrapped(ui, at, &text, 13.0, color, width - 24.0) + 8.0;
+            }
+            self.sheet_menu(ui, offer);
+        }
+
+        // The folder. The one beside a thread is named by the server that keeps the Library.
+        if !in_library || self.design_home.source.is_none() {
+            y = self.design_folder_row(ui, left, y, width);
+        }
+        if let Some(error) = &self.design_home.error {
+            let at = Pos2::new(left + 12.0, y);
+            y += wrapped(ui, at, error, 13.0, theme::error_foreground(), width - 24.0) - 20.0;
+        }
+        y += 32.0;
+        if in_library {
+            return;
+        }
+
+        // Example briefs.
+        for (index, (title, brief, kind)) in EXAMPLES.iter().enumerate() {
+            let row = Rect::from_min_size(Pos2::new(left, y), Vec2::new(width, 56.0));
+            y += 60.0;
+            if row.bottom() > area.bottom() - 8.0 {
+                break;
+            }
+            let response =
+                ui.interact(row, ui.id().with(("design-example", index)), Sense::click());
+            if response.hovered() {
+                ui.painter()
+                    .rect_filled(row, CornerRadius::same(10), theme::overlay(0.03));
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            }
+            theme::paint_icon(
+                ui,
+                KINDS[*kind].2,
+                Rect::from_min_size(
+                    Pos2::new(row.left() + 12.0, row.top() + 10.0),
+                    Vec2::splat(16.0),
+                ),
+                16.0,
+                theme::muted_foreground(),
+            );
+            widgets::text_in(
+                ui,
+                Rect::from_min_max(
+                    Pos2::new(row.left() + 40.0, row.top() + 6.0),
+                    Pos2::new(row.right() - 12.0, row.top() + 26.0),
+                ),
+                title,
+                font(14.0, Weight::Medium),
+                theme::foreground(),
+            );
+            widgets::text_in(
+                ui,
+                Rect::from_min_max(
+                    Pos2::new(row.left() + 40.0, row.top() + 28.0),
+                    Pos2::new(row.right() - 12.0, row.top() + 48.0),
+                ),
+                brief,
+                font(13.0, Weight::Regular),
+                theme::muted_foreground(),
+            );
+            if response.clicked() {
+                self.design_home.brief = (*brief).to_owned();
+                self.design_home.kind = *kind;
+            }
+        }
+    }
+
+    /// The agent that designs, how hard it thinks and how it may act, left of `create`.
+    fn design_agent(&mut self, ui: &mut Ui, create: Rect, selection: &ModelSelection) {
+        let row_y = create.top() + 1.0;
+        let (model_label, model_icon) = self.model_label(selection);
+        let label_width = widgets::text_width(ui, &model_label, font(13.0, Weight::Medium));
         // The model's thinking level (`TraitsPicker`), left of the button.
-        let traits_label = self.traits_button_label(&selection);
+        let traits_label = self.traits_button_label(selection);
         let traits_button = traits_label.as_ref().map(|label| {
             let width = widgets::text_width(ui, label, font(13.0, Weight::Medium)) + 34.0;
             Rect::from_min_size(
@@ -627,7 +733,7 @@ impl App {
                     Some(TRAITS_MENU.into())
                 };
             }
-            if let Some(next) = self.traits_menu_popup(ui, rect, TRAITS_MENU, &selection, false) {
+            if let Some(next) = self.traits_menu_popup(ui, rect, TRAITS_MENU, selection, false) {
                 self.design_home.model = Some(next);
             }
         }
@@ -695,85 +801,6 @@ impl App {
             };
         }
         self.runtime_menu(ui, runtime_button, true);
-        let submit = ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter));
-        if ready && (create_response.clicked() || submit) {
-            match &asked {
-                Some(kind) => self.prepare_design(&selection, kind),
-                None => self.create_design(&selection),
-            }
-        }
-        y = card.bottom() + 12.0;
-        if let Some(kind) = &asked {
-            if !kind.rule.is_empty() {
-                let at = Pos2::new(left + 12.0, y);
-                let muted = theme::muted_foreground();
-                y += wrapped(ui, at, &kind.rule, 13.0, muted, width - 24.0) + 8.0;
-            }
-            self.sheet_menu(ui, kind, &looks);
-        }
-
-        // The folder. The one beside a thread is named by the server that keeps the Library.
-        if !in_library || self.design_home.source.is_none() {
-            y = self.design_folder_row(ui, left, y, width);
-        }
-        if let Some(error) = &self.design_home.error {
-            let at = Pos2::new(left + 12.0, y);
-            y += wrapped(ui, at, error, 13.0, theme::error_foreground(), width - 24.0) - 20.0;
-        }
-        y += 32.0;
-        if in_library {
-            return;
-        }
-
-        // Example briefs.
-        for (index, (title, brief, kind)) in EXAMPLES.iter().enumerate() {
-            let row = Rect::from_min_size(Pos2::new(left, y), Vec2::new(width, 56.0));
-            y += 60.0;
-            if row.bottom() > area.bottom() - 8.0 {
-                break;
-            }
-            let response =
-                ui.interact(row, ui.id().with(("design-example", index)), Sense::click());
-            if response.hovered() {
-                ui.painter()
-                    .rect_filled(row, CornerRadius::same(10), theme::overlay(0.03));
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-            }
-            theme::paint_icon(
-                ui,
-                KINDS[*kind].2,
-                Rect::from_min_size(
-                    Pos2::new(row.left() + 12.0, row.top() + 10.0),
-                    Vec2::splat(16.0),
-                ),
-                16.0,
-                theme::muted_foreground(),
-            );
-            widgets::text_in(
-                ui,
-                Rect::from_min_max(
-                    Pos2::new(row.left() + 40.0, row.top() + 6.0),
-                    Pos2::new(row.right() - 12.0, row.top() + 26.0),
-                ),
-                title,
-                font(14.0, Weight::Medium),
-                theme::foreground(),
-            );
-            widgets::text_in(
-                ui,
-                Rect::from_min_max(
-                    Pos2::new(row.left() + 40.0, row.top() + 28.0),
-                    Pos2::new(row.right() - 12.0, row.top() + 48.0),
-                ),
-                brief,
-                font(13.0, Weight::Regular),
-                theme::muted_foreground(),
-            );
-            if response.clicked() {
-                self.design_home.brief = (*brief).to_owned();
-                self.design_home.kind = *kind;
-            }
-        }
     }
 
     /// The folder that the design works in. Returns where what follows it starts.

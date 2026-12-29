@@ -5,6 +5,7 @@ use eframe::egui::{
     Color32, CornerRadius, Event, FocusDirection, Id, Key, Modifiers, Pos2, Rect, Response, Sense,
     Stroke, StrokeKind, Ui, Vec2,
 };
+use pluto_core::model_options::{chosen, default, with};
 use serde_json::{Value, json};
 
 use crate::app::App;
@@ -172,7 +173,7 @@ impl App {
             .unwrap_or_default();
         let current = |descriptor: &Value| -> Value {
             let id = descriptor["id"].as_str().unwrap_or_default();
-            option_of(selection, id).unwrap_or_else(|| descriptor_default(descriptor))
+            chosen(selection, id).unwrap_or_else(|| default(descriptor))
         };
         // Owned strings first; menu entries borrow them.
         struct Row {
@@ -264,7 +265,7 @@ impl App {
             .collect();
         let index = widgets::menu(ui, &mut self.open_menu, menu, anchor, above, &entries)?;
         let row = &rows[index];
-        Some(with_option(selection, &row.descriptor, &row.value))
+        Some(with(selection, &row.descriptor, &row.value))
     }
 
     /// `composer.increaseEffort` and `composer.decreaseEffort` (`stepReasoningEffort`): not while
@@ -1096,53 +1097,6 @@ impl App {
     }
 }
 
-/// A trait's value when the selection does not set it
-/// (`getProviderOptionCurrentValue`): the descriptor's `currentValue`, else,
-/// for a select, the option marked `isDefault`.
-pub(crate) fn descriptor_default(descriptor: &Value) -> Value {
-    let current = &descriptor["currentValue"];
-    if !current.is_null() || descriptor["type"] == "boolean" {
-        return current.clone();
-    }
-    descriptor["options"]
-        .as_array()
-        .and_then(|options| options.iter().find(|o| o["isDefault"] == true))
-        .map(|o| o["id"].clone())
-        .unwrap_or(Value::Null)
-}
-
-/// The value `selection` gives the option `id`. Options may be a map (composer drafts) or
-/// `[{id, value}]` (server settings).
-fn option_of(selection: &ModelSelection, id: &str) -> Option<Value> {
-    match selection.options.as_ref()? {
-        Value::Array(list) => list
-            .iter()
-            .find(|option| option["id"] == id)
-            .map(|option| option["value"].clone()),
-        map => map.get(id).cloned(),
-    }
-}
-
-/// `selection` with `value` for its option `id`, its options in the shape they had.
-fn with_option(selection: &ModelSelection, id: &str, value: &Value) -> ModelSelection {
-    let mut next = selection.clone();
-    next.options = Some(match next.options.take() {
-        Some(Value::Array(mut list)) => {
-            match list.iter_mut().find(|option| option["id"] == id) {
-                Some(option) => option["value"] = value.clone(),
-                None => list.push(json!({"id": id, "value": value})),
-            }
-            Value::Array(list)
-        }
-        Some(mut map) if map.is_object() => {
-            map[id] = value.clone();
-            map
-        }
-        _ => json!({ id: value }),
-    });
-    next
-}
-
 /// `REASONING_EFFORT_OPTION_IDS`, for the agents that do not say which of their options it is.
 const EFFORT_OPTIONS: [&str; 8] = [
     "reasoningEffort",
@@ -1183,13 +1137,13 @@ pub(crate) fn reasoning_step(
         levels.reverse();
     }
     let place = |value: Value| levels.iter().position(|level| **level == value);
-    let current = option_of(selection, id)
+    let current = chosen(selection, id)
         .and_then(place)
-        .or_else(|| place(descriptor_default(descriptor)));
+        .or_else(|| place(default(descriptor)));
     let after = current.map_or(0, |current| current + 1);
     let round = levels.iter().cycle().skip(after).take(levels.len());
     let next = round.copied().find(|level| offered(level))?;
-    Some(with_option(selection, id, next))
+    Some(with(selection, id, next))
 }
 
 /// `formatProviderDriverKindLabel`: "claudeAgent" reads "Claude Agent".
@@ -1667,18 +1621,6 @@ mod key_tests;
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn descriptor_default_falls_back_to_the_default_option() {
-        use serde_json::json;
-        let select = json!({"type": "select", "options": [
-            {"id": "low"}, {"id": "medium", "isDefault": true}]});
-        assert_eq!(super::descriptor_default(&select), json!("medium"));
-        let mut chosen = select.clone();
-        chosen["currentValue"] = json!("low");
-        assert_eq!(super::descriptor_default(&chosen), json!("low"));
-        assert!(super::descriptor_default(&json!({"type": "boolean"})).is_null());
-    }
-
     use super::*;
 
     #[test]

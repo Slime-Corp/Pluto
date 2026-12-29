@@ -28,7 +28,7 @@ use crate::ui::forge::{Blank, Notice};
 use crate::ui::settings_parts::{hairline, paint_text};
 use crate::ui::toasts::{self, Kind, Toast};
 use crate::ui::widgets;
-pub(crate) use kinds::shape_icon;
+pub(crate) use kinds::kind_icon;
 use kinds::{Form, Opened};
 
 const PREFIX: &str = "library-kinds:";
