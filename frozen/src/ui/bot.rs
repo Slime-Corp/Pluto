@@ -6,7 +6,7 @@
 //! in between, and nothing of the Bot is there on a server that has none (`CAPABILITY`).
 //!
 //! `page` draws the header and what the Bot said, `lists` what it follows and its journal, `form`
-//! the dialog that has it follow something, and `alerts` says what the desktop is told.
+//! the dialog that has it follow something, `settings` that of its settings, and `alerts` says what the desktop is told.
 //! `pluto_core::bot` reads the state and holds the rules.
 //!
 //! When the connection drops, what is known stays, and what would ask the server something waits
@@ -25,6 +25,7 @@ mod form;
 mod lists;
 mod page;
 mod parts;
+mod settings;
 #[cfg(test)]
 mod tests;
 
@@ -44,6 +45,7 @@ use crate::ui::context_menu::Item;
 use crate::ui::toasts::{self, Kind, Toast};
 use crate::ui::widgets::draw_again_in;
 use form::Form;
+use settings::Settings;
 
 const PREFIX: &str = "bot:";
 const LIVE: &str = "bot:live";
@@ -83,6 +85,7 @@ pub(crate) struct Bot {
     /// The menu of what is followed: its id, the menu, and the button that opened it.
     menu: Option<(String, crate::ui::forge::Menu, Id)>,
     form: Option<Form>,
+    settings: Option<Settings>,
     calls: BTreeMap<u64, Sent>,
     /// How many requests were sent, for each to have a number of its own.
     sent: u64,
@@ -371,6 +374,14 @@ impl App {
             }
             return;
         }
+        let settings = self.bot.settings.as_mut();
+        if let Some(settings) = settings.filter(|settings| settings.waits_for(number)) {
+            match failure {
+                None => self.bot.settings = None,
+                Some(error) => settings.refused(error),
+            }
+            return;
+        }
         let named = match &about {
             Some(follow) => format!(": {}", follow.title),
             None => self.name_to_follow(&call),
@@ -386,7 +397,7 @@ impl App {
         }
         let title = match call {
             Call::Follow { .. } => format!("Could not follow{named}"),
-            Call::Edit { .. } => "Could not save the change".into(),
+            Call::Edit { .. } | Call::SetQuiet(_) => "Could not save the change".into(),
             Call::Unfollow { .. } => format!("Could not stop following{named}"),
             Call::Look { .. } => format!("Could not look now{named}"),
             Call::SetPaused(true) => "Could not pause the Bot".into(),
