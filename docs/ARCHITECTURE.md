@@ -207,7 +207,8 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   the panel, and opens it again when a server that restarted has lost it. It asks for frames of
   the panel's own pixels (`fit_frames`). A tab of the owner's has their one profile
   ([ADR-0108](adr/0108-one-browser-profile-for-the-owner.md)): `ui/server_browser/profile.rs` clears
-  it, and says so when the tab is handed to the agents.
+  it, and says so when the tab is handed to the agents. On Linux the server's next version starts Brave
+  Origin, which blocks ads and trackers; `PLUTO.md` in `pluto-server` says how.
 - **Keys on a page.** Each key goes to a page pressed and let go (`ui/preview/keys.rs`). While a
   page has the keyboard, only the browser's own shortcuts run, and Ctrl+Q; Shift+Escape gives it
   back, which a notice says when another shortcut is tried.
@@ -479,6 +480,9 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
 - `scripts/fork-replay.sh` replays the recordings through the fork and writes their stamp
   (`scripts/check.sh --fork`); `scripts/record-session.sh` is the owner's recording of real
   sessions ([the crate's README](../crates/pluto-recording/README.md)).
+- `scripts/chat-agents.mjs` runs the real Claude Code, Codex and OpenCode behind the server and on
+  the fake model, in one sandbox without a network, and says what a chat's agent is given, its
+  delays and its memory ([the rules](rules/a-chats-agent.md)).
 - `scripts/fixture-server.sh` starts a disposable server with synthetic threads
   (`scripts/seed-fixture.mjs`), seeded through T3 Code v0.0.45's server, the flake's `fixture-t3`,
   and a Claude that calls no model (`scripts/fixture-agent.mjs`);

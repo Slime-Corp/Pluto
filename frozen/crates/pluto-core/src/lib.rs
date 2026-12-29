@@ -14,6 +14,7 @@ pub mod bot;
 pub mod change_request;
 pub mod chat_files;
 pub mod chat_requests;
+pub mod chat_tools;
 pub mod clone_address;
 pub mod command_output;
 pub mod commands;
