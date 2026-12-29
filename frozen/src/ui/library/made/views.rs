@@ -1,7 +1,9 @@
 //! The pages of the one that is open: one, or two versions side by side. Each has a page of its own
 //! in the client's browser, with its own files, for as long as it is drawn.
 
-use eframe::egui::{Align, Layout, Pos2, Rect, Stroke, StrokeKind, Ui, UiBuilder, Vec2};
+use eframe::egui::{
+    Align, Layout, Pos2, Rect, ScrollArea, Stroke, StrokeKind, Ui, UiBuilder, Vec2,
+};
 use pluto_core::library_made::{Call, FileType, Given};
 use serde_json::Value;
 
@@ -12,7 +14,8 @@ use crate::ui::design::Width;
 use crate::ui::design::fit::Fit;
 use crate::ui::forge::Blank;
 use crate::ui::preview::PageInput;
-use crate::ui::settings_parts::hairline;
+use crate::ui::scheduled_tasks::parts::line;
+use crate::ui::settings_parts::{hairline, paint_text};
 use crate::ui::widgets;
 
 /// The line over each of two views, with its version.
@@ -162,19 +165,27 @@ impl App {
         };
         let file_type = open.shown_type().cloned();
         let width = open.width;
+        let (about, is_wrong) = open.about(index);
+        let pictured = open.shows_pictured(index).then(|| open.made.clone());
         let mut tries_again = false;
         let mut restarts = false;
         if let Some(view) = open.views.get_mut(index) {
+            let file_type = match &view.address {
+                Address::Given(given) => given.file_type.clone().or(file_type),
+                _ => file_type,
+            };
             match (&view.address, file_type) {
                 (Address::Failed(why), _) => {
                     tries_again = offers_again(ui, area, index, "Could not open it", why);
                 }
                 (Address::Given(given), Some(FileType::Image)) => {
                     let given = given.url.to_string();
-                    image(ui, area, &given);
+                    let above = foot(ui, area, index, &about, is_wrong);
+                    image(ui, above, &given);
                 }
                 (Address::Given(given), Some(FileType::Page)) => {
                     let url = given.url.to_string();
+                    let area = foot(ui, area, index, &about, is_wrong);
                     let failure = &self.preview_engine(ui.ctx()).failure;
                     let failure = failure.lock().ok().and_then(|failure| failure.clone());
                     match failure {
@@ -185,6 +196,18 @@ impl App {
                     }
                 }
                 (Address::Given(_), Some(_)) => {
+                    let picture = pictured.and_then(|made| self.picture_of_made(&made));
+                    let mut about = about;
+                    if picture.is_some() {
+                        about.push("This is a picture of it. Save it to open it.".into());
+                    }
+                    let area = foot(ui, area, index, &about, is_wrong);
+                    if let Some((key, picture)) = picture {
+                        let white = eframe::egui::Color32::WHITE;
+                        attachments::paint_contain(ui, area.shrink(16.0), &key, &picture, white);
+                        self.library.made.open = Some(open);
+                        return;
+                    }
                     let blank = Blank {
                         icon: "file",
                         title: "This file opens in another program",
@@ -282,6 +305,43 @@ fn image(ui: &Ui, area: Rect, url: &str) {
         Some(_) => say(ui, area, "This image could not be read."),
         None => attachments::load_direct(url, url, Fetch::Clicked, ui.ctx()),
     }
+}
+
+/// What is said of a file, at the foot of its view; gives what room is left above. The first line is
+/// marked when it says a fault. More lines than half the view holds are scrolled.
+fn foot(ui: &mut Ui, area: Rect, index: usize, about: &[String], is_wrong: bool) -> Rect {
+    if about.is_empty() {
+        return area;
+    }
+    let wide = area.width() - 32.0;
+    let words: Vec<_> = (about.iter().enumerate())
+        .map(|(at, text)| {
+            let color = match at {
+                0 if is_wrong => theme::warning_foreground(),
+                _ => theme::muted_foreground(),
+            };
+            let galley = widgets::galley(ui, text, font(13.0, Weight::Regular), color, 20.0, wide);
+            (text, galley)
+        })
+        .collect();
+    let height: f32 = words.iter().map(|(_, galley)| galley.size().y).sum();
+    let height = height.min(area.height() / 2.0) + 24.0;
+    let split = (area.bottom() - height).round();
+    hairline(ui, area.left(), area.right(), split);
+    let place = Rect::from_min_max(
+        Pos2::new(area.left() + 16.0, split + 12.0),
+        Pos2::new(area.right() - 16.0, area.bottom() - 12.0),
+    );
+    let place = UiBuilder::new().max_rect(place).id_salt(("about", index));
+    let mut child = ui.new_child(place.layout(Layout::top_down(Align::Min)));
+    ScrollArea::vertical().show(&mut child, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        for (text, galley) in words {
+            let place = line(ui, galley.size().y);
+            paint_text(ui, place.min, galley, text);
+        }
+    });
+    Rect::from_min_max(area.min, Pos2::new(area.right(), split))
 }
 
 /// Says that a view shows nothing, and why. Whether to try again.
