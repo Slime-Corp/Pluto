@@ -29,7 +29,7 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 - **Why now.** uwui is not ready, and the owner wants them before it. What decides is on the server and in `pluto-core`,
   which uwui keeps. The screens are drawn plainly, since they will be drawn again.
 - **Five sessions at once**, each on its own list, one milestone after the other, designed in its own document:
-  - **The chat**: CH4, an answer that shows what it did (now), then CH5 ([The chat](chat.md#milestones)),
+  - **The chat**: CH4, an answer that shows what it did (done), then CH5 (now), the last ([The chat](chat.md#milestones)),
     which reuses the Library's versions and export (LB2).
   - **The Bot**: BT2, in [seven steps](bot.md#its-steps): the ground, the gate of its wakes, its
     notebook and its rights are done; its conversation (now) and its memory use CH3's. PH3, alerts that arrive on the phone,

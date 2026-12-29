@@ -107,7 +107,10 @@ fn the_page_shows_what_the_server_tells() {
 fn the_sheet_stays_until_the_server_took_its_text() {
     let core = core();
     let server = opened(&core);
-    core.write_memory(MemoryText::Added, "Runs on Sundays".into());
+    core.write_memory(
+        MemoryText::Added { project: None },
+        "Runs on Sundays".into(),
+    );
     let (key, method, first) = asked(&server);
     assert_eq!((method, page(&core).writing), ("memory.change", true));
     server.replies(&core, &key, Err("The disk is full"));
@@ -115,7 +118,10 @@ fn the_sheet_stays_until_the_server_took_its_text() {
     assert_eq!(view.refusal.as_deref(), Some("The disk is full."));
     assert_eq!((view.writing, view.written), (false, 0));
     // Tried again, it is the same memory: the server adds it once.
-    core.write_memory(MemoryText::Added, "Runs on Sundays".into());
+    core.write_memory(
+        MemoryText::Added { project: None },
+        "Runs on Sundays".into(),
+    );
     let (key, _, again) = asked(&server);
     assert_eq!(again, first);
     server.replies(&core, &key, Ok(json!({"changeId": "c2", "left": []})));

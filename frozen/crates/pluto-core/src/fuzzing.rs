@@ -112,6 +112,13 @@ pub fn core_text(data: &[u8]) {
     let _ = crate::protocol::frames(&text);
     let _ = crate::protocol::socket_url(&text);
     let _ = crate::http::is_public_host(&text);
+    for streaming in [false, true] {
+        let shown = crate::used_memories::without(&text, streaming);
+        assert!(text.starts_with(shown), "{shown:?} of {text:?}");
+    }
+    let _ = crate::message_search::words(&text);
+    let _ = crate::used_memories::named(&text);
+    crate::answer_traces::fuzz(&text, &other);
 }
 
 /// An HTTP answer's bytes, as a server sends them.

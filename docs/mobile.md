@@ -46,8 +46,8 @@ Chat unseen in Code, and the reverse; the empty page at opening; controls withou
 | The phone must be paired again after 30 days, from the computer | Read (`SessionStore.ts`): only a device paired with a proof key is renewed |
 | Without the server nothing can be read | Seen |
 | A connection that dies in silence while the phone sleeps is noticed at its waking | Read |
-| Mathematics as raw LaTeX; no copy or redo under an answer; an agent's page "opens on the computer"; search in titles alone | Seen |
-| No project can be created from the phone; the keyboard stays over the drawer; the "Continue" chip is cut at the edge | Seen |
+| Mathematics as raw LaTeX; no copy or redo under an answer; an agent's page "opens on the computer" | Seen |
+| No project of code can be created from the phone; the keyboard stays over the drawer; the "Continue" chip is cut at the edge | Seen |
 
 **What holds**: reconnection when the network returns, notifications while the app lives, the
 approval card with its hidden characters shown, text at 1.6 times its size.
@@ -93,7 +93,7 @@ What it looks like is in [The desktop](desktop.md) and [The phone's interface](m
 - **A conversation** has one state among: works, waits for you, failed, finished and unread, at rest.
   The same rules give it on both (`pluto_core::notifications::status`).
 - **A chat** shows the question, the answer, then one line: what it used and kept
-  ([CH4](chat.md#ch4--an-answer-that-shows-what-it-did-2-sessions-both-clients)). Versions of a chat are
+  ([the rules](rules/under-a-chats-answer.md)). Versions of a chat are
   one chat.
 - **A thread of code** shows on the phone the request, the answer and a summary of the changes; the
   desktop adds the diff, the files, the terminal.
@@ -156,7 +156,7 @@ A session is one agent's work on one milestone; the sizes are rough.
   must be sent again; a new thread waits for a fresh list; a temporary chat is never kept.
 - **Touches.** A new store in `pluto-core`; the session, `Thread.kt`. An encryption library, to ask the
   owner for.
-- **Waits** for PH1; never beside CH4, which changes the same screen.
+- **Waits** for PH1.
 - **Measured.** From a cold start to the last conversation readable; the store's size; the app killed at
   each step: nothing lost, nothing twice.
 
@@ -169,8 +169,8 @@ A session is one agent's work on one milestone; the sizes are rough.
 - **Measured.** Against the Kotlin app on the owner's phone: start, frames, memory, power. Each target at least 48 dp; the
   whole by TalkBack; text at 200 %; nothing drawn at rest.
 
-The rest of the chat on the phone (mathematics, search in messages, versions grouped, sources,
-memories, research) comes with [CH3 to CH5](chat.md#what-the-chat-asks-of-the-phone).
+The rest of the chat on the phone (mathematics, research) comes with
+[CH5](chat.md#what-the-chat-asks-of-the-phone).
 
 ## Order
 

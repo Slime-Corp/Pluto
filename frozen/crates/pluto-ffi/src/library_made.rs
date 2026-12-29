@@ -298,12 +298,8 @@ fn fetch(session: &mut Session, hub: &Arc<Hub>) {
             open.busy = None;
             match brought {
                 Ok(path) => {
-                    session.made.file = Some(MadeSaved {
-                        path: path.to_string_lossy().into_owned(),
-                        mime: mime(&given.name).into(),
-                        name: given.name,
-                    });
                     open.notes = given.notes;
+                    hand_over(session, &path, given.name);
                 }
                 Err(why) => session.show_toast(format!("Could not save {}: {why}", given.name)),
             }
@@ -311,7 +307,7 @@ fn fetch(session: &mut Session, hub: &Arc<Hub>) {
     });
 }
 
-fn bring(given: &Given, folder: &Path) -> Result<PathBuf, String> {
+pub fn bring(given: &Given, folder: &Path) -> Result<PathBuf, String> {
     let size = given.size.unwrap_or(MOST);
     if size > MOST {
         return Err("It is larger than 256 MB. Save it on the computer.".into());
@@ -336,6 +332,15 @@ fn bring(given: &Given, folder: &Path) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+/// Has the screen ask where the file at `path` goes.
+pub fn hand_over(session: &mut Session, path: &Path, name: String) {
+    session.made.file = Some(MadeSaved {
+        path: path.to_string_lossy().into_owned(),
+        mime: mime(&name).into(),
+        name,
+    });
+}
+
 /// What Android names the file's type, for the folder that it is put in.
 fn mime(name: &str) -> &'static str {
     let extension = name.rsplit_once('.').map_or("", |(_, extension)| extension);
@@ -344,6 +349,8 @@ fn mime(name: &str) -> &'static str {
         "pdf" => "application/pdf",
         "png" => "image/png",
         "zip" => "application/zip",
+        "csv" => "text/csv",
+        "jpg" | "jpeg" => "image/jpeg",
         "mp4" => "video/mp4",
         "webm" => "video/webm",
         _ => "application/octet-stream",
@@ -743,4 +750,4 @@ impl Core {
 
 #[cfg(test)]
 #[path = "library_made/tests.rs"]
-mod tests;
+pub(crate) mod tests;
