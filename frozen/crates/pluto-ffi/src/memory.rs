@@ -122,6 +122,23 @@ fn chats_file(session: &Session, kind: FileKind) -> Option<ChatFile> {
     Some(ChatFile::new(kind, &chats.workspace_root))
 }
 
+/// What links the chats that are versions of one another, once it was read.
+pub fn versions_file(session: &Session) -> Option<std::borrow::Cow<'_, Value>> {
+    let file = chats_file(session, FileKind::Versions)?;
+    session.personalization.files.shown(&file)?.ok()
+}
+
+/// Asks what links the chats that are versions of one another.
+pub fn read_versions(session: &mut Session) {
+    if !session.net.online() {
+        return;
+    }
+    if let Some(file) = chats_file(session, FileKind::Versions) {
+        let request = session.personalization.files.read(&file);
+        ask(session, request);
+    }
+}
+
 /// The folders of the chat spaces, which all have the instructions.
 fn chat_roots(session: &Session) -> Vec<String> {
     let projects = session.state.projects.iter();

@@ -4,12 +4,15 @@
 //! `vcs.listRefs`, `branch_picker.rs`), renaming and deleting a thread. A
 //! composer's sheet acts for the composer that opened it.
 
-use pluto_core::model::ModelSelection;
+use std::sync::Arc;
+
+use pluto_core::model::{ModelSelection, Thread};
 use serde_json::{Value, json};
 
 use crate::badge::{Badge, badge};
 use crate::compose::{self, Target};
-use crate::session::Session;
+use crate::session::{Session, last_activity};
+use crate::times::relative_time;
 use crate::{App, Core, catalog};
 
 /// A value and its label.
@@ -52,6 +55,48 @@ pub struct ThreadMenuView {
     pub can_fork: bool,
     /// `confirmThreadDelete`: Delete asks first.
     pub confirm_delete: bool,
+    /// The versions of the chat, the first made first; none when it is the only one.
+    pub versions: Vec<ChatVersion>,
+}
+
+/// A version of a chat: what goes on from another writing of one of its messages.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct ChatVersion {
+    pub thread: String,
+    /// "Version 2".
+    pub name: String,
+    pub when: String,
+    /// The one that the menu is of.
+    pub current: bool,
+}
+
+/// The commands that do `kind` to a chat, which goes with all its versions, or to a thread of code.
+fn commands(session: &Session, id: &str, kind: &str) -> Vec<Value> {
+    let versions = session.versions_of(id).into_iter();
+    let is_settled = |thread: &Thread| thread.settled_override.as_deref() == Some("settled");
+    let versions = versions.filter(|version| match kind {
+        // One pinned version pins the chat.
+        "thread.pin" => version.id == id,
+        "thread.unpin" => version.pinned_at.is_some(),
+        "thread.settle" => !is_settled(version),
+        "thread.unsettle" => is_settled(version),
+        _ => true,
+    });
+    let commands = versions.map(|version| pluto_core::model::command(kind, &version.id));
+    commands.collect()
+}
+
+/// Sends `commands`; the key to follow of the one about `id`.
+fn dispatch_all(session: &mut Session, id: &str, commands: Vec<Value>) -> String {
+    let mut key = String::new();
+    for command in commands {
+        if command["threadId"] == id {
+            key = session.dispatch_tracked(command);
+        } else {
+            session.dispatch(command);
+        }
+    }
+    key
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -191,6 +236,23 @@ fn selection_target(
     )
 }
 
+fn version_rows(versions: &[Arc<Thread>], id: &str) -> Vec<ChatVersion> {
+    if versions.len() < 2 {
+        return Vec::new();
+    }
+    let now = chrono::Utc::now();
+    let rows = versions
+        .iter()
+        .enumerate()
+        .map(|(at, version)| ChatVersion {
+            thread: version.id.clone(),
+            name: format!("Version {}", at + 1),
+            when: relative_time(last_activity(version), now),
+            current: version.id == id,
+        });
+    rows.collect()
+}
+
 /// `setThreadBranch`: the thread records its branch and worktree; a new
 /// worktree detaches the provider sessions of the old one.
 fn set_thread_branch(session: &mut Session, id: &str, branch: &str, worktree: Option<String>) {
@@ -316,13 +378,15 @@ impl Core {
             let s = &app.session;
             let thread = s.thread(&id)?;
             let chat = s.space(&thread).is_chat();
+            let versions = s.versions_of(&id);
             Some(ThreadMenuView {
                 title: thread.title.clone(),
                 chat,
-                pinned: thread.pinned_at.is_some(),
+                pinned: versions.iter().any(|version| version.pinned_at.is_some()),
                 settled: thread.settled_override.as_deref() == Some("settled"),
                 can_fork: !chat && thread.latest_run_id.is_some(),
                 confirm_delete: s.prefs.flag("confirmThreadDelete"),
+                versions: version_rows(&versions, &id),
             })
         })
     }
@@ -330,11 +394,12 @@ impl Core {
     /// `thread.pin`, `thread.unpin`, `thread.settle` or `thread.unsettle`.
     pub fn thread_command(&self, id: String, kind: String) {
         self.update(|app, _| {
-            let mut command = pluto_core::model::command(&kind, &id);
-            if kind == "thread.unsettle" {
-                command["reason"] = json!("user");
+            for mut command in commands(&app.session, &id, &kind) {
+                if kind == "thread.unsettle" {
+                    command["reason"] = json!("user");
+                }
+                app.session.dispatch(command);
             }
-            app.session.dispatch(command);
         });
     }
 
@@ -356,29 +421,36 @@ impl Core {
         })
     }
 
-    /// Deletes a thread; the key to follow.
+    /// Deletes a thread, a chat with all its versions; the key to follow.
     pub fn delete_thread(&self, id: String) -> String {
         self.update(|app, _| {
-            app.session
-                .dispatch_tracked(pluto_core::model::command("thread.delete", &id))
+            let session = &mut app.session;
+            let versions = session.versions_of(&id).into_iter();
+            session.deleted_chat = versions.map(|version| version.id.clone()).collect();
+            let commands = commands(session, &id, "thread.delete");
+            dispatch_all(session, &id, commands)
         })
     }
 
     /// A deleted thread that was open leaves for the draft.
     pub fn leave_deleted(&self, id: String) {
         self.update(|app, _| {
-            if app.session.selected.as_deref() == Some(id.as_str()) {
+            let versions = std::mem::take(&mut app.session.deleted_chat);
+            let open = app.session.selected.as_ref();
+            if open.is_some_and(|open| *open == id || versions.contains(open)) {
                 app.session.select(None);
             }
         });
     }
 
-    /// Renames a thread; the key to follow.
+    /// Renames a thread, a chat with all its versions; the key to follow.
     pub fn rename_thread(&self, id: String, title: String) -> String {
         self.update(|app, _| {
-            let mut command = pluto_core::model::command("thread.metadata.update", &id);
-            command["title"] = json!(title.trim());
-            app.session.dispatch_tracked(command)
+            let mut commands = commands(&app.session, &id, "thread.metadata.update");
+            for command in &mut commands {
+                command["title"] = json!(title.trim());
+            }
+            dispatch_all(&mut app.session, &id, commands)
         })
     }
 

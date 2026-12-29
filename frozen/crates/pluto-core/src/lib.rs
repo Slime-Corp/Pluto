@@ -41,6 +41,7 @@ pub mod mcp_servers;
 pub mod media;
 pub mod memory;
 pub mod merged_threads;
+pub mod message_search;
 pub mod model;
 pub mod model_options;
 pub mod notifications;

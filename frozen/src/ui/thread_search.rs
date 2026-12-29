@@ -16,7 +16,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui::{self, Color32, Pos2, Rect, Ui};
+use pluto_core::message_search::{MATCHES, matches, words};
 use serde_json::{Value, json};
+
+pub(crate) use pluto_core::message_search::Match;
 
 use crate::app::App;
 use crate::theme::{self, Weight, font};
@@ -27,22 +30,8 @@ use crate::ui::widgets;
 const KEY: &str = "thread-search";
 /// `THREAD_SEARCH_DEBOUNCE_MS`.
 const DEBOUNCE: Duration = Duration::from_millis(200);
-/// The longest query that the server takes, in UTF-16 units.
-const LONGEST: usize = 200;
-/// How many projects an older server takes at once, and how many matches
-/// both give at most.
+/// How many projects an older server takes at once.
 const PROJECTS: usize = 20;
-const MATCHES: usize = 50;
-
-/// A thread's best message match.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Match {
-    /// The user wrote it (else the agent).
-    pub(crate) user: bool,
-    pub(crate) snippet: String,
-    /// The message, when the server says which.
-    pub(crate) message_id: Option<String>,
-}
 
 /// The threads found, the best match first.
 pub(crate) type Found = Arc<Vec<(String, Match)>>;
@@ -64,17 +53,6 @@ pub(crate) struct ThreadSearch {
     found: Found,
 }
 
-/// `query` as the server takes it.
-fn asked(query: &str) -> &str {
-    let query = query.trim();
-    let mut units = 0;
-    let end = query.char_indices().find(|(_, c)| {
-        units += c.len_utf16();
-        units > LONGEST
-    });
-    query[..end.map_or(query.len(), |(at, _)| at)].trim_end()
-}
-
 /// Whether the title of a thread has every word of `query`, whatever their
 /// accents: it is found by its name then, whatever its messages say.
 pub(crate) fn named(title: &str, query: &str) -> bool {
@@ -92,12 +70,11 @@ impl App {
         seeker: Seeker,
         query: &str,
     ) -> Option<Found> {
-        let query = asked(query);
         let search = &mut self.thread_search[seeker as usize];
-        if query.chars().count() < 2 {
+        let Some(query) = words(query) else {
             *search = ThreadSearch::default();
             return Some(Found::default());
-        }
+        };
         if query != search.asked {
             let now = ctx.input(|i| i.time);
             let since = match &search.typed {
@@ -171,36 +148,12 @@ impl App {
         for search in &mut self.thread_search {
             if let Some(at) = search.awaited.iter().position(|awaited| awaited == key) {
                 search.awaited.swap_remove(at);
-                Arc::make_mut(&mut search.found).extend(matches(result.as_ref().ok()));
+                let found = result.as_ref().map(matches).unwrap_or_default();
+                Arc::make_mut(&mut search.found).extend(found);
             }
         }
         true
     }
-}
-
-/// The user's and the agent's matches, the best of each thread.
-fn matches(value: Option<&Value>) -> Vec<(String, Match)> {
-    let mut out: Vec<(String, Match)> = Vec::new();
-    for m in value
-        .and_then(|v| v["matches"].as_array())
-        .into_iter()
-        .flatten()
-    {
-        let (Some(thread), Some(source)) = (m["threadId"].as_str(), m["source"].as_str()) else {
-            continue;
-        };
-        let written = source == "user" || source == "assistant";
-        if !written || out.iter().any(|(other, _)| other == thread) {
-            continue;
-        }
-        let found = Match {
-            user: source == "user",
-            snippet: m["snippet"].as_str().unwrap_or_default().to_owned(),
-            message_id: m["messageId"].as_str().map(str::to_owned),
-        };
-        out.push((thread.to_owned(), found));
-    }
-    out
 }
 
 /// `ThreadSearchMatchExcerpt`: "You:" or "Agent:", then the excerpt, on one
@@ -230,32 +183,6 @@ pub(crate) fn paint_excerpt(ui: &Ui, rect: Rect, found: &Match) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn matches_keep_each_thread_best_message() {
-        let value = json!({"matches": [
-            {"threadId": "a", "source": "assistant", "snippet": "the parser", "messageId": "m"},
-            {"threadId": "a", "source": "user", "snippet": "later"},
-            {"threadId": "b", "source": "title", "snippet": "x"},
-            {"threadId": "c", "source": "user", "snippet": "fix the parser"},
-        ]});
-        let found = matches(Some(&value));
-        let ids: Vec<&str> = found.iter().map(|(id, _)| id.as_str()).collect();
-        assert_eq!(ids, ["a", "c"]);
-        assert!(!found[0].1.user);
-        assert_eq!(found[0].1.message_id.as_deref(), Some("m"));
-        assert_eq!(found[1].1.snippet, "fix the parser");
-        assert_eq!(found[1].1.message_id, None);
-    }
-
-    #[test]
-    fn a_query_is_cut_between_two_characters() {
-        assert_eq!(asked("  two words "), "two words");
-        // Two units each: the last one would be cut in half.
-        let long = format!("a{}", "🦀".repeat(120));
-        assert_eq!(asked(&long).encode_utf16().count(), 199);
-        assert_eq!(asked(&format!("{} b", "a".repeat(199))), "a".repeat(199));
-    }
 
     #[test]
     fn a_title_has_the_words_in_any_order() {

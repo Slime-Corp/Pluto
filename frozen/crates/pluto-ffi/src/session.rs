@@ -34,6 +34,7 @@ use crate::Hub;
 use crate::attachments::Attached;
 use crate::prefs::Prefs;
 
+mod conversations;
 #[cfg(test)]
 pub(crate) mod fake_server;
 mod last_place;
@@ -194,6 +195,10 @@ pub struct Session {
     /// on this connection.
     temporary: HashSet<String>,
     deleted: HashSet<String>,
+    /// The message that the open thread is to show.
+    sought: Option<conversations::Sought>,
+    /// The versions of the chat deleted last.
+    pub deleted_chat: Vec<String>,
     /// What was asked of the threads that the list leaves out.
     older: older::Older,
     last_place: last_place::LastPlace,
@@ -253,6 +258,8 @@ impl Session {
             generated: HashMap::new(),
             temporary,
             deleted: HashSet::new(),
+            sought: None,
+            deleted_chat: Vec::new(),
             older: older::Older::default(),
             last_place: Default::default(),
         }
@@ -529,11 +536,16 @@ impl Session {
 
     /// Loads the open thread's earlier turns above.
     pub fn load_earlier(&mut self, thread_id: &str) {
+        self.load_earlier_through(thread_id, None);
+    }
+
+    /// The same, the message `through` first.
+    fn load_earlier_through(&mut self, thread_id: &str, through: Option<&str>) {
         let cursor = self.state.begin_history_load(thread_id);
         if let (Some(cursor), Some(connection)) = (cursor, self.link.connection())
             && self.link.synced()
         {
-            connection.load_history(thread_id, &cursor, None);
+            connection.load_history(thread_id, &cursor, through);
         }
     }
 
@@ -588,6 +600,7 @@ impl Session {
             }
             self.apply(hub, event);
         }
+        self.go_on_seeking();
         self.deliver(hub);
         false
     }

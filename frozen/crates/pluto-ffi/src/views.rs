@@ -154,11 +154,24 @@ pub struct DrawerView {
     pub settled_count: u32,
     /// Chat: the chats by day.
     pub days: Vec<DayGroup>,
+    /// Chat: those where the words of the search were said.
+    pub said: Vec<SaidRow>,
     /// Those below, when the list lacks some.
     pub older: Option<OlderThreads>,
-    /// The server still looks for older threads that match.
+    /// The server still looks for what matches.
     pub searching: bool,
     pub empty: bool,
+}
+
+/// A chat where the words of a search were said.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct SaidRow {
+    pub id: String,
+    pub title: String,
+    /// "You: trains to Osaka".
+    pub excerpt: String,
+    /// The message, for `show_message`, when the server says which.
+    pub message: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -458,6 +471,22 @@ fn thread_row(
     }
 }
 
+/// The chats where `query` was said, but for those `named` so.
+fn said(session: &Session, query: &str, named: &[&Arc<pluto_core::model::Thread>]) -> Vec<SaidRow> {
+    let said = session.said_in(query, named).into_iter();
+    let rows = said.map(|(chat, found)| SaidRow {
+        id: chat.id.clone(),
+        title: chat.title.clone(),
+        excerpt: format!(
+            "{}: {}",
+            if found.user { "You" } else { "Answer" },
+            one_line(&found.snippet)
+        ),
+        message: found.message_id.clone(),
+    });
+    rows.collect()
+}
+
 /// Whether `thread`, or a thread below it, waits on the user.
 pub(crate) fn asks_user(thread: &pluto_core::model::Thread) -> bool {
     matches!(status(thread), Status::Approval | Status::Input)
@@ -576,10 +605,16 @@ fn works<'a>(
 }
 
 /// A row's key: its own id, so loading earlier turns keeps the rows below.
+/// The key of the row of a message.
+pub(crate) fn message_key(role: &str, message: &str) -> String {
+    let who = if role == "user" { 'u' } else { 'a' };
+    format!("{who}:{message}")
+}
+
 fn row_key(row: &Row) -> String {
     match row {
-        Row::User(message) => format!("u:{}", message.id),
-        Row::Assistant { message, .. } => format!("a:{}", message.id),
+        Row::User(message) => message_key("user", &message.id),
+        Row::Assistant { message, .. } => message_key("assistant", &message.id),
         Row::TurnFold { run_id, .. } => format!("fold:{run_id}"),
         Row::Work { id, .. } => format!("work:{id}"),
         Row::WorkToggle { group_id, .. } => format!("toggle:{group_id}"),
@@ -1492,9 +1527,10 @@ impl Core {
             active.sort_by_key(|t| t.pinned_at.is_none());
             let mut days: Vec<DayGroup> = Vec::new();
             if chat {
-                for t in &visible {
-                    let day = day_group(last_activity(t), now);
-                    let data = row(t);
+                let chats = visible.iter().map(|t| Arc::clone(t)).collect();
+                for (t, last) in s.conversations(chats) {
+                    let day = day_group(last_activity(&last), now);
+                    let data = row(&t);
                     match days.iter_mut().find(|d| d.label == day) {
                         Some(group) => group.rows.push(data),
                         None => days.push(DayGroup {
@@ -1518,6 +1554,11 @@ impl Core {
             let older = s.older_threads(None).filter(|_| q.is_empty());
             let left = older.as_ref().map_or(0, |older| older.left);
             let searching = s.searches_older(&query);
+            let said = if chat {
+                said(s, &query, &visible)
+            } else {
+                Vec::new()
+            };
             DrawerView {
                 chat,
                 host: s.host(),
@@ -1541,7 +1582,8 @@ impl Core {
                 settled_count: settled_rows.len() as u32 + left,
                 settled: settled_rows,
                 days,
-                empty: visible.is_empty() && older.is_none() && !searching,
+                empty: visible.is_empty() && said.is_empty() && older.is_none() && !searching,
+                said,
                 older,
                 searching,
             }
@@ -1691,6 +1733,22 @@ impl Core {
                     .send(pluto_core::protocol::Action::Dispatch(command));
             });
         }
+    }
+
+    /// Reads which chats are versions of one another, for the drawer: the computer may have made
+    /// some since.
+    pub fn read_versions(&self) {
+        self.update(|app, _| crate::memory::read_versions(&mut app.session));
+    }
+
+    /// Opens the chat `thread`, which is on screen, at the message that a search found there.
+    pub fn show_message(&self, thread: String, message: String) {
+        self.update(|app, _| app.session.seek_message(thread, message));
+    }
+
+    /// The row to go to in `thread`, once: that of the message to show.
+    pub fn take_shown_message(&self, thread: String) -> Option<String> {
+        self.hub.lock().session.take_sought(&thread)
     }
 
     pub fn load_earlier(&self, thread: String) {

@@ -1,0 +1,221 @@
+//! Chats with versions, on a server that the test holds.
+
+use pluto_core::protocol::{Event, Route};
+use serde_json::{Value, json};
+
+use crate::Core;
+use crate::session::fake_server::{Server, core, online_with};
+
+const AT: &str = "2026-12-29T10:00:00.000Z";
+
+fn chat(id: &str, title: &str, hour: u32) -> Value {
+    let at = format!("2026-12-29T{hour:02}:00:00.000Z");
+    json!({"id": id, "projectId": "c", "title": title, "createdAt": at, "updatedAt": at,
+        "latestUserMessageAt": at, "status": "idle", "latestRunId": format!("{id}-last")})
+}
+
+/// Tea, with another version of its second message and one of its first, then a chat of its own.
+fn listed() -> (std::sync::Arc<Core>, Server) {
+    let core = core();
+    let config = json!({"settings": {}, "scratchWorkspaceRoot": "/x/scratch"});
+    let server = online_with(&core, config);
+    let mut fork = chat("b", "Tea", 11);
+    fork["forkedFrom"] = json!({"type": "run", "threadId": "a", "runId": "a-1"});
+    let threads = [
+        chat("a", "Tea", 10),
+        fork,
+        chat("c", "Tea", 9),
+        chat("d", "Trains", 8),
+    ];
+    let list = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 1,
+        "projects": [{"id": "c", "title": "Chats", "workspaceRoot": "/x/chats"}],
+        "threads": threads}});
+    server.says(&core, Event::Data(Route::Shell, list));
+    core.read_versions();
+    let mut requests = server.requests();
+    requests.retain(|(_, method, _)| *method == "projects.readFile");
+    let (key, _, payload) = requests.remove(0);
+    assert_eq!(payload["relativePath"], ".pluto/versions.json");
+    let file = json!({"version": 1, "roots": {"c": "a"}}).to_string();
+    let read = json!({"relativePath": ".pluto/versions.json", "contents": file,
+        "byteLength": file.len(), "truncated": false});
+    server.replies(&core, &key, Ok(read));
+    (core, server)
+}
+
+fn rows(core: &Core, query: &str) -> Vec<String> {
+    let days = core.drawer(query.into()).days.into_iter();
+    days.flat_map(|day| day.rows).map(|row| row.id).collect()
+}
+
+/// The commands sent since the last look: their type, and the thread of each.
+fn sent(server: &Server) -> Vec<(String, String)> {
+    let word = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+    let commands = server.commands().into_iter();
+    commands
+        .map(|command| (word(&command["type"]), word(&command["threadId"])))
+        .collect()
+}
+
+fn told(kind: &str, threads: &[&str]) -> Vec<(String, String)> {
+    let threads = threads.iter();
+    threads
+        .map(|thread| (kind.to_owned(), (*thread).to_owned()))
+        .collect()
+}
+
+#[test]
+fn the_versions_of_a_chat_are_one_row_that_opens_the_one_used_last() {
+    let (core, _server) = listed();
+    assert_eq!(rows(&core, ""), ["b", "d"]);
+    // The open one is the one that shows, in the same place.
+    core.select(Some("c".into()));
+    assert_eq!(rows(&core, ""), ["c", "d"]);
+    let versions = core.thread_menu("c".into()).unwrap().versions.into_iter();
+    let versions = versions.map(|version| (version.name, version.thread, version.current));
+    let version = |name: &str, thread: &str, current| (name.to_owned(), thread.to_owned(), current);
+    assert_eq!(
+        versions.collect::<Vec<_>>(),
+        [
+            version("Version 1", "c", true),
+            version("Version 2", "a", false),
+            version("Version 3", "b", false)
+        ]
+    );
+    let alone = core.thread_menu("d".into()).unwrap().versions;
+    assert_eq!(alone, []);
+}
+
+#[test]
+fn what_is_done_to_a_chat_is_done_to_all_its_versions() {
+    let (core, server) = listed();
+    server.commands();
+    core.thread_command("b".into(), "thread.pin".into());
+    assert_eq!(sent(&server), told("thread.pin", &["b"]));
+    core.rename_thread("b".into(), "Green tea".into());
+    assert_eq!(
+        sent(&server),
+        told("thread.metadata.update", &["c", "a", "b"])
+    );
+    core.thread_command("b".into(), "thread.settle".into());
+    assert_eq!(sent(&server), told("thread.settle", &["c", "a", "b"]));
+    core.thread_command("b".into(), "thread.unsettle".into());
+    assert_eq!(sent(&server), []);
+    core.select(Some("a".into()));
+    server.commands();
+    let key = core.delete_thread("b".into());
+    assert!(key.starts_with("command:"));
+    assert_eq!(sent(&server), told("thread.delete", &["c", "a", "b"]));
+    // Another version was on screen.
+    core.leave_deleted("b".into());
+    assert_eq!(core.shell().selected, None);
+}
+
+#[test]
+fn a_search_looks_into_what_was_said_and_tells_a_conversation_once() {
+    let (core, server) = listed();
+    server.requests();
+    core.search_older("osaka".into());
+    assert!(core.drawer("osaka".into()).searching);
+    let (key, method, payload) = server.requests().remove(0);
+    assert_eq!(method, "orchestration.searchThreads");
+    assert_eq!(
+        payload,
+        json!({"query": "osaka", "projectIds": ["c"], "limit": 50})
+    );
+    let found = |thread: &str, source: &str, words: &str| {
+        json!({"threadId": thread, "projectId": "c", "source": source, "snippet": words,
+            "messageId": format!("m-{thread}"), "messageCreatedAt": AT})
+    };
+    let matches = json!({"matches": [found("a", "assistant", "Tea of\nOsaka"),
+        found("c", "user", "Osaka?"), found("d", "user", "trains to Osaka"),
+        found("gone", "user", "Osaka")]});
+    server.replies(&core, &key, Ok(matches));
+    let view = core.drawer("osaka".into());
+    let said = view.said.iter();
+    let said = said.map(|row| {
+        (
+            row.id.as_str(),
+            row.excerpt.as_str(),
+            row.message.as_deref(),
+        )
+    });
+    assert_eq!(
+        said.collect::<Vec<_>>(),
+        [
+            ("a", "Answer: Tea of Osaka", Some("m-a")),
+            ("d", "You: trains to Osaka", Some("m-d"))
+        ]
+    );
+    assert!(!view.searching && !view.empty);
+    // Other words: what was found for the last ones says nothing of them.
+    assert_eq!(core.drawer("osak".into()).said, []);
+}
+
+/// The chat `a` open on its last turn, whose agent wrote before its answer, with more before it.
+fn read(core: &Core, server: &Server) {
+    core.select(Some("a".into()));
+    let item = |id: &str, kind: &str, run: &str| {
+        json!({"position": 0, "visibility": "local", "sourceThreadId": "a", "sourceItemId": id,
+            "item": {"id": id, "threadId": "a", "runId": run, "status": "completed",
+                "startedAt": AT, "updatedAt": AT, "type": kind, "messageId": id, "text": id}})
+    };
+    let rows = [
+        item("u2", "user_message", "a-last"),
+        item("half", "assistant_message", "a-last"),
+        item("whole", "assistant_message", "a-last"),
+    ];
+    let run = json!({"id": "a-last", "threadId": "a", "ordinal": 2, "status": "completed",
+        "userMessageId": "u2", "requestedAt": AT, "completedAt": AT});
+    let projection = json!({"thread": {"id": "a", "projectId": "c", "title": "Tea"},
+        "updatedAt": AT, "runs": [run], "visibleTurnItems": rows});
+    let detail = json!({"kind": "snapshot", "snapshotSequence": 1, "projection": projection,
+        "historyCursor": "older", "hasMoreHistory": true});
+    server.says(core, Event::Data(Route::Thread("a".into()), detail));
+}
+
+fn toast(core: &Core) -> String {
+    let app = core.hub.lock();
+    let toast = app.session.toast.clone();
+    toast.map(|(text, _)| text).unwrap_or_default()
+}
+
+#[test]
+fn a_message_found_is_unfolded_and_gone_to_once() {
+    let (core, server) = listed();
+    core.select(Some("a".into()));
+    // Asked before the chat is there.
+    core.show_message("a".into(), "half".into());
+    assert_eq!(core.take_shown_message("a".into()), None);
+    read(&core, &server);
+    assert_eq!(core.take_shown_message("b".into()), None);
+    let row = core.take_shown_message("a".into());
+    assert_eq!(row.as_deref(), Some("a:half"));
+    assert_eq!(core.take_shown_message("a".into()), None);
+    let items = core.thread("a".into()).items.into_iter();
+    let mut keys = items.filter_map(|item| match item {
+        crate::views::Item::Answer { key, .. } => Some(key),
+        _ => None,
+    });
+    assert!(keys.any(|key| key == "a:half"));
+}
+
+#[test]
+fn a_message_further_back_is_read_back_to() {
+    let (core, server) = listed();
+    read(&core, &server);
+    core.show_message("a".into(), "u1".into());
+    assert!(core.thread("a".into()).loading_history);
+    let route = || Route::History {
+        thread_id: "a".into(),
+        cursor: "older".into(),
+        complete: true,
+    };
+    server.says(&core, Event::Failed(route(), "Busy".into()));
+    assert!(toast(&core).starts_with("Could not load the message found."));
+    // Another chat opens: it is sought no more.
+    core.show_message("a".into(), "u1".into());
+    core.select(Some("d".into()));
+    core.select(Some("a".into()));
+    assert_eq!(core.take_shown_message("a".into()), None);
+}
