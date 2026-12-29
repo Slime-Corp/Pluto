@@ -138,7 +138,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   long as the browser.
 - The machine's own Chromium policies apply to both browsers. One that asks for HTTPS has them ask
   before every site over plain `http`, a device of the home's network included; without it, they ask
-  before public sites only.
+  before public sites only, and in some profiles only: Chromium 157 draws lots in each new one.
 - An address typed without its scheme is asked by `https`, except on this machine and at an address
   of the home's network: a device named by a word, such as `nas`, needs its `http://` when it has no
   certificate.
