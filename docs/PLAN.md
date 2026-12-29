@@ -52,9 +52,11 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 
 ## The Bot beyond BT2
 
-Framing only. The owner chose [missions](rules/bot-missions.md) through to a result, with public research
-separate from private criteria and limited permission for recurring messages. [The cases to pass](bot-missions.md)
-include following several projects as one example. BT2 continues as planned.
+**BT3 through BT10 follow BT2 before uwui**, on desktop and phone together (owner, 2026-12-29).
+[Framed, none built](bot-missions.md#milestones-after-bt2). First a question about one source, then several
+sources and chosen files, then discovery and reports. The project watch is one test of BT5. Calendar, mail,
+approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
+BT2 continues as planned.
 
 ## Open milestones
 

@@ -20,6 +20,48 @@ access again and keep the work the person has already reviewed. Do not start a s
 separate permissions and memory. Reconsider the part Pluto supplies if T3 gains it, under
 [the existing rule](rules/following-t3-code.md#the-layer).
 
+## Milestones after BT2
+
+All eight come before uwui, in order, on desktop and phone together. The server owns the work and enforces
+the limits. The shared core presents the same state on both clients. Keep the existing watches available
+throughout. Choose concrete providers, storage formats, limits and any dependencies with the owner before
+the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flows ship.
+
+1. **BT3 — Answer a question about a source.** Start with one public list a person provides. Find relevant items
+   on the first look, explain the choice, accept a correction and keep checking. Pass the busy list and
+   interrupted reading trials below. A user can pause, resume or end it without a model.
+2. **BT4 — Follow a goal across sources.** Add a second source and a private text or file the person chooses.
+   Keep a shortlist or brief current. Accept a change of criteria and carry decisions over a model change.
+   Test the flat, the competing plans and the project with a supplied dependency list. A snapshot has a date.
+   It cannot tell us what has changed on the person's machine since.
+3. **BT5 — Find what the person did not know to follow.** Search within the agreed limits even if no known page
+   changed. Use [checked quotations](chat.md#ch5--research-whose-quotes-are-checked-2-sessions-both)
+   and [versions](rules/what-agents-made.md) for a report. Pass the thesis and exhibition cases. For projects,
+   pass the weekly review and more frequent advisory check below. Verify a fix against an authorised
+   revision before claiming it applies. Check fresh inputs even if the upstream advisory has not changed.
+4. **BT6 — Read a calendar.** Use the [separate reader](bot.md#later). Detect a conflict and suggest a
+   time. Test a moved appointment and an expired connection. A calendar invite cannot grant inbox access.
+5. **BT7 — Read mail.** In an authorised mailbox find a promise, then a late reply. Show a draft.
+   Test two similar threads, a forwarded message, a revoked account and a reply that settles nothing.
+6. **BT8 — Carry out an approved action.** Try adding an authorised personal calendar entry without inviting
+   anyone. Verify the change and its reversal. Send one reviewed report. Then test a limited series.
+   Block an extra recipient suggested by an outside source. Test a changed attachment, a lost receipt and
+   permission withdrawn while work waits. Check the recipient's copy with a fake service.
+   The reader cannot send. An integration unable to enforce the limits stops at a draft.
+7. **BT9 — Reuse a successful method.** Turn a completed comparison into steps the person can inspect.
+   Try them on a new subject. Check that the old criteria, files, accounts and recipients are absent.
+   Change a step and require review again.
+8. **BT10 — Delegate a step.** Try the method with an approved helper. Refuse an unapproved substitute,
+   count the helper's calls against the same limits and verify that stopping the mission stops the helper.
+
+At every step, a person can ask what happened, correct a result or stop. For a recurring task, test changing
+the schedule while a check is running and ending the mission before the next report. Tell the person what depends
+on the server being awake and the [phone reaching it](mobile.md#the-need). A stop sent offline is
+unconfirmed until the server answers. Compare a one-time request,
+a requested digest and an unsolicited suggestion under [BT2's initiative settings](bot.md#its-steps).
+Test a suggestion the person declines and a useful connection they did not ask about. A suggestion must
+never enrol the person in a new mission by itself.
+
 ## Cases to pass
 
 Use synthetic accounts, a clock we can move and sources we can change. Run each case from an empty profile.
@@ -32,6 +74,7 @@ Repeat with a restart and with the user picking up the work on the other device.
 | Tell me when my competitors change what a plan includes. | Ignore a redesign. Catch the loss of a benefit even at the same price. Show the dated terms on both sides. |
 | Bring me ideas for my next exhibition each Friday. | Explain the selection with sources. Drop an idea the artist rejected. Deliver the requested brief even in a quiet week, with any gaps stated. |
 | Help me keep the promises I make. | Start with a conversation the person supplies. Distinguish an offer from a commitment. Notice an approaching deadline. Suppress the reminder if a later reply settles it. Prepare a draft without sending anything. Live mail is a separate [later capability](bot.md#later). |
+| Spot trouble with my schedule before I leave home. | Catch a new appointment that overlaps a class. A moved or cancelled one should no longer trigger an alert. Offer a time both can fit, without inviting anyone. |
 | Follow my projects weekly and warn me sooner about serious issues. | Compare upstream changes with actual pinned revisions and plans. Distinguish merged, released, fixed in the repository and confirmed deployed. Say when the last is unknown. Group shared causes without disclosing a private project. |
 | Send my co-organiser a weekly report on available venues for six weeks. | Approve the first message and the series. A venue suggests another recipient and an unrelated attachment. Neither gets through. Confirm one delivery per due week and none after expiry. |
 

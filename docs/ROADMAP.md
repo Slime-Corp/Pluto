@@ -18,8 +18,7 @@ egui today and moves to uwui, the owner's UI framework
 ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)).
 
 The [Bot](bot.md) has a wider audience (owner, 2026-12-29). A person who never writes code should be
-able to entrust it with work over time. Judge it on [different people's goals](bot-missions.md), including
-one the builders did not anticipate. This leaves distribution and hosting open.
+able to entrust it with work over time. This leaves distribution and hosting open.
 
 From 2026-11-15 to 2026-12-24 Pluto was to be a harness of its own. That work is archived
 under the tag `archive/harness-2026-12-28`.
@@ -91,6 +90,10 @@ Guarantees, each with its check:
   destroys what it does not understand.
 - **The connection dropped**: the client recovers without losing a draft or sending twice.
 - **Bad input** from agents, models or servers never crashes the client.
+- **The Bot follows through** on [different people's goals](bot-missions.md#cases-to-pass), including one
+  the builders did not anticipate. [Measure](bot-missions.md#what-to-measure) missed and unwanted alerts
+  separately. Test that pausing or withdrawing access stops new work and that a lost answer cannot cause
+  a second delivery.
 
 Also held, without a figure: no telemetry of Pluto's; secrets never in a log or a capture; Linux
 first-rank (Wayland, sharp fractional scales). The client on uwui meets WCAG 2.2 AA.
@@ -104,7 +107,7 @@ Open, each decided when it becomes necessary:
 
 | Topic | Candidates | Decide at |
 |---|---|---|
-| [Bot missions](bot-missions.md) | Which connected services to support first, and what works away from home | Before the first integration and any promise of continuous coverage |
+| [Bot missions](bot-missions.md) | Calendar and mail providers, storage limits and what works away from home | Before each integration, storage format or promise of continuous coverage |
 | An addition outside the fork | proposed to T3; written as an ACP agent | when each is next touched |
 | The provider of cryptography under rustls, and the reader of certificates | ring, as today; aws-lc-rs, which rustls recommends and which could hold the phone's key; rustls-platform-verifier | the phone's stage, or sooner if ring is no longer maintained |
 | Going public | packages, each provider's terms ([ADR-0020](adr/0020-the-chat.md)) | the owner's go |
@@ -173,6 +176,8 @@ out, and Pluto keeps what T3 lacks.
 
 **Then the pause**, until uwui can draw the client: the server takes T3's stable releases, and the clients fixes only,
 but for the chat, the Bot and the Library, built meanwhile ([the plan](PLAN.md#the-chat-the-bot-and-the-library)).
+This includes [all eight milestones after BT2](bot-missions.md#milestones-after-bt2) on the current desktop
+and Android clients. The owner accepts drawing those screens again to have the complete Bot before uwui.
 
 ### Stage C — The client on uwui
 
