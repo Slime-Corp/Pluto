@@ -8,6 +8,7 @@
 //! is kept as it came, and what the Bot follows is put back as the server had written it.
 
 pub mod draft;
+pub mod settings;
 pub mod teller;
 
 use std::collections::HashSet;
@@ -19,6 +20,7 @@ use url::Url;
 use crate::forge::{filled, one_line, words};
 use crate::timeline::parse_time;
 use crate::undrawn::named;
+use settings::{Quiet, Settings, Waits};
 
 /// The capability of a server that has a Bot.
 pub const CAPABILITY: &str = "bot";
@@ -127,6 +129,10 @@ impl Outcome {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
     pub paused: bool,
+    /// `None` for a server whose Bot has none.
+    pub settings: Option<Settings>,
+    /// What the quiet hours keep, when they keep something.
+    pub waits: Option<Waits>,
     pub follows: Vec<Follow>,
     /// The newest last.
     pub notices: Vec<Notice>,
@@ -202,6 +208,8 @@ impl State {
         journal.sort_by_key(|entry| std::cmp::Reverse(entry.at));
         Some(Self {
             paused: value["paused"] == true,
+            settings: Settings::read(&value["settings"]),
+            waits: Waits::read(&value["waits"]),
             follows,
             notices,
             journal,
@@ -416,6 +424,8 @@ pub enum Call {
     MarkRead(u64),
     /// The notice of this id was read, alone.
     MarkOneRead(String),
+    /// The hours when only reminders are told; none when they are to be off.
+    SetQuiet(Option<Quiet>),
 }
 
 impl Call {
@@ -427,6 +437,7 @@ impl Call {
             Self::Look { .. } => "bot.look",
             Self::SetPaused(_) => "bot.setPaused",
             Self::MarkRead(_) | Self::MarkOneRead(_) => "bot.markRead",
+            Self::SetQuiet(_) => "bot.changeSettings",
         }
     }
 
@@ -454,6 +465,10 @@ impl Call {
             }
             Self::SetPaused(paused) => add("paused", Some(json!(paused))),
             Self::MarkRead(seq) => add("seq", Some(json!(seq))),
+            Self::SetQuiet(quiet) => {
+                let quiet = quiet.as_ref().map_or(Value::Null, Quiet::written);
+                add("quiet", Some(quiet));
+            }
         }
         payload
     }

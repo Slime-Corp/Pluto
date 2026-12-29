@@ -8,7 +8,7 @@ use url::Url;
 use super::{Call, Follow, Kind};
 use crate::forge::{filled, too_long};
 use crate::scheduled_tasks::time_of_day;
-use crate::timeline::parse_time;
+use crate::timeline::{first_moment, parse_time};
 
 /// The limits of the server on the texts, in characters as it counts them (UTF-16).
 pub const LONGEST_TITLE: usize = 120;
@@ -324,7 +324,7 @@ impl Draft {
         let day = day.map_err(|_| "Write the day as 2026-12-31.")?;
         let hour = time_of_day(&self.hour).ok_or("Write the hour as 14:30.")?;
         let hour = NaiveTime::parse_from_str(&hour, "%H:%M").map_err(|error| error.to_string())?;
-        let at = zone.from_local_datetime(&day.and_time(hour)).earliest();
+        let at = first_moment(zone, &day.and_time(hour));
         let at = at.ok_or("This hour does not exist that day: the clocks change.")?;
         let at = at.to_utc();
         if at <= now && self.repeat == REPEATS[0].0 {
@@ -625,23 +625,23 @@ mod tests {
         assert_eq!(watch(&reminder)["at"], "2026-12-27T08:05:00.000Z");
     }
 
-    /// A zone where the clocks leave every hour out.
+    /// A zone where the clocks change at every hour, and make this of it.
     #[derive(Clone)]
-    struct Gap;
+    struct Changing(MappedLocalTime<FixedOffset>);
 
-    impl TimeZone for Gap {
+    impl TimeZone for Changing {
         type Offset = FixedOffset;
 
-        fn from_offset(_: &FixedOffset) -> Self {
-            Self
+        fn from_offset(offset: &FixedOffset) -> Self {
+            Self(MappedLocalTime::Single(*offset))
         }
 
         fn offset_from_local_date(&self, _: &NaiveDate) -> MappedLocalTime<FixedOffset> {
-            MappedLocalTime::None
+            self.0
         }
 
         fn offset_from_local_datetime(&self, _: &NaiveDateTime) -> MappedLocalTime<FixedOffset> {
-            MappedLocalTime::None
+            self.0
         }
 
         fn offset_from_utc_date(&self, _: &NaiveDate) -> FixedOffset {
@@ -657,12 +657,28 @@ mod tests {
     fn an_hour_that_the_clocks_leave_out_is_said() {
         let mut reminder = draft(Kind::Reminder);
         reminder.text = "x".into();
-        let said = reminder.call(now(), &Gap, Some(ZONE));
+        let said = reminder.call(now(), &Changing(MappedLocalTime::None), Some(ZONE));
         let expected = "This hour does not exist that day: the clocks change.";
         assert_eq!(said, Err(expected.into()));
         let said = reminder.call(now(), &paris(), None);
         let expected = "Pluto cannot read the time zone of this computer.";
         assert_eq!(said, Err(expected.into()));
+    }
+
+    /// In autumn, Paris shows 02:30 twice: summer's comes first. chrono gives winter's first.
+    #[test]
+    fn an_hour_that_comes_twice_is_the_first() {
+        let mut reminder = draft(Kind::Reminder);
+        reminder.text = "x".into();
+        reminder.day = "2027-10-31".into();
+        reminder.hour = "02:30".into();
+        let hours = |hours: i32| FixedOffset::east_opt(hours * 3600).expect("an offset");
+        for (one, other) in [(1, 2), (2, 1)] {
+            let zone = Changing(MappedLocalTime::Ambiguous(hours(one), hours(other)));
+            let call = reminder.call(now(), &zone, Some(ZONE));
+            let call = call.expect("a request").expect("something to ask");
+            assert_eq!(call.payload()["watch"]["at"], "2027-10-31T00:30:00.000Z");
+        }
     }
 
     #[test]

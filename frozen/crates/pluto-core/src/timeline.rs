@@ -2483,6 +2483,17 @@ pub fn parse_time(iso: &str) -> Option<chrono::DateTime<chrono::Utc>> {
         .map(|d| d.with_timezone(&chrono::Utc))
 }
 
+/// When a wall shows an hour, the first time if the clocks show it twice; `None` when they skip it.
+/// chrono's own `earliest` gives the second on Linux: it sorts the two by their offsets.
+pub fn first_moment<Z: chrono::TimeZone>(
+    zone: &Z,
+    wall: &chrono::NaiveDateTime,
+) -> Option<chrono::DateTime<Z>> {
+    let found = zone.from_local_datetime(wall);
+    let (one, other) = (found.clone().earliest()?, found.latest()?);
+    Some(if other < one { other } else { one })
+}
+
 fn elapsed_ms(start: &str, end: &str) -> Option<i64> {
     let (start, end) = (parse_time(start)?, parse_time(end)?);
     let ms = (end - start).num_milliseconds();

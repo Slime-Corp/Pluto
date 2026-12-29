@@ -6,6 +6,7 @@ mod alerts;
 mod asking;
 mod form;
 mod reach;
+mod settings;
 
 use chrono::{Duration, Local, NaiveDate, SecondsFormat, TimeZone, Utc};
 use eframe::egui::{Event, Modifiers, MouseWheelUnit, TouchPhase, Vec2};
