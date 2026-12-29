@@ -117,7 +117,8 @@ fn the_line_under_a_chats_answer_opens_what_it_did() {
         ]
     );
     assert_eq!(steps[0].memory.as_deref(), Some("l"));
-    assert_eq!(steps[1].file.as_deref(), Some(FILE));
+    let file = AnswerOpens::File { path: FILE.into() };
+    assert_eq!(steps[1].opens, Some(file));
     assert_eq!(steps[2].undo.as_deref(), Some("c1"));
     let source = AnswerSource {
         url: "https://guide.example/tea".into(),

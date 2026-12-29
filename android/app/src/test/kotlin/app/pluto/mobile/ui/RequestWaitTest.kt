@@ -109,8 +109,9 @@ class RequestWaitTest {
     private val thread = ThreadView(
         listed = true, title = "Demo", chat = false, day = "", modelLabel = "GPT", project = null, branch = null,
         worktree = false, items = emptyList(), sending = emptyList(), approvals = listOf(run), questions = listOf(which),
-        secrets = listOf(key), requests = listOf(report), subagent = null, waits = emptyList(), loaded = true,
-        failure = null, launching = false, gone = false, partial = false, loadingHistory = false, historyError = null,
+        secrets = listOf(key), requests = listOf(report), subagent = null, research = null,
+        waits = emptyList(), loaded = true, failure = null, launching = false, gone = false, partial = false,
+        loadingHistory = false, historyError = null,
         online = true, running = true,
     )
 

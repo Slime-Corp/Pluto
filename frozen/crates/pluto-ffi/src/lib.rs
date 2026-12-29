@@ -40,6 +40,7 @@ mod notices;
 mod plugins;
 mod projects;
 mod remembered;
+mod research;
 mod settings;
 mod sheets;
 mod tasks;

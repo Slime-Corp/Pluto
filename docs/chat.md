@@ -137,20 +137,15 @@ Done on 2026-12-29: what the line says, and from what, are now [rules](rules/und
 [measurements](measurements.md#the-line-under-an-answer), what falls short in the [debt](debt.md#the-server). The phone has
 the same line, the search in messages, a conversation's versions as one chat, and makes the chat space and its projects.
 
-### CH5 — Research whose quotes are checked (2 sessions, both)
+### CH5 — Research whose quotes are checked, done
 
-- **Delivers.** On today's research request: the plan corrected before it starts, with what is left of
-  the agent's plan of use; its progress; its report as a document with versions and export, reused
-  from [DW3](design-and-web.md#dw3--versions-comments-export-the-list-of-designs-2-sessions). The
-  server fetches each page quoted and says: words found, words not found, or page unreadable. It
-  never says that a claim is true.
-- **Measured.** On saved pages, right, altered and missing quotes each told apart. The client closed
-  during a research, and the report there at its return.
+Done on 2026-12-29, on both clients: the plan corrected before it starts, where the research is, its report in the
+[Library](library.md), each quote looked for on its page. What it holds to is now [rules](rules/research.md); the figures are in the
+[measurements](measurements.md#research), what falls short in the [debt](debt.md#the-server).
 
 ## Order
 
-CH1 to CH4, done. Then CH5, now, before uwui: the [plan](PLAN.md#the-chat-the-bot-and-the-library) says why.
-CH5 waits for the versions and the export of the [Library](library.md#milestones) (LB2).
+CH1 to CH5, done. What follows is [the chat beyond CH5](chat-beyond.md#milestones-after-ch5).
 
 ## What waits
 
@@ -164,15 +159,9 @@ CH5 waits for the versions and the export of the [Library](library.md#milestones
 - an image changed by a remark on a region, the library of images;
 - several models side by side on one question ([C8](plan/c8-what-the-drawings-add.md));
 - a selected text explained;
+- mathematics drawn on the phone (owner, 2026-12-29): until then they show as they are written;
 - the look: motion, glass, typography;
 - a large library of files searched by meaning; chats locked ([C8](plan/c8-what-the-drawings-add.md)); morning summaries.
 
 **For Yuna's desktop and Hollow**: a small window over the desktop, the screen shown to the model
 ([On the screen](on-screen.md)).
-
-## What the chat asks of the phone
-
-CH4 brought what is under [the phone's screens](mobile-interface.md) but for these, left to CH5:
-
-- mathematics drawn, not shown as code: the desktop's library in the app, once the owner agrees to it;
-- the research's plan corrected, its progress, a notice when it ends.

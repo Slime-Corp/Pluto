@@ -1004,6 +1004,7 @@ impl App {
             library: _,
             plugins: _,
             remembered: _,
+            researches: _,
             discovery: _,
             providers_selected: _,
             providers_refreshing: _,

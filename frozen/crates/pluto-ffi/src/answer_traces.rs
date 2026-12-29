@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use pluto_core::answer_traces::{Opens, Trace, Traces};
+use pluto_core::answer_traces::{Known, Opens, Trace, Traces};
 use pluto_core::library_made::Given;
 use pluto_core::model::Detail;
 use pluto_core::protocol::Action;
@@ -49,9 +49,7 @@ pub struct AnswerStep {
     /// "Remembered", "Kept", "Made".
     pub word: String,
     pub text: String,
-    /// The chat, or the file of the server, that it opens.
-    pub chat: Option<String>,
-    pub file: Option<String>,
+    pub opens: Option<AnswerOpens>,
     /// The memory that it shows, to be corrected or forgotten.
     pub memory: Option<String>,
     /// The change to undo to turn round what it says.
@@ -60,6 +58,30 @@ pub struct AnswerStep {
     pub undo_label: String,
     /// It holds no more.
     pub undone: bool,
+}
+
+/// What a press on a step opens.
+#[derive(Clone, Debug, PartialEq, uniffi::Enum)]
+pub enum AnswerOpens {
+    Chat {
+        id: String,
+    },
+    /// A file of the server.
+    File {
+        path: String,
+    },
+    /// What the Library names so.
+    Made {
+        id: String,
+    },
+    /// The addresses that wait in this research.
+    Pages {
+        research: String,
+    },
+    /// Nothing: the pages that this research quotes are looked at again.
+    LookAgain {
+        research: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -71,11 +93,19 @@ pub struct AnswerSource {
     pub extract: Option<String>,
 }
 
+/// What the traces of the chat `thread` come from besides what it holds.
+fn known(session: &Session, thread: &str) -> Known {
+    Known {
+        memory: session.remembered.state().cloned(),
+        researches: session.research.of(thread).cloned(),
+    }
+}
+
 fn trace(session: &Session, detail: &Detail, run: &str) -> Arc<Trace> {
     let mut traces = session.answer_traces.traces.borrow_mut();
-    let memory = session.remembered.state();
-    if !traces.follows(detail.id(), memory) {
-        traces.follow(detail, memory);
+    let known = known(session, detail.id());
+    if !traces.follows(detail.id(), &known) {
+        traces.follow(detail, &known);
     }
     traces.of(run, |id| Some(session.thread(id)?.title.clone()))
 }
@@ -89,7 +119,7 @@ pub fn lines<'a>(
     let is_chat = thread.is_some_and(|thread| session.space(&thread).is_chat());
     if is_chat {
         let mut traces = session.answer_traces.traces.borrow_mut();
-        traces.follow(detail, session.remembered.state());
+        traces.follow(detail, &known(session, detail.id()));
     }
     move |run| {
         let text = is_chat.then(|| trace(session, detail, run).line())??;
@@ -101,22 +131,20 @@ pub fn lines<'a>(
 }
 
 fn view(trace: &Trace) -> AnswerTrace {
-    let steps = trace.steps.iter().map(|step| {
-        let (chat, file) = match step.opens.clone() {
-            Some(Opens::Chat(thread)) => (Some(thread), None),
-            Some(Opens::File(path)) => (None, Some(path)),
-            None => (None, None),
-        };
-        AnswerStep {
-            word: step.kind.word().into(),
-            text: step.text.clone(),
-            chat,
-            file,
-            memory: step.memory.clone(),
-            undo: step.undo.clone(),
-            undo_label: step.undo_label().into(),
-            undone: step.undone,
-        }
+    let steps = trace.steps.iter().map(|step| AnswerStep {
+        word: step.kind.word().into(),
+        text: step.text.clone(),
+        opens: step.opens.clone().map(|opens| match opens {
+            Opens::Chat(id) => AnswerOpens::Chat { id },
+            Opens::File(path) => AnswerOpens::File { path },
+            Opens::Made(id) => AnswerOpens::Made { id },
+            Opens::Pages(research) => AnswerOpens::Pages { research },
+            Opens::LookAgain(research) => AnswerOpens::LookAgain { research },
+        }),
+        memory: step.memory.clone(),
+        undo: step.undo.clone(),
+        undo_label: step.undo_label().into(),
+        undone: step.undone,
     });
     let sources = trace.sources.iter().map(|source| AnswerSource {
         url: source.url.clone(),

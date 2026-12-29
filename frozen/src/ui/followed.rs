@@ -15,8 +15,9 @@ use crate::ui::widgets::draw_again_in;
 
 pub(crate) struct Followed {
     /// The key of the stream, and the request that opens it.
-    key: &'static str,
+    key: String,
     method: &'static str,
+    payload: Value,
     stream: Stream,
     /// How many times in a row the stream ended soon after it was asked for.
     failures: u32,
@@ -45,9 +46,15 @@ enum Stream {
 
 impl Followed {
     pub(crate) fn new(key: &'static str, method: &'static str) -> Self {
+        Self::of(key.into(), method, json!({}))
+    }
+
+    /// A state of which the server keeps several: `payload` names the one that is followed.
+    pub(crate) fn of(key: String, method: &'static str, payload: Value) -> Self {
         Self {
             key,
             method,
+            payload,
             stream: Stream::default(),
             failures: 0,
             heard_since: None,
@@ -92,9 +99,9 @@ impl Followed {
         }
         self.stream = Stream::Open;
         Some(Action::Stream {
-            key: self.key.into(),
+            key: self.key.clone(),
             method: self.method,
-            payload: json!({}),
+            payload: self.payload.clone(),
         })
     }
 
@@ -155,12 +162,12 @@ impl Followed {
     pub(crate) fn retry(&mut self) -> Option<Action> {
         self.failure = None;
         let was_open = std::mem::take(&mut self.stream) == Stream::Open;
-        was_open.then(|| Action::StopStream(self.key.into()))
+        was_open.then(|| Action::StopStream(self.key.clone()))
     }
 
     /// Another server, or one that tells it no more; what to send to the one that did.
     pub(crate) fn forget(&mut self) -> Action {
-        *self = Self::new(self.key, self.method);
-        Action::StopStream(self.key.into())
+        *self = Self::of(self.key.clone(), self.method, self.payload.clone());
+        Action::StopStream(self.key.clone())
     }
 }

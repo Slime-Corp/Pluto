@@ -169,8 +169,8 @@ A session is one agent's work on one milestone; the sizes are rough.
 - **Measured.** Against the Kotlin app on the owner's phone: start, frames, memory, power. Each target at least 48 dp; the
   whole by TalkBack; text at 200 %; nothing drawn at rest.
 
-The rest of the chat on the phone (mathematics, research) comes with
-[CH5](chat.md#what-the-chat-asks-of-the-phone).
+[CH5](chat.md#ch5--research-whose-quotes-are-checked-done) brought the research; mathematics drawn wait for
+[uwui](chat.md#what-waits) (owner, 2026-12-29).
 
 ## Order
 
