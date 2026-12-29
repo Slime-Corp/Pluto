@@ -429,6 +429,27 @@ opened a few seconds before as the client does:
 How: `scripts/chat-agents.mjs <agent> --runs=11 --ready`, 25 s for each agent; the times are taken by a client of the protocol
 beside the server, and at the fake model; the memory is the proportional share (`Pss`).
 
+### Its answers, beside ChatGPT's
+
+On 2026-12-29, ten questions in French (explain, compute, search, choose, a false premise, write, data with faults, correct a
+text, quote a page, a daily question) to GPT-6.3 Astra at low effort: Pluto's server before CH2, the one after, both with
+Codex, and ChatGPT's application, asked by the owner. Two judges (Claude Opus 5.6) marked each answer out of 10 by a
+scale written beforehand, the three in an order drawn at random and their markup taken off.
+
+| | First judge | Second judge | Mean |
+|---|---|---|---|
+| Pluto after | 86.5 / 100 | 85.5 / 100 | 8.6 |
+| ChatGPT | 80 / 100 | 79 / 100 | 8.0 |
+| Pluto before | 79.5 / 100 | 78 / 100 | 7.9 |
+
+- Against ChatGPT, Pluto after is ahead on nine questions and level on one, but never by more than a point, which the
+  scale counts as equal: **at least equivalent, a little ahead**. No answer held a serious false statement.
+- What won it points: no sentence before the answer, no code shown, a table where it helps. What it lost: a quotation cut
+  to a part of the sentence, a clumsy turn in a letter.
+- **What it does not prove**: one answer for each question, ten questions, judges of a single maker, who read the charts
+  as a description. ChatGPT knew the owner and Pluto did not. Two of Pluto's answers were asked again, the bench having
+  hidden Python from it.
+
 ## The Bot
 
 [BT1](bot.md), on 2026-12-27, on the owner's desktop: the release client and the packaged server of the branch
