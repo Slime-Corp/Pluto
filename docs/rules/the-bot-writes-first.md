@@ -23,5 +23,6 @@ How the server does it is in `pluto-server`: *When it writes first*, in its `PLU
   receives one message, or nothing: silence is an answer. Refused: to wake it in the conversation, whose session the
   owner's next message would then pay for.
 - **The owner sees why**: what woke it, what it read and what it cost, under each such message, from what the server saw
-  and not from what the model says. "Fewer like this" is told to the next wakes, for the last ten; it is not a setting,
-  and nothing takes it back.
+  and not from what the model says. Such a message opens under the Bot's name, never under that of the conversation's
+  model, which did not write it. "Fewer like this" is told to the next wakes, for the last ten; it is not a setting, and
+  nothing takes it back.

@@ -117,6 +117,22 @@ fn a_message_of_its_own_says_what_woke_it_what_it_read_and_what_it_cost() {
 }
 
 #[test]
+fn it_opens_under_the_name_of_the_bot_and_not_of_the_model_that_answers_there() {
+    let named = |state| {
+        let client = conversation(WIDE, state);
+        client
+            .texts()
+            .iter()
+            .filter(|(text, _)| text == "Bot")
+            .count()
+    };
+    let mut answers = state(false);
+    answers["wrote"] = json!([]);
+    // Each has its own: no question separates them from what comes before.
+    assert_eq!(named(state(false)), named(answers) + 2);
+}
+
+#[test]
 fn an_answer_says_nothing_of_the_kind() {
     let mut state = state(false);
     state["wrote"] = json!([]);

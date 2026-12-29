@@ -942,7 +942,7 @@ impl App {
         };
         let keys: Vec<egui::Id> = rows.iter().map(timeline_view::row_key).collect();
         // Pluto: the first reply of each turn opens with the logo and the
-        // thread's model.
+        // thread's model, and what the Bot wrote by itself with its own name.
         let reply_header = self.model_label(&thread.model_selection).0;
         let mut turn_answered = false;
         let turn_openers: std::collections::HashSet<&str> = rows
@@ -952,7 +952,7 @@ impl App {
                     turn_answered = false;
                     None
                 }
-                Row::Assistant { message, .. } if !turn_answered => {
+                Row::Assistant { message, .. } if !turn_answered || self.bot_wrote(message) => {
                     turn_answered = true;
                     Some(message.id.as_str())
                 }
@@ -1122,7 +1122,8 @@ impl App {
                             Row::Assistant { message, .. }
                                 if turn_openers.contains(message.id.as_str()) =>
                             {
-                                Some(reply_header.as_str())
+                                let by_itself = self.bot_wrote(message);
+                                Some(if by_itself { "Bot" } else { &reply_header })
                             }
                             Row::Thinking { .. } => view.live_answer(),
                             _ => None,

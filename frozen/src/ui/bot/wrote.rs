@@ -5,6 +5,7 @@ use chrono::{DateTime, Local, Utc};
 use eframe::egui::{Pos2, Rect, Sense, Ui, Vec2};
 use pluto_core::bot::Call;
 use pluto_core::bot::wrote::Wrote;
+use pluto_core::timeline::Message;
 
 use super::parts::{day_name, small, words};
 use crate::app::App;
@@ -22,6 +23,14 @@ const TEXT: f32 = 84.0;
 const LINE: f32 = 18.0;
 
 impl App {
+    /// Whether the Bot wrote `message` by itself: it is then of no turn.
+    pub(crate) fn bot_wrote(&self, message: &Message) -> bool {
+        let state = self.bot.state.as_ref();
+        message.run_id.is_none()
+            && state.is_some_and(|state| state.wrote(&message.id).is_some())
+            && self.bot_context()
+    }
+
     /// The line under the message `id` of the conversation, when the Bot wrote it by itself.
     pub(crate) fn bot_wrote_row(&mut self, ui: &mut Ui, id: &str, width: f32) {
         let Some(state) = self.bot.state.clone() else {
