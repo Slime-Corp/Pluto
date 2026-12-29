@@ -92,7 +92,9 @@ fn is_address(host: &str) -> bool {
 }
 
 /// `normalizePreviewUrl`: a server of this machine is asked by `http`, any other by `https`, unless
-/// the address says. Only sites open.
+/// the address says. Only sites open. Unlike T3, a device of the home's network named by its address
+/// is asked by `http` too, as browsers do: few have a certificate, and Chromium tries `https` first
+/// where it is told to.
 fn site(address: &str) -> Option<String> {
     let lower = address.to_ascii_lowercase();
     let said =
@@ -101,12 +103,19 @@ fn site(address: &str) -> Option<String> {
         address.to_owned()
     } else {
         let parsed = url::Url::parse(&format!("http://{address}")).ok()?;
-        let here = match parsed.host()? {
-            url::Host::Ipv4(ip) => ip.is_loopback() || ip.is_unspecified(),
-            url::Host::Ipv6(ip) => ip.is_loopback() || ip.is_unspecified(),
+        let near = match parsed.host()? {
+            url::Host::Ipv4(ip) => {
+                ip.is_loopback() || ip.is_unspecified() || ip.is_private() || ip.is_link_local()
+            }
+            url::Host::Ipv6(ip) => {
+                ip.is_loopback()
+                    || ip.is_unspecified()
+                    || ip.is_unique_local()
+                    || ip.is_unicast_link_local()
+            }
             url::Host::Domain(name) => loopback_name(name),
         };
-        format!("{}://{address}", if here { "http" } else { "https" })
+        format!("{}://{address}", if near { "http" } else { "https" })
     };
     let parsed = url::Url::parse(&candidate).ok()?;
     let site = matches!(parsed.scheme(), "http" | "https") && parsed.host().is_some();
@@ -125,6 +134,11 @@ mod tests {
             ("[::1]:80/x", "http://[::1]/x"),
             ("0.0.0.0:8080", "http://0.0.0.0:8080/"),
             ("app.localhost", "http://app.localhost/"),
+            ("192.168.1.1", "http://192.168.1.1/"),
+            ("10.0.0.2:8080/x", "http://10.0.0.2:8080/x"),
+            ("[fe80::1]", "http://[fe80::1]/"),
+            ("https://192.168.1.1", "https://192.168.1.1/"),
+            ("9.9.9.9", "https://9.9.9.9/"),
             ("nas:3773", "https://nas:3773/"),
             ("example.com/docs", "https://example.com/docs"),
             ("docs.rs", "https://docs.rs/"),
