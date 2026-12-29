@@ -20,6 +20,8 @@ use crate::ui::toasts::{Kind, Toast};
 use crate::ui::widgets;
 
 const BAR: f32 = 44.0;
+/// A narrower title says nothing: it is left out.
+const LEAST_TITLE: f32 = 40.0;
 const BUTTON: f32 = 24.0;
 const ICON: f32 = 28.0;
 pub(in crate::ui::library) const UNREADABLE: &str =
@@ -497,11 +499,15 @@ impl App {
         }
         // What room is left is the title's, and the file's.
         let left = back.right() + 6.0;
-        let room = (right - 8.0 - left).max(0.0);
-        let (medium, color) = (font(14.0, Weight::Medium), theme::foreground());
-        let title = widgets::galley(ui, &open.made.title, medium, color, 20.0, room);
-        let after = left + title.size().x + 8.0;
-        paint_text(ui, Pos2::new(left, middle - 10.0), title, &open.made.title);
+        let room = right - 8.0 - left;
+        let mut after = left;
+        if room >= LEAST_TITLE {
+            let (medium, color) = (font(14.0, Weight::Medium), theme::foreground());
+            let title = &open.made.title;
+            let drawn = widgets::galley_truncated(ui, title, medium, color, 20.0, room);
+            after += drawn.size().x + 8.0;
+            paint_text(ui, Pos2::new(left, middle - 10.0), drawn, title);
+        }
         let files = open.whole.as_ref().map_or(0, |whole| whole.files.len());
         if (files > 1 || open.file.is_some())
             && let Some(file) = open.shown_file()
