@@ -42,7 +42,7 @@ trust is lost by stale messages, and by a stop that does not stop.
   could wait comes in one message; under a message that it wrote by itself, what woke it, what it read and what it cost, and
   "Fewer like this" under an idea; a page, a thread or a reminder asked for in the conversation, and a page shared from the
   phone.
-- **Waits** for CH3; [PH3](mobile.md) is built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
+- **Rests on** [the memory](rules/memory.md) and [PH3](mobile.md), both built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
 - **How.**
   - **One history on screen, short sessions behind it.** A wake starts from the instructions, the memory, the notebook and
     the last messages, not from the whole history: it costs the same on the first day and a year later.
