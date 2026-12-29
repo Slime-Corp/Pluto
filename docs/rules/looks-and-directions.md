@@ -14,7 +14,7 @@ request, and the design that a project builds. The server's half is in its own r
 - **Nothing is written there that the owner did not ask for and see.** An agent reads the look in a design of its own; the
   page of that design shows what it found beside what the project says now, and one button writes it. The button names the two
   texts that were shown: if either changed meanwhile, nothing is written. No setting and no agent presses it.
-- **A text that shows only its start cannot be written**, since what was not shown was not seen.
+- **A text that shows only its start is neither written nor replaced**, since what was not shown was not seen.
 - **What stood there before is kept by the server.** The file may not be in Git yet.
 - **The sheet says where the look stands**: read from its file, or not written down, with what to do about it. Reading it
   starts an agent, so it waits for a press.
@@ -35,6 +35,8 @@ request, and the design that a project builds. The server's half is in its own r
 - **What is handed over is a copy**, of the version that shows. The design can change while it is built, and what was built is
   compared with what was handed over.
 - **It waits for a direction to be kept** while the directions show: nothing on that screen says which one would be built.
+  From then on the kept one is built, and not another that was only looked at; on the desktop, whose page shows one
+  file large, that file is.
 - **The owner sends the message.** The client opens a new conversation of the project they chose, with the request
   written; nothing is sent by itself. If they went elsewhere meanwhile, they are not brought there.
 - **The agent compares, on the design's own terms**: it gives a picture of what it built, and the server draws the design at the

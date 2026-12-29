@@ -53,6 +53,24 @@ pub struct Things {
     file: Option<MadeSaved>,
 }
 
+impl Things {
+    /// The page of one of them shows, over the list's.
+    pub fn is_one_shown(&self) -> bool {
+        self.showing > 1
+    }
+
+    /// The file chosen in the open one; none for its first.
+    pub fn chosen_file(&self) -> Option<&str> {
+        self.open.as_ref()?.file.as_deref()
+    }
+
+    pub fn show_first_file(&mut self) {
+        if let Some(open) = &mut self.open {
+            open.file = None;
+        }
+    }
+}
+
 /// The one whose page is open.
 struct Open {
     made: Made,
@@ -148,7 +166,7 @@ pub fn answered(session: &mut Session, hub: &Arc<Hub>, key: &str, result: &Resul
         // One that ends says it too: the list is read once more, then stands as it is.
         session.made.shelf.changed();
         // The page of the open one is over that of the list, which stays.
-        if result.is_ok() && session.made.showing > 1 {
+        if result.is_ok() && session.made.is_one_shown() {
             read_open(session, Some(hub));
         }
     } else if key == LIST {

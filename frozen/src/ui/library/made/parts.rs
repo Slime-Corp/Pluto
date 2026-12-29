@@ -65,6 +65,8 @@ pub(super) struct Beside {
     building: Option<u64>,
     writing: Option<u64>,
     proposed: Option<Result<Proposed, String>>,
+    /// The request that `proposed` answered.
+    proposed_by: u64,
     /// The comparison that shows, and its pictures.
     compared: Option<String>,
     pictures: Option<Result<Vec<(String, Given)>, String>>,
@@ -179,7 +181,12 @@ impl App {
         // Beside the directions, no page says which one would be built.
         let is_open_choice = beside.body == Body::Directions && beside.parts.awaits_choice();
         let is_one = open.views.len() == 1 && beside.parts.look.is_none();
-        self.can_design() && is_one && !is_open_choice
+        let is_told = beside.is_known && beside.failure.is_none();
+        self.can_design()
+            && is_told
+            && is_one
+            && !is_open_choice
+            && !self.code_projects().is_empty()
     }
 
     pub(super) fn ask_parts(&mut self, id: &str) {
@@ -210,6 +217,9 @@ impl App {
             Call::Parts { id } if of_open(&id) => {
                 let Some(open) = open else { return };
                 let beside = &mut open.beside;
+                if number < beside.parts_by {
+                    return;
+                }
                 match result.and_then(|told| Parts::read(told).ok_or(UNREADABLE.into())) {
                     Ok(parts) => {
                         let had_look = beside.parts.look.is_some();
@@ -229,6 +239,12 @@ impl App {
                 if let Some(open) = open.filter(|open| open.made.id == id) {
                     open.beside.keeping.take_if(|kept| *kept == number);
                     if let Ok(parts) = &parts {
+                        // Beside the pictures, the page turns to the choice: the first file.
+                        let shown = open.file_name();
+                        let is_one = shown.is_some_and(|file| parts.direction(file).is_some());
+                        if is_one && open.beside.body == Body::Directions {
+                            open.show_first_file();
+                        }
                         open.beside.keep(number, parts.clone());
                     }
                 }
@@ -237,19 +253,22 @@ impl App {
                 }
             }
             Call::ProposedLook { id } if of_open(&id) => {
-                let Some(open) = open else { return };
+                let Some(open) = open.filter(|open| number >= open.beside.proposed_by) else {
+                    return;
+                };
                 let told = result.and_then(|told| Proposed::read(told).ok_or(UNREADABLE.into()));
                 let is_lost = told
                     .as_ref()
                     .is_err_and(|why| why == crate::ui::library::LOST);
                 if !(is_lost && matches!(open.beside.proposed, Some(Ok(_)))) {
-                    open.beside.proposed = Some(told);
+                    (open.beside.proposed, open.beside.proposed_by) = (Some(told), number);
                 }
             }
             Call::KeepLook { id, .. } => {
                 if let Some(open) = open.filter(|open| open.made.id == id) {
                     open.beside.writing = None;
                 }
+                let is_cut = matches!(&result, Err(why) if why == crate::ui::library::LOST);
                 let done = library_design::kept_look;
                 match result.and_then(|told| done(told).ok_or(UNREADABLE.into())) {
                     Ok(done) => {
@@ -259,14 +278,10 @@ impl App {
                     }
                     Err(why) => self.made_failed("Could not write DESIGN.md", why),
                 }
-                // Whatever came of it, both texts are shown as they are now.
-                if self
-                    .library
-                    .made
-                    .open
-                    .as_ref()
-                    .is_some_and(|open| open.made.id == id)
-                {
+                // Whatever came of it, both texts are shown as they are now; after a cut, they are
+                // asked again once the Library is heard.
+                let open = self.library.made.open.as_ref();
+                if !is_cut && open.is_some_and(|open| open.made.id == id) {
                     self.ask_parts(&id);
                 }
             }
@@ -309,10 +324,12 @@ impl App {
         let Some(open) = &self.library.made.open else {
             return;
         };
+        // Its page shows the file to build; elsewhere, the one opened last says nothing.
+        let shown = open.file_name().filter(|_| open.beside.body == Body::Page);
         let call = Call::Build {
             id: open.made.id.clone(),
             version: open.lasting(),
-            file: open.file_name().map(str::to_owned),
+            file: shown.map(str::to_owned),
             project,
         };
         let number = self.ask_design(call);
@@ -430,8 +447,10 @@ impl App {
             Wish::Compare(comparison) => self.show_comparison(comparison),
             Wish::Conversation(thread) => self.select_thread(Some(thread)),
             Wish::TryAgain => {
-                open.beside.failure = None;
-                self.ask_parts(&id);
+                // Without a connection, it is asked again once there is one.
+                if self.connected() {
+                    self.ask_parts(&id);
+                }
             }
         }
     }
@@ -521,18 +540,9 @@ impl App {
         line(ui, 4.0);
         note(ui, &proposed.about(), 13.0, theme::muted_foreground());
         let warning = theme::warning_foreground();
-        if let Some(problem) = &proposed.of.problem {
+        if let Some(problem) = &proposed.problem() {
             line(ui, 4.0);
             note(ui, problem, 13.0, warning);
-        }
-        if proposed.text.is_cut {
-            line(ui, 4.0);
-            note(
-                ui,
-                "It is too long to be shown whole, and so to be kept.",
-                13.0,
-                warning,
-            );
         }
         line(ui, 12.0);
         let mut wish = None;
@@ -587,6 +597,10 @@ impl App {
             if let Some(latest) = builds.find_map(|build| build.comparisons.first()) {
                 return Some(Wish::Compare(latest.id.clone()));
             }
+        }
+        let is_cut = matches!(&beside.pictures, Some(Err(why)) if why == crate::ui::library::LOST);
+        if is_cut && self.connected() {
+            return beside.compared.clone().map(Wish::Compare);
         }
         let shown = beside.compared.as_ref();
         let shown = shown.and_then(|id| beside.parts.compared(id));

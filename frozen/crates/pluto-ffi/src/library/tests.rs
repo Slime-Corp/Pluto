@@ -451,9 +451,31 @@ fn a_look_that_is_not_written_is_read_by_an_agent() {
     assert_eq!(launch["initialMessage"]["text"], "Read it.");
     assert_eq!(launch["runtimeMode"], "auto-accept-edits");
     assert_eq!(core.take_design(), None);
+    assert!(look().unwrap().busy, "until its thread started");
+    core.read_look();
+    assert_eq!(server.requests().len(), 0, "one agent");
     server.replies(&core, key, Ok(json!({})));
     let thread = key.strip_prefix("launch:").unwrap();
     assert_eq!(core.take_design().as_deref(), Some(thread));
+}
+
+#[test]
+fn a_look_is_read_again_each_time_the_page_opens() {
+    let core = core();
+    let server = with_a_look(&core);
+    let (key, _, payload) = server.requests().remove(0);
+    let mut told = json!({"projectId": payload["projectId"], "projectName": "Shop"});
+    server.replies(&core, &key, Ok(told.clone()));
+    core.choose_design(DesignChoice::Size, 1);
+    assert_eq!(server.requests().len(), 0, "known on this page");
+    core.open_design("website".into());
+    let look = || core.design().unwrap().look.unwrap();
+    assert_eq!(look().text, None, "what is known shows meanwhile");
+    let (key, method, _) = server.requests().remove(0);
+    assert_eq!(method, "libraryDesign.look");
+    told["now"] = json!({"text": "Ink is black.", "revision": "1"});
+    server.replies(&core, &key, Ok(told));
+    assert_eq!(look().text.as_deref(), Some("Ink is black."));
 }
 
 #[test]

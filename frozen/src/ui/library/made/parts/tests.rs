@@ -40,6 +40,8 @@ fn opened_in(size: Vec2, id: &str, parts: Value) -> (Client, FakeBrowser) {
         0,
         "nothing says what to show first"
     );
+    let build = "Build it\u{2026}";
+    assert!(!client.shows(build), "nothing says what would be built");
     let (parts_of, input) = key_of(&sent, "libraryDesign.partsOf");
     assert_eq!(input, json!({"id": id}));
     client.answer(&parts_of, Ok(parts));
@@ -140,6 +142,36 @@ fn a_direction_is_kept_and_let_go() {
             .any(|title| title == "Could not keep this direction")
     );
     assert!(client.shows("Loud is kept. The others stay here."));
+}
+
+#[test]
+fn the_kept_direction_is_built_and_not_the_one_looked_at() {
+    let (mut client, _browser) = opened("design:which", directions(None));
+    client.click_named("Open Quiet");
+    let (key, _) = asked(&mut client, "libraryMade.open");
+    client.answer(&key, Ok(given("quiet.html", 1)));
+    client.click("3 directions");
+    client.click_named("Keep it: Loud");
+    let (key, _) = asked(&mut client, "libraryDesign.keepDirection");
+    client.answer(&key, Ok(directions(Some("loud.html"))));
+    let build = |client: &mut Client| {
+        client.click("Build it\u{2026}");
+        client.click("Shop");
+        let (key, input) = asked(client, "libraryDesign.build");
+        client.answer(&key, Err("Not now."));
+        input
+    };
+    let first = json!({"id": "design:which", "projectId": "p"});
+    assert_eq!(
+        build(&mut client),
+        first,
+        "the first, which is the kept one"
+    );
+    client.click_named("Open Warm");
+    let shown = json!("warm.html");
+    assert_eq!(build(&mut client)["file"], shown, "it is the one on screen");
+    client.click("3 directions");
+    assert_eq!(build(&mut client), first);
 }
 
 #[test]
@@ -360,4 +392,54 @@ fn a_lost_connection_leaves_what_is_known() {
             .iter()
             .any(|title| title == "Could not keep this direction")
     );
+}
+
+#[test]
+fn a_connection_lost_while_a_look_is_written_leaves_both_texts() {
+    let (mut client, _browser) = opened("design:cut", look(false));
+    let (key, _) = asked(&mut client, "libraryDesign.proposedLook");
+    client.answer(&key, Ok(proposed(Some("# Old"))));
+    client.click("Replace DESIGN.md");
+    client.lose_connection();
+    assert!(client.shows("# Old") && client.shows("# Shop\n\n- Red\n- Inter"));
+    assert!(!client.shows("Try again"), "{:?}", client.texts());
+    let asks = |sent: &Sent| matches!(sent, Sent::Request(method, ..) if method.starts_with("libraryDesign."));
+    assert_eq!(client.sent().iter().filter(|sent| asks(sent)).count(), 1);
+}
+
+#[test]
+fn a_look_is_not_written_over_a_text_shown_in_part() {
+    let (mut client, _browser) = opened("design:long", look(false));
+    let (key, _) = asked(&mut client, "libraryDesign.proposedLook");
+    let mut told = proposed(Some("# Old"));
+    told["now"]["isCut"] = json!(true);
+    client.answer(&key, Ok(told));
+    assert!(client.mentions("Change it by hand."));
+    client.click("Replace DESIGN.md");
+    let sent = client.sent();
+    let writes = |sent: &Sent| matches!(sent, Sent::Request("libraryDesign.keepLook", ..));
+    assert!(!sent.iter().any(writes), "{sent:?}");
+}
+
+#[test]
+fn a_comparison_cut_on_its_way_is_asked_again() {
+    let (mut client, _browser) = opened("design:pair", builds());
+    client.click("Built (2)");
+    client.click("Home, wide");
+    client.sent();
+    client.lose_connection();
+    client.reconnect();
+    let (_, input) = asked(&mut client, "libraryDesign.comparison");
+    assert_eq!(input, json!({"build": "b2", "comparison": "c1"}));
+}
+
+#[test]
+fn an_older_look_never_takes_the_place_of_a_newer_one() {
+    let (mut client, _browser) = opened("design:order", look(false));
+    let (first, _) = asked(&mut client, "libraryDesign.proposedLook");
+    client.answer(LIVE, Ok(json!(2)));
+    let (second, _) = asked(&mut client, "libraryDesign.proposedLook");
+    client.answer(&second, Ok(proposed(Some("# New"))));
+    client.answer(&first, Ok(proposed(Some("# Old"))));
+    assert!(client.shows("# New") && !client.shows("# Old"));
 }

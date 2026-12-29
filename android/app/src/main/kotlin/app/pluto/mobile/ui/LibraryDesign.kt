@@ -112,8 +112,8 @@ private fun Direction(one: MadeDirection, place: Int, free: Boolean) {
 private fun OpenBuild() {
     val model = LocalModel.current
     LaunchedEffect(model.revision) {
-        if (model.nav.pages.lastOrNull() != Page.Made) return@LaunchedEffect
-        val project = model.core.takeBuild() ?: return@LaunchedEffect
+        val isHere = model.nav.pages.lastOrNull() == Page.Made
+        val project = model.core.takeBuild(isHere) ?: return@LaunchedEffect
         model.nav.reset()
         model.core.projectNewThread(project)
     }
@@ -181,17 +181,19 @@ fun MadePairPage() {
         }
         pair.note?.let { PageNote(it) }
         pair.failure?.let { PageNote("It could not be read. $it", P.warning) }
-        val names = pair.pictures
-        if (names == null) {
+        val pictures = pair.pictures
+        if (pictures == null) {
             if (pair.failure == null) LoadingNote()
             return@PageFrame
         }
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            names.forEachIndexed { place, name ->
+            pictures.forEachIndexed { place, one ->
+                val name = one.name
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     T(name, 14f, weight = FontWeight.Medium, lines = 1)
                     val picture = rememberImage("made:pair:${pair.id}:$place", name) { core.comparisonPicture(place.toUInt()) }
-                    if (picture == null) LoadingNote()
+                    if (picture == null && one.isMissing) PageNote("This picture could not be read.")
+                    else if (picture == null) LoadingNote()
                     else Image(
                         picture.bitmap,
                         name,

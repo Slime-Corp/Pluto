@@ -82,8 +82,11 @@ fn a_direction_is_seen_kept_and_opened() {
     assert_eq!(payload, json!({"id": ID, "file": "loud.html"}));
     assert!(core.made_parts().unwrap().busy.is_some());
     server.replies(&core, &key, Ok(directions(Some("loud.html"))));
+    core.read_made_again();
+    core.update(|app, _| lost(&mut app.session));
     let parts = core.made_parts().unwrap();
     assert!(parts.directions[1].kept && parts.busy.is_none());
+    assert_eq!(parts.failure, None);
     assert_eq!(
         parts.directions_about,
         "Loud is kept. The others stay here."
@@ -150,6 +153,8 @@ fn a_look_is_kept_as_it_was_shown() {
 fn a_design_is_handed_to_a_project_unless_its_page_was_left() {
     let core = core();
     let server = opened(&core, json!({"builds": []}));
+    // Its page, over the list's.
+    core.show_made(true);
     assert!(core.made_parts().unwrap().can_build);
     let projects = core.build_projects();
     let first = core.read(|app| super::projects(&app.session)[0].id.clone());
@@ -157,11 +162,11 @@ fn a_design_is_handed_to_a_project_unless_its_page_was_left() {
     core.build_made(0);
     let (key, payload) = asked(&server, "libraryDesign.build");
     assert_eq!(payload, json!({"id": ID, "projectId": first}));
-    assert_eq!(core.take_build(), None);
+    assert_eq!(core.take_build(true), None);
     let ready = json!({"build": "b", "projectId": first, "brief": "Build \u{201c}Shop\u{201d}."});
     server.replies(&core, &key, Ok(ready.clone()));
-    assert_eq!(core.take_build(), Some(first));
-    assert_eq!(core.take_build(), None, "once");
+    assert_eq!(core.take_build(true), Some(first.clone()));
+    assert_eq!(core.take_build(true), None, "once");
     assert_eq!(
         core.take_unsent("code".into()).as_deref(),
         Some("Build \u{201c}Shop\u{201d}.")
@@ -169,8 +174,98 @@ fn a_design_is_handed_to_a_project_unless_its_page_was_left() {
     core.build_made(0);
     let (key, _) = asked(&server, "libraryDesign.build");
     core.update(|app, hub| read(&mut app.session, hub, "design:q"));
-    server.replies(&core, &key, Ok(ready));
-    assert_eq!(core.take_build(), None, "another is open");
+    server.replies(&core, &key, Ok(ready.clone()));
+    assert_eq!(core.take_build(true), None, "another is open");
+    // Back to the list before the answer, or under another page as it comes.
+    core.update(|app, hub| read(&mut app.session, hub, ID));
+    for is_left in [true, false] {
+        core.build_made(0);
+        let requests = server.requests();
+        let (key, ..) = requests
+            .iter()
+            .find(|(_, method, _)| *method == "libraryDesign.build")
+            .unwrap();
+        if is_left {
+            core.show_made(false);
+        }
+        server.replies(&core, key, Ok(ready.clone()));
+        if is_left {
+            core.show_made(true);
+        } else {
+            assert_eq!(core.take_build(false), None, "under another page");
+        }
+        assert_eq!(core.take_build(true), None, "who left is not brought there");
+    }
+    assert_eq!(core.take_unsent("code".into()), None);
+}
+
+#[test]
+fn the_direction_that_is_kept_is_built_whichever_was_looked_at() {
+    let core = core();
+    let server = opened(&core, directions(None));
+    let built = || {
+        core.build_made(0);
+        let (key, payload) = asked(&server, "libraryDesign.build");
+        server.replies(&core, &key, Err("Not now"));
+        payload["file"].clone()
+    };
+    core.show_direction(0);
+    core.keep_direction(1);
+    let (key, _) = asked(&server, "libraryDesign.keepDirection");
+    server.replies(&core, &key, Ok(directions(Some("loud.html"))));
+    assert_eq!(built(), json!(null), "the first, which is the kept one");
+    core.show_direction(0);
+    assert_eq!(built(), json!(null), "Quiet was only looked at");
+    core.show_direction(1);
+    assert_eq!(built(), json!("loud.html"));
+}
+
+#[test]
+fn a_comparison_cut_on_its_way_is_asked_again() {
+    let core = core();
+    let build = json!({"id": "b", "projectName": "Shop", "comparisons": [{"id": "c",
+        "name": "Home"}]});
+    let server = opened(&core, json!({"builds": [build]}));
+    core.show_made(true);
+    core.open_comparison("c".into());
+    let (_, first) = asked(&server, "libraryDesign.comparison");
+    core.update(|app, _| lost(&mut app.session));
+    assert!(core.comparison().unwrap().failure.is_some());
+    core.read_made_again();
+    core.update(|app, hub| read(&mut app.session, hub, ID));
+    let requests = server.requests();
+    let again = requests
+        .iter()
+        .rfind(|(_, method, _)| *method == "libraryDesign.comparison");
+    let (key, _, payload) = again.expect("asked again");
+    assert_eq!(*payload, first);
+    server.replies(&core, key, Ok(json!({"pictures": []})));
+    assert_eq!(core.comparison().unwrap().failure, None);
+    core.update(|app, hub| read(&mut app.session, hub, ID));
+    let requests = server.requests();
+    let asks = |(_, method, _): &&(String, _, Value)| *method == "libraryDesign.comparison";
+    assert_eq!(requests.iter().filter(asks).count(), 0, "it is whole");
+}
+
+#[test]
+fn nothing_is_built_before_what_it_is_is_known() {
+    let core = core();
+    let server = opened(&core, json!({"builds": []}));
+    core.update(|app, hub| read(&mut app.session, hub, "design:q"));
+    let can_build = || core.made_parts().unwrap().can_build;
+    assert!(!can_build(), "not known yet");
+    let (key, _) = asked(&server, "libraryDesign.partsOf");
+    server.replies(&core, &key, Err("The disk is full"));
+    assert!(!can_build(), "it could not be read");
+    core.read_made_again();
+    core.update(|app, hub| read(&mut app.session, hub, "design:q"));
+    let requests = server.requests();
+    let (key, ..) = requests
+        .iter()
+        .rfind(|(_, _, payload)| payload["id"] == "design:q")
+        .unwrap();
+    server.replies(&core, key, Ok(directions(None)));
+    assert!(!can_build(), "no direction is kept");
 }
 
 #[test]
@@ -194,9 +289,12 @@ fn what_was_built_is_compared() {
     server.replies(&core, &key, Ok(pictures));
     let pair = core.comparison().unwrap();
     assert_eq!(pair.title, "Home in Shop");
-    assert_eq!(
-        pair.pictures.unwrap(),
-        ["The design".to_owned(), "What was built".into()]
+    let pictures = pair.pictures.unwrap();
+    let names: Vec<_> = pictures.iter().map(|one| one.name.as_str()).collect();
+    assert_eq!(names, ["The design", "What was built"]);
+    assert!(
+        pictures.iter().all(|one| one.is_missing),
+        "said, not waited for"
     );
     assert_eq!(core.comparison_picture(0), None);
 }

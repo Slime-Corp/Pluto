@@ -109,6 +109,12 @@ impl Detail {
         self.file.as_ref().map(|file| file.name.as_str())
     }
 
+    /// Leaves the chosen file for the first one, whose address is still to be asked.
+    pub(super) fn show_first_file(&mut self) {
+        self.file = None;
+        self.views.iter_mut().for_each(View::drop_address);
+    }
+
     /// The file that shows. One that was chosen stays so in a version that has it not.
     fn shown_file(&self) -> Option<&File> {
         let first = || self.whole.as_ref()?.file(None);

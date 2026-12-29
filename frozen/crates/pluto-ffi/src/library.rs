@@ -239,15 +239,16 @@ pub fn launched(session: &mut Session, key: &str, taken: bool) {
     }
 }
 
-/// Asks where the look of the project that the design takes it from is told, when it takes one.
-pub fn look_at(session: &mut Session, hub: &Arc<Hub>) {
+/// Asks where the look of the project that the design takes it from is told, when it takes one;
+/// `again` when it is known already too.
+pub fn look_at(session: &mut Session, hub: &Arc<Hub>, again: bool) {
     let looks = looks(session);
     let library = &session.library;
     let state = library.state.as_ref();
     let offer = state.and_then(|state| offered(state, &library.sheet, &looks));
     let project = offer.and_then(|offer| library.sheet.look_project(offer));
     let project = project.map(str::to_owned);
-    library_design::look_at(session, hub, project);
+    library_design::look_at(session, hub, project, again);
 }
 
 /// The connection is gone: what was asked is there to be asked again, and the server knows it for
@@ -412,7 +413,7 @@ impl Core {
         self.update(|app, hub| {
             app.session.library.sheet.turn_to(&id);
             app.session.library.started = None;
-            look_at(&mut app.session, hub);
+            look_at(&mut app.session, hub, true);
         });
     }
 
@@ -491,7 +492,7 @@ impl Core {
             if let Some(offer) = state.and_then(|state| offered(state, &library.sheet, &looks)) {
                 library.sheet.choose(offer, &choice.into(), place as usize);
             }
-            look_at(&mut app.session, hub);
+            look_at(&mut app.session, hub, false);
         });
     }
 

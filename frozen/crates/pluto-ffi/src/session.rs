@@ -939,6 +939,14 @@ impl Session {
         }
     }
 
+    /// Whether `key` was asked for in vain.
+    pub fn missed_asset(&self, key: &str) -> bool {
+        matches!(
+            self.assets.get(key),
+            Some(Asset::Missing | Asset::Failed(_))
+        )
+    }
+
     /// Whether the rule for what loads without a tap refused `key`.
     pub fn refused_asset(&self, key: &str) -> bool {
         matches!(self.assets.get(key), Some(Asset::Refused))

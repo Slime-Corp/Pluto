@@ -329,7 +329,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
   agent. A `DESIGN.md` that the code left behind is not noticed: it is read again when the owner asks. Claude asks before it reads the design
   handed over, which is outside the project, unless its conversation has full access. An agent of code without T3's tools
-  cannot compare. In a narrow window, the buttons over a design already went past its edge; "Build it…" is one more.
+  cannot compare. In a narrow window, the buttons over a design already went past its edge; "Build it…" is one more. On the
+  phone, the words to build a design come after those already typed for a new thread, rather than in their place. The place that builds take
+  on the server is counted at each hand-off, not at each comparison.
 - The Library's images ([LB3](library.md#lb3--images)). Grok Build is not offered: its drawing was not tried, and its terms say
   neither that images are in the plan nor how they count; they ask that its images name it. Of Antigravity, one model was
   tried, Gemini Neon; the others are offered on what its documentation says. That its images have run out is read in the words of

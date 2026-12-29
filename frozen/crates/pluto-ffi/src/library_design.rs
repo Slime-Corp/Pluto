@@ -47,7 +47,14 @@ struct Reading {
     model: Value,
     access: String,
     waits: bool,
+    /// Its thread, until the server took it or refused it.
     launch: Option<String>,
+}
+
+impl Reading {
+    fn is_on_its_way(&self) -> bool {
+        self.waits || self.launch.is_some()
+    }
 }
 
 /// What each picture of a comparison is of, or why there is none.
@@ -64,6 +71,8 @@ struct Beside {
     /// What is waited for.
     busy: Option<&'static str>,
     proposed: Option<Result<Proposed, String>>,
+    /// The request that `proposed` answered.
+    proposed_by: u64,
     /// The comparison that is open, and what its pictures are of.
     compared: Option<(String, Option<PictureNames>)>,
 }
@@ -109,6 +118,22 @@ pub fn read(session: &mut Session, hub: &Arc<Hub>, id: &str) {
     if gives_a_look {
         ask(session, hub, Call::ProposedLook { id: id.into() });
     }
+    // A cut took the pictures that were on their way.
+    if let Some((comparison, names)) = &session.design.beside.compared {
+        let has = |place| session.ready_asset(&pair_key(comparison, place)).is_some();
+        let is_whole = matches!(names, Some(Ok(names)) if (0..names.len()).all(has));
+        if !is_whole {
+            let comparison = comparison.clone();
+            ask_comparison(session, hub, comparison);
+        }
+    }
+}
+
+fn ask_comparison(session: &mut Session, hub: &Arc<Hub>, comparison: String) {
+    let found = session.design.beside.parts.compared(&comparison);
+    if let Some(build) = found.map(|(build, _)| build.id.clone()) {
+        ask(session, hub, Call::Comparison { build, comparison });
+    }
 }
 
 /// Hears the answer to what this module asked by `key`.
@@ -126,12 +151,21 @@ pub fn lost(session: &mut Session) {
     for (number, call) in std::mem::take(&mut session.design.calls) {
         told(session, None, number, call, &Err(LOST.into()));
     }
+    // A thread that the link sends again is still on its way.
+    let launch = session.design.reading.as_ref();
+    let launch = launch.and_then(|reading| reading.launch.clone());
+    if let Some(key) = launch.filter(|key| !session.is_sending(key)) {
+        launched(session, &key, false);
+    }
 }
 
 /// The server took the thread `key` (`launch:…`), or refused it. Returns the thread that read a look.
 pub fn launched(session: &mut Session, key: &str, taken: bool) -> Option<String> {
     let ours = |reading: &mut Reading| reading.launch.as_deref() == Some(key);
     if !taken {
+        // Asked again, it is the same design.
+        let reading = session.design.reading.as_mut()?;
+        reading.launch.take_if(|launch| launch == key);
         return None;
     }
     session.design.reading.take_if(ours)?;
@@ -167,7 +201,7 @@ fn told(
                 session.show_toast(format!("Could not have the look read: {}", sentence(&why)));
             }
         }
-        Call::Parts { id } if is_open(&id) => {
+        Call::Parts { id } if is_open(&id) && number >= beside.parts_by => {
             match result.and_then(|told| Parts::read(told).ok_or(UNREADABLE.into())) {
                 Ok(parts) => {
                     let had_look = beside.parts.look.is_some();
@@ -179,6 +213,8 @@ fn told(
                         ask(session, hub, Call::ProposedLook { id });
                     }
                 }
+                // What is known stays through a cut: it is asked again after it.
+                Err(why) if beside.is_known() && why == LOST => {}
                 Err(why) => beside.failure = Some(why),
             }
         }
@@ -189,7 +225,13 @@ fn told(
                 beside.busy = None;
             }
             match parts {
-                Ok(parts) if is_open => beside.keep(number, parts),
+                Ok(parts) if is_open => {
+                    let shown = session.made.chosen_file();
+                    if shown.is_some_and(|file| parts.direction(file).is_some()) {
+                        session.made.show_first_file();
+                    }
+                    beside.keep(number, parts);
+                }
                 Ok(_) => {}
                 Err(why) => {
                     let why = sentence(&why);
@@ -197,11 +239,11 @@ fn told(
                 }
             }
         }
-        Call::ProposedLook { id } if is_open(&id) => {
+        Call::ProposedLook { id } if is_open(&id) && number >= beside.proposed_by => {
             let told = result.and_then(|told| Proposed::read(told).ok_or(UNREADABLE.into()));
             let is_lost = told.as_ref().is_err_and(|why| why == LOST);
             if !(is_lost && matches!(beside.proposed, Some(Ok(_)))) {
-                beside.proposed = Some(told);
+                (beside.proposed, beside.proposed_by) = (Some(told), number);
             }
         }
         Call::KeepLook { id, .. } => {
@@ -227,8 +269,9 @@ fn told(
             if waits {
                 beside.busy = None;
             }
+            let is_shown = session.made.is_one_shown();
             match asked {
-                Ok(asked) if waits => designs.built = Some(asked),
+                Ok(asked) if waits && is_shown => designs.built = Some(asked),
                 Ok(_) => {}
                 Err(why) => {
                     let why = sentence(&why);
@@ -275,6 +318,11 @@ const KEEPING: &str = "Keeping it\u{2026}";
 const WRITING: &str = "Writing DESIGN.md\u{2026}";
 
 impl Beside {
+    /// The server said what there is, once.
+    fn is_known(&self) -> bool {
+        self.parts_by > 0
+    }
+
     fn keep(&mut self, number: u64, parts: Parts) {
         if number >= self.parts_by {
             (self.parts, self.parts_by) = (parts, number);
@@ -303,19 +351,26 @@ fn start_reading(session: &mut Session, asked: &LookAsked) -> Result<(), String>
     asked.place.lead(&mut input);
     match session.launch(&thread, input, READER.into(), String::new()) {
         true => Ok(()),
-        false => Err(session.not_sent().into()),
+        false => {
+            launched(session, &format!("launch:{thread}"), false);
+            Err(session.not_sent().into())
+        }
     }
 }
 
-/// Asks for the look of `project`, unless it is known.
-pub fn look_at(session: &mut Session, hub: &Arc<Hub>, project: Option<String>) {
+/// Asks for the look of `project`, unless it is known; `again` even so, since its file may have
+/// changed: what is known shows meanwhile.
+pub fn look_at(session: &mut Session, hub: &Arc<Hub>, project: Option<String>, again: bool) {
     let seen = session.design.seen.as_ref().map(|(of, _)| of);
     let Some(project) = project.filter(|_| can(session)) else {
         session.design.seen = None;
         return;
     };
-    if seen != Some(&project) {
+    let is_new = seen != Some(&project);
+    if is_new {
         session.design.seen = Some((project.clone(), None));
+    }
+    if is_new || again {
         ask(session, hub, Call::Look { project });
     }
 }
@@ -337,10 +392,7 @@ pub struct DesignLook {
 pub fn look(session: &Session) -> Option<DesignLook> {
     let designs = &session.design;
     let (_, told) = designs.seen.as_ref()?;
-    let busy = designs
-        .reading
-        .as_ref()
-        .is_some_and(|reading| reading.waits);
+    let busy = designs.reading.as_ref().is_some_and(Reading::is_on_its_way);
     Some(match told.as_ref()? {
         Err(why) => DesignLook {
             about: why.clone(),
@@ -427,9 +479,17 @@ pub struct MadePair {
     pub id: String,
     pub title: String,
     pub note: Option<String>,
-    /// What each picture is of, in order; none while they are asked.
-    pub pictures: Option<Vec<String>>,
+    /// In order; none while they are asked.
+    pub pictures: Option<Vec<MadePairPicture>>,
     pub failure: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct MadePairPicture {
+    /// What it is of.
+    pub name: String,
+    /// It could not be read, and will not come.
+    pub is_missing: bool,
 }
 
 #[uniffi::export]
@@ -439,7 +499,7 @@ impl Core {
         self.update(|app, hub| {
             let session = &mut app.session;
             session.design.seen = None;
-            crate::library::look_at(session, hub);
+            crate::library::look_at(session, hub, false);
         });
     }
 
@@ -456,7 +516,7 @@ impl Core {
             };
             let project = project.clone();
             let before = session.design.reading.take();
-            if before.as_ref().is_some_and(|reading| reading.waits) {
+            if before.as_ref().is_some_and(Reading::is_on_its_way) {
                 session.design.reading = before;
                 return;
             }
@@ -517,7 +577,9 @@ impl Core {
                 directions_about: parts.about_directions(),
                 look: parts.look.as_ref().map(|look| look.about()),
                 builds: builds.collect(),
-                can_build: parts.look.is_none()
+                can_build: beside.is_known()
+                    && beside.failure.is_none()
+                    && parts.look.is_none()
                     && !parts.awaits_choice()
                     && !projects(session).is_empty(),
                 busy: beside.busy.map(str::to_owned),
@@ -587,14 +649,12 @@ impl Core {
                 },
                 Some(Ok(proposed)) => {
                     let now = proposed.of.now.as_ref().filter(|_| !proposed.is_kept());
-                    let long = "It is too long to be shown whole, and so to be kept.";
-                    let long = proposed.text.is_cut.then(|| long.to_owned());
                     let can = proposed.keep(&beside.id).is_some();
                     MadeLook {
                         about: proposed.about(),
                         now: now.map(|now| now.text.clone()),
                         proposed: Some(proposed.text.text.clone()),
-                        problem: proposed.of.problem.clone().or(long),
+                        problem: proposed.problem(),
                         verb: can.then(|| proposed.verb().to_owned()),
                         busy: beside.busy == Some(WRITING),
                     }
@@ -625,6 +685,7 @@ impl Core {
         let project = self.read(|app| projects(&app.session).into_iter().nth(place as usize));
         self.change_design(HANDING, |beside| {
             let (id, version, file) = shown.filter(|(id, ..)| *id == beside.id)?;
+            let file = beside.parts.to_build(file);
             Some(Call::Build {
                 id,
                 version,
@@ -636,10 +697,12 @@ impl Core {
 
     /// The project of a new thread that is to build the open one, once: the composer of new threads
     /// then has what to ask.
-    pub fn take_build(&self) -> Option<String> {
+    /// It is dropped when the page of the design is no longer the one on the screen: who left stays
+    /// where they went.
+    pub fn take_build(&self, is_here: bool) -> Option<String> {
         // Nothing changes for the other screens: no notification.
         let mut app = self.hub.lock();
-        let asked = app.session.design.built.take()?;
+        let asked = app.session.design.built.take().filter(|_| is_here)?;
         let unsent = app.session.unsent.entry(Target::Code.key());
         unsent.or_default().push(asked.brief);
         Some(asked.project)
@@ -649,13 +712,10 @@ impl Core {
         self.update(|app, hub| {
             let session = &mut app.session;
             let beside = &mut session.design.beside;
-            let Some((build, _)) = beside.parts.compared(&id) else {
-                return;
-            };
-            let build = build.id.clone();
-            beside.compared = Some((id.clone(), None));
-            let comparison = id;
-            ask(session, hub, Call::Comparison { build, comparison });
+            if beside.parts.compared(&id).is_some() {
+                beside.compared = Some((id.clone(), None));
+                ask_comparison(session, hub, id);
+            }
         });
     }
 
@@ -664,6 +724,10 @@ impl Core {
             let beside = &app.session.design.beside;
             let (id, names) = beside.compared.as_ref()?;
             let (build, one) = beside.parts.compared(id)?;
+            let picture = |(place, name): (usize, &String)| MadePairPicture {
+                name: name.clone(),
+                is_missing: app.session.missed_asset(&pair_key(id, place)),
+            };
             Some(MadePair {
                 id: one.id.clone(),
                 title: format!("{} in {}", one.name, build.project_name),
@@ -671,7 +735,7 @@ impl Core {
                 pictures: names
                     .as_ref()
                     .and_then(|names| names.as_ref().ok())
-                    .cloned(),
+                    .map(|names| names.iter().enumerate().map(picture).collect()),
                 failure: names
                     .as_ref()
                     .and_then(|names| names.as_ref().err())

@@ -121,10 +121,27 @@ impl Proposed {
         }
     }
 
-    /// Writes it, unless it cannot be, is there already or was not shown whole. The server refuses when either text is no
+    /// Why it cannot be written.
+    pub fn problem(&self) -> Option<String> {
+        let now = self.of.now.as_ref();
+        if self.of.problem.is_some() || self.is_kept() {
+            self.of.problem.clone()
+        } else if self.text.is_cut {
+            Some("It is too long to be shown whole, and so to be kept.".into())
+        } else if now.is_some_and(|now| now.is_cut) {
+            Some(format!(
+                "What {LOOK_FILE} says now is too long to be shown whole, and so to be replaced. \
+                 Change it by hand."
+            ))
+        } else {
+            None
+        }
+    }
+
+    /// Writes it, unless it cannot be or is there already. The server refuses when either text is no
     /// longer the one that was shown.
     pub fn keep(&self, id: &str) -> Option<Call> {
-        let can = self.of.problem.is_none() && !self.is_kept() && !self.text.is_cut;
+        let can = self.problem().is_none() && !self.is_kept();
         can.then(|| Call::KeepLook {
             id: id.to_owned(),
             revision: self.text.revision.clone(),
@@ -308,6 +325,15 @@ impl Parts {
     /// The direction that starts with that file.
     pub fn direction(&self, file: &str) -> Option<&Direction> {
         self.directions.iter().find(|one| one.file == file)
+    }
+
+    /// The file to build when `chosen` was opened last, or none for the first, which is the kept
+    /// direction: another that was only looked at is not built in its place.
+    pub fn to_build(&self, chosen: Option<String>) -> Option<String> {
+        chosen.filter(|file| {
+            let direction = self.direction(file);
+            !self.has_kept() || direction.is_none_or(|one| self.is_kept(one))
+        })
     }
 
     /// "Quiet is kept. The others stay here."; or what there is to do.
@@ -499,9 +525,16 @@ mod tests {
         assert_eq!(same.keep("design:l"), None);
         let link = proposed(text("old", "1"), json!("It is a link."));
         assert_eq!(link.keep("design:l"), None);
+        assert_eq!(link.problem().as_deref(), Some("It is a link."));
         let mut long = proposed(json!(null), json!(null));
         long.text.is_cut = true;
         assert_eq!(long.keep("design:l"), None);
+        assert!(long.problem().unwrap().starts_with("It is too long"));
+        // What stands there was not seen whole either.
+        let mut over_long = proposed(text("old", "1"), json!(null));
+        over_long.of.now.as_mut().unwrap().is_cut = true;
+        assert_eq!(over_long.keep("design:l"), None);
+        assert!(over_long.problem().unwrap().contains("by hand"));
     }
 
     #[test]
@@ -511,6 +544,23 @@ mod tests {
         told["setAside"] = json!("looks/shop.md");
         assert!(kept_look(&told).unwrap().ends_with("is in looks/shop.md."));
         assert_eq!(kept_look(&json!({})), None);
+    }
+
+    #[test]
+    fn the_kept_direction_is_built_whichever_was_opened() {
+        let told = |kept: Value| {
+            let one = |file: &str| json!({"name": file, "file": file, "type": "page"});
+            let all = [one("quiet.html"), one("loud.html")];
+            Parts::read(&json!({"directions": {"all": all, "kept": kept}, "builds": []})).unwrap()
+        };
+        let built = |parts: &Parts, file: &str| parts.to_build(Some(file.into()));
+        let kept = told(json!("loud.html"));
+        assert_eq!(built(&kept, "quiet.html"), None);
+        assert_eq!(built(&kept, "loud.html").as_deref(), Some("loud.html"));
+        assert_eq!(built(&kept, "help.html").as_deref(), Some("help.html"));
+        assert_eq!(kept.to_build(None), None);
+        let open = told(json!(null));
+        assert_eq!(built(&open, "quiet.html").as_deref(), Some("quiet.html"));
     }
 
     fn parts() -> Parts {
