@@ -645,6 +645,21 @@ receives when it does not load its tools on demand, as Claude Code does.
 | Added to the server's package | Pillow for the checks, and seven small Python files; Blender is the computer's own |
 | What the tool `blender_live` and the words on Blender in `make_file` add to the list of tools that an agent receives | 942 bytes, from 69,809 to 70,751 |
 
+## Videos of Blender's and sounds (LB7)
+
+[LB7](library.md#lb7--blender-3d-video-and-audio), measured on 2026-12-29 on the owner's desktop (RX 9070 XT, host Blender 5.3.1),
+by the server's own tests and one real request. Other sessions were building: the load was 16 to 30 on 16 threads, so a calm
+machine does better.
+
+| What | Figure |
+|---|---|
+| A 3D title, 90 pictures of 1920 × 1080 at 30 a second, EEVEE on the graphics card, from the call to the answer, weighing and check included | 46.7 s, for an MP4 of 1.6 MB |
+| Cycles on the processor, 480 × 270, 128 samples, 4 threads | about 8 s a picture |
+| The check of a stereo sound of 29 minutes | 14.5 s |
+| Each of the five tests with the real Blender: progress, a sound under a video that is there, a transparent `.webm` with sound, refusals before drawing, the processor alone, a simulation | 24 to 41 s |
+| What the words on sounds, voices and Blender's videos add to the list of tools that an agent receives | 754 bytes, from 71,683 to 72,437 |
+| Added to the server's package | small Python files alone: numpy and ffmpeg were there |
+
 ## Alerts on the phone
 
 [PH3](mobile.md), on 2026-12-28, on the owner's desktop with other work beside: the packaged server of the branch
