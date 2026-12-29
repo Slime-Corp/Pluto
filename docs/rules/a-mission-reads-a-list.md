@@ -20,9 +20,9 @@ All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 - **The list, its next pages, and the page of each item that may suit** (owner, 2026-12-29). The person's yes is for
   that site alone: another host, by a link or a redirect, is refused. Refused by the owner: the list alone, which
   omits the charges on 87 % of the French cards measured.
-- **It goes on to the next page while the last one held something new**, five pages at most, and once a day reads all
-  five: not every list is in the order of dates. Beyond them it says that there is more. A look that was cut starts
-  the next time at the page it missed.
+- **It goes on to the next page while the last one held something new**, five pages at most, and reads all five when
+  it has not for a day: not every list is in the order of dates. Beyond them it says that there is more. A look that
+  was cut starts the next time at the page it missed.
 - **A site that refuses a plain reader is said to refuse it.** Nothing is done to pass for a person.
 - **The server tells the items apart, without a model**: by the list that the page publishes for machines, else by
   what repeats in it. Refused: a model that cuts the page, at a call a look.

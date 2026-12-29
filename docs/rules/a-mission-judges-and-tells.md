@@ -18,8 +18,9 @@ All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
   believe a card's amount, where "720 €" may leave out 95 € of charges.
 - **One call without a tool**, through [the gate](the-bot.md#what-wakes-a-model): the question, the sentences to keep
   in mind and some items in, a verdict for each out: suits, does not, or not known. It knows what the person looks
-  for, unlike the Bot's other readings, and nothing else of them. What it says loses its links.
-- **Four new items or fewer have their pages opened at once.** Of more, a first call rules out from the cards, and
+  for, which the Bot's other readings [never do](the-bot.md#what-wakes-a-model), and nothing else of them. A verdict
+  for an item that was not given is dropped. What it says loses its links.
+- **Four new items or fewer have their pages opened right away.** Of more, a first call rules out from the cards, and
   only the others' pages are opened. The newest go first.
 - **Each verdict rests on words of its own item**, a refusal too, or becomes "not known". One listing may try to have
   its neighbours refused. This lowers that risk and does not remove it, so what was refused stays listed, with why.
@@ -51,6 +52,7 @@ All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 - **"Not this one" and "This one suits" win over the model**, for that item, whatever the question becomes.
 - **A sentence to keep in mind is typed by the person.** The model's reason is never offered as one: a listing may
   have written it. It stays in the mission, and out of [the memory](memory.md).
-- **A changed question has judged again what is still there.** An answer to the earlier question is dropped.
+- **A changed question, or sentence to keep in mind, has judged again at once what is still there.** An answer to the
+  earlier one is dropped.
 - **The conversation proposes a mission, and never starts it**: its yes opens the filled form, then what was read.
   What the Bot's agent reads of a mission's finds counts as [a text from outside](the-bots-rights.md#the-rights).

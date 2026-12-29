@@ -22,10 +22,10 @@ All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 - **That file owns all that is the mission's**: what was asked and each version of it, its state, its limits, the
   model allowed, the pages' validators, the items, their dated excerpts, the verdicts, the person's corrections, the
   journal, and whether each report was told. Refused: what was asked in `bot.json` and what was found in the file. Two
-  owners lose finds, tell them twice, or bring back a mission that was erased.
-- **`bot.json` keeps what is the Bot's**: the pause, the wakes counted by the gate, the sites that asked to wait, the
-  notices. A mission's notice is of the kind `summary`, with each mission and report that it tells beside it. So BT3
-  raises no version there, and a server put back keeps its reminders.
+  owners lose finds, or tell them twice.
+- **`bot.json` keeps what is the Bot's**: the pause, the wakes counted by the gate, each with its mission, the sites
+  that asked to wait, the notices. A mission's notice is of the kind `summary`, with each mission and report that it
+  tells beside it. So BT3 raises no version there, and a server put back keeps its reminders.
 - **What a look saw is written with what it means**, validators and items in one transaction: else a cut between the
   two would answer "not changed" for ever over an item that nobody saw.
 - **A report is written untold, then the notice, then told.** After a stop, a report that a notice names already is
@@ -35,7 +35,7 @@ All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 
 - **A damaged file concerns its mission alone.** It is set aside, never deleted, and the day's copy takes its place.
   The mission then stays paused until the person resumes it, and says what it lost: since the copy they may have ended
-  it, or refused items. Without a copy it shows as unreadable, and can be erased.
+  it, or refused items, which may be told again. Without a copy it shows as unreadable, and can be erased.
 - **The copy is made once a day, after the file was checked.** The check reads the file's structure: a letter changed
   inside a text passes.
 - **A stop holds even when the disk refuses it**, until the server restarts, as the Bot's pause does; the person is
@@ -58,9 +58,10 @@ All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 ### Limits
 
 - **Twenty readings in 24 hours for a mission, at first** (owner), changed for each one, within [the Bot's own
-  limit](the-bot.md#what-wakes-a-model). The form says how many the first look needs, and how many are left to all.
+  limit](the-bot.md#what-wakes-a-model). The form says how many the first look needs, and how many are left for the
+  whole Bot.
 - **Three months at first** (owner), another date being the person's to choose. It says so three days before, a
-  gesture extends it, and it then ends and stays readable. Refused by the owner: without an end, where a forgotten one
+  gesture extends it, else it ends and stays readable. Refused by the owner: no end, where a forgotten one
   goes on spending.
 - **The others are the server's**, each reached out loud:
 

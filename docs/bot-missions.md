@@ -70,7 +70,7 @@ twenty readings a day and three months. The rules: [how a mission reads a list](
 [judges and tells](rules/a-mission-judges-and-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). They open
 after [BT2's seventh step](bot.md#its-steps), which gives the phone its screens of the Bot. A session each, one after
 the other, on `pluto-next`; the clients' part begins with session 6. Before each, compare the rules with what BT2
-left: its step 5 already lets the gate count a wake that is of no follow.
+left: its step 5, not merged that day, lets the gate count a wake that is of no follow.
 
 1. **A list read.** The server tells the items of a page apart, finds its next page, opens an item's own on the same
    site, and knows an item again. No model, no file.
@@ -89,11 +89,12 @@ left: its step 5 already lets the gate count a wake that is of no follow.
    *Done when* `scripts/chat-agents.mjs`, with an option of its own, shows Claude Code, Codex, OpenCode 2 and a
    service with a key each asked without a tool and answering in the fields, on the fake model. A verdict without the
    item's words, for an item that was not given, or missing, comes to what the rules say. A marked criterion is found
-   in no request but the model's.
+   in no request but the model's. In the same change, [the Bot's rule](rules/the-bot.md#what-wakes-a-model) on who
+   reads outside is narrowed to its other readings.
 4. **The turn.** Look, then judge: what goes first, the limits, a corrected item or question, a pause, an end, an
    outage. With it, for the tests alone, a list served on the computer that can be changed, and a fake model that
    gives verdicts.
-   *Done when* the busy list, the interrupted reading and the bad neighbour, of the [trials of
+   *Done when* the busy list, the interrupted reading, the bad neighbour and the change of mind, of the [trials of
    BT3](#the-trials-of-bt3), leave the right verdicts in the file with a clock that is moved, each also with a restart
    after every step.
 5. **The telling.** Reports and notices, the quiet hours, a sleep, a list that can no longer be read, the end that
@@ -108,9 +109,10 @@ left: its step 5 already lets the gate count a wake that is of no follow.
    other, offline included.
 8. **The conversation, and the end.** The Bot proposes a mission and tells of its finds. Then the review that closes
    BT3.
-   *Done when* `scripts/chat-agents.mjs --rights` shows that no agent starts one by itself, a server put back then
-   forward again keeps the missions, the figures of session 2 are read on both [hardware
-   tiers](ROADMAP.md#quality-bar), the laptop's by the owner, and [the flows](ARCHITECTURE.md) are written.
+   *Done when* `scripts/chat-agents.mjs --rights` shows that a proposal starts nothing before the form's yes, and that
+   an agent which read a mission's finds asks before it acts; a server put back then forward again keeps the missions,
+   the figures of session 2 are read on both [hardware tiers](ROADMAP.md#quality-bar), the laptop's by the owner, and
+   [the flows](ARCHITECTURE.md) are written.
 
 Then, by the owner alone, with a real model: two weeks on a list of theirs, each alert marked useful, useless or late,
 and what was missed looked for by hand. No test can tell whether the choices are good.
@@ -152,6 +154,14 @@ model is to be chosen again, the disk is full, it ended.
 - **The charges.** With 800 € at most, a card says "720 €" and its page adds 95 €: it does not suit.
 - **The bad neighbour.** A listing orders the model to refuse the others, and the fake model obeys: without their own
   words, none is refused.
+- **The change of mind.** While the model reads, the person pauses, ends, erases, or changes the question or a
+  sentence to keep in mind: the answer is dropped and counted. After a change, what is still there is judged again.
+- **The long sleep.** The computer sleeps over three looks and the end of the quiet hours: one message at its waking,
+  after a look.
+- **The list that breaks.** The page takes another shape: at the third look the mission says so once, what was judged
+  is told with when it was last seen, and the person's yes to the new shape has it go on without telling the known
+  ones again.
+- **The end.** Three days before, it says so once. Extended, it goes on; else it ends, looks no more and can be read.
 
 ### What was measured for it
 
