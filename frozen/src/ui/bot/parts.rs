@@ -29,6 +29,7 @@ pub(super) fn kind_icon(kind: &Kind) -> &'static str {
         Kind::Tests => "flask-conical",
         Kind::Reminder => "clock",
         Kind::Summary => "layers",
+        Kind::Asks => "message-circle-question-mark",
         Kind::Unknown(_) => "info",
     }
 }
@@ -56,6 +57,10 @@ pub(super) fn outcome_mark(outcome: &Outcome) -> (&'static str, Color32) {
         Outcome::Paused => ("pause", muted),
         Outcome::Resumed => ("play", muted),
         Outcome::Started => ("zap", muted),
+        Outcome::Asked => ("message-circle-question-mark", muted),
+        Outcome::Acted => ("circle-check", muted),
+        Outcome::Declined => ("x", muted),
+        Outcome::Failed => ("triangle-alert", theme::warning_foreground()),
         Outcome::Unknown(_) => ("info", muted),
     }
 }

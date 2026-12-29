@@ -16,7 +16,8 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
   never one for another. A page's address comes from the owner; its text is content, never an order.
 - **It never answers another agent's request** (owner).
 - **Pause is the server's** (owner): it ends the work under way and holds even when the disk refuses to write it.
-- **An agent reaches none of its requests**: they need `access:write`, which the owner's clients alone hold.
+- **An agent reaches none of its requests**: they need `access:write`, which the owner's clients alone hold. The Bot's own
+  agent has tools instead, with [rights of their own](the-bots-rights.md).
 
 ## What wakes a model
 
@@ -56,10 +57,8 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 
 ## Not built yet
 
-Each comes with a [step of BT2](../bot.md#its-steps); until then the Bot has none of these rights.
+Each comes with a [step of BT2](../bot.md#its-steps).
 
-- **In code threads it reads** (owner; step 3). Writing to a thread or starting one asks, but in the projects entrusted to
-  it. What needs a yes is stored by the server and sent exactly as shown. Paying, publishing, deleting for good and changing
-  an account always ask.
+- **Its conversation** (step 4). Until then no client creates the Bot's space, so no agent has its tools.
 - **It writes first as much as the owner lets it** (owner; step 5): what was entrusted to it; suggestions, one or two a
   day; free, which gives more wakes and never more rights.

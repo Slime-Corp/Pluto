@@ -25,7 +25,7 @@ pub(in crate::ui) const GAP: f32 = 20.0;
 /// Two fields stand side by side from this width.
 const PAIRED: f32 = 420.0;
 /// The highest a read-only text is before it scrolls (`max-h-64`).
-pub(super) const TEXT_MAX: f32 = 256.0;
+pub(in crate::ui) const TEXT_MAX: f32 = 256.0;
 /// Of what is said above a dialog's buttons, which stay in the window.
 const WARNING_LINES: usize = 8;
 
@@ -434,7 +434,7 @@ pub(in crate::ui) fn labeled(
 }
 
 /// Several lines to type, that scroll once they are higher than `height`.
-pub(super) fn text_area(
+pub(in crate::ui) fn text_area(
     ui: &mut Ui,
     id: Id,
     called: &str,
