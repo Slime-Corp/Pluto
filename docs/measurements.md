@@ -575,7 +575,9 @@ sandbox has:
 
 - The nine left out in silence are signs without a letter (`←`, `'_`), or a word that the page has elsewhere without; the one of
   another page is on both; the seven cuts not found keep a piece too short to be looked for.
-- To read a page's words takes 3 ms, 86 ms for the longest; to look for a quote, 0.02 ms.
+- To read a page's words takes 7 ms, 200 ms for the longest; to look for a quote, 0.03 ms.
+- **A page of 3 MB made to be slow**, all unclosed marks: the server answers others after 115 ms at most, for it reads the page in
+  pieces, and gives it up after the 20 seconds that a page has.
 
 How: `scripts/chat-agents.mjs <agent> --research`, half a minute for each agent; the pages by a throwaway script over `/nix/store`.
 
