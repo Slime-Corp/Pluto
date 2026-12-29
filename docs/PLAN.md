@@ -34,8 +34,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
   - **The Bot**: BT2 (now; [The Bot](bot.md)), whose conversation and memory wait for CH3. PH3, alerts that
     arrive on the phone, is built and waits for [a week on the owner's](mobile.md#checked-by-hand).
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
-    (now), then LB5; and LB2, the versions, the export and the list of what was made (done), then the comments (now); LB4, the
-    spreadsheets, 3D objects and videos (now).
+    (now), then LB5; and LB2, the versions, the export and the list of what was made (done), then the comments (now);
+    LB4, the spreadsheets, 3D objects and videos, is done.
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
   None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
