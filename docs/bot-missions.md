@@ -18,11 +18,13 @@ Repeat with a restart and with the user picking up the work on the other device.
 | Follow the evidence on this question for my thesis. | Find a paper outside the initial list. Link it to its preprint. A correction changes the conclusion. Update the cited brief and tell the reader what changed. |
 | Tell me when my competitors change what a plan includes. | Ignore a redesign. Catch the loss of a benefit even at the same price. Show the dated terms on both sides. |
 | Bring me ideas for my next exhibition each Friday. | Explain the selection with sources. Drop an idea the artist rejected. Deliver the requested brief even in a quiet week, with any gaps stated. |
-| Help me keep the promises I make. | Distinguish an offer from a commitment in authorised conversations. Notice an approaching deadline. Suppress the reminder if a later reply settles it. Prepare a draft without sending anything. |
+| Help me keep the promises I make. | Start with a conversation the person supplies. Distinguish an offer from a commitment. Notice an approaching deadline. Suppress the reminder if a later reply settles it. Prepare a draft without sending anything. Live mail is a separate [later capability](bot.md#later). |
 | Follow my projects weekly and warn me sooner about serious issues. | Compare upstream changes with actual pinned revisions and plans. Distinguish merged, released, fixed in the repository and confirmed deployed. Say when the last is unknown. Group shared causes without disclosing a private project. |
 
-Keep a seventh occupation and request out of the examples used to build the feature. Give it only sources and
-actions already supported. If it needs a new feature for that occupation, the design fails.
+Test a request from another field that the builders have never seen. Where Pluto can already reach the
+sources and perform the actions, adding a feature for that occupation counts as a failure. Also collect requests
+before telling people what Pluto supports. Count those blocked by missing access, tools or availability in the
+total. Report what people could actually finish.
 
 ## What survives a failure
 
@@ -35,12 +37,19 @@ These are proposed checks for the next Bot. The [existing rules](rules/the-bot.m
   observation from timely coverage. A server that was off cannot promise an immediate warning.
 - Test an unavailable model, an exhausted allowance and two jobs starting together. A skipped judgement
   leaves a visible gap. Facts that the server verified still stand. An unknown cost stays unknown.
+- Ten checks fall due together. One relevant item appears just as the allowance runs out. Restart, let
+  the allowance recover and keep the page unchanged. The item must still be considered. If it has since
+  vanished, do not report it as available. A rejection applies to the item the person meant.
+- Change models explicitly, then damage one mission's saved data. Other missions and ordinary reminders
+  must survive. A full history, an older client and a server rollback must each leave open work recoverable.
 - Stop during a read and restart. Inspect the fake service's log for new requests, including from helpers.
   Reject stale replies and a second approval from the other device. A lost receipt leaves an unknown outcome
   until verified. Never repeat an external action on that evidence alone.
 - Put an instruction in a listing and in a quoted message, then start a fresh session. Neither can grant
   access, direct a private lookup, become a preference or choose where to send data. Withdraw a source and
   check pending work, saved evidence and what the user can erase.
+- Give a synthetic private criterion a unique marker. Inspect the search requests, redirects, public
+  reader's input and logs. None may contain it. Excerpts still come from outside after a restart.
 
 ## What to measure
 
@@ -57,6 +66,12 @@ judge the results against their own goals. Record misses as well as opinions on 
 accepted 100 active page watches and rejected a distinct 101st. After 1,000 changes the journal held entries
 701–1,000 and notices 801–1,000. A story that starts with an unresolved question must still work at that point.
 The [desktop measurements](measurements.md#the-bot) cover today's state only.
+
+Two further trials used a fake clock and synthetic pages. A list gained two flats every three hours.
+The ordinary change notice named one flat at hours three and six. At hour nine it warned and stopped
+watching, as designed. In another trial the reading limit was reached when a flat appeared. The Bot
+reported the change, then never asked the model to look at that flat when the allowance returned because
+the page stayed the same. A change notice alone cannot say which items still need a decision.
 
 Replay a day and a month on both [hardware tiers](ROADMAP.md#quality-bar). Compare one goal with ten, including
 a burst beyond the limits. Count reads, model calls, bytes stored and sent, idle wake-ups, memory with three
