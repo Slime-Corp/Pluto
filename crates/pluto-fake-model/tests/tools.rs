@@ -164,3 +164,26 @@ fn a_read_without_a_read_tool_goes_through_the_shell() {
     assert_eq!(mapped.name, "exec_command");
     assert_eq!(mapped.arguments, json!({"cmd": "cat README.md"}));
 }
+
+#[test]
+fn a_tool_called_by_its_own_name_is_found_behind_its_servers() {
+    let call = ToolCall::Named {
+        name: "code_run".into(),
+        arguments: json!({"code": "1 + 1"}),
+    };
+    let named = |offered: &str| {
+        let offered = [spec("recode_run", json!({})), spec(offered, json!({}))];
+        map(&call, &offered, "call_1".into()).unwrap()
+    };
+    for offered in [
+        "code_run",
+        "mcp__t3-code__code_run",
+        "t3-code_code_run",
+        "mcp__t3_code.code_run",
+    ] {
+        assert_eq!(named(offered).name, offered);
+        assert_eq!(named(offered).arguments, json!({"code": "1 + 1"}));
+    }
+    // Not offered: the call goes out all the same, for a script that looks for the refusal.
+    assert_eq!(named("other").name, "code_run");
+}

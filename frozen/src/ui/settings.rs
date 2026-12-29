@@ -2555,7 +2555,12 @@ impl App {
             SNAP_SHOT_PAGE => self.snap_shot_sections(),
             SOURCE_CONTROL_PAGE => self.source_control_sections(),
             INTEGRATIONS_PAGE => self.integrations_sections(),
-            MEMORY_PAGE => self.memory_sections(),
+            MEMORY_PAGE => {
+                // The memories, which may be many, end the page.
+                let mut sections = Vec::from_iter(self.chat_tools_section());
+                sections.extend(self.memory_sections());
+                sections
+            }
             SCHEDULED_TASKS_PAGE => self.scheduled_tasks_sections(),
             // They draw their own.
             TOOLS_PAGE | CONNECTIONS_PAGE | DIAGNOSTICS_PAGE | VOICE_PAGE => Vec::new(),

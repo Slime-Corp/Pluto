@@ -345,6 +345,25 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   checks, which show whether each CLI is installed and signed in.
 - A Cursor instance already configured on the fork is hidden from the Providers page since M1.4,
   so it can no longer be turned off there, and the fork keeps checking it.
+- What a chat's agent still cannot do, or still carries ([the rules](rules/a-chats-agent.md)):
+  - a PDF is read by Claude alone. Codex gets its path and nothing that opens it, and so does a model
+    of OpenCode that takes none; the agent says so. Spreadsheets and Office documents are read by all
+    three. A PDF library beside the others of `code_run` would settle it: a dependency, which waits for
+    the owner's word;
+  - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and so
+    does an OpenCode that the server did not start itself. An app of the account that the owner set to
+    run without a question in Codex does so in its chats too;
+  - Codex summarises a chat that grew long with the owner's own prompt for it, if its settings hold one;
+  - a plugin that the owner installed in OpenCode runs in its chats too, since one OpenCode serves code
+    and chats. One apart for the chats would settle it, for 250 to 340 MB more;
+  - a chat's agent reads any thread, code included, without a question: a page that it reads could have
+    it look for something there and carry it to an address. Pages are read without a question as well.
+    [CH3](chat.md) states and tests the guard
+    ([ADR-0115](adr/0115-one-memory-its-traces-and-who-receives-it.md));
+  - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
+    its short list, and keep their own tools and rules beside them;
+  - on the phone, what chats may use cannot be set, and a new chat's agent is not asked to be ready
+    before its first message; an old chat's is.
 - Pluto's interface shows a native subagent's effort as the parent thread's, not the effort its
   definition sets, which its requests to the model carry.
 - The rivals' bench found in today's Pluto at rest after 15 threads

@@ -29,6 +29,7 @@ use serde_json::{Value, json};
 use crate::app::App;
 use crate::model::{ModelSelection, Project, Thread};
 use crate::theme::{self, Weight, font};
+use crate::ui::chat_tools::{ChatInUse, KEEP_READY};
 use crate::ui::cite::passage;
 use crate::ui::thread_search::{Match, Seeker, named};
 use crate::ui::widgets;
@@ -108,6 +109,8 @@ pub(crate) struct ChatMode {
     /// The chats that asked for an image: their last message that did, and the
     /// model to come back to (`chat_image`).
     pub(crate) image_return: HashMap<String, (String, ModelSelection)>,
+    /// What the server was last told of the chat on screen (`chat_tools`).
+    pub(crate) in_use: Option<ChatInUse>,
 }
 
 /// An excerpt starting shortly before the words of `query`, so the narrow
@@ -394,6 +397,10 @@ impl App {
 
     /// The chat projects' creation and profile answers.
     pub(crate) fn chat_mode_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
+        // An agent that could not be made ready says why at the first message.
+        if key == KEEP_READY {
+            return true;
+        }
         if let Some(index) = key.strip_prefix("chat-profile:") {
             if let Err(error) = result {
                 if let Some(state) = index
@@ -463,6 +470,7 @@ impl App {
         self.poll_shared_instructions();
         self.poll_chat_projects();
         self.poll_chat_export();
+        self.poll_chat_in_use();
         for space in Space::ALL {
             if self.chat_mode.spaces[space.index()].pending_draft
                 && let Some(project) = self.space_project(space)

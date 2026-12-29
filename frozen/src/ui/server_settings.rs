@@ -407,6 +407,11 @@ impl App {
     /// Writes a setting of the environment, that alone: another client may have changed those
     /// beside it.
     pub(crate) fn save_server_setting(&mut self, path: &'static str, value: Value) {
+        self.save_server_secret(path, value.clone(), value);
+    }
+
+    /// The same for a secret: this client keeps `shown` in its place.
+    pub(crate) fn save_server_secret(&mut self, path: &'static str, shown: Value, value: Value) {
         let settings = &mut self.state.config["settings"];
         let unsaved = self.unsaved_settings.changes.entry(path.to_owned());
         let unsaved = unsaved.or_insert_with(|| Change {
@@ -415,8 +420,8 @@ impl App {
             told: at(settings, path).cloned().unwrap_or_default(),
         });
         unsaved.awaited += 1;
-        unsaved.shown = value.clone();
-        put(settings, path, value.clone());
+        unsaved.shown = shown.clone();
+        put(settings, path, shown);
         let keys = path.rsplit('.');
         let patch = keys.fold(value, |value, key| json!({key: value}));
         self.send_request(
