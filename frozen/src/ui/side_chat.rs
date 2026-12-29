@@ -232,6 +232,7 @@ impl App {
         let thread = self.current_thread();
         !self.in_panel()
             && self.capability("sideChats")
+            && !self.bot_context()
             && thread.is_some_and(|thread| !thread.is_side_chat() && !is_delegated(&thread))
     }
 
@@ -241,6 +242,8 @@ impl App {
         let thread = thread.as_deref();
         Some(if thread.is_some_and(Thread::is_side_chat) {
             "Side chats cannot start side chats."
+        } else if self.bot_context() {
+            "The Bot has one conversation, without side chats."
         } else if thread.is_some_and(is_delegated) {
             "Subagent threads cannot start side chats."
         } else if self.state.config.is_null() {

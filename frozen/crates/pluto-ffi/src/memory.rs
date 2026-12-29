@@ -206,7 +206,11 @@ pub fn versions_are_unread(session: &Session) -> bool {
 /// The folders of the chat spaces, which all have the instructions.
 fn chat_roots(session: &Session) -> Vec<String> {
     let projects = session.state.projects.iter();
-    let chats = projects.filter(|project| session.project_space(project).is_chat());
+    // The Bot reads those of the chat space.
+    let chats = projects.filter(|project| {
+        let space = session.project_space(project);
+        space.is_chat() && space != Space::Bot
+    });
     chats
         .map(|project| project.workspace_root.clone())
         .collect()

@@ -24,6 +24,7 @@
 use std::collections::{HashMap, HashSet};
 
 use eframe::egui::{self, CornerRadius, Pos2, Rect, Sense, Ui, Vec2};
+use pluto_core::spaces;
 use serde_json::{Value, json};
 
 use crate::app::App;
@@ -173,10 +174,31 @@ impl App {
             .find(|space| beside(scratch, space.folder()).is_some_and(|r| r == root))
     }
 
-    /// Whether `project` holds chats: the chat space, temporary chats or a
-    /// chat project (`chat_projects`).
+    /// Whether `project` holds chats: the chat space, temporary chats, a
+    /// chat project (`chat_projects`) or the Bot's conversation.
     pub(crate) fn is_chats(&self, project: &Project) -> bool {
-        self.space_of(project).is_some() || self.is_chat_project(project)
+        self.space_of(project).is_some()
+            || self.is_chat_project(project)
+            || self.is_bot_space(project)
+    }
+
+    /// Whether `project` holds the Bot's conversation, which the server makes
+    /// (`crate::ui::bot`).
+    pub(crate) fn is_bot_space(&self, project: &Project) -> bool {
+        let scratch = self.known_scratch_root();
+        spaces::space_of(scratch, &project.workspace_root) == spaces::Space::Bot
+    }
+
+    /// Whether `thread` is the Bot's conversation: its page alone leads to it.
+    pub(crate) fn is_bot_thread(&self, thread: &Thread) -> bool {
+        let project = self.state.project(&thread.project_id);
+        project.is_some_and(|project| self.is_bot_space(project))
+    }
+
+    /// Whether the open thread is the Bot's conversation.
+    pub(crate) fn bot_context(&self) -> bool {
+        self.current_thread()
+            .is_some_and(|thread| self.is_bot_thread(&thread))
     }
 
     /// Whether `project` holds temporary chats.
@@ -214,11 +236,11 @@ impl App {
     }
 
     /// The projects whose chats a search looks through: the chat space and every
-    /// chat project, archived or not. A temporary chat is listed nowhere.
+    /// chat project, archived or not. A temporary chat and the Bot's conversation are listed nowhere.
     pub(crate) fn searched_projects(&self) -> Vec<String> {
         let projects = self.state.projects.iter();
         projects
-            .filter(|p| self.is_chats(p) && !self.is_temporary_chats(p))
+            .filter(|p| self.is_chats(p) && !self.is_temporary_chats(p) && !self.is_bot_space(p))
             .map(|p| p.id.clone())
             .collect()
     }
@@ -237,9 +259,11 @@ impl App {
     }
 
     /// Whether `thread` belongs to the mode the sidebar shows; temporary
-    /// chats belong to none.
+    /// chats and the Bot's conversation belong to none.
     pub(crate) fn in_mode(&self, thread: &Thread) -> bool {
-        !self.is_temporary_thread(thread) && self.is_chat_thread(thread) == self.chat_mode()
+        !self.is_temporary_thread(thread)
+            && !self.is_bot_thread(thread)
+            && self.is_chat_thread(thread) == self.chat_mode()
     }
 
     /// Whether the open thread or draft is a chat.
@@ -270,7 +294,8 @@ impl App {
         if chat == self.chat_mode() {
             return;
         }
-        let current = self.selected.clone();
+        // The Bot's conversation is of neither: its page leads to it.
+        let current = self.selected.clone().filter(|_| !self.bot_context());
         if chat {
             self.chat_mode.last.0 = current;
         } else {
@@ -544,6 +569,9 @@ impl App {
         } else {
             self.panel_controls(ui, rect.right())
         };
+        if self.bot_context() {
+            right = self.bot_conversation_controls(ui, rect, right);
+        }
         let temporary = self.temporary_context();
         let project = self.open_chat_project();
         // A new chat can be made temporary, except in a project.

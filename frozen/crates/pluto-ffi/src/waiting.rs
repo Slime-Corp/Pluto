@@ -1,6 +1,5 @@
 //! What waits for the owner (`pluto_core::waiting_list`), above both places, Chat and Code.
 
-use pluto_core::spaces::Space;
 use pluto_core::timeline::parse_time;
 use pluto_core::waiting_list::{self, Ask};
 
@@ -41,8 +40,9 @@ fn rows(app: &App) -> Vec<WaitingRow> {
     for asked in waiting_list::rows(threads) {
         let conversation = waiting_list::conversation(threads, asked.thread);
         let space = s.space(conversation);
-        // One on the computer: opened here, it would be deleted once left.
-        if space == Space::Temporary {
+        // A temporary chat of the computer's would be deleted once left here; the Bot's conversation
+        // is not on the phone yet.
+        if !space.is_listed() {
             continue;
         }
         let kind = match asked.ask {
@@ -114,7 +114,8 @@ mod tests {
         let list = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 1, "projects": [
             {"id": "p", "title": "Demo", "workspaceRoot": "/fixture/demo"},
             {"id": "c", "title": "Chats", "workspaceRoot": "/fixture/chats"},
-            {"id": "t", "title": "Temporary", "workspaceRoot": "/fixture/temporary-chats"}],
+            {"id": "t", "title": "Temporary", "workspaceRoot": "/fixture/temporary-chats"},
+            {"id": "b", "title": "Bot", "workspaceRoot": "/fixture/bot-space"}],
             "threads": threads}});
         server.says(&core, Event::Data(Route::Shell, list));
         (core, server)
@@ -143,6 +144,7 @@ mod tests {
             below,
             // On the computer: opened here, it would be deleted once left.
             asking("temporary", "t", Some("command")),
+            asking("bot", "b", Some("command")),
         ]);
         let demo = Some("Demo".to_owned());
         let expected = [

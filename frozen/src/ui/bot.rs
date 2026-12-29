@@ -7,7 +7,8 @@
 //!
 //! `page` draws the header and what the Bot said, `lists` what it follows and its journal, `form`
 //! the dialog that has it follow something, `settings` that of its settings, `notebook` that of its
-//! notebook, `asks` what waits for the owner's yes, and `alerts` says what the desktop is told.
+//! notebook, `asks` what waits for the owner's yes, `conversation` leads to the thread where one
+//! writes to it and back, and `alerts` says what the desktop is told.
 //! `pluto_core::bot` reads the state and holds the rules.
 //!
 //! When the connection drops, what is known stays, and what would ask the server something waits
@@ -23,6 +24,7 @@
 
 mod alerts;
 mod asks;
+mod conversation;
 mod form;
 mod lists;
 mod notebook;
@@ -406,6 +408,10 @@ impl App {
             Some(follow) => format!(": {}", follow.title),
             None => self.name_to_follow(&call),
         };
+        if let (Call::OpenConversation, Ok(answer)) = (&call, result) {
+            self.bot_conversation_came(answer);
+            return;
+        }
         let Some(error) = failure else {
             self.bot_did(&call, about.as_ref(), &named);
             return;
@@ -430,6 +436,7 @@ impl App {
             // Its dialog was closed.
             Call::Notebook => return,
             Call::WriteNotebook { .. } => "Could not save the Bot's notebook".into(),
+            Call::OpenConversation => "Could not open the conversation with the Bot".into(),
         };
         self.toasts
             .add(Toast::new(Kind::Error, title).description(error.clone()));

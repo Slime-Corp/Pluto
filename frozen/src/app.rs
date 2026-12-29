@@ -2026,6 +2026,11 @@ impl App {
         let project_id = project_id
             .or_else(|| self.current_thread().map(|t| t.project_id.clone()))
             .or_else(|| self.draft_project().map(|p| p.id));
+        // The Bot has one conversation, which the server opens: none starts beside it.
+        let project_id = project_id.filter(|id| {
+            let project = self.state.project(id);
+            !project.is_some_and(|project| self.is_bot_space(project))
+        });
         self.leave_draft();
         self.select_thread(None);
         // A draft clears the sidebar's selection.

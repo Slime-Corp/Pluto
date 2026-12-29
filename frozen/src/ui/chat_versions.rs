@@ -189,9 +189,9 @@ impl App {
     }
 
     /// Whether `thread` is a version of a chat: a side chat is forked from
-    /// one too, but it is another conversation.
+    /// one too, but it is another conversation. The Bot has one, without versions.
     fn is_chat_version(&self, thread: &Thread) -> bool {
-        !thread.is_aside() && self.is_chat_thread(thread)
+        !thread.is_aside() && self.is_chat_thread(thread) && !self.is_bot_thread(thread)
     }
 
     /// Every version of `thread_id`'s conversation, itself included; a
@@ -327,6 +327,7 @@ impl App {
         !thread.is_running()
             && self.chat_versions.leaving.is_none()
             && self.is_chat_thread(&thread)
+            && !self.is_bot_thread(&thread)
             && self
                 .current_detail()
                 .is_some_and(|detail| starts_turn(&detail))

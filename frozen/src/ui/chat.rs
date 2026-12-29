@@ -143,6 +143,13 @@ impl App {
             let timeline_left = (body.center().x - timeline_width / 2.0).round();
             let wheel = self.take_request_wheel(ui);
             self.timeline(ui, body, timeline_left, timeline_width, overlay);
+            let begun = self
+                .current_detail()
+                .is_none_or(|told| !told.visible.is_empty());
+            if !begun && self.bot_context() {
+                let above = Rect::from_min_max(body.min, Pos2::new(body.right(), composer_top));
+                self.bot_conversation_blank(ui, above);
+            }
             ui.input_mut(|i| i.smooth_scroll_delta += wheel);
             self.cite_selection(ui, body);
             ui.painter().rect_filled(

@@ -8,6 +8,7 @@ use eframe::egui::{Id, Pos2, Rect, Ui, UiBuilder, Vec2};
 use pluto_core::bot::{Call, Notice as Said, State};
 
 use super::asks::{self, Stands};
+use super::conversation::TALK;
 use super::notebook::NOTEBOOK;
 use super::parts::{DAY, Line, Listing, by_day, day_line, day_name, kind_icon, small, words};
 use super::settings::SETTINGS as BOT_SETTINGS;
@@ -89,10 +90,15 @@ impl App {
                 true => ("play", "Resume"),
                 false => ("pause", "Pause"),
             };
+            let opening = self.bot.is_asking(|call| *call == Call::OpenConversation);
             let mut buttons = vec![
                 ("bot-pause", icon, label, listens && !pausing),
                 ("bot-new", "plus", FOLLOW, listens),
             ];
+            if state.as_ref().is_some_and(|state| state.talks) {
+                let may = listens && !opening;
+                buttons.push(("bot-talk", "message-circle", TALK, may));
+            }
             if state.as_ref().is_some_and(|state| state.settings.is_some()) {
                 buttons.insert(1, ("bot-settings", "settings-2", BOT_SETTINGS, listens));
             }
@@ -128,6 +134,7 @@ impl App {
                 match label {
                     _ if !response.clicked() => {}
                     FOLLOW => self.open_bot_form(None),
+                    TALK => self.ask_bot(Call::OpenConversation),
                     BOT_SETTINGS => self.open_bot_settings(),
                     NOTEBOOK => self.open_bot_notebook(),
                     _ => self.ask_bot(Call::SetPaused(!paused)),
