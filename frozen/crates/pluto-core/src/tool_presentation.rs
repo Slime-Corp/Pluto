@@ -111,6 +111,13 @@ pub const TOOLS: &[T3Tool] = &[
     T3Tool { name: "memory_save", labels: ["Save", "Saving", "Saved", "to memory"], summary: "memory-save", icon: "t3-code" },
     T3Tool { name: "memory_update", labels: ["Update", "Updating", "Updated", "a memory"], summary: "memory-update", icon: "t3-code" },
     T3Tool { name: "memory_delete", labels: ["Delete", "Deleting", "Deleted", "a memory"], summary: "memory-delete", icon: "t3-code" },
+    T3Tool { name: "bot_overview", labels: ["Look at", "Looking at", "Looked at", "what it does for you"], summary: "bot-overview", icon: "t3-code" },
+    T3Tool { name: "bot_follow", labels: ["Follow", "Following", "Followed", "something for you"], summary: "bot-follow", icon: "t3-code" },
+    T3Tool { name: "bot_unfollow", labels: ["Stop", "Stopping", "Stopped", "following something"], summary: "bot-unfollow", icon: "t3-code" },
+    T3Tool { name: "bot_notebook", labels: ["Read", "Reading", "Read", "its notebook"], summary: "bot-notebook", icon: "t3-code" },
+    T3Tool { name: "bot_note", labels: ["Write", "Writing", "Wrote", "in its notebook"], summary: "bot-note", icon: "t3-code" },
+    T3Tool { name: "bot_write", labels: ["Write", "Writing", "Wrote", "to a thread"], summary: "bot-write", icon: "t3-code" },
+    T3Tool { name: "bot_start", labels: ["Start", "Starting", "Started", "a thread"], summary: "bot-start", icon: "t3-code" },
     T3Tool { name: "code_run", labels: ["Run", "Running", "Ran", "Python"], summary: "code-run", icon: "t3-code" },
     T3Tool { name: "make_file", labels: ["Make", "Making", "Made", "a file"], summary: "make-file", icon: "t3-code" },
     T3Tool { name: "link_pull_requests", labels: ["Link", "Linking", "Linked", "pull requests"], summary: "link-pr", icon: "pull-request" },
@@ -455,6 +462,13 @@ pub fn t3_label(tool: &T3Tool, status: &str, input: &Value) -> String {
 /// `t3ToolOutcomeLabel`: what a completed call did instead of what its name says, such as a pull
 /// request that waits to merge.
 pub fn t3_outcome(tool: &T3Tool, input: &Value, output: &Value) -> Option<String> {
+    if waits_for_a_yes(tool.summary, &read_result(output).0.unwrap_or_default()) {
+        let [act, .., detail] = tool.labels;
+        return Some(format!(
+            "Waits for your yes: {} {detail}",
+            act.to_lowercase()
+        ));
+    }
     let of_a_list = matches!(tool.summary, "write-pr-guides" | "ci-rerun");
     if !of_a_list && !matches!(tool.summary, "create-pr" | "merge-pr") {
         return None;
@@ -482,6 +496,12 @@ pub fn t3_outcome(tool: &T3Tool, input: &Value, output: &Value) -> Option<String
 }
 
 /// Whether a call of `pull_request_merge` left its pull request waiting for its checks.
+/// Whether an act of the Bot's was not done, and waits for the owner instead.
+fn waits_for_a_yes(action: &str, output: &Map<String, Value>) -> bool {
+    let is_the_bots = action.starts_with("bot-") || action.starts_with("memory-");
+    is_the_bots && output.get("done") == Some(&Value::Bool(false))
+}
+
 fn waits_to_merge(input: &Map<String, Value>, output: &Map<String, Value>) -> bool {
     match output.get("state") {
         Some(state) => state != "merged",
@@ -740,6 +760,7 @@ pub fn read_label(path: &str, extra: usize) -> String {
 }
 
 /// `T3ToolSummaryCall`: `outcome` is `completed`, `failed` or `unfinished`.
+#[derive(Clone)]
 pub struct SummaryCall {
     pub input: Value,
     pub output: Value,
@@ -773,6 +794,21 @@ fn quantity(count: usize, noun: &str, plural: Option<&str>) -> String {
 /// `summarizeT3ToolCalls`: a T3 group's label, counting what succeeded
 /// apart from failed or unfinished calls, and how many failed.
 pub fn summarize_t3_calls(action: &str, calls: &[SummaryCall]) -> (String, usize) {
+    let waits = |call: &&SummaryCall| {
+        waits_for_a_yes(action, &read_result(&call.output).0.unwrap_or_default())
+    };
+    let waiting = calls.iter().filter(waits).count();
+    if waiting > 0 {
+        let others: Vec<SummaryCall> = calls.iter().filter(|call| !waits(call)).cloned().collect();
+        if others.is_empty() {
+            return (
+                format!("Asked for your yes {}", quantity(waiting, "time", None)),
+                0,
+            );
+        }
+        let (done, failed) = summarize_t3_calls(action, &others);
+        return (format!("{done}, {waiting} waiting for your yes"), failed);
+    }
     struct Call {
         input: Map<String, Value>,
         output: Map<String, Value>,
@@ -1285,6 +1321,21 @@ pub fn summarize_t3_calls(action: &str, calls: &[SummaryCall]) -> (String, usize
             "delete",
             &quantity(selected.len(), "memory", Some("memories")),
         ),
+        "bot-overview" => again("Looked at", "look at", "what it does for you"),
+        "bot-follow" => phrase(
+            "Followed",
+            "follow",
+            &quantity(selected.len(), "thing", None),
+        ),
+        "bot-unfollow" => phrase(
+            "Stopped following",
+            "stop following",
+            &quantity(selected.len(), "thing", None),
+        ),
+        "bot-notebook" => again("Read", "read", "its notebook"),
+        "bot-note" => again("Wrote in", "write in", "its notebook"),
+        "bot-write" => phrase("Wrote to", "write to", &counted("threadId", "thread", None)),
+        "bot-start" => each("Started", "start", "thread"),
         "code-run" => phrase("Ran", "run", &format!("Python {times}")),
         "make-file" => each("Made", "make", "file"),
         "send-to-user" => each("Sent", "send", "message"),
@@ -1345,7 +1396,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 133);
+        assert_eq!(TOOLS.len(), 140);
     }
 
     #[test]
@@ -1500,6 +1551,43 @@ mod tests {
             summarize_t3_calls("memory-save", &memories).0,
             "Saved 2 memories"
         );
+    }
+
+    /// Nothing says "Followed" of what only the owner can let the Bot do.
+    #[test]
+    fn an_act_of_the_bots_that_waits_is_not_said_done() {
+        let follow = t3_tool("mcp__t3-code__bot_follow").expect("a tool of the Bot's");
+        assert_eq!(
+            t3_label(follow, "completed", &json!({})),
+            "Followed something for you"
+        );
+        let waits = json!({"structuredContent": {"done": false, "message": "It waits."}});
+        assert_eq!(
+            t3_outcome(follow, &json!({}), &waits).as_deref(),
+            Some("Waits for your yes: follow something for you")
+        );
+        let save = t3_tool("memory_save").expect("a tool of the memory");
+        assert_eq!(
+            t3_outcome(save, &json!({}), &waits).as_deref(),
+            Some("Waits for your yes: save to memory")
+        );
+        let done = json!({"structuredContent": {"done": true, "message": "Followed."}});
+        assert_eq!(t3_outcome(follow, &json!({}), &done), None);
+        let call = |output: &Value| SummaryCall {
+            input: json!({}),
+            output: output.clone(),
+            outcome: "completed",
+        };
+        let said = |outputs: &[&Value]| {
+            let calls: Vec<_> = outputs.iter().map(|output| call(output)).collect();
+            summarize_t3_calls("bot-follow", &calls).0
+        };
+        assert_eq!(said(&[&done, &done]), "Followed 2 things");
+        assert_eq!(
+            said(&[&done, &waits]),
+            "Followed 1 thing, 1 waiting for your yes"
+        );
+        assert_eq!(said(&[&waits, &waits]), "Asked for your yes 2 times");
     }
 
     #[test]

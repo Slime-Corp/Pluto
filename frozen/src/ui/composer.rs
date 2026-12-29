@@ -694,6 +694,7 @@ impl App {
             // Pluto: a chat asks like the chat sites do.
             _ if self.image_on(draft) => "Describe the image to make",
             _ if self.research_on(draft) => "What should I research?",
+            _ if self.bot_context() => self.bot_prompt(),
             _ if self.chat_context(draft) => "Ask anything",
             _ if never_ran => "Ask for changes, send follow-ups, or attach images",
             _ => "Ask anything, @tag files/folders, $use skills, or / for commands",
@@ -1053,7 +1054,9 @@ impl App {
         // A chat has no runtime or interaction mode to pick; it has the
         // Research toggle instead (Pluto, `chat_research`).
         let chat = self.chat_context(draft);
-        let research = chat && !self.temporary_context();
+        // The Bot has its own tools, which are not those.
+        let bot = self.bot_context();
+        let research = chat && !bot && !self.temporary_context();
         if !chat {
             kinds.push(Block::Mode);
             blocks.push((
@@ -1066,9 +1069,11 @@ impl App {
                 let label = widgets::text_width(ui, "Research", label_font.clone());
                 blocks.push((7.0 + toggle_width(label), 7.0 + ICON_TOGGLE));
             }
-            kinds.push(Block::Image);
-            let label = widgets::text_width(ui, "Image", label_font.clone());
-            blocks.push((7.0 + toggle_width(label), 7.0 + ICON_TOGGLE));
+            if !bot {
+                kinds.push(Block::Image);
+                let label = widgets::text_width(ui, "Image", label_font.clone());
+                blocks.push((7.0 + toggle_width(label), 7.0 + ICON_TOGGLE));
+            }
         }
         let fit = fit_controls(
             labelled(provider_icon.is_some(), &model_label) + 6.0,

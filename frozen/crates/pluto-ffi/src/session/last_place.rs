@@ -1,7 +1,6 @@
 //! Where the app opens: on the last conversation, in its place, or on the new one its owner left it
 //! at. An app that Android stopped opens where it was.
 
-use pluto_core::spaces::Space;
 use serde_json::{Value, json};
 
 use super::Session;
@@ -68,7 +67,7 @@ impl Session {
     }
 
     /// The owner opened `thread`, or the draft: the app is in its place from then on, and opens on
-    /// it the next time, unless it is a temporary chat. One that the list does not hold yet may be
+    /// it the next time, unless it is a temporary chat or the Bot's conversation, which no list holds. One that the list does not hold yet may be
     /// of these.
     pub(crate) fn keep_place(&mut self, thread: Option<&str>) {
         self.last_place = LastPlace::Over;
@@ -77,7 +76,7 @@ impl Session {
                 self.last_place = LastPlace::Opened(id.to_owned());
                 return;
             };
-            if self.temporary.contains(id) || space == Space::Temporary {
+            if self.temporary.contains(id) || !space.is_listed() {
                 return;
             }
             self.chat = space.is_chat();
@@ -139,13 +138,19 @@ mod tests {
         let list = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 1, "projects": [
             {"id": "p", "title": "Demo", "workspaceRoot": "/fixture/demo"},
             {"id": "c", "title": "Chats", "workspaceRoot": "/fixture/chats"},
-            {"id": "t", "title": "Temporary", "workspaceRoot": "/fixture/temporary-chats"}],
+            {"id": "t", "title": "Temporary", "workspaceRoot": "/fixture/temporary-chats"},
+            {"id": "b", "title": "Bot", "workspaceRoot": "/fixture/bot-space"}],
             "threads": threads}});
         Event::Data(Route::Shell, list)
     }
 
     fn threads() -> Vec<Value> {
-        let rows = [("code", "p"), ("chat", "c"), ("temporary", "t")];
+        let rows = [
+            ("code", "p"),
+            ("chat", "c"),
+            ("temporary", "t"),
+            ("bot", "b"),
+        ];
         rows.map(|(id, project)| row(id, project)).to_vec()
     }
 

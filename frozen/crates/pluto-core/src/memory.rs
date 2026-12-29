@@ -86,6 +86,8 @@ pub enum Origin {
     Import,
     /// The thread of this id, during it or by reading it afterwards.
     Chat(String),
+    /// The Bot, in its conversation.
+    Bot,
     /// From before origins were kept, or of a kind that this version does not know.
     Unknown,
 }
@@ -258,6 +260,7 @@ impl Origin {
             (Some("owner"), _) => Self::Owner,
             (Some("import"), _) => Self::Import,
             (Some("chat" | "learned"), Some(thread)) => Self::Chat(thread),
+            (Some("bot"), _) => Self::Bot,
             _ => Self::Unknown,
         }
     }
@@ -270,6 +273,7 @@ impl Origin {
                 Some(title) => format!("from \u{201c}{}\u{201d}", one_line(&title)),
                 None => "from a chat that is gone".into(),
             },
+            Self::Bot => "by the Bot".into(),
             Self::Unknown => "from before origins were kept".into(),
         }
     }

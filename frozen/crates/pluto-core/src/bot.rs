@@ -155,6 +155,8 @@ pub struct State {
     /// What waits for the owner's yes, the oldest first; `None` for a server whose Bot does nothing
     /// by itself, and so has no notebook either.
     pub asks: Option<Vec<Ask>>,
+    /// One can write to it (`Call::OpenConversation`).
+    pub talks: bool,
     pub follows: Vec<Follow>,
     /// The newest last.
     pub notices: Vec<Notice>,
@@ -243,6 +245,7 @@ impl State {
             waits: Waits::read(&value["waits"]),
             woken: Woken::read(&value["woken"]),
             asks,
+            talks: value["talks"] == true,
             follows,
             notices,
             journal,
@@ -484,6 +487,13 @@ pub enum Call {
         text: String,
         version: String,
     },
+    /// The thread where the owner and the Bot talk, made when there is none (`thread_to_open`).
+    OpenConversation,
+}
+
+/// The thread that the answer to [`Call::OpenConversation`] names.
+pub fn thread_to_open(answer: &Value) -> Option<String> {
+    filled(&answer["threadId"])
 }
 
 impl Call {
@@ -499,6 +509,7 @@ impl Call {
             Self::Answer { .. } => "bot.answer",
             Self::Notebook => "bot.notebook",
             Self::WriteNotebook { .. } => "bot.writeNotebook",
+            Self::OpenConversation => "bot.openConversation",
         }
     }
 
@@ -531,7 +542,7 @@ impl Call {
                 add("id", Some(json!(id)));
                 add("yes", Some(json!(yes)));
             }
-            Self::Notebook => {}
+            Self::Notebook | Self::OpenConversation => {}
             Self::WriteNotebook { text, version } => payload = Notebook::written(text, version),
         }
         payload

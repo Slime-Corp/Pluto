@@ -64,19 +64,22 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
    what needs a yes, stored by the server and sent exactly as shown; the Bot's tools for its follows, its notebook and the
    threads. A tool called outside of its rights is refused by the server, whatever the model says. How:
    [what it does by itself, and what it asks](rules/the-bots-rights.md).
-4. **The conversation: under way.** One history, short sessions behind it; a page, a thread or a reminder asked for in words. CH3,
-   which it waited for, is built: the memory is read by `memory.instructions({ instanceId })`, outside of any chat, and
-   written by `memory.change` alone, with an origin of the Bot's to add to `MemoryOrigin` and to `pluto-core`'s. Its text
-   speaks of a chat's `memory_*` tools: a parameter is to say otherwise when the Bot has none. `memory.receives(instanceId)`
-   says whether a model may be given the memory at all. A line written after a page was read may have been dictated by that
-   page: a chat's guard is `ChatGuard.ts`, the Bot needs the same.
-   - The rights are held for any agent that works in the server's folder `bot-space`, which no client creates yet, nor
-     hides from the lists of projects. Its instructions there are still a chat's: it needs its own.
-   - Since a short session forgets, what a page said must not come back as the owner's words. The guard looks at the
-     thread: a message that the server writes there must be known as such (`createdBy` is not `user`), and a session that
-     starts from the last messages must keep what they had read.
-   - A pause must also stop the turn under way in its conversation: today it refuses its tools.
-   - `pluto-core` gives the `bot_*` tools no words of their own yet (`tool_presentation::TOOLS`).
+4. **The conversation: under way.** One history, short sessions behind it; a page, a thread or a reminder asked for in words;
+   the memory read and written. *Done when*, each shown by a test or by a trial:
+   1. **One thread on the screen, short sessions behind it.** After an hour without a turn, or twenty turns, the next message
+      starts a new session of the agent. It holds the Bot's own instructions, the memory, the notebook and the last messages.
+      With Claude Code, Codex and OpenCode 2 on the fake model, message 63 sends what message 23 did, and no more than
+      message 3 but for the last messages, 6,000 characters at the most.
+   2. **What is asked for in words is followed.** A page, a thread and a reminder asked for in the conversation appear in what
+      the Bot follows, and the tools that did it have words in the client.
+   3. **The memory is read and written.** What the Bot remembers bears its origin and can be undone; after a text from
+      outside, it waits for a yes.
+   4. **A page's words never come back as the owner's.** An answer that rests on a text from outside is not carried into the
+      next session, which then acts by itself; one that reads that answer again must ask.
+   5. **A pause stops everything.** It ends the turn under way, refuses a message with a sentence, and nothing calls a model.
+   6. **Its folder is hidden.** Neither client shows `bot-space` or its thread in a list, a search or a palette.
+   7. **It works in the real client.** One writes to the Bot and reads its answer in the desktop client, on a disposable
+      server.
 5. **It writes first.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
    under an idea.
 6. **Its face**: its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.

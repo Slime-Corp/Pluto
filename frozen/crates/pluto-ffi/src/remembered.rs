@@ -356,8 +356,8 @@ fn view(session: &Session) -> RememberedView {
         .projects
         .iter()
         .filter(|project| {
-            let spaces = [Space::Chats, Space::Temporary];
-            !spaces.contains(&session.project_space(project))
+            let space = session.project_space(project);
+            matches!(space, Space::Code | Space::ChatProject)
                 && !state.private_projects.contains(&project.id)
         })
         .map(|project| RememberedSwitch {

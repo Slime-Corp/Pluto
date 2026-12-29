@@ -1,7 +1,8 @@
 //! Pluto's Code | Chat split (not upstream): which space a project belongs
 //! to. Chats live in hidden projects beside the server's Scratch folder:
-//! the chat space (`chats`), temporary chats (`temporary-chats`) and chat
-//! projects (folders under `chat-projects`); every other project is code.
+//! the chat space (`chats`), temporary chats (`temporary-chats`), chat
+//! projects (folders under `chat-projects`) and the Bot's conversation
+//! (`bot-space`); every other project is code.
 //! The desktop client's `chat_mode` and `chat_projects` follow the same
 //! layout.
 
@@ -15,12 +16,19 @@ pub enum Space {
     Temporary,
     /// A named chat project.
     ChatProject,
+    /// The Bot's conversation, listed nowhere: its page leads to it.
+    Bot,
 }
 
 impl Space {
     /// Whether the space holds chats.
     pub fn is_chat(self) -> bool {
         self != Space::Code
+    }
+
+    /// Whether its conversations have a place in the lists and the searches.
+    pub fn is_listed(self) -> bool {
+        !matches!(self, Space::Temporary | Space::Bot)
     }
 }
 
@@ -43,6 +51,8 @@ pub fn space_of(scratch_root: Option<&str>, project_root: &str) -> Space {
         Space::Chats
     } else if beside("temporary-chats").is_some_and(|r| r == root) {
         Space::Temporary
+    } else if beside("bot-space").is_some_and(|r| r == root) {
+        Space::Bot
     } else if beside("chat-projects").is_some_and(|r| {
         root.strip_prefix(&r)
             .is_some_and(|rest| rest.starts_with('/') && rest.len() > 1)
@@ -69,8 +79,17 @@ mod tests {
             space_of(scratch, "/data/pluto/chat-projects/trip"),
             Space::ChatProject
         );
+        assert_eq!(space_of(scratch, "/data/pluto/bot-space"), Space::Bot);
+        assert_eq!(space_of(scratch, "/src/bot-space"), Space::Code);
         assert_eq!(space_of(scratch, "/data/pluto/chat-projects"), Space::Code);
         assert_eq!(space_of(scratch, "/src/app"), Space::Code);
         assert_eq!(space_of(None, "/data/pluto/chats"), Space::Code);
+    }
+
+    #[test]
+    fn the_bots_conversation_and_temporary_chats_are_listed_nowhere() {
+        assert!(!Space::Bot.is_listed() && !Space::Temporary.is_listed());
+        assert!(Space::Code.is_listed() && Space::Chats.is_listed());
+        assert!(Space::ChatProject.is_listed() && Space::Bot.is_chat());
     }
 }

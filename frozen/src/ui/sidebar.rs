@@ -796,12 +796,13 @@ impl App {
             return 0.0;
         }
         let badge = self.bot.badge();
+        let talks = self.page.is_none() && self.bot_context();
         let row = TopRow {
             id: "sidebar-bot",
             icon: "bot",
             label: "Bot",
             aside: badge.as_deref(),
-            open: self.page == Some(crate::app::Page::Bot),
+            open: talks || self.page == Some(crate::app::Page::Bot),
         };
         if row.show(ui, rect, top) {
             self.open_bot();

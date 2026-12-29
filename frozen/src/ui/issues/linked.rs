@@ -264,6 +264,7 @@ impl App {
             thread.archived_at.is_none()
                 && thread.is_listed()
                 && !self.is_temporary_thread(thread)
+                && !self.is_bot_thread(thread)
                 && !hidden.contains(thread.id.as_str())
         };
         let threads = self.state.threads.iter();

@@ -9,7 +9,6 @@
 use std::collections::HashMap;
 
 use pluto_core::protocol::Action;
-use pluto_core::spaces::Space;
 use serde_json::{Value, json};
 
 use super::Session;
@@ -95,7 +94,7 @@ impl Session {
             Some(id) => p.id == id,
             None => {
                 let space = self.project_space(p);
-                space != Space::Temporary && space.is_chat() == self.chat
+                space.is_listed() && space.is_chat() == self.chat
             }
         });
         shown.map(|p| p.id.as_str()).collect()
