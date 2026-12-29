@@ -574,6 +574,7 @@ fn an_image() -> Value {
 #[test]
 fn an_image_is_asked_of_who_draws_it() {
     let mut client = waiting("", WIDE);
+    let agent = client.app().composer_model_selection(true);
     client.app().open_library();
     client.answer(STREAM, Ok(an_image()));
     client.click("Image");
@@ -610,8 +611,8 @@ fn an_image_is_asked_of_who_draws_it() {
     assert_eq!(launch["modelSelection"], drawer, "the same draws");
     assert_eq!(launch["runtimeMode"], "approval-required");
     // What was chosen for the image is not the agent of the next design.
-    let model = client.app().composer_model_selection(true);
-    assert_eq!(model.instance_id, "codex");
+    assert_eq!(client.app().composer_model_selection(true), agent);
+    assert!(!client.app().studio_active(), "it has no page to show");
 }
 
 #[test]

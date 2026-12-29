@@ -7,7 +7,7 @@ const WIDEST: f32 = 4.0;
 
 /// The width that the shown page needs, once it was laid out at the one asked for it.
 #[derive(Default)]
-pub(super) struct Fit {
+pub(in crate::ui) struct Fit {
     /// The document it was measured for.
     page: u64,
     asked: f32,
@@ -19,7 +19,7 @@ impl Fit {
     /// `asked` CSS pixels in a frame that has `room` points. `measured` is the width the page was
     /// laid out at and the one its content takes, none until `page`, the document shown, tells. While the panel's
     /// edge is `held` the page keeps its layout, and is measured again once it is let go.
-    pub(super) fn layout(
+    pub(in crate::ui) fn layout(
         &mut self,
         page: u64,
         asked: f32,

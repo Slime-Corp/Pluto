@@ -106,8 +106,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   more than text to call: mermaid's renderer (`md_mermaid::render`, five seconds a diagram),
   syntect's highlighting, the preview's screencast frames (`preview::decode_frame`, from the
   client's own Chromium), the copy of a selection (`md_copy`, which needs a laid-out galley) and the
-  decoding of the server's JSON into the model (`pluto-core`'s `model`), and of the Library's kinds
-  (`library_kinds.rs`), which leaves out what it cannot read. The `terminal` target runs
+  decoding of the server's JSON into the model (`pluto-core`'s `model`), and of the Library's kinds and
+  of what agents made (`library_kinds.rs`, `library_made.rs`), which leaves out what it cannot read. The `terminal` target runs
   some 40 inputs a second, a new Alacritty terminal each. No fuzzing runs in CI, and
   `scripts/check.sh` never builds `frozen/fuzz/`.
 - Two long answers growing at once, one in each thread on screen, while scrolling: the frame bench
@@ -324,6 +324,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   to start from is not known, nor how it says that its images have run out: its own words show then, without the ways left.
   Only a square image was tried: neither agent has a setting for a wide one or a page, which are asked in words. Codex's fast
   mode was not tried. While an image is drawn, nothing says how long is left.
+- What the Library's sheet makes, an image or a page, is missing from the list of what was made: the sheet puts each design in
+  a folder of its own inside one project, and the list reads only the folders of projects (seen on a trial, 2026-12-29). The
+  design is in its thread and in its folder. The list is [LB2's](library.md#lb2--versions-comments-export-the-list-of-what-was-made).
 - A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
   permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has

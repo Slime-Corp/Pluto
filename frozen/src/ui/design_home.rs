@@ -1102,7 +1102,7 @@ impl App {
             redirect: None,
         };
         send.set_attachments(Value::Array(creating.files));
-        self.launch_design(send, creating.held, &creating.cwd);
+        self.launch_design(send, creating.held, Some(&creating.cwd));
         true
     }
 }

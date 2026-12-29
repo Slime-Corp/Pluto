@@ -82,6 +82,13 @@ impl Problem {
     }
 }
 
+/// Whether a design's `profile` (its `.pluto/design.json`) is of one whose pages show beside its
+/// thread. The images that an agent draws show in the thread.
+pub fn has_pages(profile: &str) -> bool {
+    serde_json::from_str::<Value>(profile)
+        .is_ok_and(|profile| !profile["version"].is_null() && profile["isDrawn"] != true)
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -136,5 +143,14 @@ mod tests {
             Some("This image can still be asked of A, of B, or of C.".into())
         );
         assert_eq!(problem(json!("none")).ways_left(), None);
+    }
+
+    #[test]
+    fn an_image_has_no_page_to_show() {
+        assert!(has_pages(r#"{"version": 1, "kind": "website"}"#));
+        assert!(!has_pages(
+            r#"{"version": 1, "kind": "image", "isDrawn": true}"#
+        ));
+        assert!(!has_pages("{}") && !has_pages("not a profile"));
     }
 }

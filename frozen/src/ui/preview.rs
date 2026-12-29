@@ -104,7 +104,7 @@ impl App {
     }
 
     /// Forgets every page drawn here, and its browser: the next page starts another.
-    fn restart_pages(&mut self) {
+    pub(crate) fn restart_pages(&mut self) {
         // The browser takes a moment to stop.
         let engine = self.preview.engine.take();
         std::thread::spawn(move || drop(engine));
@@ -113,12 +113,14 @@ impl App {
         self.html_renders = Default::default();
         self.mcp_apps = Default::default();
         self.design.forget_page();
+        self.library.forget_tabs();
     }
 
     /// Closes the pages of agents and apps: each is held to the server it came from.
     pub(crate) fn leave_pages(&mut self) {
         let pages = self.html_renders.tabs().chain(self.mcp_apps.tabs());
-        let tabs: Vec<u64> = pages.chain(self.design.tab()).collect();
+        let pages = pages.chain(self.design.tab());
+        let tabs: Vec<u64> = pages.chain(self.library.tabs()).collect();
         for tab in tabs {
             if let Some(engine) = &self.preview.engine {
                 engine.close(tab);
@@ -127,6 +129,7 @@ impl App {
         }
         self.html_renders = Default::default();
         self.mcp_apps = Default::default();
+        self.library.forget_tabs();
         self.design.forget_server();
     }
 

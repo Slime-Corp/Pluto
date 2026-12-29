@@ -9,6 +9,7 @@
 //! rules. This is a plain page: the one on uwui is drawn already.
 
 mod kinds;
+mod made;
 #[cfg(test)]
 mod tests;
 
@@ -30,6 +31,7 @@ use crate::ui::toasts::{self, Kind, Toast};
 use crate::ui::widgets;
 pub(crate) use kinds::kind_icon;
 use kinds::{Form, Opened};
+use made::MadeThings;
 
 const PREFIX: &str = "library-kinds:";
 const LIVE: &str = "library-kinds:live";
@@ -50,6 +52,8 @@ pub(crate) struct Library {
     /// The menu that is open over the page.
     menu: Option<Opened>,
     form: Option<Form>,
+    /// Apart: the client is moved whole on the stack, which has room for no more.
+    made: Box<MadeThings>,
     calls: BTreeMap<u64, Sent>,
     /// How many requests were sent, for each to have a number of its own.
     sent: u64,
@@ -71,6 +75,7 @@ impl Default for Library {
             state: None,
             menu: None,
             form: None,
+            made: Box::default(),
             calls: BTreeMap::new(),
             sent: 0,
         }
@@ -80,10 +85,22 @@ impl Default for Library {
 impl Library {
     /// Another server: nothing of the last one's stays, nor the answers to come from it.
     pub(crate) fn forget_server(&mut self) {
+        let mut made = std::mem::take(&mut self.made);
+        made.forget_server();
         *self = Self {
+            made,
             sent: self.sent,
             ..Self::default()
         };
+    }
+
+    /// The pages that the client's browser holds for the Library.
+    pub(crate) fn tabs(&self) -> impl Iterator<Item = u64> {
+        self.made.tabs()
+    }
+
+    pub(crate) fn forget_tabs(&mut self) {
+        self.made.forget_tabs();
     }
 
     pub(crate) fn state(&self) -> Option<Arc<State>> {
@@ -138,6 +155,7 @@ impl App {
         if self.page != Some(Page::Library) {
             self.library.menu = None;
         }
+        self.watch_library_made(ctx);
     }
 
     pub(crate) fn retry_library(&mut self) {
@@ -190,7 +208,7 @@ impl App {
     /// The answers to all that this module asks.
     pub(crate) fn library_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
         let Some(rest) = key.strip_prefix(PREFIX) else {
-            return false;
+            return self.library_made_result(key, result);
         };
         match rest.strip_prefix("call:").map(str::parse) {
             Some(Ok(number)) => self.library_answered(number, result),
@@ -257,6 +275,7 @@ impl App {
     /// comes again.
     pub(crate) fn library_lost(&mut self) {
         self.library.live.lose();
+        self.library_made_lost();
         let calls: Vec<u64> = self.library.calls.keys().copied().collect();
         for number in calls {
             self.library_answered(number, &Err(LOST.into()));
@@ -276,6 +295,9 @@ impl App {
         let left = self.titlebar_left(bar);
         let title = widgets::galley(ui, "Library", medium, color, 20.0, bar.right() - left);
         paint_text(ui, Pos2::new(left, bar.center().y - 10.0), title, "Library");
+        if self.made_page(ui, body) {
+            return;
+        }
         match self.library.state() {
             Some(state) => self.library_known(ui, body, &state),
             None => self.library_unknown(ui, body),
@@ -301,6 +323,7 @@ impl App {
                     ui.new_child(UiBuilder::new().max_rect(place).id_salt("library-column"));
                 self.library_notices(&mut column, state, width);
                 self.library_kinds(&mut column, state);
+                self.library_made(&mut column);
                 let end = column.min_rect().bottom() + 24.0;
                 ui.allocate_space(Vec2::new(body.width(), end - ui.cursor().top()));
             });

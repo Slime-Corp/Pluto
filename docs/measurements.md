@@ -309,6 +309,27 @@ other work on up to 15 % of the processor:
 | Memory (PSS), a tab of a profile that lasts | 455 MB | 472 MB |
 | Memory (PSS), a private tab | 411 MB | 385 MB |
 
+## What agents made
+
+[LB2](library.md#lb2--versions-comments-export-the-list-of-what-was-made), on 2026-12-29, on the owner's desktop while other
+sessions built on it: every figure is disturbed, by twice more work than processors where it is not said otherwise. The
+budget: two versions shown within 300 ms.
+
+| What | Figure |
+|---|---|
+| Two versions of a design side by side, from the click to the last picture, 15 runs | 166 ms, 250 at worst |
+| The list, the very first time, then after a restart of the server | 1,650 and 416 ms |
+| The list again, and a search | 157 to 218 ms, and 257 |
+| The list while it is watched and nothing changed | 0.3 ms |
+| 200 versions of a design listed, the first time, then again | 2,866 and 40 ms; 64 for the first on a machine at rest |
+| Two versions with 14 files each, given by the server | 211 to 487 ms; 96 to 177 at rest |
+| A version restored | 773 ms; 295 to 323 at rest |
+| A page as an HTML file, a PDF, a picture; a design as a ZIP | 1 to 32 ms, 76 to 529, 111 to 427, 42 to 142 |
+
+How: the first row in the release client, drawn on the processor, against the packaged server with three designs, by the
+frames of a headless compositor. The rows of the list on a made-up database of 614 MB: 5,000 conversations, 125,000
+tool items, 3,000 published pages and 300 designs. The last row by a client of the protocol, with Brave Origin.
+
 ## The server on T3 v0.1.17
 
 The server's next version, `pluto-0.1.17` at `efe4a1f126`, on 2026-12-24 (Stage A),
@@ -466,6 +487,24 @@ lake at dawn, with a word written on its side, square) at the lowest and the hig
 How: the first three by the trial, from the server's times and a stand-in for `notify-send`; the frames of five minutes
 by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.
+
+## Files that serve elsewhere
+
+`make_file` on the desktop, on 2026-12-28, from the call to the answer, check and pictures included. Other sessions were building: the
+load was 24 to 30 on 16 threads, so a calm machine does better. Memory is all of the server's programs together, the test that called them
+included (about 0.3 GB).
+
+| File | Time | Memory at most |
+|---|---:|---:|
+| Spreadsheet, 64 formulas and a chart | 0.7 s | 440 MB |
+| Box and its lid, to print | 2.0 s | 540 MB |
+| Lamp with three joints, 2,856 triangles | 2.5 s | 550 MB |
+| Video, 300 pictures in 1080p, MP4 | 30 s | 1.4 GB |
+| The same with a transparent background, WebM | 41 s | 1.4 GB |
+| Video, 36 pictures of 3840 × 2160, MP4 or WebM | 9 s | not measured whole; the encoder 1.2 and 1.7 GB, of the 2 it may use |
+
+The server's package grows by 66 MB, from 2.87 to 2.93 GB with all that it needs; the tool's description adds 2,091 bytes to what an agent
+receives when it does not load its tools on demand, as Claude Code does.
 
 ## Alerts on the phone
 

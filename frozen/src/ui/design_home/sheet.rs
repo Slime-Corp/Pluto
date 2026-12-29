@@ -47,6 +47,8 @@ pub(super) struct Preparing {
     model: Value,
     /// How the agent may act (`RuntimeModePicker`).
     runtime: String,
+    /// An agent draws it: it has no page to show beside its thread.
+    is_drawn: bool,
     attachments: Vec<Value>,
 }
 
@@ -288,7 +290,8 @@ impl App {
             }
         };
         // An agent that draws does nothing else: the server holds it to that.
-        let runtime = match offer.kind.is_drawn {
+        let is_drawn = offer.kind.is_drawn;
+        let runtime = match is_drawn {
             true => "approval-required".to_owned(),
             false => self.composer_runtime_mode(true),
         };
@@ -314,6 +317,7 @@ impl App {
             },
             model: pluto_core::model_options::wire(selection),
             runtime,
+            is_drawn,
             held,
             attachments,
         });
@@ -366,6 +370,7 @@ impl App {
             redirect: None,
         };
         send.set_attachments(Value::Array(preparing.attachments));
-        self.launch_design(send, preparing.held, &prepared.folder);
+        let pages = (!preparing.is_drawn).then_some(prepared.folder.as_str());
+        self.launch_design(send, preparing.held, pages);
     }
 }

@@ -30,7 +30,7 @@ use crate::theme::{self, Weight, font};
 use crate::ui::preview::PageInput;
 use crate::ui::widgets::{self, MenuEntry, MenuItem};
 
-mod fit;
+pub(super) mod fit;
 
 /// `PreviewChromeRow`'s height and the gap below it, as in the Browser.
 const CHROME: f32 = 28.0;
@@ -43,7 +43,7 @@ pub(crate) const STUDIO_CHAT: f32 = 420.0;
 
 /// The width the page is laid out at.
 #[derive(Clone, Copy, Default, PartialEq)]
-enum Width {
+pub(super) enum Width {
     #[default]
     Full,
     Tablet,
@@ -51,13 +51,13 @@ enum Width {
 }
 
 impl Width {
-    const ALL: [(Width, &'static str, &'static str); 3] = [
+    pub(super) const ALL: [(Width, &'static str, &'static str); 3] = [
         (Width::Full, "monitor", "Full width"),
         (Width::Tablet, "tablet", "Tablet (768px)"),
         (Width::Phone, "smartphone", "Phone (390px)"),
     ];
 
-    fn css(self) -> Option<f32> {
+    pub(super) fn css(self) -> Option<f32> {
         match self {
             Width::Full => None,
             Width::Tablet => Some(768.0),
@@ -337,7 +337,7 @@ impl App {
             let design = result.as_ref().is_ok_and(|value| {
                 value["contents"]
                     .as_str()
-                    .is_some_and(|contents| contents.contains("\"version\""))
+                    .is_some_and(pluto_core::library_drawn::has_pages)
             });
             self.design.projects.insert(cwd.to_owned(), Some(design));
             return true;

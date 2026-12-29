@@ -23,8 +23,13 @@ server's half is in its own repository, whose `PLUTO.md` lists it. What holds fo
   it reads, an image given to start from included, may be written by anyone.
 - **The server keeps the image**, in the design's folder, before the turn ends: the agent's own copy is in a folder that it may empty.
   A name is never used twice, so that an image that was shown stays the same.
-- **The image says who drew it** (owner), where it shows and in the list of what was made.
+- **The image says who drew it** (owner), where it shows.
 - **A limit is said as the plan says it, with when it ends and who else can draw** (owner). One whose end has passed holds no more, though
   the server did not say so yet. Who has nothing left can still be chosen.
 - **An image shows once.** Codex keeps a copy that the clients also find: they leave it out of a conversation whose images the
   server keeps.
+
+## Not built yet
+
+- **The list of what was made says it too.** The server tells it (`drawnBy`); both clients will show it with the comments of
+  [LB2](../library.md#lb2--versions-comments-export-the-list-of-what-was-made).
