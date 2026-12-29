@@ -12,7 +12,8 @@ screens plain. [C7](plan/c7-the-library.md) then draws them.
 By the owner, in the two drawn interfaces and at their design sessions:
 
 - **Fifteen kinds, in this order**: prototype, document, slides, sheets, desktop app, mobile app, website, 3D, image,
-  motion, dashboard, logo or icon, diagram, email, poster. The drawings have two more, the
+  motion, dashboard, logo or icon, diagram, email, poster — with a sixteenth kind (**Audio**) framed on 2026-12-29 for
+  [LB7](#lb7--blender-3d-video-and-audio). The drawings have two more, the
   game scene and the game interface. The owner took them out on 2026-12-28, for a [plugin for SlimeEngine](ideas.md) where an
   agent works in the engine itself: the Library offers them nowhere.
 - **A kind** has a name, a shape of sheet (phone, screen, slide, page, square), an example of what to ask, and what the agent
@@ -115,16 +116,39 @@ Framed on 2026-12-29 ([rules](rules/local-plugins.md), built before uwui).
   3.6–5.1 s on the first frame and 0.34–1.2 s on the next (about 1 GiB RAM); Cycles HIP GPU with `/dev/kfd` needs an
   address cap above 8 GiB; evaluated-triangle `.3mf` passes multi-material and modifier cases where `.glb` fails.
 
-### LB7 — Blender 3D video
+### LB7 — Blender 3D video and audio
 
 Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui).
 
-- **Goal.** 3D scenes rendered by sandboxed Blender (EEVEE or Cycles, PNG frames into the existing `ffmpeg` encoder and
-  video checker) as an engine for Motion → a video, beside web motion (which stays the default for 2D/UI).
-- **Out of scope.** VSE editing, Grease Pencil, audio tracks.
+- **Goal.** (a) 3D scenes rendered by sandboxed Blender (EEVEE or Cycles, PNG frames into the existing `ffmpeg` encoder
+  and video checker) as an engine for Motion → a video, beside web motion (which stays the default for 2D/UI); (b) audio
+  tracks muxed into `.mp4` (AAC) and `.webm` (Opus) videos, using `numpy` and `ffmpeg` already in the server plus opt-in
+  TTS voice-over reusing T3's voice setting ([ADR-0113](adr/0113-answers-are-read-aloud-by-the-systems-programs.md)); and
+  (c) a sixteenth Library kind, **Audio**, for standalone `.wav`/`.ogg`/`.mp3` files (UI sounds, voice-overs, audio
+  editing/mixing), ready for a future DAW or local audio plugin.
+- **Out of scope.** VSE editing, Grease Pencil, music-generation models, DAW live bridge.
 - **Done when.** A Blender 3D video passes `check_video.py` (exact frame count, pixel-hash determinism, codec/alpha for
   transparent `.webm`), refuses requests whose estimated render time exceeds `FileMaker`'s ceiling before starting, and
-  reports frame progress while running.
+  reports frame progress while running; video audio and standalone Audio files pass numeric server checks (duration
+  alignment, silence, clipping, LUFS loudness) and explicitly note that sound quality is not judged by ear; TTS never
+  runs or bills unless explicitly requested and configured.
+
+### LB8 — Office files (.docx, .pptx) and local LibreOffice plugin
+
+Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui).
+
+- **Goal.** Add `.docx` (`python-docx`) under Document and `.pptx` (`python-pptx`) under Slides in `make_file` (HTML/PDF
+  stays the default for both), and add a **local LibreOffice plugin** in the LB6 foundation that converts `.docx`, `.pptx`
+  and `.xlsx` to PDF inside `bwrap --unshare-all` with no network and splits pages via `pdftoppm` (`poppler-utils`) into
+  PNGs so the agent sees every page, slide and chart and the Library keeps real thumbnails.
+- **Out of scope.** Bundling LibreOffice in `pluto-server`; live editing in LibreOffice; Typst.
+- **Dependencies & measured facts.** `python-docx` 1.2.0 (3.2 MiB unpacked, MIT), `python-pptx` 1.0.2 (3.9 MiB unpacked,
+  MIT), and `poppler-utils` 26.11.0 (7.0 MiB unpacked, GPL CLI) — total closure delta on `pluto-server` to be measured
+  when added. Verified on LibreOffice 26.8.3.1 in `bwrap` offline on `budget.xlsx`: 1.2 s to PDF, 0.6 s to PNG; note that
+  `soffice.bin` exits `81` on first run with a fresh profile to bootstrap it before converting.
+- **Done when.** Agents build and check `.docx`, `.pptx` and `.xlsx`; on hosts with LibreOffice, every page, slide and
+  chart renders offline in `bwrap` to PNG previews and Library thumbnails; on hosts without LibreOffice, files still build
+  with structural checks (and IronCalc for `.xlsx`) and clearly note that visual layout was not rendered.
 
 ## What waits for uwui
 

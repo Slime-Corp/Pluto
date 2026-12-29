@@ -48,3 +48,18 @@ program the owner uses). Framed on 2026-12-29; nothing is built yet.
 - **Blender 3D video comes after 3D** (owner, LB7). Web motion stays the default for 2D and UI; Blender covers 3D scenes
   rendered with EEVEE or Cycles (not VSE or Grease Pencil in v1) under an explicit frame and time budget checked before
   rendering starts.
+- **Audio in videos and a sixteenth Audio kind** (owner, LB7). `make_file` muxes audio tracks into `.mp4` (AAC) and
+  `.webm` (Opus) and builds standalone `.wav`, `.ogg` and `.mp3` files for the **Audio** kind (UI sounds, voice-overs,
+  mixing and editing user-supplied audio), using `numpy` and `ffmpeg` already in the server. Every track is checked
+  numerically (duration aligned with video, no unintended silence, no clipping, LUFS loudness) with a note that the
+  server cannot judge sound by ear. Voice-over TTS reuses T3's configured voice
+  ([ADR-0113](../adr/0113-answers-are-read-aloud-by-the-systems-programs.md)) only when asked (never billed silently),
+  or a future local TTS/DAW plugin.
+- **Office files and a local LibreOffice plugin** (owner, LB8). `make_file` builds `.docx` (`python-docx`) and `.pptx`
+  (`python-pptx`) as uses of Document and Slides (their HTML/PDF pages stay the default). Where the host has
+  LibreOffice installed (never bundled in `pluto-server`), a local plugin runs `soffice.bin` inside `bwrap --unshare-all`
+  with **no network** (mandatory so external links in Office files never send HTTP requests), handles LibreOffice's
+  first-run profile exit code `81`, and renders `.docx`, `.pptx` and `.xlsx` via PDF and `pdftoppm` (`poppler-utils`)
+  into per-page PNGs so the agent sees every page, slide and chart and the Library keeps a real thumbnail. Without
+  LibreOffice, files still build with structural checks (plus IronCalc on `.xlsx`) and a note that layout was not
+  rendered visually. No live editing in LibreOffice.
