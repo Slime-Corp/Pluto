@@ -190,6 +190,11 @@ impl DesignHome {
     fn is_busy(&self) -> bool {
         self.creating.is_some() || self.preparing.is_some()
     }
+
+    /// The project whose look the sheet takes.
+    pub(crate) fn look_project(&self, offer: Offer) -> Option<String> {
+        self.sheet.look_project(offer).map(str::to_owned)
+    }
 }
 
 impl App {
@@ -566,6 +571,9 @@ impl App {
                 let at = Pos2::new(left + 12.0, y);
                 y += wrapped(ui, at, &text, 13.0, color, width - 24.0) + 8.0;
             }
+            let at = Pos2::new(left, y);
+            let look = self.sheet_look(ui, offer, &selection, at, width);
+            y += look + if look > 0.0 { 12.0 } else { 0.0 };
             self.sheet_menu(ui, offer);
         }
 

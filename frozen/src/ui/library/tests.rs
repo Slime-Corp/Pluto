@@ -631,3 +631,86 @@ fn an_image_that_nobody_draws_is_not_asked() {
     client.click_named("Create the design");
     assert_eq!(client.sent(), []);
 }
+
+const LOOKS: &str = "library-design:";
+
+/// The sheet of a website that takes the look of uwui, of which the server says `told`.
+fn sheet_with_a_look(told: Result<Value, &str>) -> Client {
+    let mut client = waiting("", WIDE);
+    client.app().state.config["environment"]["capabilities"]["libraryDesign"] = json!(true);
+    client.app().open_library();
+    client.answer(STREAM, Ok(self::told()));
+    client.click("Website");
+    client.sent();
+    client.click_named("Its look");
+    client.click("the look of uwui");
+    let (key, input) = asked(&mut client, "libraryDesign.look");
+    assert!(key.starts_with(LOOKS));
+    assert_eq!(input, json!({"projectId": "p"}));
+    client.answer(&key, told);
+    client
+}
+
+#[test]
+fn a_look_that_is_not_written_can_be_read_by_an_agent() {
+    let bare = json!({"projectId": "p", "projectName": "uwui"});
+    let mut client = sheet_with_a_look(Ok(bare));
+    client.type_text("A page for the release");
+    client.picture("sheet-look");
+    assert!(
+        client.mentions("uwui has no DESIGN.md"),
+        "{:?}",
+        client.texts()
+    );
+    client.click("Read its look");
+    let (key, first) = asked(&mut client, "libraryDesign.readLook");
+    client.steps(2);
+    assert!(client.mentions("Making a design ready"));
+    client.answer(&key, Err("The disk is full."));
+    assert_eq!(notice(&mut client).0, "Could not have the look read");
+    client.click("Read its look");
+    let (key, again) = asked(&mut client, "libraryDesign.readLook");
+    assert_eq!(first, again, "the same design");
+    let ready = json!({"projectId": "d", "folder": "/home/me/Designs/look", "isProjectRoot": false,
+        "title": "The look of uwui", "brief": "Read the look of uwui."});
+    client.answer(&key, Ok(ready));
+    let (key, launch) = asked(&mut client, "orchestration.launchThread");
+    assert_eq!(launch["projectId"], "d");
+    assert_eq!(launch["initialMessage"]["text"], "Read the look of uwui.");
+    assert_eq!(
+        launch["workspaceStrategy"]["worktreePath"],
+        "/home/me/Designs/look"
+    );
+    client.answer(&key, Ok(json!({})));
+    assert!(client.app().selected.is_some());
+    client.app().open_design_home();
+    client.steps(2);
+    assert_eq!(client.app().design_home.brief, "A page for the release");
+}
+
+#[test]
+fn a_look_that_is_written_is_shown_and_can_be_read_again() {
+    let written = json!({"projectId": "p", "projectName": "uwui",
+        "now": {"text": "# uwui\n\n- Violet", "revision": "1"}});
+    let mut client = sheet_with_a_look(Ok(written));
+    assert!(client.mentions("The agent follows DESIGN.md"));
+    client.click("See it");
+    client.steps(2);
+    client.picture("sheet-look-written");
+    assert!(client.shows("# uwui\n\n- Violet"), "{:?}", client.texts());
+    client.click("Read it again");
+    asked(&mut client, "libraryDesign.readLook");
+    assert!(!client.shows("# uwui\n\n- Violet"));
+}
+
+#[test]
+fn a_project_whose_look_cannot_be_written_says_why() {
+    let lost = json!({"projectId": "p", "projectName": "uwui", "problem": "Its folder is gone."});
+    let mut client = sheet_with_a_look(Ok(lost));
+    assert!(client.shows("Its folder is gone.") && !client.shows("Read its look"));
+    // The sheet's own look asks nothing.
+    client.click_named("Its look");
+    client.click("its own look");
+    client.steps(2);
+    assert!(!client.shows("Its folder is gone."));
+}

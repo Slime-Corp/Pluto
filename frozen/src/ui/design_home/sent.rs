@@ -94,6 +94,7 @@ impl App {
 
     /// The thread of the message `key` started.
     pub(crate) fn design_started(&mut self, key: &str) {
+        self.look_read(key);
         self.design_home.launched.retain(|design| design.key != key);
     }
 

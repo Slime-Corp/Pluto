@@ -8,7 +8,7 @@ use eframe::egui::{
 use pluto_core::webhook_tasks::{self as wire, Delivery, Summary, Tone};
 use serde_json::Value;
 
-use super::parts::{Dialog, Said, line, note, read_only};
+use super::parts::{Dialog, Said, TEXT_MAX, line, note, read_only};
 use crate::app::App;
 use crate::protocol::{NO_RECEIPT, UNKNOWN_REQUEST};
 use crate::theme::{self, Weight, font};
@@ -421,7 +421,7 @@ fn detail(ui: &mut Ui, delivery: &Delivery, now: DateTime<Utc>, failed: Option<&
     };
     let id = |part: &str| Id::new(("scheduled-delivery-part", part, &summary.id));
     let prompt = delivery.prompt.as_deref();
-    read_only(ui, id("prompt"), title, prompt.unwrap_or(none));
+    read_only(ui, id("prompt"), title, prompt.unwrap_or(none), TEXT_MAX);
     if delivery.prompt_full {
         ui.add_space(6.0);
         let text = "The log keeps only the first 65,536 characters of a prompt: the agent may have \
@@ -438,10 +438,10 @@ fn detail(ui: &mut Ui, delivery: &Delivery, now: DateTime<Utc>, failed: Option<&
     let headers: Vec<_> = headers
         .map(|(name, value)| format!("{name}: {value}"))
         .collect();
-    read_only(ui, id("headers"), "Headers", &headers.join("\n"));
+    read_only(ui, id("headers"), "Headers", &headers.join("\n"), TEXT_MAX);
     if !delivery.query.is_empty() {
         ui.add_space(16.0);
-        read_only(ui, id("query"), "Query", &delivery.query);
+        read_only(ui, id("query"), "Query", &delivery.query, TEXT_MAX);
     }
     ui.add_space(16.0);
     let title = if delivery.body_truncated {
@@ -450,7 +450,7 @@ fn detail(ui: &mut Ui, delivery: &Delivery, now: DateTime<Utc>, failed: Option<&
         "Body"
     };
     let body = Some(delivery.body.as_str()).filter(|body| !body.is_empty());
-    read_only(ui, id("body"), title, body.unwrap_or("(empty)"));
+    read_only(ui, id("body"), title, body.unwrap_or("(empty)"), TEXT_MAX);
     if let Some(whole) = summary.body_bytes.filter(|_| delivery.body_truncated) {
         ui.add_space(6.0);
         let [kept, whole] = [delivery.body.len() as f64, whole as f64].map(format_bytes);
