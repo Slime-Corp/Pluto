@@ -218,6 +218,8 @@ pub struct App {
         Option<String>,
         std::collections::HashMap<String, Arc<std::collections::HashSet<String>>>,
     ),
+    /// What each answer of the open chat did.
+    pub(crate) answer_traces: crate::ui::answer_traces::AnswerTraces,
     pub(crate) tasks_open: bool,
     /// The queued messages' banner above the composer.
     pub(crate) queue: crate::ui::queue::QueueUi,
@@ -946,6 +948,7 @@ impl App {
             expanded_user_messages: Default::default(),
             user_text_sizes: Default::default(),
             answer_sources: Default::default(),
+            answer_traces: Default::default(),
             tasks_open: false,
             queue: Default::default(),
             mcp_apps: Default::default(),

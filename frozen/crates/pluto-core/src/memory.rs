@@ -84,8 +84,12 @@ pub struct Entry {
 pub enum Origin {
     Owner,
     Import,
-    /// The thread of this id, during it or by reading it afterwards.
-    Chat(String),
+    /// During a chat, or by reading it afterwards.
+    Chat {
+        thread: String,
+        /// The owner's message behind it.
+        message: Option<String>,
+    },
     /// From before origins were kept, or of a kind that this version does not know.
     Unknown,
 }
@@ -99,7 +103,8 @@ pub struct Change {
     pub origin: Origin,
     /// Each entry as it was and as it became.
     pub items: Vec<(Option<Entry>, Option<Entry>)>,
-    pub undone: bool,
+    /// The change that undid it.
+    pub undone_by: Option<String>,
 }
 
 fn list<T>(value: &Value, read: impl Fn(&Value) -> Option<T>) -> Vec<T> {
@@ -129,6 +134,24 @@ impl State {
         self.entries.iter().find(|entry| entry.id == id)
     }
 
+    fn change(&self, id: &str) -> Option<&Change> {
+        self.changes.iter().find(|change| change.id == id)
+    }
+
+    /// Whether what `change` did still holds, and the change to undo to turn that round: itself, or
+    /// the last undoing of it.
+    pub fn stands<'a>(&'a self, change: &'a Change) -> (bool, &'a Change) {
+        let (mut stands, mut last) = (true, change);
+        // Each is undone by a later one; the count is there for a state that says otherwise.
+        for _ in 0..self.changes.len() {
+            let Some(next) = last.undone_by.as_deref().and_then(|id| self.change(id)) else {
+                break;
+            };
+            (stands, last) = (!stands, next);
+        }
+        (stands, last)
+    }
+
     /// The memories of a chat project, or those that every chat knows; the newest first.
     pub fn of<'a>(&'a self, project: Option<&'a str>) -> impl Iterator<Item = &'a Entry> {
         let entries = self.entries.iter().rev();
@@ -149,14 +172,20 @@ impl State {
 
     /// What was forgotten and can be brought back, the newest first; by an undoing too.
     pub fn forgotten(&self) -> impl Iterator<Item = &Change> {
-        let standing = self.changes.iter().filter(|change| !change.undone);
+        let standing = self
+            .changes
+            .iter()
+            .filter(|change| change.undone_by.is_none());
         standing.filter(|change| change.forgets())
     }
 
     /// The other changes that can be undone, the newest first. An undoing is one: it may be a
     /// press made by mistake.
     pub fn undoable(&self) -> impl Iterator<Item = &Change> {
-        let standing = self.changes.iter().filter(|change| !change.undone);
+        let standing = self
+            .changes
+            .iter()
+            .filter(|change| change.undone_by.is_none());
         standing.filter(|change| !change.forgets())
     }
 
@@ -257,7 +286,10 @@ impl Origin {
         match (value["type"].as_str(), thread) {
             (Some("owner"), _) => Self::Owner,
             (Some("import"), _) => Self::Import,
-            (Some("chat" | "learned"), Some(thread)) => Self::Chat(thread),
+            (Some("chat" | "learned"), Some(thread)) => Self::Chat {
+                thread,
+                message: filled(&value["messageId"]),
+            },
             _ => Self::Unknown,
         }
     }
@@ -266,7 +298,7 @@ impl Origin {
         match self {
             Self::Owner => "told by you".into(),
             Self::Import => "from another assistant".into(),
-            Self::Chat(thread) => match title(thread) {
+            Self::Chat { thread, .. } => match title(thread) {
                 Some(title) => format!("from \u{201c}{}\u{201d}", one_line(&title)),
                 None => "from a chat that is gone".into(),
             },
@@ -286,7 +318,7 @@ impl Change {
                 let item = (Entry::read(&item["before"]), Entry::read(&item["after"]));
                 (item != (None, None)).then_some(item)
             }),
-            undone: value["undoneBy"].is_string(),
+            undone_by: filled(&value["undoneBy"]),
         })
     }
 

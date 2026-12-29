@@ -1,0 +1,481 @@
+use super::*;
+use serde_json::json;
+
+const THREAD: &str = "chat";
+
+/// A thread's rows, each in its run.
+fn detail(rows: Vec<Value>) -> Detail {
+    let visible = rows.into_iter().enumerate().map(|(at, mut item)| {
+        let object = item.as_object_mut().unwrap();
+        for (field, value) in [
+            ("id", json!(format!("i{at}"))),
+            ("threadId", json!(THREAD)),
+            ("runId", json!("r1")),
+            ("status", json!("completed")),
+            ("startedAt", json!("2026-12-29T10:00:00.000Z")),
+        ] {
+            object.entry(field).or_insert(value);
+        }
+        json!({"position": at, "visibility": "local", "sourceThreadId": THREAD,
+            "sourceItemId": format!("i{at}"), "item": item})
+    });
+    let visible: Vec<Value> = visible.collect();
+    serde_json::from_value(json!({"thread": {"id": THREAD}, "visibleTurnItems": visible})).unwrap()
+}
+
+fn asked(message: &str) -> Value {
+    json!({"type": "user_message", "messageId": message, "text": "?"})
+}
+
+fn answered(text: &str) -> Value {
+    json!({"type": "assistant_message", "messageId": "a", "text": text})
+}
+
+fn searched(query: &str, results: Value) -> Value {
+    json!({"type": "web_search", "patterns": [query], "results": results})
+}
+
+fn called(tool: &str, input: Value, output: Value) -> Value {
+    json!({"type": "dynamic_tool", "toolName": format!("mcp__t3-code__{tool}"), "input": input,
+        "output": output})
+}
+
+fn with(mut item: Value, field: &str, value: Value) -> Value {
+    item[field] = value;
+    item
+}
+
+fn calculated(trace: Value) -> Value {
+    called(
+        "code_run",
+        json!({"code": "print()"}),
+        json!({"chatTool": trace}),
+    )
+}
+
+fn trace_of(rows: Vec<Value>, memory: Option<&State>) -> Trace {
+    let title = |thread: &str| (thread == "old").then(|| "Dinner\nideas".to_owned());
+    Runs::of(&detail(rows)).trace("r1", memory, title)
+}
+
+fn told(trace: &Trace) -> Vec<(&str, &str, bool)> {
+    let steps = trace.steps.iter();
+    steps
+        .map(|step| (step.kind.word(), step.text.as_str(), step.undone))
+        .collect()
+}
+
+fn urls(trace: &Trace) -> Vec<&str> {
+    trace
+        .sources
+        .iter()
+        .map(|source| source.url.as_str())
+        .collect()
+}
+
+fn found() -> Value {
+    json!([
+        {"title": "One", "url": "https://www.one.example/a", "snippet": "The  first"},
+        {"title": "Two", "url": "https://two.example/b"},
+        {"title": "Three", "url": "https://three.example/c", "date": "2 days ago"},
+    ])
+}
+
+#[test]
+fn an_answer_that_only_answers_leaves_nothing() {
+    let trace = trace_of(
+        vec![asked("m1"), answered("Paris, see https://a.example.")],
+        None,
+    );
+    assert!(trace.is_empty());
+    assert_eq!((trace.sources_label(), trace.summary), (None, None));
+    assert!(
+        Runs::of(&detail(vec![]))
+            .trace("r9", None, |_| None)
+            .is_empty()
+    );
+}
+
+#[test]
+fn the_sources_are_the_pages_linked_to_in_their_order_then_those_read() {
+    let trace = trace_of(
+        vec![
+            searched("tea", found()),
+            searched(
+                "https://two.example/b",
+                json!([{"url": "https://two.example/b", "snippet": "Text"}]),
+            ),
+            answered(
+                "[Three](https://three.example/c/#x), then [one](https://one.example/a)\
+                and [none](https://four.example/), and [three](https://three.example/c).",
+            ),
+        ],
+        None,
+    );
+    let hosts: Vec<_> = trace
+        .sources
+        .iter()
+        .map(|page| page.host.as_str())
+        .collect();
+    assert_eq!(hosts, ["three.example", "one.example", "two.example"]);
+    let [three, one, two] = &trace.sources[..] else {
+        panic!()
+    };
+    assert_eq!((three.cited, three.read, three.given), (true, false, true));
+    assert_eq!(three.date.as_deref(), Some("2 days ago"));
+    assert_eq!(one.extract.as_deref(), Some("The first"));
+    assert_eq!(
+        (two.title.as_str(), two.cited, two.read),
+        ("Two", false, true)
+    );
+    assert_eq!(trace.sources_label().unwrap(), "3 sources");
+}
+
+#[test]
+fn pages_neither_linked_to_nor_read_are_only_found() {
+    let trace = trace_of(vec![searched("tea", found()), answered("Tea.")], None);
+    assert_eq!(trace.sources.len(), 3);
+    assert_eq!(trace.sources_label().unwrap(), "3 pages found");
+}
+
+/// Codex says what it looked for and what it opened, never what it was given.
+#[test]
+fn the_links_of_an_agent_that_does_not_say_what_it_found_count_as_not_given() {
+    let trace = trace_of(
+        vec![
+            json!({"type": "web_search", "patterns": ["tea"]}),
+            json!({"type": "web_search", "patterns": ["https://opened.example/x"]}),
+            answered("See [A paper](https://linked.example/y) and `https://code.example`."),
+        ],
+        None,
+    );
+    assert_eq!(
+        urls(&trace),
+        ["https://linked.example/y", "https://opened.example/x"]
+    );
+    assert_eq!(trace.sources[0].title, "A paper");
+    assert!(!trace.sources[0].given && trace.sources[1].given && trace.sources[1].read);
+}
+
+#[test]
+fn plutos_own_web_tools_give_sources_too() {
+    let pages = json!({"chatTool": {"pages": [{"url": "https://a.example/", "title": "A", "extract": "x"}]}});
+    let rows = |tool: &str| vec![called(tool, json!({}), pages.clone()), answered("Said.")];
+    let found = trace_of(rows("web_search"), None);
+    assert_eq!(found.sources_label().unwrap(), "1 page found");
+    let read = trace_of(rows("web_read"), None);
+    assert_eq!(read.sources_label().unwrap(), "1 source");
+    assert_eq!(read.sources[0].extract.as_deref(), Some("x"));
+}
+
+#[test]
+fn a_dangerous_address_is_no_source() {
+    let bad = json!([{"url": "javascript:alert(1)"}, {"url": "https://good.example@bad.example/"},
+        {"url": 3}, {}, "x"]);
+    assert!(trace_of(vec![searched("x", bad), answered("Said.")], None).is_empty());
+}
+
+#[test]
+fn calculations_files_and_chats_are_told() {
+    let read = json!({"threadId": "gone"});
+    let trace = trace_of(
+        vec![
+            called("t3_thread_search", json!({"query": "dinner"}), json!({})),
+            called(
+                "t3_thread_read",
+                json!({"threadId": "old"}),
+                json!({"thread": {"threadId": "old", "title": "Was"}}),
+            ),
+            called(
+                "t3_thread_read",
+                read.clone(),
+                json!({"thread": {"threadId": "gone", "title": "Then"}}),
+            ),
+            called("t3_thread_read", read, json!({})),
+            called("t3_thread_read", json!({"threadId": THREAD}), json!({})),
+            calculated(
+                json!({"ran": true, "printed": "= 4.35", "files": ["/runs/a.png", "/runs/b.csv"]}),
+            ),
+            calculated(json!({"ran": true, "files": ["/runs/a.png"]})),
+            answered("4.35"),
+        ],
+        None,
+    );
+    assert_eq!(
+        told(&trace),
+        [
+            ("Read", "Dinner ideas", false),
+            ("Read", "Then", false),
+            ("Worked out", "= 4.35", false),
+            ("Made", "a.png", false),
+            ("Made", "b.csv", false),
+        ]
+    );
+    assert_eq!(trace.steps[0].opens, Some(Opens::Chat("old".into())));
+    assert_eq!(
+        trace.steps[3].opens,
+        Some(Opens::File("/runs/a.png".into()))
+    );
+    assert_eq!(trace.summary.unwrap(), "Read 2 older chats, made 2 files");
+}
+
+#[test]
+fn chats_that_were_only_searched_are_told_so() {
+    let search = called("t3_thread_search", json!({"query": "dinner"}), json!({}));
+    let trace = trace_of(vec![search, answered("Nothing.")], None);
+    assert_eq!(
+        told(&trace),
+        [("Read", "your older chats, for “dinner”", false)]
+    );
+}
+
+#[test]
+fn what_failed_is_told_unless_it_worked_afterwards() {
+    let page = |address: &str| json!({"type": "web_search", "patterns": [address]});
+    let trace = trace_of(
+        vec![
+            with(
+                page("https://www.paid.example/x"),
+                "status",
+                json!("failed"),
+            ),
+            with(page("https://slow.example/"), "status", json!("failed")),
+            page("https://slow.example/"),
+            with(page("tea"), "status", json!("failed")),
+            called(
+                "web_read",
+                json!({"url": "https://b.example/"}),
+                json!({"isError": true}),
+            ),
+            calculated(json!({"ran": false})),
+            with(
+                called("code_run", json!({}), json!({})),
+                "status",
+                json!("declined"),
+            ),
+            json!({"type": "dynamic_tool", "toolName": "github.list", "status": "failed"}),
+            json!({"type": "command_execution", "status": "failed"}),
+            answered("Sorry."),
+        ],
+        None,
+    );
+    assert_eq!(
+        told(&trace),
+        [
+            ("Missed", "A page of paid.example could not be read", false),
+            ("Missed", "A search of the web failed", false),
+            ("Missed", "A page of b.example could not be read", false),
+            ("Missed", "A calculation failed", false),
+            ("Missed", "github.list failed", false),
+        ]
+    );
+    assert_eq!(trace.summary.as_deref(), Some("Missed 5 things"));
+    let again = vec![
+        calculated(json!({"ran": false})),
+        calculated(json!({"ran": true, "printed": "4"})),
+        answered("4"),
+    ];
+    let again = trace_of(again, None);
+    assert_eq!(told(&again), [("Worked out", "4", false)]);
+    assert_eq!(again.summary.unwrap(), "Made a calculation");
+}
+
+#[test]
+fn many_steps_of_a_kind_are_counted_and_the_line_counts_them_all() {
+    let files = |count: usize| {
+        let files: Vec<_> = (0..count).map(|n| format!("/runs/{n}.csv")).collect();
+        trace_of(vec![calculated(json!({"ran": true, "files": files}))], None)
+    };
+    assert_eq!(files(6).steps.len(), 6);
+    let many = files(9);
+    assert_eq!(many.steps.len(), 6);
+    assert_eq!(many.steps[5].text, "4 more");
+    assert_eq!(many.summary.unwrap(), "Made 9 files");
+}
+
+fn entry(id: &str, text: &str, origin: Value) -> Value {
+    json!({"id": id, "version": 1, "text": text, "origin": origin,
+        "updatedAt": "2026-12-29T10:01:30.000Z"})
+}
+
+fn learned(message: Option<&str>) -> Value {
+    match message {
+        Some(message) => json!({"type": "learned", "threadId": THREAD, "messageId": message}),
+        None => json!({"type": "learned", "threadId": THREAD}),
+    }
+}
+
+fn change(id: &str, origin: Value, before: Option<&Value>, after: Option<&Value>) -> Value {
+    let mut item = json!({});
+    for (side, entry) in [("before", before), ("after", after)] {
+        if let Some(entry) = entry {
+            item[side] = entry.clone();
+        }
+    }
+    json!({"id": id, "at": "2026-12-29T10:01:30.000Z", "kind": "added", "origin": origin,
+        "items": [item]})
+}
+
+/// The newest change first, as the server sends them.
+fn memory(entries: &[Value], changes: &[Value]) -> State {
+    State::read(&json!({"enabled": true, "learn": true, "entries": entries, "changes": changes}))
+        .unwrap()
+}
+
+#[test]
+fn the_memories_that_an_answer_names_are_told_as_they_are_now() {
+    let owner = json!({"type": "owner"});
+    let state = memory(
+        &[entry("a", "Lives in\nLyon", owner.clone())],
+        &[change(
+            "1",
+            owner.clone(),
+            Some(&entry("b", "Has a cat", owner)),
+            None,
+        )],
+    );
+    let rows = vec![
+        asked("m1"),
+        answered("In Lyon.\n\n[pluto-memories]: # (a.1 b.7 unknown.2 a)"),
+    ];
+    let trace = trace_of(rows.clone(), Some(&state));
+    assert_eq!(
+        told(&trace),
+        [
+            ("Remembered", "Lives in Lyon", false),
+            ("Remembered", "Has a cat", true)
+        ]
+    );
+    assert_eq!(trace.steps[0].memory.as_deref(), Some("a"));
+    assert_eq!(trace.steps[1].memory, None);
+    assert_eq!(trace.summary.as_deref(), Some("Used your memory"));
+    assert!(trace_of(rows, None).is_empty());
+}
+
+#[test]
+fn what_was_kept_is_told_under_the_answer_to_the_message_behind_it() {
+    let tea = entry("t", "Likes tea", learned(Some("m1")));
+    let lyon = entry("l", "Lives in Lyon", learned(Some("m1")));
+    let paris = entry("l", "Lives in Paris", json!({"type": "owner"}));
+    let cat = entry("c", "Has a cat", json!({"type": "owner"}));
+    let dog = entry("d", "Has a dog", learned(Some("m2")));
+    let state = memory(
+        &[tea.clone(), lyon.clone(), dog.clone()],
+        &[
+            change("4", learned(Some("m2")), None, Some(&dog)),
+            change("3", learned(Some("m1")), Some(&cat), None),
+            change("2", learned(Some("m1")), Some(&paris), Some(&lyon)),
+            change("1", learned(Some("m1")), None, Some(&tea)),
+        ],
+    );
+    let rows = vec![
+        asked("m1"),
+        answered("Noted.\n\n[pluto-memories]: # (t.1)"),
+        with(asked("m2"), "runId", json!("r2")),
+    ];
+    let trace = trace_of(rows, Some(&state));
+    assert_eq!(
+        told(&trace),
+        [
+            ("Kept", "Likes tea", false),
+            ("Corrected", "Lives in Lyon", false),
+            ("Forgot", "Has a cat", false),
+        ]
+    );
+    let changes: Vec<_> = trace
+        .steps
+        .iter()
+        .map(|step| step.undo.as_deref())
+        .collect();
+    assert_eq!(changes, [Some("1"), Some("2"), Some("3")]);
+    assert_eq!(
+        trace.summary.unwrap(),
+        "Kept one thing, corrected a memory, forgot one thing"
+    );
+}
+
+#[test]
+fn what_was_undone_stays_with_a_way_back() {
+    let owner = json!({"type": "owner"});
+    let tea = entry("t", "Likes tea", learned(Some("m1")));
+    let made = with(
+        change("1", learned(Some("m1")), None, Some(&tea)),
+        "undoneBy",
+        json!("2"),
+    );
+    let undoing = change("2", owner.clone(), Some(&tea), None);
+    let rows = || vec![asked("m1"), answered("Noted.")];
+
+    let trace = trace_of(rows(), Some(&memory(&[], &[undoing.clone(), made.clone()])));
+    assert_eq!(told(&trace), [("Kept", "Likes tea", true)]);
+    let step = &trace.steps[0];
+    assert_eq!(
+        (step.undo.as_deref(), step.memory.as_deref()),
+        (Some("2"), None)
+    );
+    assert_eq!(trace.summary.as_deref(), Some("What it kept was undone"));
+
+    // Brought back, it can be undone again.
+    let undoing = with(undoing, "undoneBy", json!("3"));
+    let back = change("3", owner.clone(), None, Some(&tea));
+    let state = memory(std::slice::from_ref(&tea), &[back, undoing, made]);
+    let trace = trace_of(rows(), Some(&state));
+    assert_eq!(told(&trace), [("Kept", "Likes tea", false)]);
+    assert_eq!(trace.steps[0].undo.as_deref(), Some("3"));
+
+    // Forgotten or corrected by another change, this one can no longer be undone.
+    let made = change("1", learned(Some("m1")), None, Some(&tea));
+    let forgotten = change("4", owner.clone(), Some(&tea), None);
+    let trace = trace_of(rows(), Some(&memory(&[], &[forgotten, made.clone()])));
+    assert_eq!((trace.steps[0].undone, &trace.steps[0].undo), (true, &None));
+    let coffee = entry("t", "Likes coffee", owner);
+    let trace = trace_of(rows(), Some(&memory(&[coffee], &[made])));
+    assert_eq!(told(&trace), [("Kept", "Likes coffee", false)]);
+    assert_eq!(trace.steps[0].undo, None);
+    assert_eq!(trace.steps[0].memory.as_deref(), Some("t"));
+}
+
+#[test]
+fn what_was_kept_is_told_after_its_change_is_gone_and_without_a_message() {
+    let old = entry("o", "Kept long ago", learned(Some("m1")));
+    let trace = trace_of(
+        vec![asked("m1"), answered("Yes.")],
+        Some(&memory(&[old], &[])),
+    );
+    assert_eq!(told(&trace), [("Kept", "Kept long ago", false)]);
+    assert_eq!(trace.steps[0].undo, None);
+
+    // It then goes with the answer that was the last at that moment.
+    let tea = entry("t", "Likes tea", learned(None));
+    let state = memory(
+        std::slice::from_ref(&tea),
+        &[change("1", learned(None), None, Some(&tea))],
+    );
+    let at = |item: Value, run: &str, at: &str| {
+        let item = with(item, "runId", json!(run));
+        with(
+            item,
+            "startedAt",
+            json!(format!("2026-12-29T10:0{at}:00.000Z")),
+        )
+    };
+    let detail = detail(vec![
+        at(asked("m0"), "r0", "0"),
+        at(asked("m1"), "r1", "1"),
+        at(asked("m2"), "r2", "2"),
+    ]);
+    let runs = Runs::of(&detail);
+    let kept = ["r0", "r1", "r2"].map(|run| runs.trace(run, Some(&state), |_| None).steps.len());
+    assert_eq!(kept, [0, 1, 0]);
+}
+
+#[test]
+fn an_undoing_that_names_itself_does_not_hang() {
+    let tea = entry("t", "Likes tea", learned(Some("m1")));
+    let made = with(
+        change("1", learned(Some("m1")), None, Some(&tea)),
+        "undoneBy",
+        json!("1"),
+    );
+    trace_of(vec![asked("m1")], Some(&memory(&[tea], &[made])));
+}

@@ -1,0 +1,533 @@
+//! What a chat's answer did, for the line under it (docs/chat.md): the pages behind it, the memories
+//! that it used and that were kept from it, the old chats that it read, its calculations, the files
+//! that it made and what failed.
+//!
+//! All of it comes from the thread and the memory that a client has already: nothing is asked of the
+//! server, and nothing is kept.
+
+mod sources;
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use chrono::{DateTime, Utc};
+use serde_json::{Map, Value};
+
+pub use sources::Source;
+
+use crate::forge::{capitalized, filled, one_line};
+use crate::memory::{Change, Entry, Origin, State};
+use crate::model::{Detail, TurnItem};
+use crate::timeline::parse_time;
+use crate::tool_presentation::{T3Tool, read_input, read_result, t3_result_failed, t3_tool};
+use crate::used_memories;
+
+/// How many steps of a kind are told. One more line counts the others.
+const OF_A_KIND: usize = 5;
+
+/// What an answer did. Empty for one that only answered.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Trace {
+    pub sources: Vec<Source>,
+    /// What the steps come to: "Used your memory, kept one thing".
+    pub summary: Option<String>,
+    /// In the order of [`Kind`].
+    pub steps: Vec<Step>,
+}
+
+/// What a step is, in the order in which they are told.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Kind {
+    /// A memory that the answer rests on, as its agent says.
+    Remembered,
+    /// An older chat.
+    Read,
+    WorkedOut,
+    Made,
+    Kept,
+    Corrected,
+    Forgot,
+    Missed,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Step {
+    pub kind: Kind,
+    /// On one line.
+    pub text: String,
+    /// What a press on it opens.
+    pub opens: Option<Opens>,
+    /// The memory that it shows, to be corrected or forgotten; none once it is gone.
+    pub memory: Option<String>,
+    /// The change to undo to turn round what it says.
+    pub undo: Option<String>,
+    /// What it says holds no more: it was undone, or forgotten since.
+    pub undone: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Opens {
+    /// The thread of this id.
+    Chat(String),
+    /// A file of the server's machine, by its path.
+    File(String),
+}
+
+impl Kind {
+    /// The word before a step.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Remembered => "Remembered",
+            Self::Read => "Read",
+            Self::WorkedOut => "Worked out",
+            Self::Made => "Made",
+            Self::Kept => "Kept",
+            Self::Corrected => "Corrected",
+            Self::Forgot => "Forgot",
+            Self::Missed => "Missed",
+        }
+    }
+
+    /// What the line says of `count` of them.
+    fn counted(self, count: usize) -> String {
+        let things = |did: &str, one: &str, many: &str| match count {
+            1 => format!("{did} {one}"),
+            _ => format!("{did} {count} {many}"),
+        };
+        match self {
+            Self::Remembered => "used your memory".into(),
+            Self::Read => things("read", "an older chat", "older chats"),
+            Self::WorkedOut => things("made", "a calculation", "calculations"),
+            Self::Made => things("made", "a file", "files"),
+            Self::Kept => things("kept", "one thing", "things"),
+            Self::Corrected => things("corrected", "a memory", "memories"),
+            Self::Forgot => things("forgot", "one thing", "things"),
+            Self::Missed => things("missed", "one thing", "things"),
+        }
+    }
+}
+
+impl Step {
+    fn new(kind: Kind, text: String) -> Self {
+        Self {
+            kind,
+            text,
+            opens: None,
+            memory: None,
+            undo: None,
+            undone: false,
+        }
+    }
+}
+
+impl Trace {
+    pub fn is_empty(&self) -> bool {
+        self.sources.is_empty() && self.steps.is_empty()
+    }
+
+    /// "4 sources". Pages that the answer neither read nor links to were only found.
+    pub fn sources_label(&self) -> Option<String> {
+        let count = self.sources.len();
+        let behind = self.sources.iter().any(|page| page.cited || page.read);
+        let noun = match (behind, count) {
+            (_, 0) => return None,
+            (true, 1) => "source",
+            (true, _) => "sources",
+            (false, 1) => "page found",
+            (false, _) => "pages found",
+        };
+        Some(format!("{count} {noun}"))
+    }
+}
+
+/// What `steps` come to: "Used your memory, kept one thing". A calculation or a miss is named only
+/// where there is nothing else: the answer speaks of it, and the steps say it.
+fn summary(steps: &[Step]) -> Option<String> {
+    if steps.is_empty() {
+        return None;
+    }
+    // A memory forgotten since was used all the same.
+    let holds = |step: &&Step| !step.undone || step.kind == Kind::Remembered;
+    let kinds: Vec<Kind> = steps.iter().filter(holds).map(|step| step.kind).collect();
+    let aside = |kind: Kind| matches!(kind, Kind::WorkedOut | Kind::Missed);
+    let more = kinds.iter().any(|kind| !aside(*kind));
+    let said: Vec<String> = kinds
+        .chunk_by(|left, right| left == right)
+        .filter(|of_a_kind| !(more && aside(of_a_kind[0])))
+        .map(|of_a_kind| of_a_kind[0].counted(of_a_kind.len()))
+        .collect();
+    Some(match said.is_empty() {
+        true => "What it kept was undone".into(),
+        false => capitalized(&said.join(", ")),
+    })
+}
+
+/// The items of each of a thread's runs, gathered in one pass.
+#[derive(Default)]
+pub struct Runs {
+    items: HashMap<String, Vec<Arc<TurnItem>>>,
+    /// Each run with its thread, which is another for what a fork took over, and when it began, in
+    /// the thread's order.
+    began: Vec<(String, String, Option<DateTime<Utc>>)>,
+}
+
+impl Runs {
+    pub fn of(detail: &Detail) -> Self {
+        let mut runs = Self::default();
+        for row in &detail.visible {
+            let item = &row.item;
+            let Some(run) = &item.run_id else {
+                continue;
+            };
+            let items = runs.items.entry(run.clone()).or_insert_with(|| {
+                let at = item.started_at.as_deref().unwrap_or(&item.updated_at);
+                let began = (run.clone(), item.thread_id.clone(), parse_time(at));
+                runs.began.push(began);
+                Vec::new()
+            });
+            items.push(item.clone());
+        }
+        runs
+    }
+
+    /// What the answer of `run` did. `memory` is none where the chat has no part in it, `title` that
+    /// of a thread still there.
+    pub fn trace(
+        &self,
+        run: &str,
+        memory: Option<&State>,
+        title: impl Fn(&str) -> Option<String>,
+    ) -> Trace {
+        let Some(items) = self.items.get(run) else {
+            return Trace::default();
+        };
+        let mut found = sources::Found::default();
+        let mut calls = Calls::default();
+        let mut answer = String::new();
+        let mut named = Vec::new();
+        for item in items {
+            match item.kind.as_str() {
+                "assistant_message" => {
+                    answer.push_str(item.text());
+                    answer.push('\n');
+                    named.extend(used_memories::named(item.str("text").unwrap_or_default()));
+                }
+                "web_search" | "dynamic_tool" if is_over(item) => {
+                    found.take(item);
+                    calls.take(item);
+                }
+                _ => {}
+            }
+        }
+        let mut steps = calls.steps(title);
+        if let Some(memory) = memory {
+            self.memories(run, items, memory, &named, &mut steps);
+        }
+        steps.sort_by_key(|step| step.kind);
+        Trace {
+            sources: found.behind(&answer),
+            summary: summary(&steps),
+            steps: shortened(steps),
+        }
+    }
+
+    /// What was kept from `run`, and the memories that its answer names.
+    fn memories(
+        &self,
+        run: &str,
+        items: &[Arc<TurnItem>],
+        memory: &State,
+        named: &[&str],
+        steps: &mut Vec<Step>,
+    ) {
+        let said: HashSet<&str> = items
+            .iter()
+            .filter(|item| item.kind == "user_message")
+            .filter_map(|item| item.str("messageId"))
+            .collect();
+        let is_from = |origin: &Origin, at: Option<DateTime<Utc>>| match origin {
+            Origin::Chat {
+                message: Some(message),
+                ..
+            } => said.contains(message.as_str()),
+            Origin::Chat {
+                thread,
+                message: None,
+            } => self.at(thread, at) == Some(run),
+            _ => false,
+        };
+        let mut told = HashSet::new();
+        // The oldest first, as they were made.
+        for change in memory.changes.iter().rev() {
+            if is_from(&change.origin, change.at) {
+                let ids = change.items.iter().filter_map(id_of);
+                told.extend(ids);
+                steps.extend(change.items.iter().filter_map(|item| {
+                    let mut step = kept(memory, change, item)?;
+                    step.memory = id_of(item)
+                        .filter(|_| !step.undone)
+                        .and_then(|id| memory.entry(id))
+                        .map(|entry| entry.id.clone());
+                    Some(step)
+                }));
+            }
+        }
+        // A change is told for 30 days; what it left, for as long as it is remembered.
+        for entry in &memory.entries {
+            if is_from(&entry.origin, entry.updated_at) && told.insert(&entry.id) {
+                steps.push(Step {
+                    memory: Some(entry.id.clone()),
+                    ..Step::new(Kind::Kept, one_line(&entry.text))
+                });
+            }
+        }
+        for id in named {
+            // One kept from this very answer is not one that it knew.
+            if !told.insert(*id) {
+                continue;
+            }
+            let entry = memory.entry(id);
+            let gone = || {
+                let items = memory.changes.iter().flat_map(|change| &change.items);
+                let mut texts =
+                    items.filter_map(|(before, after)| after.as_ref().or(before.as_ref()));
+                texts.find(|entry| entry.id == *id)
+            };
+            if let Some(known) = entry.or_else(gone) {
+                steps.push(Step {
+                    memory: entry.map(|entry| entry.id.clone()),
+                    undone: entry.is_none(),
+                    ..Step::new(Kind::Remembered, one_line(&known.text))
+                });
+            }
+        }
+    }
+
+    /// The run of `thread` that was the last to begin at a moment.
+    fn at(&self, thread: &str, at: Option<DateTime<Utc>>) -> Option<&str> {
+        let mut before = self.began.iter().rev().filter(|(_, of, _)| of == thread);
+        let run = before.find(|(_, _, began)| *began <= at && began.is_some())?;
+        Some(&run.0)
+    }
+}
+
+type Item = (Option<Entry>, Option<Entry>);
+
+fn id_of(item: &Item) -> Option<&str> {
+    let entry = item.1.as_ref().or(item.0.as_ref())?;
+    Some(&entry.id)
+}
+
+/// What a change made of a memory.
+fn kept(memory: &State, change: &Change, item: &Item) -> Option<Step> {
+    let (stands, undo) = memory.stands(change);
+    let (kind, entry) = match item {
+        (None, Some(after)) => (Kind::Kept, after),
+        (Some(_), Some(after)) => (Kind::Corrected, after),
+        (Some(before), None) => (Kind::Forgot, before),
+        (None, None) => return None,
+    };
+    let now = memory.entry(&entry.id);
+    // Forgotten since by another change, it can be brought back where the memories are.
+    let holds = stands && (kind == Kind::Forgot || now.is_some());
+    // What was corrected since is said as it is remembered now.
+    let shown = now.filter(|_| holds).unwrap_or(entry);
+    // The server undoes nothing that another change came after.
+    let is_last = kind == Kind::Forgot || now.is_some_and(|now| now.text == entry.text);
+    let turns = !stands || holds && is_last;
+    Some(Step {
+        undone: !holds,
+        undo: turns.then(|| undo.id.clone()),
+        ..Step::new(kind, one_line(&shown.text))
+    })
+}
+
+/// What an answer's tools did.
+#[derive(Default)]
+struct Calls {
+    /// Each chat read, and the title that it had.
+    chats: Vec<(String, Option<String>)>,
+    /// What was looked for in the older chats.
+    looked: Vec<String>,
+    worked_out: Vec<String>,
+    files: Vec<String>,
+    /// What failed, and what a later success makes up for.
+    missed: Vec<(String, String)>,
+}
+
+impl Calls {
+    fn take(&mut self, item: &TurnItem) {
+        let tool = item.str("toolName").and_then(t3_tool);
+        let (about, miss) = subject(item, tool);
+        // The same thing tried again: only the last attempt counts.
+        self.missed.retain(|(of, _)| *of != about);
+        let output = read_result(item.get("output")).0.unwrap_or_default();
+        let trace = output.get("chatTool").unwrap_or(&Value::Null);
+        let ran = tool.is_none_or(|tool| tool.name != "code_run") || trace["ran"] != false;
+        if failed(item) || !ran {
+            self.missed.push((about, miss));
+            return;
+        }
+        let input = read_input(item.get("input")).unwrap_or_default();
+        match tool.map(|tool| tool.name) {
+            Some("t3_thread_read") => self.read(item, &input, &output),
+            Some("t3_thread_search") => {
+                self.looked.extend(input.get("query").and_then(filled));
+            }
+            Some("code_run") => {
+                let printed = filled(&trace["printed"]).map(|line| one_line(&line));
+                let files = trace["files"].as_array().into_iter().flatten();
+                let files: Vec<String> = files.filter_map(filled).collect();
+                if printed.is_some() || files.is_empty() {
+                    let result = printed.unwrap_or_else(|| "A calculation in Python".into());
+                    self.worked_out.push(result);
+                }
+                for file in files {
+                    if !self.files.contains(&file) {
+                        self.files.push(file);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn read(&mut self, item: &TurnItem, input: &Map<String, Value>, output: &Map<String, Value>) {
+        let Some(thread) = input.get("threadId").and_then(filled) else {
+            return;
+        };
+        // An agent reads its own chat again once its beginning was summed up.
+        if thread == item.thread_id || self.chats.iter().any(|(chat, _)| *chat == thread) {
+            return;
+        }
+        let title = output.get("thread").and_then(|read| filled(&read["title"]));
+        self.chats.push((thread, title));
+    }
+
+    fn steps(self, title: impl Fn(&str) -> Option<String>) -> Vec<Step> {
+        let mut steps = Vec::new();
+        if self.chats.is_empty()
+            && let Some(query) = self.looked.last()
+        {
+            let text = format!("your older chats, for \u{201c}{}\u{201d}", one_line(query));
+            steps.push(Step::new(Kind::Read, text));
+        }
+        steps.extend(self.chats.into_iter().map(|(thread, read)| {
+            let name = title(&thread).or(read);
+            let name = name.map_or_else(|| "a chat that is gone".into(), |name| one_line(&name));
+            Step {
+                opens: Some(Opens::Chat(thread)),
+                ..Step::new(Kind::Read, name)
+            }
+        }));
+        let worked_out = self.worked_out.into_iter();
+        steps.extend(worked_out.map(|line| Step::new(Kind::WorkedOut, line)));
+        steps.extend(self.files.into_iter().map(|path| {
+            let name = path.rsplit('/').next().unwrap_or_default();
+            let name = one_line(name);
+            Step {
+                opens: Some(Opens::File(path)),
+                ..Step::new(Kind::Made, name)
+            }
+        }));
+        let missed = self.missed.into_iter();
+        steps.extend(missed.map(|(_, miss)| Step::new(Kind::Missed, miss)));
+        steps
+    }
+}
+
+/// What a call is about, the same for two attempts at one thing, and how its failure is said.
+fn subject(item: &TurnItem, tool: Option<&T3Tool>) -> (String, String) {
+    let input = read_input(item.get("input")).unwrap_or_default();
+    let asked = |key: &str| input.get(key).and_then(filled);
+    let page = |address: &str| {
+        let host = sources::address(address).map(|url| sources::host(&url).to_owned());
+        let miss = match &host {
+            Some(host) => format!("A page of {} could not be read", one_line(host)),
+            None => "A page could not be read".into(),
+        };
+        (format!("page {address}"), miss)
+    };
+    if item.kind == "web_search" {
+        return match item.get("patterns")[0].as_str() {
+            Some(address) if sources::address(address).is_some() => page(address),
+            _ => ("search".into(), "A search of the web failed".into()),
+        };
+    }
+    match tool.map(|tool| tool.name) {
+        Some("web_search") => ("search".into(), "A search of the web failed".into()),
+        Some("web_read") => page(&asked("url").unwrap_or_default()),
+        Some("code_run") => ("calculation".into(), "A calculation failed".into()),
+        Some("t3_thread_read") => (
+            format!("chat {}", asked("threadId").unwrap_or_default()),
+            "An older chat could not be read".into(),
+        ),
+        Some("t3_thread_search") => (
+            "chats".into(),
+            "Your older chats could not be searched".into(),
+        ),
+        Some(name @ ("memory_save" | "memory_update" | "memory_delete")) => {
+            (name.into(), "The memory could not be changed".into())
+        }
+        Some("memory_search") => (
+            "memory_search".into(),
+            "The memory could not be searched".into(),
+        ),
+        Some("html_render" | "html_preview") => {
+            ("drawing".into(), "A page could not be drawn".into())
+        }
+        _ => {
+            let name = item.title.as_deref().or(item.str("toolName"));
+            let name = one_line(name.unwrap_or("a tool"));
+            (format!("tool {name}"), format!("{name} failed"))
+        }
+    }
+}
+
+/// Whether a call ended. One that the owner declined, or stopped, is no failure either.
+fn is_over(item: &TurnItem) -> bool {
+    matches!(item.status.as_str(), "completed" | "failed")
+}
+
+fn failed(item: &TurnItem) -> bool {
+    item.status == "failed" || t3_result_failed(item.get("output"))
+}
+
+/// At most [`OF_A_KIND`] steps of each kind, and a line for the others.
+fn shortened(steps: Vec<Step>) -> Vec<Step> {
+    let mut kept: Vec<Step> = Vec::new();
+    for of_a_kind in steps.chunk_by(|left, right| left.kind == right.kind) {
+        // A line for one step would take the place of that step.
+        let shown = match of_a_kind.len() {
+            count if count > OF_A_KIND + 1 => OF_A_KIND,
+            count => count,
+        };
+        kept.extend_from_slice(&of_a_kind[..shown]);
+        let others = of_a_kind.len() - shown;
+        if others > 0 {
+            kept.push(Step::new(of_a_kind[0].kind, format!("{others} more")));
+        }
+    }
+    kept
+}
+
+/// An answer that links to what a search gave, for [`crate::fuzzing`].
+#[cfg(any(test, feature = "fuzzing"))]
+pub(crate) fn fuzz(answer: &str, page: &str) {
+    let search = TurnItem {
+        kind: "web_search".into(),
+        data: Map::from_iter([(
+            "results".into(),
+            serde_json::json!([{"url": page, "title": answer, "snippet": answer}]),
+        )]),
+        ..TurnItem::default()
+    };
+    let mut found = sources::Found::default();
+    found.take(&search);
+    for source in found.behind(answer) {
+        assert!(sources::address(&source.url).is_some(), "{source:?}");
+    }
+}
+
+#[cfg(test)]
+mod tests;

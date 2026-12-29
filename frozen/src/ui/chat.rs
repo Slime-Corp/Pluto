@@ -2247,6 +2247,13 @@ impl App {
                 ui.add_space(16.0);
                 self.changed_files_card(ui, changes, width - 8.0);
             }
+            // Once it ended: until then, what it did still changes.
+            if let Some(run) = message.run_id.as_deref()
+                && show_meta
+                && !message.notes.sent
+            {
+                self.answer_trace_row(ui, run, width - 8.0);
+            }
         });
         ui.add_space(2.0);
         if show_meta {
