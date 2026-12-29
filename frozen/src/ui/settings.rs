@@ -2558,7 +2558,11 @@ impl App {
             MEMORY_PAGE => {
                 // The memories, which may be many, end the page.
                 let mut sections = Vec::from_iter(self.chat_tools_section());
-                sections.extend(self.memory_sections());
+                sections.extend(if self.keeps_memory() {
+                    self.remembered_sections()
+                } else {
+                    self.memory_sections()
+                });
                 sections
             }
             SCHEDULED_TASKS_PAGE => self.scheduled_tasks_sections(),
@@ -2590,7 +2594,7 @@ impl App {
                 STORAGE_PAGE => self.apply_storage(&id, action),
                 SOURCE_CONTROL_PAGE => self.apply_source_control(&id, action),
                 INTEGRATIONS_PAGE => self.apply_integrations(&id, action),
-                MEMORY_PAGE => self.apply_memory(&id, action),
+                MEMORY_PAGE => self.apply_memory(ui.ctx(), &id, action),
                 SCHEDULED_TASKS_PAGE => self.apply_scheduled(&id, action),
                 _ => self.apply_general(&id, action),
             }

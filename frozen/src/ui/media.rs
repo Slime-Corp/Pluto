@@ -130,6 +130,51 @@ pub(crate) fn save_text_file(name: String, contents: String, ctx: &egui::Context
     });
 }
 
+/// Several texts, in a new folder `name` of the one that is chosen: nothing there is replaced.
+pub(crate) fn save_text_folder(
+    name: &'static str,
+    files: Vec<(String, String)>,
+    ctx: &egui::Context,
+) {
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let Some(chosen) = rfd::FileDialog::new().pick_folder() else {
+            return;
+        };
+        notify(
+            match write_folder(&chosen, name, &files) {
+                Ok(folder) => format!("Saved to {}", folder.display()),
+                Err(error) => format!("Could not save {name}: {error}"),
+            },
+            &ctx,
+        );
+    });
+}
+
+/// Writes `files` in the first of "name", "name 2"… that is not there yet, which it returns.
+fn write_folder(
+    parent: &std::path::Path,
+    name: &str,
+    files: &[(String, String)],
+) -> std::io::Result<std::path::PathBuf> {
+    let mut number = 1;
+    let folder = loop {
+        let folder = match number {
+            1 => parent.join(name),
+            number => parent.join(format!("{name} {number}")),
+        };
+        match std::fs::create_dir(&folder) {
+            Ok(()) => break folder,
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => number += 1,
+            Err(error) => return Err(error),
+        }
+    };
+    for (name, text) in files {
+        std::fs::write(folder.join(name), text)?;
+    }
+    Ok(folder)
+}
+
 /// The image's original bytes: its local file, else the URL it loaded from.
 fn read_bytes(source: &Source) -> Result<Vec<u8>, String> {
     if let Some(file) = &source.local_file {
@@ -483,5 +528,22 @@ mod tests {
             }
         );
         assert_eq!(url_reference("data:image/png;base64,xx"), None);
+    }
+
+    #[test]
+    fn a_folder_of_texts_takes_the_place_of_nothing() {
+        let parent = std::env::temp_dir().join(format!("pluto-texts-{}", std::process::id()));
+        std::fs::create_dir_all(&parent).unwrap();
+        let files = [("About you.md".to_owned(), "- Lives in Lyon\n".to_owned())];
+        let folders: Vec<_> = (0..3)
+            .map(|_| super::write_folder(&parent, "Memory", &files).unwrap())
+            .collect();
+        for (folder, name) in folders.iter().zip(["Memory", "Memory 2", "Memory 3"]) {
+            assert_eq!(folder, &parent.join(name));
+            let text = std::fs::read_to_string(folder.join("About you.md")).unwrap();
+            assert_eq!(text, "- Lives in Lyon\n");
+        }
+        assert!(super::write_folder(&parent.join("gone"), "Memory", &files).is_err());
+        std::fs::remove_dir_all(&parent).unwrap();
     }
 }

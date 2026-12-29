@@ -245,6 +245,9 @@ impl App {
     /// Reads a project's instructions and memory, and lists its files.
     fn read_project_page(&mut self, project: &Project) {
         for kind in [FileKind::Project, FileKind::Memory] {
+            if kind == FileKind::Memory && self.keeps_memory() {
+                continue;
+            }
             self.read_chat_file(&ChatFile::new(kind, &project.workspace_root));
         }
         self.list_project_files(project);
@@ -252,6 +255,9 @@ impl App {
 
     /// "Delete all", once confirmed.
     pub(crate) fn clear_project_memory(&mut self, project_id: &str) {
+        if self.keeps_memory() {
+            return self.forget_all_remembered(Some(project_id));
+        }
         let scope = MemoryScope::Project(project_id.to_owned());
         self.change_memory(&scope, MemoryChange::Clear);
     }
@@ -927,6 +933,14 @@ impl App {
                     format!("{} file{s}: {}", files.len(), names.join(", "))
                 }
             },
+            Card::Memory if self.keeps_memory() => match self.remembered.state() {
+                None => LOADING.to_owned(),
+                Some(state) => match state.of(Some(&project.id)).count() {
+                    0 => NONE.to_owned(),
+                    1 => "1 memory".to_owned(),
+                    count => format!("{count} memories"),
+                },
+            },
             Card::Memory => {
                 let scope = MemoryScope::Project(project.id.clone());
                 let waiting = self.unsaved_memories(&scope).count();
@@ -1338,6 +1352,16 @@ impl App {
         top: f32,
         width: f32,
     ) -> f32 {
+        if self.keeps_memory() {
+            let state = self.remembered.state();
+            let known = state.as_ref().map(|state| state.of(Some(&project.id)));
+            let known = known.into_iter().flatten();
+            let entries: Vec<ShownMemory> = known
+                .map(|entry| ShownMemory::new(&entry.id, &entry.shown(), true))
+                .collect();
+            let at = Pos2::new(left, top);
+            return self.known_project_memory(ui, project, at, width, &entries, state.is_some());
+        }
         let file = ChatFile::new(FileKind::Memory, &project.workspace_root);
         let scope = MemoryScope::Project(project.id.clone());
         let unsaved = self.unsaved_memories(&scope);
@@ -1373,6 +1397,19 @@ impl App {
                 return card.bottom();
             }
         };
+        self.known_project_memory(ui, project, Pos2::new(left, top), width, &entries, read)
+    }
+
+    /// The card of the project's memories from its corner `at`; `read` once they are known.
+    fn known_project_memory(
+        &mut self,
+        ui: &mut Ui,
+        project: &Project,
+        Pos2 { x: left, y: top }: Pos2,
+        width: f32,
+        entries: &[ShownMemory],
+        read: bool,
+    ) -> f32 {
         let card = Rect::from_min_size(
             Pos2::new(left, top),
             Vec2::new(width, 62.0 + (entries.len().max(1) as f32) * 36.0 + 12.0),
@@ -1392,11 +1429,16 @@ impl App {
             let clear = footer_rect(ui, right, top + 14.0, "Delete all");
             right = clear.left() - 8.0;
             if footer_button(ui, clear, "Delete all", Kind::Destructive) {
+                let undone = if self.keeps_memory() {
+                    "Settings, Personalization can bring it back for 30 days."
+                } else {
+                    "This cannot be undone."
+                };
                 self.confirm = Some(crate::ui::thread_menu::Confirm {
                     title: format!("Delete the memory of \"{}\"?", project.title),
-                    message: "The chats in this project will forget everything they saved. \
-                              This cannot be undone."
-                        .into(),
+                    message: format!(
+                        "The chats in this project will forget everything they saved. {undone}"
+                    ),
                     confirm_label: "Delete all",
                     command: json!({"type": CLEAR_MEMORY_COMMAND, "projectId": project.id}),
                     more: Vec::new(),
@@ -1406,7 +1448,11 @@ impl App {
         if read {
             let add = footer_rect(ui, right, top + 14.0, "Add");
             if footer_button(ui, add, "Add", Kind::Outline) {
-                self.edit_memory(MemoryScope::Project(project.id.clone()), "", "");
+                if self.keeps_memory() {
+                    self.add_remembered(Some(project.id.clone()));
+                } else {
+                    self.edit_memory(MemoryScope::Project(project.id.clone()), "", "");
+                }
             }
         }
         let y = top + 62.0;
@@ -1430,7 +1476,7 @@ impl App {
             Pos2::new(left + 16.0, y),
             Pos2::new(card.right() - 16.0, card.bottom()),
         );
-        self.project_memories(ui, project, rows, &entries);
+        self.project_memories(ui, project, rows, entries);
         card.bottom()
     }
 
@@ -1515,6 +1561,15 @@ impl App {
                 forget = Some(id);
             }
             y += 36.0;
+        }
+        if self.keeps_memory() {
+            if let Some(id) = forget {
+                self.forget_remembered(id);
+            }
+            if let Some((id, _)) = edit {
+                self.correct_remembered(id);
+            }
+            return;
         }
         let scope = MemoryScope::Project(project.id.clone());
         if let Some(id) = forget {

@@ -56,6 +56,8 @@ pub(crate) enum Action {
     AskBot(Box<pluto_core::bot::Call>),
     /// Asks something of the Library: to put back a kind that was just taken off.
     AskLibrary(Box<pluto_core::library_kinds::Call>),
+    /// Asks something of the memory: to undo what was just changed.
+    AskMemory(Box<pluto_core::memory::Call>),
     /// Opens a file in the preferred editor (`shell.openInEditor`).
     OpenInEditor(String),
     /// The permission notice answered: Open Connections (`true`) or Dismiss.
@@ -90,6 +92,7 @@ impl Action {
             Self::OpenAlert(_)
                 | Self::AskBot(_)
                 | Self::AskLibrary(_)
+                | Self::AskMemory(_)
                 | Self::GitAction(_)
                 | Self::Clone { .. }
                 | Self::OpenProject(_)

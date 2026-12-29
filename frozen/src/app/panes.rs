@@ -999,6 +999,7 @@ impl App {
             workflows: _,
             bot: _,
             library: _,
+            remembered: _,
             discovery: _,
             providers_selected: _,
             providers_refreshing: _,
