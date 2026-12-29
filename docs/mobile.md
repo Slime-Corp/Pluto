@@ -127,7 +127,8 @@ A session is one agent's work on one milestone; the sizes are rough.
 ### PH2 — The computer reached from outside (2 sessions)
 
 - **Before it, a trial without code**, with the owner: [below](#checked-by-hand). If it fails behind the
-  phone's VPN, the decision comes back to the owner.
+  phone's VPN, the decision comes back to the owner. It comes back in any case, with iroh's weight in the app beside something
+  lighter, still to be found ([why](rules/independence.md#the-boundary)).
 - **Delivers.** `pluto-link`, a small Rust program beside the server, which takes paired devices by their
   key and passes their connection on, reading nothing; the same transport in the app; the pairing code
   that carries both; a device removed at once from both; a session renewed while the phone is used.
@@ -202,6 +203,7 @@ What no emulator tells, for the owner:
 1. **The trial of PH2.** `dumbpipe`, iroh's ready-made pipe, between the computer and the phone's
    Termux, the VPN on: does Pluto open on `127.0.0.1` from a mobile network, how fast, and still after
    an hour of sleep? Its ticket opens the server's port to who holds it: it is ended after the trial.
+   The agent that prepares it looks first for something lighter to try beside it.
 2. **After an update**: a restart of the phone, then an agent's request with Pluto never opened.
 3. **A night** with notifications on: the battery used, and a request made at the end of it.
 4. **The week of alerts**, once the server runs `pluto-next`. Install ntfy (or Sunup) on the phone, open it once, and lift

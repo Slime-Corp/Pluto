@@ -31,13 +31,13 @@ Their words for the harness that Pluto was to become are in the
 | The chat's memory, its images, the providers' terms (the table of them that 0020 asks for was removed on 2026-12-28) | [0020](0020-the-chat.md), [0115](0115-one-memory-its-traces-and-who-receives-it.md), [0127](0127-images-are-drawn-by-the-agents-plans.md), [0131](0131-an-image-is-asked-of-a-model-with-its-effort.md) |
 | The Bot | [0126](0126-the-bot-in-two-steps.md) |
 | Voice: dictation, reading aloud | [0095](0095-dictation-follows-the-languages-spoken.md), [0113](0113-answers-are-read-aloud-by-the-systems-programs.md) |
-| Mathematics in an answer | [0104](0104-mathematics-are-drawn-through-ratex.md) |
+| Mathematics in an answer, until [Pluto's own](../rules/independence.md) | [0104](0104-mathematics-are-drawn-through-ratex.md) |
 | The interface's language | [0097](0097-the-interface-stays-in-english.md) |
 | Profiles | [0123](0123-a-profile-is-a-server-of-its-own.md) |
-| The phone | [0002](0002-the-android-app-until-uwui.md), [0090](0090-the-android-app-stays-plutos-own.md), [0094](0094-the-android-app-moves-to-uwui-too.md), [0105](0105-the-phone-scans-the-pairing-code-itself.md), [0117](0117-how-the-phone-reaches-the-computer.md), [0119](0119-what-the-phone-gains-before-uwui.md), [0129](0129-the-phones-interface-one-thing-at-a-time.md), [0130](0130-what-is-done-with-a-message-comes-by-holding-it.md) |
+| The phone (0117's choice of iroh is [weighed again](../rules/independence.md#the-boundary) at its trial) | [0002](0002-the-android-app-until-uwui.md), [0090](0090-the-android-app-stays-plutos-own.md), [0094](0094-the-android-app-moves-to-uwui-too.md), [0105](0105-the-phone-scans-the-pairing-code-itself.md), [0117](0117-how-the-phone-reaches-the-computer.md), [0119](0119-what-the-phone-gains-before-uwui.md), [0129](0129-the-phones-interface-one-thing-at-a-time.md), [0130](0130-what-is-done-with-a-message-comes-by-holding-it.md) |
 | An assistant on the screen | [0120](0120-the-assistant-on-the-screen-waits-for-yuna-and-hollow.md), [0121](0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md), [0122](0122-an-agent-beside-the-owner-has-a-lasting-space-of-its-own.md) |
 | The look of today's clients, the logo | [0013](0013-plutos-logo.md), [0084](0084-carbonfox-and-the-amber-logo-in-the-frozen-apps.md) |
-| The tools' code: lints, toolchain, versions, writes | [0054](0054-the-root-workspaces-rules.md), [0066](0066-the-durable-write-and-the-one-writer-lock.md) |
+| The tools' code: lints, toolchain, versions, writes (dates are [Pluto's own](../rules/independence.md), not jiff) | [0054](0054-the-root-workspaces-rules.md), [0066](0066-the-durable-write-and-the-one-writer-lock.md) |
 | Agents' sessions recorded | [0025](0025-agents-sessions-recorded-and-replayed.md), [0088](0088-grok-through-t3s-grok-build.md) |
 | Outside contributions ([`CONTRIBUTING.md`](../../CONTRIBUTING.md#how-a-contribution-is-accepted) says them) | [0055](0055-outside-contributions-under-a-dco.md) |
 | A code editor, if it returns | [0019](0019-a-code-editor-in-pluto.md), [0040](0040-out-of-the-plan.md) |
