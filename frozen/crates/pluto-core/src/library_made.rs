@@ -269,6 +269,8 @@ pub struct Given {
     pub url: Url,
     /// Its name, to be shown and to be saved under.
     pub name: String,
+    /// What it is, when the server says so: the first file of a version may be of another type.
+    pub file_type: Option<FileType>,
     pub size: Option<u64>,
     /// What it does not hold, a line each.
     pub notes: Vec<String>,
@@ -284,6 +286,7 @@ impl Given {
         (url.origin() == server.origin()).then(|| Self {
             url,
             name: file_name(&name),
+            file_type: value["type"].as_str().map(FileType::of),
             size: value["sizeBytes"].as_u64(),
             notes: notes.filter_map(Value::as_str).map(one_line).collect(),
         })
@@ -575,6 +578,9 @@ mod tests {
             ("Shop front.pdf", Some(9))
         );
         assert_eq!(export.notes, ["Not in the file: a.png."]);
+        assert_eq!(export.file_type, None);
+        let page = given(json!({"relativeUrl": "/x", "name": "a.html", "type": "page"}));
+        assert_eq!(page.unwrap().file_type, Some(FileType::Page));
         for relative in [
             "//elsewhere.example/x",
             "https://elsewhere.example/x",

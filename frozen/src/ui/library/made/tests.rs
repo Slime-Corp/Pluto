@@ -576,7 +576,8 @@ fn a_connection_that_drops_leaves_nothing_waiting() {
 }
 
 #[test]
-fn a_version_whose_files_are_refused_says_so() {
+fn a_version_whose_files_are_refused_says_so_once() {
+    const REFUSED: &str = "Its files could not be read: It is gone.";
     let mut client = object("design:refused", check(true));
     client.click_named("Version");
     client.click("a.html");
@@ -584,6 +585,42 @@ fn a_version_whose_files_are_refused_says_so() {
     client.answer(&key_of(&sent, "libraryMade.open").0, Ok(given("a.glb", 1)));
     client.answer(&key_of(&sent, "libraryMade.get").0, Err("It is gone."));
     client.steps(2);
-    assert!(client.shows("Could not read its files") && client.shows("It is gone."));
+    assert!(client.shows(REFUSED) && is_marked(&mut client));
     assert!(!client.shows("Checked: nothing wrong was found."));
+    // Read again at each change of the list, it is refused again.
+    for number in 3..6 {
+        client.answer(LIVE, Ok(json!(number)));
+        client.steps(2);
+        let sent = client.sent();
+        client.answer(&key_of(&sent, "libraryMade.get").0, Err("It is gone."));
+        client.steps(2);
+    }
+    assert_eq!(client.toasts(), [""; 0]);
+    // Its address refused too, the page says why, alone.
+    client.click_named("File");
+    client.click("b.glb");
+    let (open, _) = asked(&mut client, "libraryMade.open");
+    client.answer(&open, Err("It is gone."));
+    client.steps(2);
+    assert!(client.shows("Could not open it") && !client.shows(REFUSED));
+}
+
+#[test]
+fn a_version_is_drawn_as_what_it_was() {
+    const ELSEWHERE: &str = "This file opens in another program";
+    let mut client = object("design:other", check(true));
+    let (preview, _browser) = FakeBrowser::new();
+    client.app().preview.engine = Some(preview);
+    client.click("Compare");
+    let (open, _) = asked(&mut client, "libraryMade.open");
+    let mut page = given("lamp.html", 7);
+    page["type"] = json!("page");
+    client.answer(&open, Ok(page));
+    client.steps(3);
+    assert!(client.shows(ELSEWHERE), "the object, on the right");
+    assert_eq!(
+        client.app().library.tabs().count(),
+        1,
+        "the page, on the left"
+    );
 }

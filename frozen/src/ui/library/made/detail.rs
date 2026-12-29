@@ -28,7 +28,8 @@ pub(super) struct Detail {
     whole: Option<Whole>,
     whole_of: Option<String>,
     versions: Option<Versions>,
-    failure: Option<String>,
+    /// The version whose files could not be read last, and why.
+    failure: Option<(Option<String>, String)>,
     /// The file that was chosen; the first without one.
     file: Option<File>,
     /// What shows: a version, or two side by side, the earlier on the left.
@@ -118,6 +119,12 @@ impl Detail {
 
     /// What is said under the file of a view, a line each, and whether its check found a fault.
     pub(super) fn about(&self, view: usize) -> (Vec<String>, bool) {
+        let shown = self.views.get(view).map(|view| &view.version);
+        if let Some((version, why)) = &self.failure
+            && Some(version) == shown
+        {
+            return (vec![format!("Its files could not be read: {why}")], true);
+        }
         let is_now = self.shows_now(view);
         self.told_file(view).map_or((Vec::new(), false), |file| {
             let wrong = file.check.as_ref().is_some_and(|check| !check.ok);
@@ -227,10 +234,8 @@ impl App {
                         open.failure = None;
                     }
                     // A lost connection is said elsewhere, and what is open is asked again after it.
-                    Err(why) if open.whole.is_some() && why != crate::ui::library::LOST => {
-                        self.made_failed("Could not read its files", why);
-                    }
-                    Err(why) => open.failure = Some(why),
+                    Err(why) if open.whole.is_some() && why == crate::ui::library::LOST => {}
+                    Err(why) => open.failure = Some((version, why)),
                 }
                 self.ask_made_views();
             }
@@ -329,7 +334,8 @@ impl App {
         hairline(ui, body.left(), body.right(), split - 1.0);
         let mut wishes = Vec::new();
         self.made_bar(ui, bar, &mut open, &mut wishes);
-        let failure = open.failure.clone().filter(|_| open.whole.is_none());
+        let failure = open.failure.as_ref().map(|(_, why)| why.clone());
+        let failure = failure.filter(|_| open.whole.is_none());
         self.library.made.open = Some(open);
         if self.connected() {
             self.ask_made_views();

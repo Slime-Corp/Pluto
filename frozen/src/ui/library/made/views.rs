@@ -170,6 +170,10 @@ impl App {
         let mut tries_again = false;
         let mut restarts = false;
         if let Some(view) = open.views.get_mut(index) {
+            let file_type = match &view.address {
+                Address::Given(given) => given.file_type.clone().or(file_type),
+                _ => file_type,
+            };
             match (&view.address, file_type) {
                 (Address::Failed(why), _) => {
                     tries_again = offers_again(ui, area, index, "Could not open it", why);
@@ -181,6 +185,7 @@ impl App {
                 }
                 (Address::Given(given), Some(FileType::Page)) => {
                     let url = given.url.to_string();
+                    let area = foot(ui, area, index, &about, is_wrong);
                     let failure = &self.preview_engine(ui.ctx()).failure;
                     let failure = failure.lock().ok().and_then(|failure| failure.clone());
                     match failure {

@@ -211,6 +211,20 @@ fn one_opens_with_its_files_its_versions_and_what_it_is_saved_as() {
 }
 
 #[test]
+fn a_fault_that_the_check_found_is_marked() {
+    let core = core();
+    let server = opened(&core, "nowhere", "");
+    let mut faulty = whole("design:p");
+    faulty["files"][0]["check"] = json!({"ok": false, "notes": ["C4 divides by zero."]});
+    core.read_made_again();
+    let requests = server.requests();
+    let get = (requests.iter()).find(|(_, method, _)| *method == "libraryMade.get");
+    server.replies(&core, &get.expect("it is read again").0, Ok(faulty));
+    let view = core.made_open().unwrap();
+    assert!(view.is_wrong, "{:?}", view.about);
+}
+
+#[test]
 fn a_version_is_restored_once_and_what_is_there_shows_again() {
     let core = core();
     let server = opened(&core, "nowhere", "");
