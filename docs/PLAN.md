@@ -31,7 +31,7 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 - **Five sessions at once**, each on its own list, one milestone after the other, designed in its own document:
   - **The chat**: CH3, one memory that knows the owner (now), CH4, then CH5 ([The chat](chat.md#milestones)),
     which reuses the Library's versions and export (LB2).
-  - **The Bot**: BT2, in [seven steps](bot.md#its-steps): the ground is done, the gate of its wakes is next; its
+  - **The Bot**: BT2, in [seven steps](bot.md#its-steps): the ground is done, the gate of its wakes is under way; its
     conversation waits for CH3. PH3, alerts that arrive on the phone, is built and waits for
     [a week on the owner's](mobile.md#checked-by-hand).
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images

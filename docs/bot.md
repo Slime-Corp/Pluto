@@ -56,7 +56,7 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 
 1. **The ground: done.** `Bot.ts` cut into its parts, its tests steady on a busy machine, and the quiet hours, chosen on
    the desktop.
-2. **The gate: next.** The model of the wakes, chosen by the owner with its terms and its effect on their limits said beside
+2. **The gate: under way.** The model of the wakes, chosen by the owner with its terms and its effect on their limits said beside
    it; the limit for a day; a wake's reserve, its count and its end by a pause. Its first use: a page, a release or tests
    that changed are read by one call without tools, which returns fixed fields; the journal says what it cost. *Done when*
    the fake model shows that no call leaves without a model chosen, over the limit, in a pause or uncounted after a crash.
@@ -66,7 +66,9 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 4. **The conversation.** One history, short sessions behind it; a page, a thread or a reminder asked for in words. **Waits
    for CH3**, whose contract is agreed: the memory is read by `memory.instructions({ instanceId })`, outside of any chat, and
    written by `memory.change` alone, with an origin of the Bot's to add to `MemoryOrigin` and to `pluto-core`'s. Its text
-   speaks of a chat's `memory_*` tools: a parameter is to say otherwise when the Bot has none.
+   speaks of a chat's `memory_*` tools: a parameter is to say otherwise when the Bot has none. `memory.receives(instanceId)`
+   says whether a model may be given the memory at all. A line written after a page was read may have been dictated by that
+   page: a chat's guard is `ChatGuard.ts`, the Bot needs the same.
 5. **It writes first.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
    under an idea.
 6. **Its face**: its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
