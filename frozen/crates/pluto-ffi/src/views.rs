@@ -416,6 +416,8 @@ pub struct ThreadView {
     /// To link a machine, move the thread or send a report.
     pub requests: Vec<RequestCard>,
     pub subagent: Option<SubagentCard>,
+    /// Where the last research of the chat is.
+    pub research: Option<crate::research::ResearchCard>,
     /// What the agent waits for the user to do elsewhere, such as to open a sign-in link.
     pub waits: Vec<String>,
     pub loaded: bool,
@@ -1696,6 +1698,9 @@ impl Core {
                     id: child.id.clone(),
                     title: child.title.clone(),
                 }),
+                research: detail
+                    .as_ref()
+                    .and_then(|detail| crate::research::card(s, detail)),
                 waits: thread.as_ref().map_or_else(Vec::new, |t| waits(t)),
                 loaded: detail.is_some(),
                 gone: s.listed

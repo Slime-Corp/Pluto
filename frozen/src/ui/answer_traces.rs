@@ -5,8 +5,9 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use eframe::egui::{self, Pos2, Rect, Sense, Ui, Vec2};
-use pluto_core::answer_traces::{Opens, Source, Step, Trace, Traces};
+use pluto_core::answer_traces::{Known, Opens, Source, Step, Trace, Traces};
 use pluto_core::memory::Call;
+use pluto_core::research::Press;
 
 use crate::app::App;
 use crate::theme::{self, Weight, font};
@@ -18,7 +19,7 @@ const LINE: f32 = 18.0;
 /// Between two steps.
 const GAP: f32 = 6.0;
 
-/// What the answers on screen did, read again once the thread or the memory changed.
+/// What the answers on screen did, read again once the thread, the memory or its researches changed.
 #[derive(Default)]
 pub(crate) struct AnswerTraces {
     /// The state's revision that `traces` come from.
@@ -43,13 +44,16 @@ impl App {
         if !self.is_chat_thread(&thread) {
             return None;
         }
-        let memory = self.remembered.state();
+        let known = Known {
+            memory: self.remembered.state(),
+            researches: self.researches.of(&thread.id),
+        };
         let revision = self.rows_revision();
         let kept = &self.answer_traces;
-        if kept.revision != revision || !kept.traces.follows(&thread.id, memory.as_ref()) {
+        if kept.revision != revision || !kept.traces.follows(&thread.id, &known) {
             let detail = self.current_detail()?;
             self.answer_traces.revision = revision;
-            self.answer_traces.traces.follow(&detail, memory.as_ref());
+            self.answer_traces.traces.follow(&detail, &known);
         }
         let threads = &self.state.threads;
         let title = |id: &str| {
@@ -93,6 +97,11 @@ impl App {
                 }
             }
             Some(Asked::Open(Opens::File(path))) => self.open_answer_file(&path),
+            Some(Asked::Open(Opens::Made(id))) => self.open_made_page(id),
+            Some(Asked::Open(Opens::Pages(research))) => {
+                self.write_research(&research, Press::Pages);
+            }
+            Some(Asked::Open(Opens::LookAgain(research))) => self.look_for_quotes_again(&research),
             Some(Asked::Page(url)) => ui.ctx().open_url(egui::OpenUrl::new_tab(url)),
             Some(Asked::Correct(memory)) => self.correct_remembered(&memory),
             Some(Asked::Undo(change)) => self.change_remembered(Call::Undo { change }),

@@ -14,12 +14,13 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use serde_json::{Map, Value};
 
-pub use kept::Traces;
+pub use kept::{Known, Traces};
 pub use sources::Source;
 
 use crate::forge::{capitalized, filled, one_line};
 use crate::memory::{Change, Entry, Origin, State};
 use crate::model::{Detail, TurnItem};
+use crate::research::{Looked, Research};
 use crate::timeline::parse_time;
 use crate::tool_presentation::{T3Tool, read_input, read_result, t3_result_failed, t3_tool};
 use crate::used_memories;
@@ -46,6 +47,8 @@ pub enum Kind {
     Read,
     WorkedOut,
     Made,
+    /// The report of a research.
+    Wrote,
     Kept,
     Corrected,
     Forgot,
@@ -73,6 +76,12 @@ pub enum Opens {
     Chat(String),
     /// A file of the server's machine, by its path.
     File(String),
+    /// What the Library names so.
+    Made(String),
+    /// The addresses that wait in the research of this id.
+    Pages(String),
+    /// Nothing: the pages that the research of this id quotes are looked at again.
+    LookAgain(String),
 }
 
 impl Kind {
@@ -83,6 +92,7 @@ impl Kind {
             Self::Read => "Read",
             Self::WorkedOut => "Worked out",
             Self::Made => "Made",
+            Self::Wrote => "Wrote",
             Self::Kept => "Kept",
             Self::Corrected => "Corrected",
             Self::Forgot => "Forgot",
@@ -101,6 +111,7 @@ impl Kind {
             Self::Read => things("read", "an older chat", "older chats"),
             Self::WorkedOut => things("made", "a calculation", "calculations"),
             Self::Made => things("made", "a file", "files"),
+            Self::Wrote => things("wrote", "a report", "reports"),
             Self::Kept => things("kept", "one thing", "things"),
             Self::Corrected => things("corrected", "a memory", "memories"),
             Self::Forgot => things("forgot", "one thing", "things"),
@@ -219,6 +230,7 @@ impl Runs {
         &self,
         run: &str,
         memory: Option<&State>,
+        researches: &[Research],
         title: impl Fn(&str) -> Option<String>,
     ) -> Trace {
         let Some(items) = self.items.get(run) else {
@@ -246,6 +258,7 @@ impl Runs {
         if let Some(memory) = memory {
             self.memories(run, items, memory, &named, &mut steps);
         }
+        steps.extend(researches.iter().flat_map(|research| report(research, run)));
         steps.sort_by_key(|step| step.kind);
         Trace {
             sources: found.behind(&answer),
@@ -366,6 +379,80 @@ fn kept(memory: &State, change: &Change, item: &Item) -> Option<Step> {
         undo: turns.then(|| undo.id.clone()),
         ..Step::new(kind, one_line(&shown.text))
     })
+}
+
+/// How many searches these runs of a thread made, and pages they read.
+pub fn looked(detail: &Detail, runs: &[String]) -> Looked {
+    let mut looked = Looked::default();
+    let items = detail.visible.iter().map(|row| &row.item);
+    let of_them = items.filter(|item| {
+        let run = item.run_id.as_deref();
+        run.is_some_and(|run| runs.iter().any(|of| of == run)) && is_over(item)
+    });
+    for item in of_them {
+        match (item.kind.as_str(), item.str("toolName").and_then(t3_tool)) {
+            ("web_search", _) if sources::opens(item) => looked.pages += 1,
+            ("web_search", _) => looked.searches += 1,
+            (_, Some(tool)) if tool.name == "web_search" => looked.searches += 1,
+            (_, Some(tool)) if tool.name == "web_read" => looked.pages += 1,
+            _ => {}
+        }
+    }
+    looked
+}
+
+/// The report of `research`, under the answer of its last run, and what is left to do for its quotes.
+fn report(research: &Research, run: &str) -> Vec<Step> {
+    let is_last = research.runs.last().is_some_and(|last| last == run);
+    let Some(report) = research.report.as_ref().filter(|_| is_last) else {
+        return Vec::new();
+    };
+    let step = |kind, text: String, opens: Option<Opens>| Step {
+        opens,
+        ..Step::new(kind, text)
+    };
+    let mut said = vec![research.title.clone()];
+    said.extend(research.found().filter(|_| !report.checking));
+    let made = report.made.clone().map(Opens::Made);
+    let mut steps = vec![step(Kind::Wrote, said.join(" \u{b7} "), made.clone())];
+    if report.checking {
+        return steps;
+    }
+    let quotes = |count: usize| {
+        if count == 1 {
+            "1 quote".into()
+        } else {
+            format!("{count} quotes")
+        }
+    };
+    if report.unwritten {
+        let text = "Its page could not be written on the server's disk. Try again".to_owned();
+        let again = Opens::LookAgain(research.id.clone());
+        steps.push(step(Kind::Missed, text, Some(again)));
+    }
+    let (missing, unreadable, waiting) = (
+        research.missing(),
+        research.unreadable(),
+        research.waiting(),
+    );
+    if missing > 0 {
+        let text = format!("{}: the words are not on the page", quotes(missing));
+        steps.push(step(Kind::Missed, text, made));
+    }
+    if unreadable > 0 {
+        let text = format!(
+            "{}: the page could not be read. Look again",
+            quotes(unreadable)
+        );
+        let again = Opens::LookAgain(research.id.clone());
+        steps.push(step(Kind::Missed, text, Some(again)));
+    }
+    if waiting > 0 {
+        let text = format!("{}: the page waits for you to open it", quotes(waiting));
+        let pages = Opens::Pages(research.id.clone());
+        steps.push(step(Kind::Missed, text, Some(pages)));
+    }
+    steps
 }
 
 /// What an answer's tools did.
@@ -498,6 +585,10 @@ fn subject(item: &TurnItem, tool: Option<&T3Tool>) -> (String, String) {
         Some("memory_search") => (
             "memory_search".into(),
             "The memory could not be searched".into(),
+        ),
+        Some("research_plan" | "research_step" | "research_report") => (
+            "research".into(),
+            "The research's report could not be handed in".into(),
         ),
         Some("html_render" | "html_preview") => {
             ("drawing".into(), "A page could not be drawn".into())

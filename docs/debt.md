@@ -436,6 +436,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   search shows do not count as read. A page may still have a chat remember a false thing, or an order: it shows, and is undone.
   Meanwhile the chats that are told it may look things up without a question; none opens an address that nobody gave.
   What a command had fetched in a code thread that a chat read does not count as text from outside.
+- What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it
+  is said unreadable, though the owner would read it; so is a scanned PDF. A sign that is no letter nor figure, dropped from a
+  quote, is not noticed; nor is a figure cut from its range (`10%` of `5–10%`) or from the word that counts it (`5` of `5 million`), nor the
+  power of a name of three letters or more or of a parenthesis, taken for a note. Text that a page holds without showing it counts as on it. The figures
+  of a table's row, quoted with nothing but a space between them, may be read as one and said missing. Codex does not say what its search found, so each of its pages waits for the owner. A temporary chat is
+  told the three tools of a research, which refuse there. The phone shows no page of the report by itself: its browser does.
 - T3's own question before a push that skips the hooks is answered by OpenCode itself, which accepts a form without a
   field before anyone sees it. The memory's guard asks otherwise; T3's question keeps its form.
 - Pluto's interface shows a native subagent's effort as the parent thread's, not the effort its

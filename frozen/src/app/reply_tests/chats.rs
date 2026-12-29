@@ -17,6 +17,7 @@ mod new_chat;
 mod panel;
 mod project_page;
 mod refused_versions;
+mod research;
 
 const SEARCH: &str = "orchestration.searchThreads";
 /// The key of the request that reads the file of the versions.

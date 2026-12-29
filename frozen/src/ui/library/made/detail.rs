@@ -202,6 +202,12 @@ impl App {
         self.read_made();
     }
 
+    /// Opens a page that is known by its id alone, over the Library.
+    pub(crate) fn open_made_page(&mut self, id: String) {
+        self.open_library();
+        self.open_made(Made::page(id, String::new()));
+    }
+
     pub(super) fn close_made(&mut self) {
         let tabs: Vec<u64> = self.library.made.tabs().collect();
         self.close_made_tabs(tabs);
