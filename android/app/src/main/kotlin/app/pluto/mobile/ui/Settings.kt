@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import app.pluto.core.Dot
 import app.pluto.core.coreVersion
 import app.pluto.mobile.BuildConfig
-import app.pluto.mobile.ConnectionService
 import app.pluto.mobile.LocalModel
 import app.pluto.mobile.Notifications
 import app.pluto.mobile.Page
@@ -146,8 +145,25 @@ fun SettingsPage() {
     }
 }
 
-// Thread notifications: turning them on asks Android for the permission
-// (13 and later), then starts the service that keeps the connection.
+// What runs once Pluto may post notifications: Android 13 and later asks.
+@Composable
+fun rememberAllowed(then: () -> Unit): () -> Unit {
+    val core = LocalModel.current.core
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) then() else core.toast("Allow notifications for Pluto in Android's settings")
+    }
+    return {
+        if (Build.VERSION.SDK_INT >= 33 && !Notifications.allowed(context)) {
+            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            then()
+        }
+    }
+}
+
+// Alerts by a push service, and the notifications of a connection that Pluto
+// keeps itself, which the model starts and stops with the setting.
 @Composable
 private fun NotificationsGroup() {
     val model = LocalModel.current
@@ -156,33 +172,34 @@ private fun NotificationsGroup() {
     var on by remember { mutableStateOf(core.notificationsEnabled()) }
     // Read again when Settings shows: the battery page may have changed it.
     val unrestricted = remember(model.revision) { Notifications.unrestricted(context) }
-    val enable = {
+    val pushed = remember(model.revision) { core.alertsView().registered }
+    val enable = rememberAllowed {
         core.setNotifications(true)
         on = true
-        ConnectionService.start(context)
-    }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) enable() else core.toast("Allow notifications for Pluto in Android's settings")
     }
     GroupLabel("Notifications")
     Group {
-        SetToggle(
+        SetRow(
             "bell",
-            "Thread notifications",
+            "Alerts",
+            if (pushed) "On" else "Off",
+            detail = "Sent by the server through a push app, even when Pluto does not run",
+        ) { model.nav.openPage(Page.Alerts) }
+        SetToggle(
+            "link-2",
+            "Stay connected for notifications",
             on,
-            detail = "When a thread finishes or needs you while Pluto is in the background. Pluto stays connected meanwhile.",
+            detail = if (pushed) "Not needed while alerts are on"
+            else "When a thread finishes or needs you while Pluto is in the background",
         ) { wanted ->
-            if (!wanted) {
+            if (wanted) {
+                enable()
+            } else {
                 core.setNotifications(false)
                 on = false
-                ConnectionService.stop(context)
-            } else if (Build.VERSION.SDK_INT >= 33 && !Notifications.allowed(context)) {
-                ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                enable()
             }
         }
-        if (on && !unrestricted) {
+        if (on && !pushed && !unrestricted) {
             SetRow(
                 "battery",
                 "Background activity",

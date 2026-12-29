@@ -1,9 +1,9 @@
 package app.pluto.mobile
 
 // Keeps Pluto running while it is in the background, so the connection to
-// the server stays open and thread notifications arrive (GrapheneOS has no
-// push service). Runs while the setting is on; its quiet notification is
-// the one Android requires.
+// the server stays open and thread notifications arrive without a push
+// service. Runs while the setting is on and no push brings them (`Push.kt`);
+// its quiet notification is the one Android requires.
 
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -22,7 +22,7 @@ class StartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val model = (context.applicationContext as PlutoApplication).model
-        if (model.core.notificationsEnabled() && model.secret.server() != null) {
+        if (model.core.keepsConnection() && model.secret.server() != null) {
             ConnectionService.start(context, alone = true)
         }
     }
