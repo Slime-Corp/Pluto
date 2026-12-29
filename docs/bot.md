@@ -70,6 +70,8 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
    under an idea.
 6. **Its face**: its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
 7. **The phone**: the conversation, what it follows, its settings, a page shared to it, its notices as alerts.
+   Its thread raises no alert until then: an answer typed under one reaches the thread by a way of its own, which must first
+   ask `BotConversation.beforeMessage`, as a message from a client does.
 
 ## Later
 

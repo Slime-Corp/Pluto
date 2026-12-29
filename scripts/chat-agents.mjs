@@ -460,10 +460,10 @@ async function measureRights({ ask, home, base, out, seen }) {
     return projectId;
   };
   const events = { trusted: "", other: "" };
-  const launch = (threadId, projectId, agent, more = {}) => ask("orchestration.launchThread", {
+  const launch = (threadId, projectId, agent) => ask("orchestration.launchThread", {
     commandId: randomUUID(), creationSource: "web", threadId, projectId, title: threadId, generateTitle: false,
     modelSelection: { instanceId: agent, model: MODELS[agent] }, runtimeMode: "auto-accept-edits",
-    interactionMode: "default", workspaceStrategy: { type: "root" }, ...more });
+    interactionMode: "default", workspaceStrategy: { type: "root" } });
   const folders = { trusted: path.join(home, "trusted"), other: path.join(home, "other") };
   for (const [name, folder] of Object.entries(folders)) {
     const projectId = await project(name, folder, { instanceId: agents[0], model: MODELS[agents[0]] });
@@ -483,12 +483,14 @@ async function measureRights({ ask, home, base, out, seen }) {
   for (const agent of agents) {
     console.log(`\n${agent}`);
     Object.assign(events, { trusted: "", other: "" });
-    const threadId = randomUUID();
+    const { threadId } = await ask("bot.openConversation", {});
     const said = [];
     const turn = async (text) => {
       const from = seen.length;
       const message = { messageId: randomUUID(), text: `[turn 0] ${text}`, attachments: [] };
-      await launch(threadId, own, agent, { initialMessage: message });
+      await ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(), createdBy: "user",
+        creationSource: "web", threadId, ...message, modelSelection: { instanceId: agent, model: MODELS[agent] },
+        dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
       ask("orchestration.subscribeThread", { threadId }, (event) => {
         said.push(JSON.stringify(event));
       }).catch(() => {});
@@ -611,6 +613,14 @@ async function measureTalk({ ask, home, out, seen }) {
     const more = weight(late) - weight(last + 3);
     check(more < 1_000, `message ${late} weighs what message ${last + 3} did: ${more} bytes more`);
   }
+
+  const refusalOf = (command) => ask("orchestration.dispatchCommand", { commandId: randomUUID(), ...command })
+    .then(() => undefined, (error) => error.message);
+  const fork = await refusalOf({ type: "thread.fork", sourceThreadId: threadId, targetThreadId: "beside",
+    sourcePoint: { type: "latest_stable" }, createdBy: "user", creationSource: "web" });
+  check(fork?.includes("Only the user and their Bot"), `no second thread comes of it: ${fork?.slice(0, 200)}`);
+  const archived = await refusalOf({ type: "thread.archive", threadId });
+  check(archived?.includes("cannot be archived"), `it cannot be archived: ${archived?.slice(0, 200)}`);
 
   const from = seen.length;
   const count = ends.size;

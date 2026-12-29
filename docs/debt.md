@@ -316,8 +316,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   summary. A reading cut before its news were told is asked again at the next look, and counts twice. The clock of the
   computer put ahead by a day then back lets the limit be passed once, and a wake dated ahead counts until the server
   starts again. No reading was made by a real model: only by the fake one.
-- The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may correct a memory that came from
-  one, which the Bot is then told as clean. A project that its conversation once looked into and that becomes private hides from
+- The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in
+  a memory of its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. A project that its conversation once looked into and that becomes private hides from
   the chats all that the Bot remembered since. A message that an agent sends there starts no new session, whatever its length.
   When every session of a day read a page, the next one starts from the questions without their answers. Tried with the fake model
   alone: how a real one follows its instructions is not known.

@@ -130,6 +130,20 @@ fn a_new_thread_never_starts_in_its_folder() {
     assert_eq!(offered, 2, "the project and the chats");
 }
 
+#[test]
+fn neither_the_recent_threads_nor_the_keys_lead_to_it() {
+    let mut client = talking();
+    client.app().select_thread(Some("t1".into()));
+    client.app().select_thread(Some("c1".into()));
+    client.steps(3);
+    let (recent, _) = client.app().recent_order();
+    assert!(recent.contains(&"t1".to_owned()), "{recent:?}");
+    assert!(!recent.contains(&"bot".to_owned()), "{recent:?}");
+    let ordered = client.app().ordered_sidebar_threads();
+    assert!(ordered.contains(&"c1".to_owned()), "{ordered:?}");
+    assert!(!ordered.contains(&"bot".to_owned()), "{ordered:?}");
+}
+
 /// Whoever has only written to the Bot still has no project.
 #[test]
 fn it_is_no_project_of_ones_own() {

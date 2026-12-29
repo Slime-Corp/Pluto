@@ -21,7 +21,11 @@ conversation*, in its `PLUTO.md`. The rest about the Bot: [what it may do](the-b
   was typed, and no turn starts, whoever wanted it. A server that cannot tell how the Bot stands starts none.
 - **Its folder is the Bot's page's alone.** No list, search, picker nor palette of a client shows `bot-space` or its thread, and
   a new thread never starts there: a second conversation would be one that the owner does not find again. It has neither versions,
-  side chats, research nor images.
+  side chats, research nor images. Neither the recent threads nor the keys that go from one to the next lead to it, and the
+  chats' search does not find it.
+- **No other agent acts there.** The words of the owner's messages say what the Bot does by itself. So the server refuses what
+  another thread's agent would write, edit or stop there, and, from anyone, a copy, a merge, a guest, a pull request to follow
+  or the archive. Checked by the server's tests, through T3's own orchestrator, and by `--talk`.
 - **Only Claude Code, Codex and OpenCode 2 serve it**, and none that is not to know the owner. One writes to it on the model that
   the composer shows; the first is the one that the owner's threads start with, where it can. That choice is not the model of
   [its wakes](the-bot.md#what-wakes-a-model).

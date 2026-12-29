@@ -48,7 +48,7 @@ pub(crate) fn is_shelf(section: Section) -> bool {
 pub(crate) struct View {
     /// The one project listed, or all of them.
     scope: Option<String>,
-    /// The projects whose threads list elsewhere: the chats'.
+    /// The projects whose threads list elsewhere: the chats' and the Bot's.
     elsewhere: Vec<String>,
     /// Whether groups show.
     grouped: bool,
@@ -383,10 +383,13 @@ impl Layout {
 }
 
 impl App {
-    /// What the sidebar would list now, with or without the chats.
+    /// What the sidebar would list now, with or without the chats; never the Bot's conversation.
     fn sidebar_view(&self, chats: bool) -> View {
         let config = &self.state.config;
-        let elsewhere = self.state.projects.iter().filter(|p| self.is_chats(p));
+        let elsewhere = self.state.projects.iter().filter(|project| match chats {
+            true => self.is_bot_space(project),
+            false => self.is_chats(project),
+        });
         let items = self.row_items();
         let mut terminals: Vec<String> = match items.terminals {
             true => self.running_terminals().cloned().collect(),
@@ -395,10 +398,7 @@ impl App {
         terminals.sort_unstable();
         View {
             scope: self.scoped_project().map(|project| project.id.clone()),
-            elsewhere: match chats {
-                true => Vec::new(),
-                false => elsewhere.map(|project| project.id.clone()).collect(),
-            },
+            elsewhere: elsewhere.map(|project| project.id.clone()).collect(),
             grouped: thread_groups::enabled(config),
             hidden_tags: match thread_tags::hiding(config) {
                 true => thread_tags::hidden_tags(config),
