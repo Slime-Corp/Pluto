@@ -118,6 +118,9 @@ pub const TOOLS: &[T3Tool] = &[
     T3Tool { name: "bot_note", labels: ["Write", "Writing", "Wrote", "in its notebook"], summary: "bot-note", icon: "t3-code" },
     T3Tool { name: "bot_write", labels: ["Write", "Writing", "Wrote", "to a thread"], summary: "bot-write", icon: "t3-code" },
     T3Tool { name: "bot_start", labels: ["Start", "Starting", "Started", "a thread"], summary: "bot-start", icon: "t3-code" },
+    T3Tool { name: "memory_search", labels: ["Search", "Searching", "Searched", "the memory"], summary: "memory-search", icon: "t3-code" },
+    T3Tool { name: "web_search", labels: ["Search", "Searching", "Searched", "the web"], summary: "web-search", icon: "t3-code" },
+    T3Tool { name: "web_read", labels: ["Read", "Reading", "Read", "a web page"], summary: "web-read", icon: "t3-code" },
     T3Tool { name: "code_run", labels: ["Run", "Running", "Ran", "Python"], summary: "code-run", icon: "t3-code" },
     T3Tool { name: "make_file", labels: ["Make", "Making", "Made", "a file"], summary: "make-file", icon: "t3-code" },
     T3Tool { name: "link_pull_requests", labels: ["Link", "Linking", "Linked", "pull requests"], summary: "link-pr", icon: "pull-request" },
@@ -1336,6 +1339,9 @@ pub fn summarize_t3_calls(action: &str, calls: &[SummaryCall]) -> (String, usize
         "bot-note" => again("Wrote in", "write in", "its notebook"),
         "bot-write" => phrase("Wrote to", "write to", &counted("threadId", "thread", None)),
         "bot-start" => each("Started", "start", "thread"),
+        "memory-search" => again("Searched", "search", "the memory"),
+        "web-search" => again("Searched", "search", "the web"),
+        "web-read" => each("Read", "read", "web page"),
         "code-run" => phrase("Ran", "run", &format!("Python {times}")),
         "make-file" => each("Made", "make", "file"),
         "send-to-user" => each("Sent", "send", "message"),
@@ -1396,7 +1402,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 140);
+        assert_eq!(TOOLS.len(), 143);
     }
 
     #[test]

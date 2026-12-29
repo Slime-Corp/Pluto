@@ -88,6 +88,27 @@ fun SRow(
     }
 }
 
+/// A fact of a sheet: a word, then what it is about; tapped, it opens it.
+@Composable
+fun SFact(word: String, text: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .then(if (onClick != null) Modifier.pressRow(interaction).tap(interaction = interaction, onClick = onClick) else Modifier)
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            T(word, 13f, P.muted)
+            T(text, 16f)
+        }
+        trailing()
+    }
+}
+
 /// A checked row of a choice sheet, with a provider's mark when given.
 @Composable
 fun Choice(label: String, checked: Boolean, detail: String? = null, mark: String? = null, enabled: Boolean = true, onPick: () -> Unit) {

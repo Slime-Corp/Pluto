@@ -19,7 +19,8 @@ use std::sync::Arc;
 
 use eframe::egui::{self, CornerRadius, Key, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
 use pluto_core::chat_files::{Change, ChatFile, FileKind, Unreadable};
-use serde_json::{Value, json};
+use pluto_core::chat_versions::{Versions, last_used, links};
+use serde_json::json;
 
 use crate::app::App;
 use crate::model::{Detail, Thread, TurnItem};
@@ -156,61 +157,26 @@ impl App {
         self.chat_threads().filter(|t| t.deleted_at.is_none())
     }
 
-    /// Follows `parent` up from `thread_id`, as far as it leads to a known
-    /// thread.
-    fn climb(&self, thread_id: &str, parent: impl Fn(&Thread) -> Option<String>) -> String {
-        let mut id = thread_id.to_owned();
-        // Threads never loop; the bound only guards against bad data.
-        for _ in 0..256 {
-            match self.live_thread(&id).and_then(|t| parent(t)) {
-                Some(parent) if self.live_thread(&parent).is_some() => id = parent,
-                _ => break,
-            }
+    /// What says which chats are versions of one another (`pluto_core::chat_versions`).
+    fn versions<'a>(&'a self) -> Versions<'a, impl Fn(&str) -> Option<&'a Arc<Thread>>> {
+        Versions {
+            thread: |id: &str| self.live_thread(id),
+            links: self.chat_versions.roots.as_ref(),
         }
-        id
-    }
-
-    /// The thread `thread` was made from, and the run it was forked at; no
-    /// run for a new first message.
-    fn source<'a>(&'a self, thread: &'a Thread) -> Option<(&'a str, Option<&'a str>)> {
-        match &thread.forked_from {
-            Some(from) if from["type"] == "run" => {
-                Some((from["threadId"].as_str()?, from["runId"].as_str()))
-            }
-            _ => {
-                let root = self.chat_versions.roots.as_ref()?.get(&thread.id)?;
-                Some((root, None))
-            }
-        }
-    }
-
-    /// The chat `thread` is a version of, if any: one the version switcher
-    /// leads back to (`versions_at`), since the lists show one of them. So
-    /// neither a side chat nor a fork of one is a version, nor a fork from
-    /// the last run of its source, which it goes on from.
-    fn version_parent(&self, thread: &Thread) -> Option<String> {
-        let (source, run) = self.source(thread)?;
-        let parent = self.live_thread(source)?;
-        let branches = run.is_none_or(|run| parent.latest_run_id.as_deref() != Some(run));
-        (branches && !thread.is_aside() && !parent.is_aside()).then(|| source.to_owned())
-    }
-
-    /// The first chat of the conversation `thread_id` is a version of.
-    fn version_root(&self, thread_id: &str) -> String {
-        self.climb(thread_id, |t| self.version_parent(t))
     }
 
     /// The first chat that `thread_id` came from, for the temporary chats,
     /// which are kept and left together. The server deletes side chats and
-    /// subagents with the chat above them, so unlike `version_root` this
+    /// subagents with the chat above them, so unlike `Versions::root` this
     /// climbs through them, by their parent: a side chat opened during its
     /// parent's first turn has no run it was forked at.
     pub(crate) fn first_chat(&self, thread_id: &str) -> String {
-        self.climb(thread_id, |t| {
+        let versions = self.versions();
+        versions.climb(thread_id, |t| {
             if t.is_subagent() || t.is_side_chat() {
                 t.lineage.parent_thread_id.clone()
             } else {
-                self.source(t).map(|(source, _)| source.to_owned())
+                versions.source(t).map(|(source, _)| source.to_owned())
             }
         })
     }
@@ -218,7 +184,7 @@ impl App {
     /// Every chat's first version.
     pub(crate) fn version_roots(&self) -> HashMap<String, String> {
         self.live_chats()
-            .map(|t| (t.id.clone(), self.version_root(&t.id)))
+            .map(|t| (t.id.clone(), self.versions().root(&t.id)))
             .collect()
     }
 
@@ -237,9 +203,9 @@ impl App {
         if !is_version {
             return vec![thread_id.to_owned()];
         }
-        let root = self.version_root(thread_id);
+        let root = self.versions().root(thread_id);
         self.live_chats()
-            .filter(|t| self.is_chat_version(t) && self.version_root(&t.id) == root)
+            .filter(|t| self.is_chat_version(t) && self.versions().root(&t.id) == root)
             .map(|t| t.id.clone())
             .collect()
     }
@@ -259,28 +225,12 @@ impl App {
         let pinned: std::collections::HashSet<String> = self
             .live_chats()
             .filter(|t| t.pinned_at.is_some())
-            .map(|t| self.version_root(&t.id))
+            .map(|t| self.versions().root(&t.id))
             .collect();
-        let last = |t: &Thread| {
-            t.latest_user_message_at
-                .clone()
-                .unwrap_or_else(|| t.updated_at.clone())
-        };
-        let mut shown: HashMap<String, Arc<Thread>> = HashMap::new();
-        for thread in chats {
-            let root = self.version_root(&thread.id);
-            let keep = match shown.get(&root) {
-                None => true,
-                Some(kept) => {
-                    let open = |t: &Thread| self.selected.as_deref() == Some(t.id.as_str());
-                    !open(kept) && (open(&thread) || last(&thread) > last(kept))
-                }
-            };
-            if keep {
-                shown.insert(root, thread);
-            }
-        }
-        shown
+        let conversations = self
+            .versions()
+            .conversations(chats, self.selected.as_deref());
+        conversations
             .into_iter()
             .map(|(root, thread)| (thread, pinned.contains(&root)))
             .collect()
@@ -295,7 +245,7 @@ impl App {
         let point = match run_before(detail, index) {
             Some((thread, run)) => BranchPoint::After { thread, run },
             None if detail.history.has_more => return None,
-            None => BranchPoint::Start(self.version_root(&shown)),
+            None => BranchPoint::Start(self.versions().root(&shown)),
         };
         Some((point, shown))
     }
@@ -398,7 +348,7 @@ impl App {
                 }
                 match self
                     .live_thread(&current)
-                    .and_then(|t| self.version_parent(t))
+                    .and_then(|t| self.versions().parent(t))
                 {
                     Some(parent) => current = parent,
                     None => return false,
@@ -406,14 +356,9 @@ impl App {
             }
             false
         };
-        let last = |t: &Thread| {
-            t.latest_user_message_at
-                .clone()
-                .unwrap_or_else(|| t.updated_at.clone())
-        };
         self.live_chats()
             .filter(|t| self.is_chat_version(t) && descends(&t.id))
-            .max_by(|a, b| last(a).cmp(&last(b)))
+            .max_by(|a, b| last_used(a).cmp(last_used(b)))
             .map_or_else(|| version.to_owned(), |t| t.id.clone())
     }
 
@@ -787,7 +732,7 @@ impl App {
         match self.chat_files.shown(file) {
             Some(Ok(held)) => {
                 let versions = &mut self.chat_versions;
-                let mut roots = parse_roots(&held);
+                let mut roots = links(&held);
                 roots.extend(versions.unsaved.iter().cloned());
                 let leaving = versions.leaving.iter();
                 roots
@@ -812,7 +757,7 @@ impl App {
         let Some(Ok(held)) = self.chat_files.shown(file) else {
             return;
         };
-        let held = parse_roots(&held);
+        let held = links(&held);
         let versions = &mut self.chat_versions;
         let known = versions.roots.iter().flatten();
         let lost = known.filter(|(chat, _)| !held.contains_key(*chat));
@@ -1052,18 +997,10 @@ impl App {
         }
     }
 }
-
-fn parse_roots(file: &Value) -> HashMap<String, String> {
-    file["roots"]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .filter_map(|(id, root)| Some((id.clone(), root.as_str()?.to_owned())))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
+    use serde_json::Value;
+
     use super::*;
     use crate::model::VisibleItem;
     use crate::ui::chat_mode::fixture::{chat, chats, fork, side};
@@ -1266,12 +1203,5 @@ mod tests {
         assert_eq!(listed(app), ["C", "F"]);
         assert_eq!(family(app, "F"), ["F"]);
         assert_eq!(family(app, "C"), ["C"]);
-    }
-
-    #[test]
-    fn reads_first_message_versions() {
-        let roots = parse_roots(&json!({"version": 1, "roots": {"b": "a", "c": 3}}));
-        assert_eq!(roots.len(), 1);
-        assert_eq!(roots["b"], "a");
     }
 }

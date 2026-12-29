@@ -10,6 +10,7 @@ use super::*;
 use crate::ui::chat_mode::fixture::chat;
 
 mod again;
+mod answer_traces;
 mod images;
 mod mathematics;
 mod new_chat;

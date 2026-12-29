@@ -450,6 +450,11 @@ scale written beforehand, the three in an order drawn at random and their markup
   as a description. ChatGPT knew the owner and Pluto did not. Two of Pluto's answers were asked again, the bench having
   hidden Python from it.
 
+### On a model that Codex knows
+
+On 2026-12-29, with `--codex-model=gpt-6.2-sol --memory=5`: 6,570 tokens before `agents.enabled` was turned off for a chat, 4,307 after, five
+memories included. Five tools show, the chat's own being behind `exec`.
+
 ## The Library's images
 
 [LB3](library.md#lb3--images), on 2026-12-29, on the owner's plans and with their go: the same request (a paper boat on a
@@ -489,6 +494,19 @@ the length of a real one. For a budget of 1,500 tokens, counted at four bytes ea
 
 How: `scripts/chat-agents.mjs --memory=200 --runs=3 --ready`, then `--memory=5 --guard`, half a minute for each agent,
 and `--memory=5 --learn`, two minutes: each of the three read its finished chat (2026-12-29).
+
+## The line under an answer
+
+[CH4](chat.md#ch4--an-answer-that-shows-what-it-did-done), on 2026-12-29, on the owner's desktop.
+
+- **What naming the memories costs**: an instruction of about 65 tokens in the memory's 1,500; of 200 memories, 48 are told in
+  place of 50. With `--memory=200`, a first message carries 5,162 tokens for Claude Code, 4,938 for Codex, 4,266 for OpenCode.
+- **At rest**, a chat whose answers have the line draws nothing for more than 20 s, the whole window's own clock
+  (`nothing_is_drawn_again_at_rest_with_the_line_open`).
+- **On the frame bench's thread of 5,000 messages**, each answer with a search and two sources, the same thread read as code,
+  which has no line, then as a chat, three times each on a machine at work (a load of 12 to 22): a frame of the long scroll takes
+  2.8, 2.4 and 4.3 ms without the line, 2.8, 2.7 and 4.3 ms with it; an answer that streams there, 0.46, 0.43 and 0.43 ms
+  without, 0.29, 0.28 and 0.46 ms with it (medians). One line on screen costs about 3.5 µs a frame.
 
 ## The Bot
 

@@ -50,6 +50,9 @@ pub struct Personalization {
     fields: [String; 2],
     /// Counts the times that the fields start over.
     generation: u64,
+    /// The new places of chats that wait for the instructions, and those being given them.
+    sharing: Vec<String>,
+    shared: Vec<String>,
     /// Memories that could not be saved: their id and text, the newest last.
     unsaved: Vec<(String, String)>,
 }
@@ -122,6 +125,84 @@ fn chats_file(session: &Session, kind: FileKind) -> Option<ChatFile> {
     Some(ChatFile::new(kind, &chats.workspace_root))
 }
 
+/// Asks `change` of a file of the chats in `root`.
+pub fn change(session: &mut Session, root: &str, change: Change) {
+    let request = session.personalization.files.change(root, change);
+    ask(session, request);
+}
+
+/// Gives the instructions of the chats to a new place of theirs.
+pub fn share_instructions(session: &mut Session, root: &str) {
+    session.personalization.sharing.push(root.to_owned());
+    go_on_sharing(session);
+}
+
+/// Gives them to those that wait, once they are read.
+pub fn go_on_sharing(session: &mut Session) {
+    let page = &session.personalization;
+    if page.sharing.is_empty() || !session.net.online() {
+        return;
+    }
+    let Some(file) = chats_file(session, FileKind::Instructions) else {
+        return;
+    };
+    let held = page
+        .files
+        .shown(&file)
+        .map(|held| held.map(|held| instructions(&held)));
+    match held {
+        None => {
+            let request = session.personalization.files.read(&file);
+            ask(session, request);
+        }
+        Some(Err(error)) => {
+            let why = format!(
+                "New chats do not have your instructions: {}",
+                error.reason()
+            );
+            session.personalization.sharing.clear();
+            session.show_toast(why);
+        }
+        Some(Ok([about, style])) => {
+            for root in std::mem::take(&mut session.personalization.sharing) {
+                if about.is_empty() && style.is_empty() {
+                    continue;
+                }
+                session.personalization.shared.push(root.clone());
+                let given = Change::Instructions {
+                    about: Some(about.clone()),
+                    style: Some(style.clone()),
+                };
+                change(session, &root, given);
+            }
+        }
+    }
+}
+
+/// What links the chats that are versions of one another, once it was read.
+pub fn versions_file(session: &Session) -> Option<std::borrow::Cow<'_, Value>> {
+    let file = chats_file(session, FileKind::Versions)?;
+    session.personalization.files.shown(&file)?.ok()
+}
+
+/// Asks what links the chats that are versions of one another.
+pub fn read_versions(session: &mut Session) {
+    if !session.net.online() {
+        return;
+    }
+    if let Some(file) = chats_file(session, FileKind::Versions) {
+        let request = session.personalization.files.read(&file);
+        ask(session, request);
+    }
+}
+
+/// Whether those links are still to be read: until then, a chat's versions are not all known. A file
+/// that cannot be read says nothing more.
+pub fn versions_are_unread(session: &Session) -> bool {
+    let file = chats_file(session, FileKind::Versions);
+    file.is_some_and(|file| session.personalization.files.shown(&file).is_none())
+}
+
 /// The folders of the chat spaces, which all have the instructions.
 fn chat_roots(session: &Session) -> Vec<String> {
     let projects = session.state.projects.iter();
@@ -169,6 +250,7 @@ pub fn answered(session: &mut Session, key: &str, answer: &Result<Value, String>
         }
         follow_fields(session);
         ask(session, answered.next);
+        go_on_sharing(session);
     }
     true
 }
@@ -221,8 +303,13 @@ fn settled(session: &mut Session, settled: Settled) {
     let toast = match settled.file.kind {
         FileKind::Memory => memories_settled(&mut session.personalization, settled),
         FileKind::Instructions => instructions_settled(session, settled),
-        // The phone changes neither.
-        FileKind::Project | FileKind::Versions => None,
+        // The name of a project that the phone made.
+        FileKind::Project => settled.result.err().map(|why| {
+            let why = why.reason().to_owned();
+            format!("The project does not have its name yet: {why}")
+        }),
+        // The phone changes none.
+        FileKind::Versions => None,
     };
     if let Some(toast) = toast {
         session.show_toast(toast);
@@ -265,6 +352,14 @@ fn memories_settled(page: &mut Personalization, settled: Settled) -> Option<Stri
 fn instructions_settled(session: &mut Session, settled: Settled) -> Option<String> {
     let main = chats_file(session, FileKind::Instructions).as_ref() == Some(&settled.file);
     let page = &mut session.personalization;
+    let shared = page
+        .shared
+        .iter()
+        .position(|root| *root == settled.file.root);
+    let is_shared = shared.map(|at| page.shared.swap_remove(at)).is_some();
+    if is_shared && settled.result.is_ok() {
+        return None;
+    }
     match settled.result {
         Ok(()) if main => page.sent = None,
         Ok(()) => {}

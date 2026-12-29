@@ -3,15 +3,16 @@
 //! The server makes it, says which one it is, and starts a new session of its agent when one is due:
 //! the client shows one history, whatever sessions are behind it.
 
-use eframe::egui::{Pos2, Rect, Ui, Vec2};
+use eframe::egui::{Pos2, Rect, Ui, UiBuilder, Vec2};
 use pluto_core::bot::{Call, thread_to_open};
 use serde_json::Value;
 
 use super::UNREADABLE;
 use crate::app::{App, Page};
+use crate::theme;
 use crate::ui::forge::Blank;
-use crate::ui::settings_parts::icon_button;
 use crate::ui::toasts::Kind;
+use crate::ui::widgets::icon_button;
 
 pub(super) const TALK: &str = "Write to it";
 const PAGE: &str = "What it follows and says";
@@ -58,16 +59,19 @@ impl App {
             .bot
             .is_asking(|call| matches!(call, Call::SetPaused(_)));
         let may = self.bot_listens() && !asked;
+        let muted = theme::muted_foreground();
         // Drawn in the order that Tab follows.
-        let id = ui.id().with("bot-conversation-pause");
-        if icon_button(ui, pause, id, icon, label, may).clicked() {
+        let mut held = ui.new_child(UiBuilder::new().max_rect(pause).id_salt("bot-pause"));
+        if !may {
+            held.disable();
+        }
+        if icon_button(&mut held, pause, "pause", icon, 16.0, muted, label).clicked() {
             self.ask_bot(Call::SetPaused(!paused));
         }
-        let id = ui.id().with("bot-conversation-page");
-        if icon_button(ui, page, id, "bot", PAGE, true).clicked() {
+        if icon_button(ui, page, "bot-page", "bot", 16.0, muted, PAGE).clicked() {
             self.open_bot();
         }
-        pause.left() - 4.0
+        pause.left()
     }
 
     /// What the conversation shows before the first message.

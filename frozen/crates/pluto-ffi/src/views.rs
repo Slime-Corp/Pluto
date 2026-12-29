@@ -18,8 +18,10 @@ use pluto_core::undrawn;
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
+use crate::answer_traces::AnswerLine;
 use crate::asks::{self, RequestCard, SecretCard};
 use crate::badge::{Badge, badge};
+use crate::chat_spaces;
 use crate::compose::{self, Target};
 use crate::markdown::{self, Block, BlockKind};
 use crate::session::older::OlderThreads;
@@ -66,6 +68,8 @@ pub struct HomeView {
     pub image: bool,
     /// The Code draft's project.
     pub project: Option<Badge>,
+    /// The chat project where the new chat goes, by its name.
+    pub chat_project: Option<String>,
     /// Continue: the space's latest thread.
     pub latest: Option<Latest>,
     pub worktree: bool,
@@ -139,6 +143,7 @@ pub struct DrawerView {
     pub host: String,
     pub state: String,
     pub dot: Dot,
+    /// Those of the place on screen.
     pub projects: u32,
     pub tasks: Option<u32>,
     /// The server keeps a Library.
@@ -153,11 +158,24 @@ pub struct DrawerView {
     pub settled_count: u32,
     /// Chat: the chats by day.
     pub days: Vec<DayGroup>,
+    /// Chat: those where the words of the search were said.
+    pub said: Vec<SaidRow>,
     /// Those below, when the list lacks some.
     pub older: Option<OlderThreads>,
-    /// The server still looks for older threads that match.
+    /// The server still looks for what matches.
     pub searching: bool,
     pub empty: bool,
+}
+
+/// A chat where the words of a search were said.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct SaidRow {
+    pub id: String,
+    pub title: String,
+    /// "You: trains to Osaka".
+    pub excerpt: String,
+    /// The message, for `show_message`, when the server says which.
+    pub message: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -219,6 +237,8 @@ pub enum Item {
         key: String,
         hash: u64,
         changes: Option<Changes>,
+        /// What it did, once it ended, in a chat.
+        did: Option<AnswerLine>,
     },
     /// A fold or a tool group's toggle; `toggle` flips it.
     Fold {
@@ -455,6 +475,22 @@ fn thread_row(
     }
 }
 
+/// The chats where `query` was said, but for those `named` so.
+fn said(session: &Session, query: &str, named: &[&Arc<pluto_core::model::Thread>]) -> Vec<SaidRow> {
+    let said = session.said_in(query, named).into_iter();
+    let rows = said.map(|(chat, found)| SaidRow {
+        id: chat.id.clone(),
+        title: chat.title.clone(),
+        excerpt: format!(
+            "{}: {}",
+            if found.user { "You" } else { "Answer" },
+            one_line(&found.snippet)
+        ),
+        message: found.message_id.clone(),
+    });
+    rows.collect()
+}
+
 /// Whether `thread`, or a thread below it, waits on the user.
 pub(crate) fn asks_user(thread: &pluto_core::model::Thread) -> bool {
     matches!(status(thread), Status::Approval | Status::Input)
@@ -573,10 +609,16 @@ fn works<'a>(
 }
 
 /// A row's key: its own id, so loading earlier turns keeps the rows below.
+/// The key of the row of a message.
+pub(crate) fn message_key(role: &str, message: &str) -> String {
+    let who = if role == "user" { 'u' } else { 'a' };
+    format!("{who}:{message}")
+}
+
 fn row_key(row: &Row) -> String {
     match row {
-        Row::User(message) => format!("u:{}", message.id),
-        Row::Assistant { message, .. } => format!("a:{}", message.id),
+        Row::User(message) => message_key("user", &message.id),
+        Row::Assistant { message, .. } => message_key("assistant", &message.id),
         Row::TurnFold { run_id, .. } => format!("fold:{run_id}"),
         Row::Work { id, .. } => format!("work:{id}"),
         Row::WorkToggle { group_id, .. } => format!("toggle:{group_id}"),
@@ -883,6 +925,7 @@ fn items(
     rows: Vec<Row>,
     thread: &str,
     return_line: impl Fn(chrono::DateTime<chrono::Utc>) -> Option<String>,
+    did: impl Fn(&str) -> Option<AnswerLine>,
 ) -> Vec<Item> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
@@ -905,8 +948,11 @@ fn items(
             Row::Assistant {
                 message,
                 run_changes,
-                ..
+                show_meta,
             } => Item::Answer {
+                did: (message.run_id.as_deref())
+                    .filter(|_| show_meta && !message.notes.sent)
+                    .and_then(&did),
                 hash: remember_answer(&key, &message.text, message.run_id.as_deref()),
                 changes: run_changes.and_then(changes),
                 key,
@@ -915,6 +961,7 @@ fn items(
                 hash: remember_answer(&key, &plan.plan_markdown, None),
                 key,
                 changes: None,
+                did: None,
             },
             Row::TurnFold {
                 run_id,
@@ -1305,8 +1352,10 @@ impl Core {
     /// The draft of the place on screen, which the owner asked for.
     pub fn open_draft(&self) {
         self.update(|app, _| {
+            app.drafts.chat_project = None;
             app.session.select(None);
             app.session.keep_place(None);
+            chat_spaces::prepare(&mut app.session, &app.drafts);
         });
     }
 
@@ -1315,12 +1364,20 @@ impl Core {
             app.session.change_place(chat);
             if !chat {
                 app.drafts.temporary = false;
+                app.drafts.chat_project = None;
             }
+            chat_spaces::prepare(&mut app.session, &app.drafts);
         });
     }
 
     pub fn set_temporary(&self, on: bool) {
-        self.update(|app, _| app.drafts.temporary = on);
+        self.update(|app, _| {
+            app.drafts.temporary = on;
+            if on {
+                app.drafts.chat_project = None;
+            }
+            chat_spaces::prepare(&mut app.session, &app.drafts);
+        });
     }
 
     /// Research and Image: one at a time.
@@ -1366,6 +1423,7 @@ impl Core {
                 research: d.research,
                 image: d.image,
                 project: project.as_ref().map(badge),
+                chat_project: chat_spaces::chosen(s, d).map(|p| p.title.clone()),
                 latest,
                 worktree,
                 base: d.base.clone().unwrap_or_else(|| "main".into()),
@@ -1484,9 +1542,10 @@ impl Core {
             active.sort_by_key(|t| t.pinned_at.is_none());
             let mut days: Vec<DayGroup> = Vec::new();
             if chat {
-                for t in &visible {
-                    let day = day_group(last_activity(t), now);
-                    let data = row(t);
+                let chats = visible.iter().map(|t| Arc::clone(t)).collect();
+                for (t, last) in s.conversations(chats) {
+                    let day = day_group(last_activity(&last), now);
+                    let data = row(&t);
                     match days.iter_mut().find(|d| d.label == day) {
                         Some(group) => group.rows.push(data),
                         None => days.push(DayGroup {
@@ -1510,12 +1569,22 @@ impl Core {
             let older = s.older_threads(None).filter(|_| q.is_empty());
             let left = older.as_ref().map_or(0, |older| older.left);
             let searching = s.searches_older(&query);
+            let said = if chat {
+                said(s, &query, &visible)
+            } else {
+                Vec::new()
+            };
+            let projects = if chat {
+                chat_spaces::projects(s).count()
+            } else {
+                s.code_projects().len()
+            };
             DrawerView {
                 chat,
                 host: s.host(),
                 state: state.into(),
                 dot,
-                projects: s.code_projects().len() as u32,
+                projects: projects as u32,
                 tasks: s
                     .tasks
                     .as_ref()
@@ -1533,7 +1602,8 @@ impl Core {
                 settled_count: settled_rows.len() as u32 + left,
                 settled: settled_rows,
                 days,
-                empty: visible.is_empty() && older.is_none() && !searching,
+                empty: visible.is_empty() && said.is_empty() && older.is_none() && !searching,
+                said,
                 older,
                 searching,
             }
@@ -1601,9 +1671,10 @@ impl Core {
                         rows.extend(queued_messages(detail));
                         let format = s.prefs.get("timestampFormat");
                         let format = format.as_str().unwrap_or("locale");
-                        items(rows, &id, |at| {
-                            crate::times::return_line(Some(at), now, format, app.clock_24h)
-                        })
+                        let return_line =
+                            |at| crate::times::return_line(Some(at), now, format, app.clock_24h);
+                        let did = crate::answer_traces::lines(s, detail);
+                        items(rows, &id, return_line, did)
                     }
                     _ => Vec::new(),
                 },
@@ -1682,6 +1753,22 @@ impl Core {
                     .send(pluto_core::protocol::Action::Dispatch(command));
             });
         }
+    }
+
+    /// Reads which chats are versions of one another, for the drawer: the computer may have made
+    /// some since.
+    pub fn read_versions(&self) {
+        self.update(|app, _| crate::memory::read_versions(&mut app.session));
+    }
+
+    /// Opens the chat `thread`, which is on screen, at the message that a search found there.
+    pub fn show_message(&self, thread: String, message: String) {
+        self.update(|app, _| app.session.seek_message(thread, message));
+    }
+
+    /// The row to go to in `thread`, once: that of the message to show.
+    pub fn take_shown_message(&self, thread: String) -> Option<String> {
+        self.hub.lock().session.take_sought(&thread)
     }
 
     pub fn load_earlier(&self, thread: String) {

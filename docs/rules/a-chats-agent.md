@@ -36,8 +36,8 @@ agent is given*. What the chats remember has [its page](memory.md); their images
   190 MB ([the figures](../measurements.md#a-chats-agent)). OpenCode's server is, since it takes a second or more.
 - **At most 5,000 tokens come with a chat's first message**, memory apart, for each of the three agents.
   `scripts/chat-agents.mjs` counts them, with the real programs on the fake model, in a throwaway home. It is run at
-  each update of the server or of one of these programs: their switches change without notice. For Codex the fake model's name is one that it does not know: with a name of
-  OpenAI's it gives [more](../debt.md).
+  each update of the server or of one of these programs: their switches change without notice. `--codex-model` gives Codex the name of a model that it knows,
+  which changes the tools ([how](../debt.md#the-server)).
 - **A new switch of an agent's is proved there, never read in its documentation alone**: stand-ins for the owner's rules,
   tool servers and program are in that home, wherever the agent reads them from, and the script says which reached the
   chat.

@@ -144,7 +144,7 @@ worktree with its base ref from `vcs.listRefs`, Continue; Chat: Research and
 Image chats, temporary chats, Continue), launched with
 `orchestration.launchThread`; the drawer (the server header, the menu,
 the Library, Code's Needs you, Threads with project, branch and state,
-Settled, Chat's chats by day, live search, Settings and New, the edge swipe
+Settled, Chat's chats by day, live search, in Chat's messages too, Settings and New, the edge swipe
 and pull to refresh); the Library's kinds and the page that asks for one, what
 agents made with its versions and what it is saved as;
 the thread view (the core timeline: user bubbles with their context
@@ -189,8 +189,7 @@ background: a foreground service keeps the connection open meanwhile, and a row 
 the battery limits that would close it. The service starts again with the phone, and tells what
 happened while Pluto was stopped. Tapping a notification opens its thread.
 
-Not wired yet: chat projects' own memories, creating the chat space from the phone, the "ask" line of Needs
-you, snoozed threads, published pages and MCP apps in the
+Not wired yet: the "ask" line of Needs you, snoozed threads, a chat project's instructions and files, published pages and MCP apps in the
 timeline (a note points to the computer). Code blocks show their language,
 a copy button and light syntax colors (the core's `markdown::highlight`).
 Checked in the emulator against a disposable server

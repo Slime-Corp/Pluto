@@ -157,7 +157,7 @@ impl App {
     }
 
     /// Asks a change of the page's, unless the server is not heard.
-    fn change_remembered(&mut self, call: Call) {
+    pub(crate) fn change_remembered(&mut self, call: Call) {
         if self.memory_listens() {
             self.ask_memory(call);
         } else {

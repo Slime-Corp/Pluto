@@ -367,7 +367,7 @@ fn a_page_opens_at_an_address_of_the_server_alone() {
 }
 
 /// Answers one request with `body`; gives what was asked.
-fn serves(listener: TcpListener, body: &'static str) -> std::thread::JoinHandle<String> {
+pub(crate) fn serves(listener: TcpListener, body: &'static str) -> std::thread::JoinHandle<String> {
     std::thread::spawn(move || {
         let (mut stream, _) = listener.accept().unwrap();
         let mut head = [0; 4096];
