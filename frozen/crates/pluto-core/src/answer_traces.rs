@@ -414,7 +414,7 @@ fn report(research: &Research, run: &str) -> Vec<Step> {
     let mut said = vec![research.title.clone()];
     said.extend(research.found().filter(|_| !report.checking));
     let made = report.made.clone().map(Opens::Made);
-    let mut steps = vec![step(Kind::Wrote, said.join(" \u{b7} "), made)];
+    let mut steps = vec![step(Kind::Wrote, said.join(" \u{b7} "), made.clone())];
     if report.checking {
         return steps;
     }
@@ -425,7 +425,15 @@ fn report(research: &Research, run: &str) -> Vec<Step> {
             format!("{count} quotes")
         }
     };
-    let (unreadable, waiting) = (research.unreadable(), research.waiting());
+    let (missing, unreadable, waiting) = (
+        research.missing(),
+        research.unreadable(),
+        research.waiting(),
+    );
+    if missing > 0 {
+        let text = format!("{}: the words are not on the page", quotes(missing));
+        steps.push(step(Kind::Missed, text, made));
+    }
     if unreadable > 0 {
         let text = format!(
             "{}: the page could not be read. Look again",

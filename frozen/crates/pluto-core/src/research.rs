@@ -241,6 +241,10 @@ impl Research {
         Call::Check { id, open: vec![] }
     }
 
+    pub fn missing(&self) -> usize {
+        self.count(|found| *found == Found::Missing)
+    }
+
     pub fn unreadable(&self) -> usize {
         self.count(|found| *found == Found::Unreadable)
     }

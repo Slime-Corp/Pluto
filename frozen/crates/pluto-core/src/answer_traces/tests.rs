@@ -572,6 +572,7 @@ fn a_research_leaves_its_report_and_what_is_left_to_do_for_its_quotes() {
                 "Bees \u{b7} 1 of 5 quotes has its words on the page",
                 false
             ),
+            ("Missed", "1 quote: the words are not on the page", false),
             (
                 "Missed",
                 "1 quote: the page could not be read. Look again",
@@ -588,6 +589,7 @@ fn a_research_leaves_its_report_and_what_is_left_to_do_for_its_quotes() {
     assert_eq!(
         opens,
         [
+            Some(Opens::Made("published:bees".into())),
             Some(Opens::Made("published:bees".into())),
             Some(Opens::LookAgain("bees".into())),
             Some(Opens::Pages("bees".into())),

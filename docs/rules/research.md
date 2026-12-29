@@ -9,7 +9,8 @@ the server looks for each quote on its page. The server's half, with its limits,
 
 - **What is said of a quote is about its words, never about what the report claims**: found, not found, or the page could not
   be read, and why. "12 of 15 quotes have their words on the page" is as far as Pluto goes, on the page of the report, under the
-  answer and to the agent. Refused: a mark of confidence, a colour that would read as *true*.
+  answer and to the agent. Those whose words are not there are counted apart, under the answer too. Refused: a mark of
+  confidence, a colour that would read as *true*.
 - **Nothing is searched before the owner starts it**, but for a search or two that the plan needs. The plan is text, a title then a step
   on each line, beside what is left of their plan with that agent. It is sent with its number: one that changed meanwhile is refused,
   and what was typed stays. The number of questions that the agent may ask first is three.
