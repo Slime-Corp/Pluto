@@ -9,7 +9,8 @@ scripts/rules.py             # checks the pages; scripts/check.sh runs it
 ```
 
 The pages so far: [the checks and CI](checks.md), [following T3 Code](following-t3-code.md),
-[the Bot's missions](bot-missions.md),
+[the Bot's missions](bot-missions.md), [how one reads a list](a-mission-reads-a-list.md),
+[judges and tells](a-mission-judges-and-tells.md) and [what it keeps](what-a-mission-keeps.md),
 [the Library's kinds](the-librarys-kinds.md), [the Library's images](the-librarys-images.md),
 [what agents made](what-agents-made.md), [looks, directions and "Build it"](looks-and-directions.md),
 [local plugins](local-plugins.md), [what a chat's agent is given](a-chats-agent.md),
