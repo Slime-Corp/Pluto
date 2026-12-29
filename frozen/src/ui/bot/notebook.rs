@@ -10,6 +10,7 @@ use serde_json::Value;
 use super::{LOST, UNREADABLE};
 use crate::app::App;
 use crate::theme;
+use crate::ui::request_wait::takes_presses;
 use crate::ui::scheduled_tasks::parts::{
     Dialog, GAP, Said, label, note, read_only, text_area, warning,
 };
@@ -140,6 +141,9 @@ impl App {
             (true, false) => ("Save", listens && !busy && !too_long),
             (false, false) => ("Try again", listens && !busy),
         };
+        // It takes the place of the button that asked for it: a second click there discards nothing.
+        let can_leave = takes_presses(ui.ctx(), "bot-notebook", notebook.leaving);
+        let can_leave = can_leave || !notebook.leaving;
         let cancel = if notebook.leaving {
             "Discard"
         } else {
@@ -155,7 +159,7 @@ impl App {
             covered: false,
             notice,
             problem: problem.as_deref(),
-            buttons: [(cancel, notebook.saving.is_none()), last],
+            buttons: [(cancel, notebook.saving.is_none() && can_leave), last],
         };
         let screen = ui.ctx().content_rect();
         let height = (screen.height() * 0.45).clamp(140.0, 420.0);

@@ -424,7 +424,7 @@ impl App {
             Call::SetPaused(false) => "Could not resume the Bot".into(),
             // The next connection marks them again.
             Call::MarkRead(_) | Call::MarkOneRead(_) => return,
-            Call::Answer { yes: true, .. } if error == LOST => "It may not be done".into(),
+            Call::Answer { yes: true, .. } if error == LOST => "It may not have been done".into(),
             Call::Answer { yes: true, .. } => "The Bot could not do it".into(),
             Call::Answer { yes: false, .. } => "Could not refuse it".into(),
             // Its dialog was closed.

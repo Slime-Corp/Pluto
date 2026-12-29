@@ -203,7 +203,7 @@ fn what_comes_back_waits_to_be_read_again() {
     client.lose_connection();
     client.sent();
     let toast = client.app().toasts.newest().expect("a notice");
-    assert_eq!(toast.title, "It may not be done");
+    assert_eq!(toast.title, "It may not have been done");
     client.reconnect();
     client.sent();
     client.answer(STREAM, Ok(back(WHY)));

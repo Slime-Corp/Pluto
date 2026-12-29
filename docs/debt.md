@@ -305,7 +305,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   lost when Pluto closes. The day and the hour of a reminder are typed, without a calendar. Tab goes
   through each notice that opens something, 200 at most, before it reaches the lists. An alert of a
   thread that was archived since says that it is gone, as of a deleted one: the list of threads says
-  the same of both.
+  the same of both. An ask names its project by its title alone: two of the same name look the same
+  there.
 - The Bot's server ([BT1](bot.md)): a release published first as a preview, and made the latest after
   another, is never told. The whole state goes to the client twice at each look: to weigh before the
   phone reads it. Two sites that no longer exist, followed alone, read as a computer without a network.

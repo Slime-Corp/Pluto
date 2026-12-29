@@ -171,10 +171,13 @@ fn what_was_typed_is_not_left_without_a_word() {
         client.steps(3);
         assert!(client.mentions("Mine.") && client.mentions("What you typed is not saved."));
     }
+    client.read();
     client.click("Discard");
     assert!(!client.shows(NOTEBOOK));
     let mut client = typed();
     client.click("Cancel");
+    // The second of a double click.
+    client.click("Discard");
     assert!(client.mentions("Mine."));
     client.click("Save");
     let (_, input) = asked(&mut client, "bot.writeNotebook");

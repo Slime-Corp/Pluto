@@ -306,6 +306,31 @@ impl Settings {
     }
 }
 
+/// `name` on a line that a button has room for.
+fn short(name: &str) -> String {
+    let mut name = one_line(name);
+    if let Some((end, _)) = name.char_indices().nth(NAME) {
+        name.truncate(end);
+        name.push('\u{2026}');
+    }
+    name
+}
+
+/// The folder that tells the project at `root` from those at `others`, which look the same: the last
+/// one of its path that none of them has in the same place, from the end.
+fn folder_apart<'a>(root: &'a str, others: &[&str]) -> Option<&'a str> {
+    let from_end = |path: &'a str| path.rsplit(['/', '\\']).filter(|part| !part.is_empty());
+    let same = |other: &&str| {
+        let other = other.rsplit(['/', '\\']).filter(|part| !part.is_empty());
+        from_end(root)
+            .zip(other)
+            .take_while(|(a, b)| a == b)
+            .count()
+    };
+    let shared = others.iter().map(same).max()?;
+    from_end(root).nth(shared).or(Some(root))
+}
+
 impl App {
     pub(super) fn open_bot_settings(&mut self) {
         let state = self.bot.state.as_ref();
@@ -324,24 +349,20 @@ impl App {
     fn projects_of_code(&self) -> Vec<(String, String)> {
         let projects = self.state.projects.iter();
         let code = projects.filter(|project| !self.is_chats(project));
-        let short = |project: &Project| {
-            let mut name = one_line(&project.title);
-            if let Some((end, _)) = name.char_indices().nth(NAME) {
-                name.truncate(end);
-                name.push('\u{2026}');
-            }
-            name
-        };
-        let code: Vec<_> = code.map(|project| (project, short(project))).collect();
-        let alike = |name: &String| code.iter().filter(|(_, other)| other == name).count() > 1;
-        // Two that look the same are told apart by their folders.
+        let code: Vec<_> = code
+            .map(|project| (project, short(&project.title)))
+            .collect();
         let mut named: Vec<_> = (code.iter())
-            .map(|(project, name)| match alike(name) {
-                true => (
-                    project.id.clone(),
-                    format!("{name}, {}", one_line(&project.workspace_root)),
-                ),
-                false => (project.id.clone(), name.clone()),
+            .map(|(project, name)| {
+                let alike =
+                    |(other, named): &&(&Project, String)| named == name && other.id != project.id;
+                let others = code.iter().filter(alike);
+                let others: Vec<_> = others.map(|(other, _)| &*other.workspace_root).collect();
+                let name = match folder_apart(&project.workspace_root, &others) {
+                    Some(folder) => format!("{name}, in {}", short(folder)),
+                    None => name.clone(),
+                };
+                (project.id.clone(), name)
             })
             .collect();
         named.sort_by_key(|(_, name)| name.to_lowercase());
