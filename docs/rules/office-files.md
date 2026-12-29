@@ -14,7 +14,9 @@ and *Local plugins*.
   ([compared](../library.md#lb8--office-files-docx-pptx-and-local-onlyoffice-plugin)); editing in its window.
 - **An Office file reaches nothing.** The converter has no network and no home folder: what a file links to elsewhere is
   never asked for, which a test shows with a server that listens. `make_file` refuses a file that would fetch
-  something when it opens, or that holds a macro; a link to click may stay.
+  something or start a program when it opens, or that holds a macro; a link to click may stay.
 - **Of OnlyOffice's folder in the owner's home, only the list of fonts is read,** and the fonts that it names. The
   application writes that list the first time that it opens; where there is none, or where an update made it stale, the
   settings ask to open it once. Pluto never opens it by itself.
+- **An agent gets six pictures at most,** whatever the number of pages, so that a long document does not fill what it can
+  read; past six pages a picture shows several, and the notes say what was left out.

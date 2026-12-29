@@ -349,7 +349,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   a full disk stops them. On such a scene, what they changed in a text, a marker or the current frame alone is not known as theirs.
 - Office files ([LB8](library.md#lb8--office-files-docx-pptx-and-local-onlyoffice-plugin)): the pictures are OnlyOffice's, not
   Microsoft Office's, with which they were not compared, and a soft shadow comes out as a hard line. Of a document over 72
-  pages, only those are drawn. The converter reserves so many addresses that no limit can be set on them: where systemd
+  pages, only those are drawn, twelve on each of the agent's six pictures. The converter reserves so many addresses that no limit can be set on them: where systemd
   does not run, what holds its memory is the limit on its data alone, 2 GiB for each of its processes. Of the 28 MB added to the server,
   13 are `poppler-data`, tables for other PDFs than these, which nixpkgs' `poppler-utils` does not come without.
 - Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
