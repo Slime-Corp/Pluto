@@ -101,6 +101,7 @@ Open, each decided when it becomes necessary:
 | Topic | Candidates | Decide at |
 |---|---|---|
 | An addition outside the fork | proposed to T3; written as an ACP agent | when each is next touched |
+| The provider of cryptography under rustls, and the reader of certificates | ring, as today; aws-lc-rs, which rustls recommends and which could hold the phone's key; rustls-platform-verifier | the phone's stage, or sooner if ring is no longer maintained |
 | Going public | packages, each provider's terms ([ADR-0020](adr/0020-the-chat.md)) | the owner's go |
 
 ## 4. Stages
@@ -182,6 +183,8 @@ but for the chat, the Bot and the Library, built meanwhile ([the plan](PLAN.md#t
   conversations, the composer, web pages, PDF
   ([ADR-0098](adr/0098-the-heavy-components-are-plutos-own-on-uwui.md)). A trial chooses the web engine:
   CEF, or WPE on Linux with WebView2 on Windows.
+- What of its base Pluto writes itself, and when, is in [the plan](plan/README.md#what-pluto-writes-itself-and-when): the dates at C1,
+  almost all the rest after C8, so that the client comes first.
 - Its interface is designed: [The desktop](desktop.md)
   ([ADR-0124](adr/0124-the-desktops-interface-on-uwui.md)). With it come profiles, each a server of its own
   ([ADR-0123](adr/0123-a-profile-is-a-server-of-its-own.md)), and what Pluto's layer on the server must

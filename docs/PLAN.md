@@ -39,7 +39,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
   None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
-  switch it.
+  switch it. A new library in the core or in a client waits for the owner's word
+  ([what Pluto writes itself](rules/independence.md)).
 - **Next, once these are done** (owner, 2026-12-29): what is under the screens of
   [what the drawings add](plan/c8-what-the-drawings-add.md) (profiles, the Dashboard's figures, several models in a chat,
   chats locked, tasks started by an event), on the server and in `pluto-core`, still before uwui.
