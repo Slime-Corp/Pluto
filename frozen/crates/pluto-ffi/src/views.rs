@@ -526,7 +526,8 @@ fn work(entry: &WorkEntry, live: bool, thread: &str) -> Work {
 }
 
 /// The rows of `entries`: one each, but for the questions that the user answered. Each of those has
-/// one, and so has its answer: on the same line a long question would push it off the screen.
+/// one, and so has its answer: on the same line a long question would push it off the screen. So do
+/// the words of an agent that stopped, which say until when and what to do.
 fn works<'a>(
     entries: impl IntoIterator<Item = &'a WorkEntry>,
     live: bool,
@@ -534,7 +535,20 @@ fn works<'a>(
 ) -> Vec<Work> {
     let mut rows = Vec::new();
     for entry in entries {
-        let row = work(entry, live, thread);
+        let mut row = work(entry, live, thread);
+        let stopped = entry.item.as_ref().is_some_and(|item| item.kind == "error");
+        if let Some(why) = entry.detail.as_deref().filter(|_| stopped) {
+            row.code = None;
+            let why = Work {
+                id: format!("{}:why", entry.id),
+                label: why.to_owned(),
+                whole: true,
+                icon: "info".into(),
+                ..row.clone()
+            };
+            rows.extend([row, why]);
+            continue;
+        }
         let asked = entry.question.as_deref().unwrap_or_default();
         if asked.iter().all(|asked| asked.question.is_empty()) {
             rows.push(row.clone());
@@ -2423,6 +2437,21 @@ mod tests {
             "questionAnswer": {"requestId": "x", "answers": {"q": "Blue"}}});
         assert_eq!(whole("user_input_request", asked), [true, true]);
         assert_eq!(whole("command_execution", json!({"input": "ls"})), [false]);
+    }
+
+    /// An image's limit names there who else can draw it.
+    #[test]
+    fn the_words_of_an_agent_that_stopped_are_shown_whole() {
+        let why = "No image is left until 18:40.\nIt can still be asked of another agent.";
+        let failure = json!({"class": "usage_limit", "message": why});
+        let mut shown = Vec::new();
+        for item in after("error", json!({"status": "failed", "failure": failure})) {
+            if let Item::Works { entries, .. } = item {
+                shown.extend(entries.into_iter().map(|work| (work.label, work.whole)));
+            }
+        }
+        let limit = "Usage limit reached".to_owned();
+        assert_eq!(shown, [(limit, false), (why.to_owned(), true)]);
     }
 
     #[test]
