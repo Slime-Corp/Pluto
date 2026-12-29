@@ -1,6 +1,6 @@
 //! The Bot (docs/bot.md, ADR-0126): what the server says it follows, what it said and what it
-//! looked at, and what a client asks of it. `draft` is the form that has it follow something, and
-//! `teller` chooses what the desktop is told.
+//! looked at, and what a client asks of it. `draft` is the form that has it follow something,
+//! `teller` chooses what the desktop is told, and `wakes` is the model that reads for it.
 //!
 //! The server sends the whole state again at each change. What it says comes from pages that anyone
 //! may write: a title is drawn on one line, a character that would not show is named, and only a
@@ -10,6 +10,7 @@
 pub mod draft;
 pub mod settings;
 pub mod teller;
+pub mod wakes;
 
 use std::collections::HashSet;
 
@@ -20,7 +21,8 @@ use url::Url;
 use crate::forge::{filled, one_line, words};
 use crate::timeline::parse_time;
 use crate::undrawn::named;
-use settings::{Quiet, Settings, Waits};
+use settings::{Change, Settings, Waits};
+use wakes::{Reading, Woken};
 
 /// The capability of a server that has a Bot.
 pub const CAPABILITY: &str = "bot";
@@ -133,6 +135,8 @@ pub struct State {
     pub settings: Option<Settings>,
     /// What the quiet hours keep, when they keep something.
     pub waits: Option<Waits>,
+    /// What a model read in the last 24 hours, when one did.
+    pub woken: Option<Woken>,
     pub follows: Vec<Follow>,
     /// The newest last.
     pub notices: Vec<Notice>,
@@ -186,6 +190,8 @@ pub struct Entry {
     pub title: String,
     pub outcome: Outcome,
     pub detail: String,
+    /// What a model was asked about it, when there was something to read.
+    pub read: Option<Reading>,
 }
 
 impl State {
@@ -210,6 +216,7 @@ impl State {
             paused: value["paused"] == true,
             settings: Settings::read(&value["settings"]),
             waits: Waits::read(&value["waits"]),
+            woken: Woken::read(&value["woken"]),
             follows,
             notices,
             journal,
@@ -393,6 +400,7 @@ impl Entry {
             title: title.unwrap_or_else(|| "The Bot".into()),
             outcome,
             detail: one_line(value["detail"].as_str().unwrap_or_default()),
+            read: Reading::read(&value["read"]),
         }
     }
 }
@@ -424,8 +432,7 @@ pub enum Call {
     MarkRead(u64),
     /// The notice of this id was read, alone.
     MarkOneRead(String),
-    /// The hours when only reminders are told; none when they are to be off.
-    SetQuiet(Option<Quiet>),
+    ChangeSettings(Change),
 }
 
 impl Call {
@@ -437,7 +444,7 @@ impl Call {
             Self::Look { .. } => "bot.look",
             Self::SetPaused(_) => "bot.setPaused",
             Self::MarkRead(_) | Self::MarkOneRead(_) => "bot.markRead",
-            Self::SetQuiet(_) => "bot.changeSettings",
+            Self::ChangeSettings(_) => "bot.changeSettings",
         }
     }
 
@@ -465,10 +472,7 @@ impl Call {
             }
             Self::SetPaused(paused) => add("paused", Some(json!(paused))),
             Self::MarkRead(seq) => add("seq", Some(json!(seq))),
-            Self::SetQuiet(quiet) => {
-                let quiet = quiet.as_ref().map_or(Value::Null, Quiet::written);
-                add("quiet", Some(quiet));
-            }
+            Self::ChangeSettings(change) => payload = change.written(),
         }
         payload
     }

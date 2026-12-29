@@ -518,7 +518,7 @@ fn tone(item: &TurnItem) -> &'static str {
 }
 
 /// `formatTokens` (`shared/usageFormat.ts`).
-fn format_tokens(value: u64) -> String {
+pub(crate) fn format_tokens(value: u64) -> String {
     let value = value as f64;
     let trim = |v: f64| {
         let digits = if v >= 100.0 {

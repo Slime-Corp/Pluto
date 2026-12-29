@@ -308,6 +308,17 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - The Bot's server ([BT1](bot.md)): a release published first as a preview, and made the latest after
   another, is never told. The whole state goes to the client twice at each look: to weigh before the
   phone reads it. Two sites that no longer exist, followed alone, read as a computer without a network.
+- The Bot's readings ([step 2 of BT2](bot.md#its-steps)): OpenCode 1, Antigravity, Cursor, Grok, Pi and the agents of the
+  ACP registry are not offered, since nothing that they document keeps their tools away. OpenCode's free models refuse a
+  session whose tools are all denied, so they are offered and fail, which counts. The log of a job over 2 MB has no
+  summary. A reading cut before its news were told is asked again at the next look, and counts twice. The clock of the
+  computer put ahead by a day then back lets the limit be passed once, and a wake dated ahead counts until the server
+  starts again. No reading was made by a real model: only by the fake one.
+- A chat of Codex on one of OpenAI's own models is given eleven tools that its settings do not name (`exec`, `clock.sleep`,
+  sub-agents), 6,570 tokens in all where [the rule](rules/a-chats-agent.md) says 5,000: what Codex knows of the model gives
+  them, and `scripts/chat-agents.mjs` measured a model that Codex does not know. The Bot's readings are rid of them by
+  `agents.enabled` and `model_catalog_json` (the server's `codexReader.ts`); a chat, which has tools of its own, was not
+  tried. Left to CH4.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
