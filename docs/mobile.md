@@ -144,8 +144,6 @@ A session is one agent's work on one milestone; the sizes are rough.
   own: never through a real one, nor on a phone.
 - **Left, the owner's**: the server switched to `pluto-next`, then [the week of alerts](#checked-by-hand). If it passes,
   the kept connection leaves the app (`ConnectionService.kt`, `StartReceiver`, what `notices.rs` posts), and its setting.
-- **To ask the owner**: whether the computer's idle time, as the compositor tells it, says that they are at the desk;
-  today only Pluto's window does.
 
 ### PH4 — Read and prepared without the computer (2 to 3 sessions, core and app)
 
