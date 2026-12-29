@@ -4,7 +4,8 @@
 //! a chip in the bubble, whose payload asks the agent for an in-depth,
 //! sourced report. The server hands record kinds it does not know to the
 //! agent as they are (`projectComposerContextForProvider`), so every
-//! provider gets the request with its own web search.
+//! provider gets the request with its own web search. What comes next, on a server that keeps the
+//! researches: `research`.
 
 use eframe::egui::{CornerRadius, Pos2, Rect, Sense, Ui, Vec2};
 
@@ -98,7 +99,7 @@ mod tests {
 
     #[test]
     fn research_messages_lead_with_their_chip() {
-        let (text, records) = research_message("Compare les mutuelles", &[]);
+        let (text, records) = research_message("Compare les mutuelles", &[], false);
         let found = crate::ui::composer_context::collect(&text);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].kind, "research");
@@ -111,5 +112,10 @@ mod tests {
                 .unwrap()
                 .contains("Cite every factual claim")
         );
+        // A server that keeps the researches has the plan corrected first.
+        let (planned, records) = research_message("Compare les mutuelles", &[], true);
+        assert_eq!(planned.split(' ').next_back(), Some("mutuelles"));
+        let request = records[0]["payload"]["request"].as_str().unwrap();
+        assert!(request.contains("research_plan"), "{request}");
     }
 }

@@ -1003,6 +1003,7 @@ impl App {
             bot: _,
             library: _,
             remembered: _,
+            researches: _,
             discovery: _,
             providers_selected: _,
             providers_refreshing: _,

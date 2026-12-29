@@ -2557,7 +2557,11 @@ impl App {
         let (text, contexts) = if image {
             crate::ui::chat_image::image_message(&text, &self.composer_contexts)
         } else if self.research_on(draft) {
-            crate::ui::chat_research::research_message(&text, &self.composer_contexts)
+            crate::ui::chat_research::research_message(
+                &text,
+                &self.composer_contexts,
+                self.capability(pluto_core::research::CAPABILITY),
+            )
         } else {
             (text, self.composer_contexts.clone())
         };

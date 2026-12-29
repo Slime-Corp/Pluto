@@ -269,7 +269,7 @@ fun SaveMadeFile() {
 }
 
 // Where a file waits for its place, in the cache, which Android may empty.
-private fun savedFrom(context: Context) = File(context.cacheDir, "library")
+fun savedFrom(context: Context) = File(context.cacheDir, "library")
 
 // The document that the owner chose: one that Android made just now, or one of theirs.
 internal interface Chosen {

@@ -160,6 +160,11 @@ impl Source {
     }
 }
 
+/// Whether a `web_search` item opened a page, rather than looked for some.
+pub(super) fn opens(item: &TurnItem) -> bool {
+    item.get("patterns")[0].as_str().and_then(address).is_some()
+}
+
 /// The address of a page that a click may open: what stands before an `@` reads like a host and is
 /// none.
 pub(super) fn address(text: &str) -> Option<Url> {

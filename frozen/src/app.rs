@@ -540,6 +540,7 @@ pub struct App {
     pub(crate) library: crate::ui::library::Library,
     /// What the chats remember, as the server keeps it (`crate::ui::memory`).
     pub(crate) remembered: crate::ui::memory::Memory,
+    pub(crate) researches: crate::ui::research::Researches,
     /// `server.discoverSourceControl` for the Source Control settings.
     pub(crate) discovery: crate::ui::source_control::Discovery,
     /// The instance open in the Providers settings editor.
@@ -1146,6 +1147,7 @@ impl App {
             workflows: crate::ui::workflows::Workflows::read(&drafts),
             library: Default::default(),
             remembered: Default::default(),
+            researches: Default::default(),
             bot: crate::ui::bot::Bot::read(
                 &read_ui_state(options.client_settings_path.as_deref())["botNotices"],
             ),
@@ -1422,6 +1424,7 @@ impl App {
             self.bot_lost();
             self.library_lost();
             self.memory_lost();
+            self.researches_lost();
             self.design_lost();
             self.pull_requests_lost();
             self.issues_lost();
@@ -2376,6 +2379,7 @@ impl App {
         self.bot.forget_server();
         self.library.forget_server();
         self.remembered.forget_server();
+        self.researches.forget_server();
         self.design_lost();
         self.toasts.forget_server();
         self.forget_pull_requests();
@@ -2563,6 +2567,7 @@ impl eframe::App for App {
         self.watch_bot(ui.ctx());
         self.watch_library(ui.ctx());
         self.watch_memory(ui.ctx());
+        self.watch_researches(ui.ctx());
         self.watch_pull_requests(ui.ctx());
         self.watch_issues(ui.ctx());
         self.watch_links();
@@ -2704,6 +2709,7 @@ impl eframe::App for App {
                 self.recent_threads_list(ui, rect);
                 self.chat_project_dialog(ui, rect);
                 self.memory_edit_dialog(ui, rect);
+                self.research_dialog(ui, rect);
                 self.confirm_dialog(ui, rect);
                 self.rewind_dialog(ui, rect);
                 self.snooze_dialog(ui, rect);
@@ -2991,6 +2997,7 @@ impl App {
             || self.bot_result(&key, &result)
             || self.library_result(&key, &result)
             || self.memory_result(&key, &result)
+            || self.research_result(&key, &result)
             || self.pull_request_result(&key, &result)
             || self.issue_result(&key, &result)
             || self.server_settings_result(&key, &result)

@@ -21,6 +21,7 @@
 
 use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
 use pluto_core::background_tasks::{self, KINDS};
+use pluto_core::research::Press;
 use pluto_core::version::server_behind;
 use serde_json::json;
 use std::mem::{Discriminant, discriminant};
@@ -92,6 +93,8 @@ pub(crate) enum NoticeAction {
     },
     /// About the thread's move to another machine (`thread_handoff`).
     Move(Act),
+    /// Opens what the owner writes of this research (`research`).
+    Research(String, Press),
 }
 
 /// What Cancel deletes.
@@ -693,6 +696,7 @@ impl App {
         }
         if let Some(thread) = &thread {
             notices.extend(self.move_notice(thread));
+            notices.extend(self.research_notice(thread));
             // Before the other activities, which would hide it.
             notices.extend(self.stopping_notice(thread));
             // Work a run left going, what only the user can end apart: it comes first, and one Stop
@@ -1158,6 +1162,7 @@ impl App {
             NoticeAction::Clone { project, action } => self.clone_action(&project, action),
             NoticeAction::OpenThread(id) => self.open_related_thread(&id, Some(intent)),
             NoticeAction::Move(act) => self.move_act(&thread, act),
+            NoticeAction::Research(id, press) => self.write_research(&id, press),
             NoticeAction::UseModel(model) => self.use_model(false, model),
             NoticeAction::ResumeWith(model) => {
                 self.use_model(false, model);

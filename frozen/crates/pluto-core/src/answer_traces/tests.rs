@@ -55,7 +55,7 @@ fn calculated(trace: Value) -> Value {
 
 fn trace_of(rows: Vec<Value>, memory: Option<&State>) -> Trace {
     let title = |thread: &str| (thread == "old").then(|| "Dinner\nideas".to_owned());
-    Runs::of(&detail(rows)).trace("r1", memory, title)
+    Runs::of(&detail(rows)).trace("r1", memory, &[], title)
 }
 
 fn told(trace: &Trace) -> Vec<(&str, &str, bool)> {
@@ -91,7 +91,7 @@ fn an_answer_that_only_answers_leaves_nothing() {
     assert_eq!((trace.sources_label(), trace.summary), (None, None));
     assert!(
         Runs::of(&detail(vec![]))
-            .trace("r9", None, |_| None)
+            .trace("r9", None, &[], |_| None)
             .is_empty()
     );
 }
@@ -486,7 +486,8 @@ fn what_was_kept_is_told_after_its_change_is_gone_and_without_a_message() {
         at(asked("m2"), "r2", "2"),
     ]);
     let runs = Runs::of(&detail);
-    let kept = ["r0", "r1", "r2"].map(|run| runs.trace(run, Some(&state), |_| None).steps.len());
+    let kept =
+        ["r0", "r1", "r2"].map(|run| runs.trace(run, Some(&state), &[], |_| None).steps.len());
     assert_eq!(kept, [0, 1, 0]);
 }
 
@@ -511,21 +512,123 @@ fn a_trace_stays_while_what_it_comes_from_does() {
         )
     };
     let mut thread = detail(vec![asked("u"), answered("One [memory](x)."), second("Tw")]);
-    let known = Arc::new(memory(&[], &[]));
+    let from = || Known {
+        memory: Some(Arc::new(memory(&[], &[]))),
+        researches: None,
+    };
+    let known = from();
     let mut traces = Traces::default();
-    traces.follow(&thread, Some(&known));
+    traces.follow(&thread, &known);
     let (first, growing) = (traces.of("r1", |_| None), traces.of("r2", |_| None));
     // The second answer grows.
     let grown = TurnItem::clone(&thread.visible[2].item);
     thread.visible[2].item = Arc::new(grown);
-    assert!(traces.follows(THREAD, Some(&known)));
-    traces.follow(&thread, Some(&known));
+    assert!(traces.follows(THREAD, &known));
+    traces.follow(&thread, &known);
     assert!(Arc::ptr_eq(&first, &traces.of("r1", |_| None)));
     assert!(!Arc::ptr_eq(&growing, &traces.of("r2", |_| None)));
     // The memory changed.
-    let since = Arc::new(memory(&[], &[]));
-    assert!(!traces.follows(THREAD, Some(&since)) && !traces.follows("another", Some(&known)));
-    traces.follow(&thread, Some(&since));
+    let since = from();
+    assert!(!traces.follows(THREAD, &since) && !traces.follows("another", &known));
+    traces.follow(&thread, &since);
     assert!(!Arc::ptr_eq(&first, &traces.of("r1", |_| None)));
     assert!(traces.of("gone", |_| None).is_empty());
+}
+
+fn researched(states: &[&str], checking: bool) -> Vec<Research> {
+    let quotes = states.iter().map(
+        |state| json!({"id": "q", "url": "https://one.example/", "text": "One", "state": state}),
+    );
+    let quotes: Vec<Value> = quotes.collect();
+    crate::research::read(
+        &json!([{"id": "bees", "threadId": THREAD, "revision": 1, "title": "Bees",
+        "steps": ["How many?"], "state": "done", "at": "", "runIds": ["r0", "r1"],
+        "report": {"at": "", "checking": checking, "quotes": quotes,
+            "madeId": (!checking).then_some("published:bees")}}]),
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_research_leaves_its_report_and_what_is_left_to_do_for_its_quotes() {
+    let of = |rows: &[Research], run: &str| {
+        let mut thread = detail(vec![asked("m1"), answered("Done.")]);
+        thread.visible.push(
+            detail(vec![with(asked("m0"), "runId", json!("r0"))])
+                .visible
+                .remove(0),
+        );
+        Runs::of(&thread).trace(run, None, rows, |_| None)
+    };
+    let trace = of(
+        &researched(&["found", "missing", "unreadable", "waits", "waits"], false),
+        "r1",
+    );
+    assert_eq!(
+        told(&trace),
+        [
+            (
+                "Wrote",
+                "Bees \u{b7} 1 of 5 quotes has its words on the page",
+                false
+            ),
+            (
+                "Missed",
+                "1 quote: the page could not be read. Look again",
+                false
+            ),
+            (
+                "Missed",
+                "2 quotes: the page waits for you to open it",
+                false
+            ),
+        ]
+    );
+    let opens: Vec<_> = trace.steps.iter().map(|step| step.opens.clone()).collect();
+    assert_eq!(
+        opens,
+        [
+            Some(Opens::Made("published:bees".into())),
+            Some(Opens::LookAgain("bees".into())),
+            Some(Opens::Pages("bees".into())),
+        ]
+    );
+    assert!(
+        trace
+            .summary
+            .unwrap()
+            .to_lowercase()
+            .contains("wrote a report")
+    );
+    // Nothing is said of the quotes before the server looked for all of them, nor under the runs
+    // that came before the last.
+    let checking = of(&researched(&["found", "checking"], true), "r1");
+    assert_eq!(told(&checking), [("Wrote", "Bees", false)]);
+    assert_eq!(checking.steps[0].opens, None);
+    assert!(of(&researched(&["found"], false), "r0").steps.is_empty());
+}
+
+#[test]
+fn what_a_research_looked_at_is_counted_over_its_runs() {
+    let search = |id: &str, patterns: Value| {
+        json!({"id": id, "runId": "r1", "ordinal": 1, "type": "web_search", "status": "completed",
+            "title": "", "startedAt": null, "completedAt": null, "updatedAt": "",
+            "patterns": patterns})
+    };
+    let thread = detail(vec![
+        search("a", json!(["bees in winter"])),
+        search("b", json!(["https://one.example/bees"])),
+        called("web_search", json!({}), json!({})),
+        called("web_read", json!({}), json!({})),
+        called("code_run", json!({}), json!({})),
+    ]);
+    let of = |run: &str| looked(&thread, &[run.to_owned()]);
+    assert_eq!(
+        of("r1"),
+        Looked {
+            searches: 2,
+            pages: 2
+        }
+    );
+    assert_eq!(of("r2"), Looked::default());
 }

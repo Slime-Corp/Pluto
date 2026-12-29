@@ -38,6 +38,7 @@ mod memory;
 mod notices;
 mod projects;
 mod remembered;
+mod research;
 mod settings;
 mod sheets;
 mod tasks;
