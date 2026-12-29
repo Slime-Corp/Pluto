@@ -315,19 +315,21 @@ impl App {
             Under::Ask(place) => Id::new(("bot-ask", &waiting[*place].id)),
         };
         let listens = self.bot_listens();
-        let standing = asks::standing(waiting, state.newest());
+        let answers = |id: &str| {
+            self.bot
+                .is_asking(|call| matches!(call, Call::Answer { id: asked, .. } if asked == id))
+        };
+        let ids = waiting.iter().map(|ask| &*ask.id);
+        let answered: Vec<&str> = ids.filter(|id| answers(id)).collect();
+        let standing = asks::standing(waiting, &answered, state.newest());
         let ready = !waiting.is_empty() && takes_presses(ui.ctx(), "bot-asks", standing);
-        let stands = |id: &str, doing: bool| {
-            let answers =
-                |call: &Call| matches!(call, Call::Answer { id: asked, .. } if asked == id);
-            match () {
-                _ if doing || self.bot.is_asking(answers) => Stands::Answered,
-                _ if !listens => Stands::Away,
-                _ => Stands::Waits {
-                    ready,
-                    paused: state.paused,
-                },
-            }
+        let stands = |id: &str, doing: bool| match () {
+            _ if doing || answers(id) => Stands::Answered,
+            _ if !listens => Stands::Away,
+            _ => Stands::Waits {
+                ready,
+                paused: state.paused,
+            },
         };
         let mut answered = None;
         let keys: Vec<Id> = lines.iter().map(key).collect();

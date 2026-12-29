@@ -26,6 +26,8 @@ pub(super) struct Notebook {
     text: String,
     /// It changed while the owner typed.
     changed: bool,
+    /// The owner is asked whether to leave what they typed.
+    leaving: bool,
     problem: Option<String>,
     /// The number of the request that reads it, and of the one that writes it.
     reading: Option<u64>,
@@ -35,6 +37,19 @@ pub(super) struct Notebook {
 impl Notebook {
     pub(super) fn waits_for(&self, number: u64) -> bool {
         [self.reading, self.saving].contains(&Some(number))
+    }
+
+    /// The owner typed something that is not saved.
+    fn is_typed(&self) -> bool {
+        self.book
+            .as_ref()
+            .is_some_and(|book| book.text != self.text)
+    }
+
+    /// What stays of it when the server has no Bot for now: what the owner typed. No answer comes.
+    pub(super) fn left(mut self: Box<Self>) -> Option<Box<Self>> {
+        (self.reading, self.saving) = (None, None);
+        self.is_typed().then_some(self)
     }
 
     /// The file came.
@@ -59,14 +74,15 @@ impl App {
     pub(super) fn open_bot_notebook(&mut self) {
         self.open_menu = None;
         self.ask_bot(Call::Notebook);
-        self.bot.notebook = Some(Notebook {
+        self.bot.notebook = Some(Box::new(Notebook {
             book: None,
             text: String::new(),
             changed: false,
+            leaving: false,
             problem: None,
             reading: Some(self.bot.sent),
             saving: None,
-        });
+        }));
     }
 
     /// The answer to the request `number` of the dialog.
@@ -104,12 +120,15 @@ impl App {
         let (listens, connected) = (self.bot_listens(), self.connected());
         let busy = notebook.reading.is_some() || notebook.saving.is_some();
         let known = notebook.book.is_some();
-        let (count, too_long) = length(&notebook.text);
+        let count = length(&notebook.text);
+        let too_long = (notebook.book.as_ref()).is_some_and(|book| !book.takes(&notebook.text));
+        notebook.leaving &= notebook.is_typed();
         let notice = match () {
             _ if notebook.saving.is_some() => None,
             _ if !connected => {
                 Some("Not connected: this can be saved once the connection is back.")
             }
+            _ if notebook.leaving => Some("What you typed is not saved. Save it, or discard it."),
             _ if notebook.changed => Some(CHANGED),
             _ if too_long => Some("This is too long for the Bot to read it whole each time."),
             _ => None,
@@ -121,6 +140,11 @@ impl App {
             (true, false) => ("Save", listens && !busy && !too_long),
             (false, false) => ("Try again", listens && !busy),
         };
+        let cancel = if notebook.leaving {
+            "Discard"
+        } else {
+            "Cancel"
+        };
         let dialog = Dialog {
             id: "bot-notebook",
             page: "",
@@ -131,7 +155,7 @@ impl App {
             covered: false,
             notice,
             problem: problem.as_deref(),
-            buttons: [("Cancel", notebook.saving.is_none()), last],
+            buttons: [(cancel, notebook.saving.is_none()), last],
         };
         let screen = ui.ctx().content_rect();
         let height = (screen.height() * 0.45).clamp(140.0, 420.0);
@@ -179,6 +203,10 @@ impl App {
             Some(Id::new(TEXT))
         });
         match said {
+            Some(Said::Close) if notebook.is_typed() => notebook.leaving = true,
+            Some(Said::Button(0)) if notebook.is_typed() && !notebook.leaving => {
+                notebook.leaving = true;
+            }
             Some(Said::Close | Said::Button(0)) => return,
             Some(Said::Button(_)) => match &notebook.book {
                 None => {
@@ -191,7 +219,7 @@ impl App {
                     self.ask_bot(book.corrected(&notebook.text));
                     notebook.saving = Some(self.bot.sent);
                     notebook.problem = None;
-                    notebook.changed = false;
+                    (notebook.changed, notebook.leaving) = (false, false);
                 }
             },
             None => {}

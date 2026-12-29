@@ -1,7 +1,7 @@
 //! The notebook: what the owner reads and corrects, and what stays of it when the Bot wrote in it
 //! meanwhile.
 
-use eframe::egui::Vec2;
+use eframe::egui::{Key, Vec2};
 use serde_json::{Value, json};
 
 use super::{NARROW, WIDE, asked, opened, stays_inside, told, usable};
@@ -154,4 +154,47 @@ fn it_fits_every_width() {
         stays_inside(&client, NOTEBOOK);
         client.picture("notebook");
     }
+}
+
+/// What the owner typed goes only when they say so.
+#[test]
+fn what_was_typed_is_not_left_without_a_word() {
+    let typed = || {
+        let mut client = reading(WIDE, "Likes tea.");
+        client.click_named("What it holds");
+        client.type_text("Mine. ");
+        client
+    };
+    let mut client = typed();
+    for _ in 0..2 {
+        client.press(Key::Escape);
+        client.steps(3);
+        assert!(client.mentions("Mine.") && client.mentions("What you typed is not saved."));
+    }
+    client.click("Discard");
+    assert!(!client.shows(NOTEBOOK));
+    let mut client = typed();
+    client.click("Cancel");
+    assert!(client.mentions("Mine."));
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.writeNotebook");
+    assert!(input["text"].as_str().expect("a text").contains("Mine."));
+    // Nothing was typed: nothing to ask.
+    let mut client = reading(WIDE, "Likes tea.");
+    client.press(Key::Escape);
+    client.steps(3);
+    assert!(!client.shows(NOTEBOOK));
+}
+
+/// Its server comes back an older one for a while, or its settings have no Bot.
+#[test]
+fn what_was_typed_outlives_a_server_without_a_bot() {
+    let mut client = reading(WIDE, "Likes tea.");
+    client.click_named("What it holds");
+    client.type_text("Mine. ");
+    for has in [false, true] {
+        client.app().state.config["environment"]["capabilities"]["bot"] = json!(has);
+        client.steps(3);
+    }
+    assert!(client.mentions("Mine."));
 }

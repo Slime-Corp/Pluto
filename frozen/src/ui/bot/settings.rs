@@ -1,6 +1,6 @@
 //! The dialog of what the owner sets of the Bot: its quiet hours, the projects entrusted to it, and
-//! the model that it may wake with its limit for a day. A choice is sent as the dialog is saved, and stays there until the
-//! server took it.
+//! the model that it may wake with its limit for a day. A choice is sent as the dialog is saved, and
+//! stays there until the server took it.
 //!
 //! The server says which models can be chosen, who pays for each and what the provider's terms say
 //! of it (`wakes::READERS`); it is asked each time the dialog opens, since a sign-in may have come
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use super::{PREFIX, READERS, UNREADABLE};
 use crate::app::App;
-use crate::model::ModelSelection;
+use crate::model::{ModelSelection, Project};
 use crate::protocol::UNKNOWN_REQUEST;
 use crate::theme;
 use crate::ui::chat::read_time_zone;
@@ -324,14 +324,24 @@ impl App {
     fn projects_of_code(&self) -> Vec<(String, String)> {
         let projects = self.state.projects.iter();
         let code = projects.filter(|project| !self.is_chats(project));
-        let mut named: Vec<_> = code
-            .map(|project| {
-                let mut name = one_line(&project.title);
-                if let Some((end, _)) = name.char_indices().nth(NAME) {
-                    name.truncate(end);
-                    name.push('\u{2026}');
-                }
-                (project.id.clone(), name)
+        let short = |project: &Project| {
+            let mut name = one_line(&project.title);
+            if let Some((end, _)) = name.char_indices().nth(NAME) {
+                name.truncate(end);
+                name.push('\u{2026}');
+            }
+            name
+        };
+        let code: Vec<_> = code.map(|project| (project, short(project))).collect();
+        let alike = |name: &String| code.iter().filter(|(_, other)| other == name).count() > 1;
+        // Two that look the same are told apart by their folders.
+        let mut named: Vec<_> = (code.iter())
+            .map(|(project, name)| match alike(name) {
+                true => (
+                    project.id.clone(),
+                    format!("{name}, {}", one_line(&project.workspace_root)),
+                ),
+                false => (project.id.clone(), name.clone()),
             })
             .collect();
         named.sort_by_key(|(_, name)| name.to_lowercase());

@@ -147,8 +147,8 @@ pub(super) fn heading(ui: &Ui, at: Pos2, width: f32) -> f32 {
 }
 
 /// What tells the asks on the page from others, and from the same ones elsewhere: they move
-/// together, so they wait together to be read (`request_wait`).
-pub(super) fn standing(asks: &[Ask], newest: u64) -> Id {
-    let ids: Vec<&str> = asks.iter().map(|ask| &*ask.id).collect();
-    Id::new((ids, newest))
+/// together, so they wait together to be read (`request_wait`). One that comes back after a failure
+/// is another to read, with its own reason: `answered` names those whose answer is on its way.
+pub(super) fn standing(asks: &[Ask], answered: &[&str], newest: u64) -> Id {
+    Id::new((asks, answered, newest))
 }

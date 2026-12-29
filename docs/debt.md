@@ -299,12 +299,13 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   buttons: it opens the thread.
 - A damaged file of the chat space that holds bytes that are no text, or over 1 MB, cannot be copied
   through the server: Pluto never replaces it, and it must be moved by hand.
-- The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again after a
-  cut may be followed twice, since nothing tells the server that it is the same; the page then shows
-  both. A form that is not sent is lost when Pluto closes. The day and the hour of a reminder are
-  typed, without a calendar. Tab goes through each notice that opens something, 200 at most, before
-  it reaches the lists. An alert of a thread that was archived since says that it is gone, as of a
-  deleted one: the list of threads says the same of both.
+- The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again
+  after a cut may be followed twice, since nothing tells the server that it is the same; the page
+  then shows both. A form that is not sent, or a correction of the notebook that is not saved, is
+  lost when Pluto closes. The day and the hour of a reminder are typed, without a calendar. Tab goes
+  through each notice that opens something, 200 at most, before it reaches the lists. An alert of a
+  thread that was archived since says that it is gone, as of a deleted one: the list of threads says
+  the same of both.
 - The Bot's server ([BT1](bot.md)): a release published first as a preview, and made the latest after
   another, is never told. The whole state goes to the client twice at each look: to weigh before the
   phone reads it. Two sites that no longer exist, followed alone, read as a computer without a network.

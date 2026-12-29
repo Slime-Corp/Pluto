@@ -92,7 +92,7 @@ pub(crate) struct Bot {
     menu: Option<(String, crate::ui::forge::Menu, Id)>,
     form: Option<Form>,
     settings: Option<Settings>,
-    notebook: Option<Notebook>,
+    notebook: Option<Box<Notebook>>,
     calls: BTreeMap<u64, Sent>,
     /// How many requests were sent, for each to have a number of its own.
     sent: u64,
@@ -253,7 +253,9 @@ impl App {
         let now = ctx.input(|i| i.time);
         if !self.has_bot() {
             if self.bot.stream != Stream::Wanted {
+                let typed = self.bot.notebook.take().and_then(Notebook::left);
                 self.bot.forget_server();
+                self.bot.notebook = typed;
                 self.send(Action::StopStream(LIVE.into()));
             }
         } else if self.connected() && self.bot.is_due(ctx, now) {
@@ -422,6 +424,7 @@ impl App {
             Call::SetPaused(false) => "Could not resume the Bot".into(),
             // The next connection marks them again.
             Call::MarkRead(_) | Call::MarkOneRead(_) => return,
+            Call::Answer { yes: true, .. } if error == LOST => "It may not be done".into(),
             Call::Answer { yes: true, .. } => "The Bot could not do it".into(),
             Call::Answer { yes: false, .. } => "Could not refuse it".into(),
             // Its dialog was closed.

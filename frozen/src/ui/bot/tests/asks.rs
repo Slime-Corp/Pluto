@@ -71,6 +71,7 @@ fn what_it_asks_is_shown_whole_and_answered_once() {
         toast.description.as_deref(),
         Some("This thread is archived.")
     );
+    client.read();
     client.click_named(NO);
     let (key, input) = asked(&mut client, "bot.answer");
     assert_eq!(input, json!({"id": "a1", "yes": false}));
@@ -179,4 +180,40 @@ fn it_fits_every_width() {
             client.picture(&format!("asks-{name}"));
         }
     }
+}
+
+/// The second click of a double click would else agree again to what came back, its new reason unread.
+#[test]
+fn what_comes_back_waits_to_be_read_again() {
+    let back = |why: &str| {
+        let mut back = ask("a1", write("Deploy"));
+        back["why"] = json!(why);
+        with(json!([back]))
+    };
+    let mut client = read(WIDE, back(WHY));
+    client.click_named(YES);
+    let (key, _) = asked(&mut client, "bot.answer");
+    client.answer(STREAM, Ok(back("It is not known whether it was done.")));
+    client.answer(&key, Err("The message was not sent."));
+    client.click_named(YES);
+    assert_eq!(client.sent(), []);
+    client.read();
+    client.click_named(YES);
+    asked(&mut client, "bot.answer");
+    client.lose_connection();
+    client.sent();
+    let toast = client.app().toasts.newest().expect("a notice");
+    assert_eq!(toast.title, "It may not be done");
+    client.reconnect();
+    client.sent();
+    client.answer(STREAM, Ok(back(WHY)));
+    assert!(!usable(&client, YES));
+}
+
+#[test]
+fn a_run_of_blanks_does_not_hide_the_start() {
+    let gap = "\t".repeat(3_000);
+    let text = format!("Remove the folder first.{gap}Then run the tests.");
+    let client = read(WIDE, with(json!([ask("a1", write(&text))])));
+    assert!(client.shows("Remove the folder first.[3000 blanks]Then run the tests."));
 }

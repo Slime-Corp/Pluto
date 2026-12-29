@@ -13,7 +13,7 @@ use crate::timeline::parse_time;
 use crate::undrawn::command_parts;
 
 /// `BotAsk`: one act that waits for the owner.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Hash, PartialEq)]
 pub struct Ask {
     pub id: String,
     pub at: Option<DateTime<Utc>>,
@@ -32,7 +32,7 @@ pub struct Ask {
 }
 
 /// One thing that an act holds, under its name.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Hash, PartialEq)]
 pub struct Part {
     pub name: &'static str,
     pub text: String,
@@ -249,6 +249,10 @@ impl Ask {
                 let watch = act.take("watch");
                 let (kind, followed) = act.watch(&watch);
                 thread = followed;
+                // Its own title: the name above is the one that the Bot gives it.
+                if kind == Kind::Thread {
+                    act.show("Thread", "threadTitle");
+                }
                 match (edits, kind) {
                     (Some(_), _) => "Change what it follows".to_owned(),
                     (None, Kind::Thread) => "Follow a thread".into(),
@@ -290,6 +294,8 @@ impl Ask {
             }
         };
         let said = |text: &Value| one_line(text.as_str().unwrap_or_default());
+        let known = |key: &String| ["id", "at", "act", "why", "doing"].contains(&key.as_str());
+        let around = value.as_object().is_some_and(|ask| ask.keys().all(known));
         Some(Self {
             id,
             at: value["at"].as_str().and_then(parse_time),
@@ -297,7 +303,7 @@ impl Ask {
             why: said(&value["why"]),
             doing: value["doing"] == true,
             thread: thread.filter(|thread| !thread.is_empty()),
-            whole: act.is_whole(),
+            whole: around && act.is_whole(),
             parts: act.parts,
         })
     }
@@ -425,9 +431,18 @@ mod tests {
                 "Follow a thread",
             ),
         ] {
-            let ask = read(json!({"type": "follow", "watch": watch}));
+            let mut act = json!({"type": "follow", "watch": watch});
+            if title == "Follow a thread" {
+                assert!(!read(act.clone()).whole, "nobody could tell which one");
+                act["threadTitle"] = json!("Glass: the blur");
+            }
+            let ask = read(act);
             assert_eq!((ask.whole, &*ask.title), (true, title), "{ask:?}");
         }
+        let act = json!({"type": "follow", "title": "Mine", "threadTitle": "Glass: the blur",
+            "watch": {"type": "thread", "threadId": "t6"}});
+        let expected = [("Name", "Mine"), ("Thread", "Glass: the blur")];
+        assert_eq!(parts(&read(act)), expected);
     }
 
     #[test]
@@ -435,7 +450,7 @@ mod tests {
         let state = State::read(&json!({
         "follows": [{"id": "f", "title": "Ticket office", "watch": {"type": "thread"}}],
         "asks": [
-            {"id": "a", "act": {"type": "follow", "followId": "f",
+            {"id": "a", "act": {"type": "follow", "followId": "f", "threadTitle": "Blur",
                 "watch": {"type": "thread", "threadId": "t6"}}},
             {"id": "b", "act": {"type": "unfollow", "followId": "f", "title": "Ticket office"}},
             {"id": "c", "act": {"type": "note", "old": "Tea", "text": "Coffee"}},
@@ -463,6 +478,9 @@ mod tests {
     /// Nobody says yes to what they were not shown.
     #[test]
     fn what_this_version_does_not_know_is_not_whole() {
+        let beside =
+            json!({"id": "a", "act": write("Hello"), "why": "", "alsoSends": "secret.txt"});
+        assert!(!Ask::read(&beside, &[]).expect("an ask").whole);
         let mut more = write("Hello");
         more["attachments"] = json!(["secret.txt"]);
         let mut less = write("Hello");

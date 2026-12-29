@@ -120,3 +120,19 @@ fn a_bot_that_does_nothing_by_itself_is_entrusted_with_nothing() {
     let client = settings(WIDE, with(json!({})));
     assert!(!client.shows("Projects entrusted to it"));
 }
+
+/// Entrusting one for the other would let the Bot write where nobody meant it to.
+#[test]
+fn two_projects_of_one_name_are_told_apart_by_their_folders() {
+    let mut state = with(json!({}));
+    state["asks"] = json!([]);
+    let mut client = opened(WIDE, state);
+    let mut twin = client.app().state.projects[0].clone();
+    (twin.id, twin.workspace_root) = ("twin".into(), "/elsewhere/uwui".into());
+    client.app().state.projects.push(twin);
+    open(&mut client);
+    client.click("uwui, /elsewhere/uwui");
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"entrusted": ["twin"]}));
+}
