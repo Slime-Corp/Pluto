@@ -74,6 +74,15 @@ impl<'a, F: Fn(&str) -> Option<&'a Arc<Thread>>> Versions<'a, F> {
         self.climb(id, |thread| self.parent(thread))
     }
 
+    /// The versions of `id`'s conversation among `chats`, itself included, the first made first.
+    pub fn family(&self, id: &str, chats: &[Arc<Thread>]) -> Vec<Arc<Thread>> {
+        let root = self.root(id);
+        let versions = chats.iter().filter(|chat| self.root(&chat.id) == root);
+        let mut versions: Vec<Arc<Thread>> = versions.cloned().collect();
+        versions.sort_by(|a, b| a.created_at.cmp(&b.created_at).then(a.id.cmp(&b.id)));
+        versions
+    }
+
     /// One thread for each conversation among `chats`, with its first chat: the `open` one, else the
     /// one used last. They keep the order of `chats`.
     pub fn conversations(
@@ -148,6 +157,13 @@ mod tests {
         ];
         assert_eq!(shown(&chats, &[], None), ["other of other", "b of a"]);
         assert_eq!(shown(&chats, &[], Some("c")), ["other of other", "c of a"]);
+        let versions = Versions {
+            thread: |id: &str| chats.iter().find(|chat| chat.id == id),
+            links: None,
+        };
+        let family = versions.family("c", &chats).into_iter();
+        let family: Vec<String> = family.map(|chat| chat.id.clone()).collect();
+        assert_eq!(family, ["a", "c", "b"]);
     }
 
     #[test]

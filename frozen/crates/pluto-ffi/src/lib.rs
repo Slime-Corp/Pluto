@@ -12,6 +12,7 @@ use std::time::Duration;
 
 uniffi::setup_scaffolding!();
 
+mod answer_traces;
 mod asks;
 mod attachments;
 mod badge;

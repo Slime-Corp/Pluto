@@ -479,3 +479,32 @@ fn an_undoing_that_names_itself_does_not_hang() {
     );
     trace_of(vec![asked("m1")], Some(&memory(&[tea], &[made])));
 }
+
+#[test]
+fn a_trace_stays_while_what_it_comes_from_does() {
+    let second = |text: &str| {
+        with(
+            with(answered(text), "runId", json!("r2")),
+            "id",
+            json!("two"),
+        )
+    };
+    let mut thread = detail(vec![asked("u"), answered("One [memory](x)."), second("Tw")]);
+    let known = Arc::new(memory(&[], &[]));
+    let mut traces = Traces::default();
+    traces.follow(&thread, Some(&known));
+    let (first, growing) = (traces.of("r1", |_| None), traces.of("r2", |_| None));
+    // The second answer grows.
+    let grown = TurnItem::clone(&thread.visible[2].item);
+    thread.visible[2].item = Arc::new(grown);
+    assert!(traces.follows(THREAD, Some(&known)));
+    traces.follow(&thread, Some(&known));
+    assert!(Arc::ptr_eq(&first, &traces.of("r1", |_| None)));
+    assert!(!Arc::ptr_eq(&growing, &traces.of("r2", |_| None)));
+    // The memory changed.
+    let since = Arc::new(memory(&[], &[]));
+    assert!(!traces.follows(THREAD, Some(&since)) && !traces.follows("another", Some(&known)));
+    traces.follow(&thread, Some(&since));
+    assert!(!Arc::ptr_eq(&first, &traces.of("r1", |_| None)));
+    assert!(traces.of("gone", |_| None).is_empty());
+}

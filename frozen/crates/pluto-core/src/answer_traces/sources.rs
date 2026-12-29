@@ -33,6 +33,17 @@ pub struct Source {
     pub given: bool,
 }
 
+impl Source {
+    /// Where it is, its date, and what is not known of it: "guide.example \u{b7} 3 May 2026".
+    pub fn about(&self) -> String {
+        let doubt = "the agent does not say that it found it";
+        let doubt = (!self.given).then_some(doubt);
+        let about = [Some(self.host.as_str()), self.date.as_deref(), doubt];
+        let about: Vec<&str> = about.into_iter().flatten().collect();
+        about.join(" \u{b7} ")
+    }
+}
+
 /// What an answer's searches gave, by address, in the order of their finding.
 #[derive(Default)]
 pub(super) struct Found {

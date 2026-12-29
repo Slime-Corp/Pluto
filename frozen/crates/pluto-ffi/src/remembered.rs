@@ -6,6 +6,7 @@
 //! it.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use pluto_core::memory::written::{AWAY, Brought, Writes};
 use pluto_core::memory::{
@@ -28,7 +29,7 @@ const LOST: &str =
 #[derive(Default)]
 pub struct Remembered {
     /// As the server last said it.
-    state: Option<State>,
+    state: Option<Arc<State>>,
     followed: bool,
     /// Why the state comes no more.
     failure: Option<String>,
@@ -43,6 +44,13 @@ pub struct Remembered {
     keeping: Option<String>,
     calls: BTreeMap<String, Call>,
     sent: u64,
+}
+
+impl Remembered {
+    /// The memory as the server last said it, once it is followed.
+    pub fn state(&self) -> Option<&Arc<State>> {
+        self.state.as_ref()
+    }
 }
 
 pub fn is_kept(session: &Session) -> bool {
@@ -90,7 +98,7 @@ fn told(remembered: &mut Remembered, result: &Result<Value, String>) {
     let state = result.as_ref().map_err(String::clone);
     match state.and_then(|value| State::read(value).ok_or_else(|| unreadable.into())) {
         Ok(state) => {
-            remembered.state = Some(state);
+            remembered.state = Some(Arc::new(state));
             remembered.followed = true;
             remembered.failure = None;
         }
@@ -300,7 +308,7 @@ fn view(session: &Session) -> RememberedView {
     let now = chrono::Utc::now();
     let remembered = &session.remembered;
     let none = State::default();
-    let state = remembered.state.as_ref().unwrap_or(&none);
+    let state = remembered.state.as_deref().unwrap_or(&none);
     let since = |at: Option<chrono::DateTime<chrono::Utc>>| {
         let at = at.map(|at| relative(&at.to_rfc3339(), now));
         at.map(|at| format!(", {at}")).unwrap_or_default()

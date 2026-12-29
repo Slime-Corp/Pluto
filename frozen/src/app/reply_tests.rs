@@ -63,7 +63,8 @@ const NONE: egui::Modifiers = egui::Modifiers::NONE;
 
 /// The window on the thread `a`, with the thread `b` beside it in the list.
 struct Desk {
-    harness: Harness<'static, App>,
+    /// Off the stack: a test that holds several windows would fill its thread's.
+    harness: Box<Harness<'static, App>>,
     actions: mpsc::Receiver<Action>,
     events: mpsc::SyncSender<Event>,
     /// The last event of a thread.
@@ -95,7 +96,7 @@ impl Desk {
         harness.state_mut().connect.server = "http://127.0.0.1:1".into();
         let (_, actions, events) = Connection::fake(crate::repaint(&harness.ctx));
         let mut desk = Self {
-            harness,
+            harness: Box::new(harness),
             actions,
             events,
             sequence: 1,

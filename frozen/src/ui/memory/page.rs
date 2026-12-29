@@ -46,7 +46,7 @@ fn since(at: Option<chrono::DateTime<chrono::Utc>>, now: chrono::DateTime<chrono
 }
 
 impl App {
-    pub(crate) fn thread_title(&self, id: &str) -> Option<String> {
+    fn thread_title(&self, id: &str) -> Option<String> {
         let thread = self.state.threads.iter().find(|thread| thread.id == id)?;
         Some(thread.title.clone())
     }

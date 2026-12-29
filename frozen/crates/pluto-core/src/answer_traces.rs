@@ -5,6 +5,7 @@
 //! All of it comes from the thread and the memory that a client has already: nothing is asked of the
 //! server, and nothing is kept.
 
+mod kept;
 mod sources;
 
 use std::collections::{HashMap, HashSet};
@@ -13,6 +14,7 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use serde_json::{Map, Value};
 
+pub use kept::Traces;
 pub use sources::Source;
 
 use crate::forge::{capitalized, filled, one_line};
@@ -123,6 +125,13 @@ impl Step {
 impl Trace {
     pub fn is_empty(&self) -> bool {
         self.sources.is_empty() && self.steps.is_empty()
+    }
+
+    /// The line under the answer: "4 sources \u{b7} Used your memory, kept one thing".
+    pub fn line(&self) -> Option<String> {
+        let said = [self.sources_label(), self.summary.clone()];
+        let said: Vec<String> = said.into_iter().flatten().collect();
+        (!said.is_empty()).then(|| said.join(" \u{b7} "))
     }
 
     /// "4 sources". Pages that the answer neither read nor links to were only found.

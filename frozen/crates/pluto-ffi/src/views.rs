@@ -18,6 +18,7 @@ use pluto_core::undrawn;
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
+use crate::answer_traces::AnswerLine;
 use crate::asks::{self, RequestCard, SecretCard};
 use crate::badge::{Badge, badge};
 use crate::compose::{self, Target};
@@ -219,6 +220,8 @@ pub enum Item {
         key: String,
         hash: u64,
         changes: Option<Changes>,
+        /// What it did, once it ended, in a chat.
+        did: Option<AnswerLine>,
     },
     /// A fold or a tool group's toggle; `toggle` flips it.
     Fold {
@@ -883,6 +886,7 @@ fn items(
     rows: Vec<Row>,
     thread: &str,
     return_line: impl Fn(chrono::DateTime<chrono::Utc>) -> Option<String>,
+    did: impl Fn(&str) -> Option<AnswerLine>,
 ) -> Vec<Item> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
@@ -905,8 +909,11 @@ fn items(
             Row::Assistant {
                 message,
                 run_changes,
-                ..
+                show_meta,
             } => Item::Answer {
+                did: (message.run_id.as_deref())
+                    .filter(|_| show_meta && !message.notes.sent)
+                    .and_then(&did),
                 hash: remember_answer(&key, &message.text, message.run_id.as_deref()),
                 changes: run_changes.and_then(changes),
                 key,
@@ -915,6 +922,7 @@ fn items(
                 hash: remember_answer(&key, &plan.plan_markdown, None),
                 key,
                 changes: None,
+                did: None,
             },
             Row::TurnFold {
                 run_id,
@@ -1601,9 +1609,10 @@ impl Core {
                         rows.extend(queued_messages(detail));
                         let format = s.prefs.get("timestampFormat");
                         let format = format.as_str().unwrap_or("locale");
-                        items(rows, &id, |at| {
-                            crate::times::return_line(Some(at), now, format, app.clock_24h)
-                        })
+                        let return_line =
+                            |at| crate::times::return_line(Some(at), now, format, app.clock_24h);
+                        let did = crate::answer_traces::lines(s, detail);
+                        items(rows, &id, return_line, did)
                     }
                     _ => Vec::new(),
                 },

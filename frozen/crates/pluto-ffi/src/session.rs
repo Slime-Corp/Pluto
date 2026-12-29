@@ -168,6 +168,8 @@ pub struct Session {
     pub library: crate::library::Library,
     /// What agents made (`library_made.rs`).
     pub made: crate::library_made::Things,
+    /// What the open chat's answers did.
+    pub answer_traces: crate::answer_traces::AnswerTraces,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -237,6 +239,7 @@ impl Session {
             tasks_streaming: false,
             library: Default::default(),
             made: Default::default(),
+            answer_traces: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             alerts: crate::alerts::PhoneAlerts::load(None),
@@ -621,6 +624,7 @@ impl Session {
         crate::alerts::lost(self);
         crate::library::lost(self);
         crate::library_made::lost(self);
+        crate::answer_traces::lost(self);
         // An image that the server had not given is asked for again by the screen that shows it. One
         // from elsewhere is still on its way.
         self.assets.retain(|key, asset| {
@@ -805,6 +809,16 @@ impl Session {
                 if key.starts_with(crate::library_made::PREFIX) =>
             {
                 crate::library_made::answered(self, hub, &key, &Err(message));
+            }
+            Event::Data(Route::Rpc(key), value)
+                if key.starts_with(crate::answer_traces::PREFIX) =>
+            {
+                crate::answer_traces::answered(self, hub, &key, &Ok(value));
+            }
+            Event::Failed(Route::Rpc(key), message)
+                if key.starts_with(crate::answer_traces::PREFIX) =>
+            {
+                crate::answer_traces::answered(self, hub, &key, &Err(message));
             }
             Event::Data(Route::Rpc(key), value) if crate::alerts::asked(&key) => {
                 self.pending.remove(&key);

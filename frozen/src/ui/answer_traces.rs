@@ -1,12 +1,12 @@
 //! The line under a chat's answer that says what it did, and what it opens
 //! (`pluto_core::answer_traces`, docs/chat.md). Drawn plainly: its look is the next client's.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use eframe::egui::{self, Pos2, Rect, Sense, Ui, Vec2};
-use pluto_core::answer_traces::{Opens, Runs, Source, Step, Trace};
-use pluto_core::memory::{Call, State};
+use pluto_core::answer_traces::{Opens, Source, Step, Trace, Traces};
+use pluto_core::memory::Call;
 
 use crate::app::App;
 use crate::theme::{self, Weight, font};
@@ -21,10 +21,9 @@ const GAP: f32 = 6.0;
 /// What the answers on screen did, read again once the thread or the memory changed.
 #[derive(Default)]
 pub(crate) struct AnswerTraces {
-    /// The state's revision, the thread and the memory that `runs` and `read` come from.
-    of: (u64, Option<String>, Option<Arc<State>>),
-    runs: Runs,
-    read: HashMap<String, Arc<Trace>>,
+    /// The state's revision that `traces` come from.
+    revision: u64,
+    traces: Traces,
     /// The runs whose line is open.
     open: HashSet<String>,
 }
@@ -46,27 +45,18 @@ impl App {
         }
         let memory = self.remembered.state();
         let revision = self.rows_revision();
-        let (at, of, from) = &self.answer_traces.of;
-        let same_memory = match (from, &memory) {
-            (Some(from), Some(memory)) => Arc::ptr_eq(from, memory),
-            (from, memory) => from.is_none() && memory.is_none(),
-        };
-        if *at != revision || of.as_ref() != Some(&thread.id) || !same_memory {
+        let kept = &self.answer_traces;
+        if kept.revision != revision || !kept.traces.follows(&thread.id, memory.as_ref()) {
             let detail = self.current_detail()?;
-            let traces = &mut self.answer_traces;
-            traces.of = (revision, Some(thread.id.clone()), memory.clone());
-            traces.runs = Runs::of(&detail);
-            traces.read.clear();
+            self.answer_traces.revision = revision;
+            self.answer_traces.traces.follow(&detail, memory.as_ref());
         }
-        if let Some(trace) = self.answer_traces.read.get(run) {
-            return Some(trace.clone());
-        }
-        let title = |id: &str| self.thread_title(id);
-        let trace = self.answer_traces.runs.trace(run, memory.as_deref(), title);
-        let trace = Arc::new(trace);
-        let read = &mut self.answer_traces.read;
-        read.insert(run.to_owned(), trace.clone());
-        Some(trace)
+        let threads = &self.state.threads;
+        let title = |id: &str| {
+            let thread = threads.iter().find(|thread| thread.id == id)?;
+            Some(thread.title.clone())
+        };
+        Some(self.answer_traces.traces.of(run, title))
     }
 
     /// The line under the answer of `run`, and below it what it opens.
@@ -113,9 +103,7 @@ impl App {
 
 /// "4 sources · Used your memory, kept one thing", and whether it is open.
 fn line(ui: &mut Ui, run: &str, trace: &Trace, is_open: bool, width: f32) -> egui::Response {
-    let said = [trace.sources_label(), trace.summary.clone()];
-    let said: Vec<String> = said.into_iter().flatten().collect();
-    let said = said.join(" \u{b7} ");
+    let said = trace.line().unwrap_or_default();
     let (row, _) = ui.allocate_exact_size(Vec2::new(width, 24.0), Sense::hover());
     let shown = widgets::text_width(ui, &said, font(12.0, Weight::Medium)).min(width - 22.0);
     let button = Rect::from_min_size(row.min, Vec2::new(shown + 22.0, row.height()));
@@ -233,12 +221,7 @@ fn step_row(ui: &mut Ui, id: (&str, usize), step: &Step, width: f32) -> Option<A
 
 fn source_row(ui: &mut Ui, id: (&str, usize), source: &Source, width: f32) -> Option<Asked> {
     let muted = theme::muted_foreground();
-    let mut below = vec![source.host.clone()];
-    below.extend(source.date.clone());
-    if !source.given {
-        below.push("the agent does not say that it found it".into());
-    }
-    let mut below = below.join(" \u{b7} ");
+    let mut below = source.about();
     if let Some(extract) = &source.extract {
         below = format!("{below}\n{extract}");
     }
