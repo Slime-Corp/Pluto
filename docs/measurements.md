@@ -575,9 +575,11 @@ sandbox has:
 
 - The nine left out in silence are signs without a letter (`←`, `'_`), or a word that the page has elsewhere without; the one of
   another page is on both; the seven cuts not found keep a piece too short to be looked for.
-- To read a page's words takes 7 ms, 200 ms for the longest; to look for a quote, 0.03 ms.
-- **A page of 3 MB made to be slow**, all unclosed marks: the server answers others after 115 ms at most, for it reads the page in
+- To read a page's words takes 12 ms, 270 ms for the longest; to look for a quote, 0.03 ms.
+- **A page of 3 MB made to be slow**: the server answers others after 150 ms at most, for it reads the page in
   pieces, and gives it up after the 20 seconds that a page has.
+- **To lay a report out**, in a process apart: 0.2 s and 72 MB. One of 28,000 characters made to take gigabytes, a table of 5,000
+  columns, ends at the 256 MB that the process may have, and the server goes on.
 
 How: `scripts/chat-agents.mjs <agent> --research`, half a minute for each agent; the pages by a throwaway script over `/nix/store`.
 
