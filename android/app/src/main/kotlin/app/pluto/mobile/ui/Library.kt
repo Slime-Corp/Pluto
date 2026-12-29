@@ -10,11 +10,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pluto.core.DesignChoice
+import app.pluto.core.LibraryView
 import app.pluto.core.Target
 import app.pluto.mobile.LocalModel
 import app.pluto.mobile.Page
@@ -36,7 +39,24 @@ import app.pluto.mobile.safeBars
 fun LibraryPage() {
     val model = LocalModel.current
     val view = remember(model.revision) { model.core.library() }
-    PageFrame("Library") {
+    val made = remember(model.revision) { model.core.made() }
+    FollowMade()
+    Column(Modifier.fillMaxSize().background(P.canvas).safeBars().imePadding()) {
+        PageHead("Library")
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+        ) {
+            item("kinds") { Kinds(view) }
+            made?.let { madeList(it) }
+        }
+    }
+}
+
+@Composable
+private fun Kinds(view: LibraryView) {
+    val model = LocalModel.current
+    Column {
         view.failure?.let {
             PageNote("The Library could not be read. $it")
             Btn("Try again") { model.core.watchLibrary() }

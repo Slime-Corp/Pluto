@@ -106,8 +106,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   more than text to call: mermaid's renderer (`md_mermaid::render`, five seconds a diagram),
   syntect's highlighting, the preview's screencast frames (`preview::decode_frame`, from the
   client's own Chromium), the copy of a selection (`md_copy`, which needs a laid-out galley) and the
-  decoding of the server's JSON into the model (`pluto-core`'s `model`), and of the Library's kinds
-  (`library_kinds.rs`), which leaves out what it cannot read. The `terminal` target runs
+  decoding of the server's JSON into the model (`pluto-core`'s `model`), and of the Library's kinds and
+  of what agents made (`library_kinds.rs`, `library_made.rs`), which leaves out what it cannot read. The `terminal` target runs
   some 40 inputs a second, a new Alacritty terminal each. No fuzzing runs in CI, and
   `scripts/check.sh` never builds `frozen/fuzz/`.
 - Two long answers growing at once, one in each thread on screen, while scrolling: the frame bench

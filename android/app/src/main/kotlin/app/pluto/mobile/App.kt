@@ -139,6 +139,7 @@ fun PlutoApp(model: Model) {
                 gate.connect(server) { model.core.connect(server, token, true) }
             }
         }
+        app.pluto.mobile.ui.SaveMadeFile()
         val shell = remember(model.revision) { model.core.shell() }
         Box(Modifier.fillMaxSize().background(P.canvas)) {
             when (front(shell.net, shell.launch)) {

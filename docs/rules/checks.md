@@ -57,8 +57,9 @@ What each check does is at the head of `scripts/check.sh`.
 - **The root's crates are built and tested on Windows and macOS too,** all but those that `LINUX_ONLY` names in
   `.github/workflows/ci.yml`: a new crate is covered without anyone thinking of it. Nix does not run on Windows, so
   these jobs use rustup.
-- **Every commit of a pull request carries its author's sign-off,** checked by `scripts/sign-off.py`. How, and who may
-  sign, is in [`CONTRIBUTING.md`](../../CONTRIBUTING.md#how-a-contribution-is-accepted).
+- **Every commit of a contributor's pull request carries its author's sign-off,** checked by `scripts/sign-off.py` when
+  the request comes from another repository. A branch of this one holds the owner's own work, and is not judged: an
+  agent never signs in a person's name (owner). How, and who may sign, is in [`CONTRIBUTING.md`](../../CONTRIBUTING.md#how-a-contribution-is-accepted).
 
 The alternatives weighed at length: [ADR-0056](../adr/0056-the-checks-and-ci.md) for the script and CI,
 [ADR-0053](../adr/0053-the-frozen-code-in-a-workspace-of-its-own.md) for the two workspaces,
