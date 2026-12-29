@@ -448,6 +448,24 @@ How: the first three by the trial, from the server's times and a stand-in for `n
 by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.
 
+## Files that serve elsewhere
+
+`make_file` on the desktop, on 2026-12-28, from the call to the answer, check and pictures included. Other sessions were building: the
+load was 24 to 30 on 16 threads, so a calm machine does better. Memory is all of the server's programs together, the test that called them
+included (about 0.3 GB).
+
+| File | Time | Memory at most |
+|---|---:|---:|
+| Spreadsheet, 64 formulas and a chart | 0.7 s | 440 MB |
+| Box and its lid, to print | 2.0 s | 540 MB |
+| Lamp with three joints, 2,856 triangles | 2.5 s | 550 MB |
+| Video, 300 pictures in 1080p, MP4 | 30 s | 1.4 GB |
+| The same with a transparent background, WebM | 41 s | 1.4 GB |
+| Video, 36 pictures of 3840 × 2160, MP4 or WebM | 9 s | not measured whole; the encoder 1.2 and 1.7 GB, of the 2 it may use |
+
+The server's package grows by 66 MB, from 2.87 to 2.93 GB with all that it needs; the tool's description adds 2,091 bytes to what an agent
+receives when it does not load its tools on demand, as Claude Code does.
+
 ## Alerts on the phone
 
 [PH3](mobile.md), on 2026-12-28, on the owner's desktop with other work beside: the packaged server of the branch

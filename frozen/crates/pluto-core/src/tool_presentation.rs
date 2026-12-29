@@ -112,6 +112,7 @@ pub const TOOLS: &[T3Tool] = &[
     T3Tool { name: "memory_update", labels: ["Update", "Updating", "Updated", "a memory"], summary: "memory-update", icon: "t3-code" },
     T3Tool { name: "memory_delete", labels: ["Delete", "Deleting", "Deleted", "a memory"], summary: "memory-delete", icon: "t3-code" },
     T3Tool { name: "code_run", labels: ["Run", "Running", "Ran", "Python"], summary: "code-run", icon: "t3-code" },
+    T3Tool { name: "make_file", labels: ["Make", "Making", "Made", "a file"], summary: "make-file", icon: "t3-code" },
     T3Tool { name: "link_pull_requests", labels: ["Link", "Linking", "Linked", "pull requests"], summary: "link-pr", icon: "pull-request" },
     T3Tool { name: "unlink_pull_requests", labels: ["Unlink", "Unlinking", "Unlinked", "pull requests by state"], summary: "unlink-pr", icon: "pull-request" },
     T3Tool { name: "list_issues", labels: ["List", "Listing", "Listed", "issues"], summary: "list-issues", icon: "t3-code" },
@@ -1285,6 +1286,7 @@ pub fn summarize_t3_calls(action: &str, calls: &[SummaryCall]) -> (String, usize
             &quantity(selected.len(), "memory", Some("memories")),
         ),
         "code-run" => phrase("Ran", "run", &format!("Python {times}")),
+        "make-file" => each("Made", "make", "file"),
         "send-to-user" => each("Sent", "send", "message"),
         "feedback" => each("Wrote", "write", "T3 feedback report"),
         "tool-search" => again("Searched", "search", "T3 tools"),
@@ -1343,7 +1345,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 132);
+        assert_eq!(TOOLS.len(), 133);
     }
 
     #[test]
@@ -1363,6 +1365,10 @@ mod tests {
         assert_eq!(
             t3_label(t3_tool("code_run").unwrap(), "completed", &json!({})),
             "Ran Python"
+        );
+        assert_eq!(
+            t3_label(t3_tool("make_file").unwrap(), "failed", &json!({})),
+            "Failed to make a file"
         );
         assert!(t3_result_failed(
             &json!({"content": [{"type": "text", "text": "{\"error\": \"no\"}"}]})

@@ -60,25 +60,28 @@ the phone, and a design prepared by the server. [Its rules](rules/the-librarys-k
 
 ### LB4 — Files that serve elsewhere
 
-- **Delivers.** Four files made for real by an agent and checked without a person, then offered by the sheet and found in the list: a
-  spreadsheet (`.xlsx`), a 3D object for a game (`.glb`), a 3D object for a printer (`.3mf`), a motion as a video (MP4, or WebM where the
-  background is transparent).
-- **With what** (owner, 2026-12-28): light tools in the server's package, about 25 MiB together, and Blender for a harder object
-  only where the machine has it already. Each was tried by hand that day, on one object:
-
-  | File | Made with | What the trial showed | What checks it |
-  |---|---|---|---|
-  | Spreadsheet | XlsxWriter; IronCalc computes the values, written in the file beside the formulas | 57 formulas of 58 as LibreOffice computes them; a named constant is an error that shows. Without the values, LibreOffice shows the zeros that the file holds | No error value; each formula has its value |
-  | For a game | three.js and its GLTFExporter, in the server's browser | A lamp's arm bends about the right pivot, at its size in metres, once read by another program | Size, triangles, names, pivots, a pose of each joint |
-  | For a printer | manifold3d, read back by trimesh | A box and its clipped lid, closed, that fit | Closed surface, number of parts, volume, size, overlap once assembled, thinnest wall (not tried) |
-  | Video | A page that draws the moment asked for (`seek`), the browser's pictures, ffmpeg | 120 frames of 120 in 1080p, the same at each run, in 15 s for 2 s; CSS and WebGL | Codec, size, exact count of frames, none frozen |
-
+- **Built** on the server: `make_file`, one tool that every agent of a design project has. It makes a spreadsheet (`.xlsx`), an object
+  to print (`.3mf`), a 3D object for a game (`.glb`) or a video (MP4, or WebM with a transparent background) from a source that the agent
+  writes, and checks it. Its rules, its limits and what each check compares are in the server's
+  [`PLUTO.md`](https://github.com/Slime-Corp/pluto-server/blob/pluto-next/PLUTO.md), *Files that serve elsewhere*.
 - **The check is the server's**, not the agent's word: a file that fails it is said to have failed, with why.
-- **Refused**: Blender, LibreOffice and OpenSCAD in the package, over 5 GiB; OpenSCAD also let an open edge through without a word on that
-  same lid. Remotion, whose licence is not free for every firm.
-- **Not known yet**: how Excel opens the spreadsheet; how the object prints; the video's codecs under each country's patents.
-- **Done when.** Each of the four has made one real file from a request of a fake model, opened in the program that it is meant for
-  (Excel and a printer are the owner's to try); each check refuses a file spoilt on purpose.
+- **With what** (owner, 2026-12-28): XlsxWriter and IronCalc; three.js and Khronos' validator; manifold3d and trimesh, which needs lxml and
+  NetworkX for a `.3mf`; ffmpeg. They add 66 MB to the server's package, where 25 MiB were expected: NetworkX alone is 25, ffmpeg almost
+  nothing, since the browser brings what it needs. Blender serves only where the machine has it already: the agent runs it, and the server
+  checks its file as any other.
+- **Refused**: Blender, LibreOffice and OpenSCAD in the package, over 5 GiB; OpenSCAD also let an open edge through without a word on a
+  box's lid. Remotion, whose licence is not free for every firm.
+- **Offered** by the sheet: sheets for a spreadsheet, a 3D object for a game or a 3D printer, a motion for a video. A server that has
+  not the tool does not name them, so a client shows them only where they work.
+- **Verified**: Claude Code, Codex and OpenCode, on a fake model, each made all of them through a server's package. LibreOffice, Blender,
+  OrcaSlicer and mpv open them. Each check refuses files spoilt on purpose. The times are in the
+  [measures](measurements.md#files-that-serve-elsewhere).
+- **What a check does not see**: how a skin follows its bones, how a video sounds, a wall between two of the points that it measures. It
+  says so in its notes.
+- **Left**: the files and what was found of them in the list of what was made, with
+  [LB2](#lb2--versions-comments-export-the-list-of-what-was-made).
+- **Not known yet**, the owner's to try: how Excel opens the spreadsheet; how the object prints. Also the video's codecs under each country's
+  patents.
 
 ### LB5 — A project's look, three directions, and "Build it"
 
