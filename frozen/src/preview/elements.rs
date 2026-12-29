@@ -14,7 +14,11 @@ const WORLD: &str = "pluto-elements";
 /// What both scripts stand on. A form gives its fields by their names before its own properties, and
 /// a document its images: each property is asked of the browser's own prototype.
 ///
-/// `text(element)` is the start of its text, on one line, whatever the page's width shows of it.
+/// `read(element, part, gap)` gives `part` the texts in it, in order, whether the page's width
+/// shows them or not, and calls `gap` where the page parts them.
+///
+/// `letters(element)` is the start of its text without its spaces, which depend on its layout, and
+/// `is(element, said)` whether that is the text `said`, which `DESCRIBE` cut.
 const COMMON: &str = r#"var E = Element.prototype, D = Document.prototype;
   function own(proto, name) {
     var get = Object.getOwnPropertyDescriptor(proto, name).get;
@@ -26,18 +30,31 @@ const COMMON: &str = r#"var E = Element.prototype, D = Document.prototype;
   function all(selector) {
     try { return Array.from(D.querySelectorAll.call(document, selector)); } catch (e) { return []; }
   }
+  var first = own(Node.prototype, 'firstChild'), next = own(Node.prototype, 'nextSibling');
+  var kind = own(Node.prototype, 'nodeType');
   var unseen = /^(script|style|noscript|template)$/;
-  var inline = /^(a|abbr|b|bdi|bdo|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|small|span|strong|sub|sup|time|u|var)$/;
-  function text(e) {
-    var walk = D.createTreeWalker.call(document, e, 4), said = '', last = null, node;
-    for (var seen = 0; seen < 500 && said.length < 400 && (node = walk.nextNode()); seen++) {
-      var parent = up(node), name = parent ? tag(parent) : '';
-      if (unseen.test(name)) continue;
-      if (parent !== last && !inline.test(name) && !(last && inline.test(tag(last)))) said += ' ';
-      said += node.data.slice(0, 400).replace(/\s+/g, ' ');
-      last = parent;
-    }
-    return said.replace(/\s+/g, ' ').trim().slice(0, 80);
+  function read(e, part, gap) {
+    var left = 1000;
+    (function into(e, depth) {
+      for (var node = first(e); node && left-- > 0; node = next(node)) {
+        if (kind(node) === 3) { if (part(node.data.slice(0, 400)) === false) left = 0; }
+        else if (kind(node) === 1 && depth < 100 && !unseen.test(tag(node))) {
+          var parts = gap && (tag(node) === 'br' || !/^(inline|contents)$/.test(getComputedStyle(node).display));
+          if (parts) gap();
+          into(node, depth + 1);
+          if (parts) gap();
+        }
+      }
+    })(e, 0);
+  }
+  function letters(e) {
+    var said = '';
+    read(e, function (part) { said += part.replace(/\s+/g, ''); return said.length < 80; });
+    return said.slice(0, 80);
+  }
+  function is(e, said) {
+    var wanted = said.replace(/\s+/g, ''), found = letters(e);
+    return said.length < 79 ? found === wanted : found.indexOf(wanted) === 0;
   }"#;
 
 /// `(x, y, w, h, pick)`: describes the element at a point of the viewport, or the smallest that holds
@@ -53,6 +70,12 @@ const DESCRIBE: &str = r#"(function (x, y, w, h, pick) {
     return r.left <= x + 1 && r.top <= y + 1 && r.right >= x + w - 1 && r.bottom >= y + h - 1;
   }
   if (w) while (up(el) && el !== body && !holds(el)) el = up(el);
+  // The start of its text, on one line; never half of a character.
+  function text(e) {
+    var said = '';
+    read(e, function (part) { said += part; return said.length < 400; }, function () { said += ' '; });
+    return said.replace(/\s+/g, ' ').trim().slice(0, 80).replace(/[\ud800-\udbff]$/, '');
+  }
   function alone(selector) { return all(selector).length === 1; }
   function sel(e) {
     var parts = [];
@@ -109,14 +132,13 @@ const LOCATE: &str = r#"(function (wanted, brought) {
   var tags = {};
   function moved(name, said) {
     if (!said) return null;
-    var alike = tags[name] = tags[name] || all(CSS.escape(name))
-      .map(function (e) { return [e, text(e)]; });
-    var same = alike.filter(function (one) { return one[1] === said; });
-    return same.length === 1 ? same[0][0] : null;
+    var alike = tags[name] = tags[name] || all(CSS.escape(name));
+    var same = alike.filter(function (e) { return is(e, said); });
+    return same.length === 1 ? same[0] : null;
   }
   function find(selector, name, said) {
     var found = all(selector).filter(function (e) { return tag(e) === name; });
-    var same = found.filter(function (e) { return text(e) === said; });
+    var same = found.filter(function (e) { return is(e, said); });
     return same[0] || moved(name, said) || found[0] || null;
   }
   var each = wanted.map(function (one) { return [one[0], find(one[1], one[2], one[3]), one[3]]; });
@@ -129,7 +151,7 @@ const LOCATE: &str = r#"(function (wanted, brought) {
     if (!one[1]) return [one[0], null, false];
     var r = box(one[1]);
     var place = { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height };
-    return [one[0], place, text(one[1]) !== one[2]];
+    return [one[0], place, !is(one[1], one[2])];
   });
 })"#;
 
@@ -371,14 +393,28 @@ document.forms[0].className = 'c'.repeat(1e6);
     }
 
     #[test]
-    fn a_text_is_the_same_at_any_width() {
-        let page = r#"<!doctype html><style>@media (max-width:500px){.long{display:none}}</style>
-<h1 style="margin:0">Buy <b>n</b>ow<span class="long"> and save</span><script>var no;</script></h1>"#;
+    fn a_text_reads_as_it_shows_and_is_the_same_at_any_width() {
+        let page = r#"<!doctype html><meta charset="utf-8"><style>h1{margin:0} .price{display:block}
+@media (max-width:500px){.long{display:none} .price{display:inline}}</style>
+<h1>Buy <b>n</b>ow<span class="long"> and save</span><script>var no;</script><br>today<span
+class="price">12 €</span><ul><li><a>Home</a></li><li><a>Pricing</a></li></ul></h1><p>One<br>Two</p>"#;
         let (_net, preview) = open(page, 860);
-        let title = picked(&preview, 5.0, 10.0, Some((400.0, 10.0)));
-        assert_eq!(title.element.text, "Buy now and save");
+        let title = picked(&preview, 20.0, 20.0, Some((400.0, 10.0)));
+        let said = "Buy now and save today 12 € Home Pricing";
+        assert_eq!(title.element.text, said);
         laid_out(&preview, 400);
         let told = located(&preview, 1, &[&title], None);
+        assert_eq!(told[0][2], false, "{told}");
+        // Cut in the middle of a character of two halves, it is still found.
+        let long = format!(
+            "<!doctype html><meta charset=utf-8><p>{}</p>",
+            "a".repeat(79) + &"\u{1f600}".repeat(9)
+        );
+        drop((_net, preview));
+        let (_net, preview) = open(&long, 860);
+        let part = picked(&preview, 10.0, 25.0, None);
+        assert_eq!(part.element.text, "a".repeat(79));
+        let told = located(&preview, 2, &[&part], None);
         assert_eq!(told[0][2], false, "{told}");
     }
 

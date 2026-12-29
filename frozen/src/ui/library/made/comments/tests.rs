@@ -331,19 +331,32 @@ fn a_page_that_stops_answering_says_nothing_and_is_not_asked_at_each_frame() {
     draw(&mut client, &browser, tab, 1);
     place(&mut client, &browser, tab, None);
     assert!(!client.mentions("gone"));
-    // An animation: a frame of the page at each of the window's, for a second.
-    browser.comments();
+    // An animation: the page has another frame at each of the window's. Each lookup is answered at
+    // once, with nothing.
+    let now = |client: &Client| client.harness.ctx.input(|input| input.time);
+    let (mut looks, start) = (0, now(&client));
     for _ in 0..100 {
+        let asked = browser.comments().1.last().map(|(asked, ..)| *asked);
+        looks += i32::from(asked.is_some());
         browser.change(tab, |tab| {
             tab.frame_seq += 1;
-            if let Some(told) = &mut tab.located {
-                told.asked += 1;
+            if let Some(asked) = asked {
+                let places = None;
+                tab.located = Some(Located { asked, places });
             }
         });
         client.pass(0.01);
     }
-    let looks = browser.comments().1.len();
-    assert!((1..=5).contains(&looks), "{looks} lookups");
+    let most = (now(&client) - start) * 4.0 + 1.0;
+    assert!(looks > 2 && f64::from(looks) <= most, "{looks} of {most}");
+    // One that does not answer at all, not even that it cannot.
+    draw(&mut client, &browser, tab, 1);
+    place(&mut client, &browser, tab, Some(json!([["a", null]])));
+    draw(&mut client, &browser, tab, 1);
+    client.pass(1.0);
+    assert!(client.mentions("Its element is gone"));
+    client.pass(6.0);
+    assert!(!client.mentions("gone"));
 }
 
 #[test]

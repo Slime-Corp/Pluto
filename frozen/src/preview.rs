@@ -1621,7 +1621,10 @@ fn drive(
                             )?;
                         }
                         // The page is leaving: the pointer asks the next one.
-                        None => (page.pointed, page.point) = (false, None),
+                        None => {
+                            (page.pointed, page.point) = (false, None);
+                            update(tab, &mut |state| state.inspected = None);
+                        }
                     }
                 }
                 Some(Pending::Inspect { tab, pick }) => {
@@ -2220,7 +2223,6 @@ const SELECTED_SCRIPT: &str = "(() => {
     return String(page.getSelection());
 })()";
 
-/// Plays `stroke` on the page of `session`.
 /// Asks the page what is at `point`. While it still looks for what was under the pointer, only the
 /// last place that this went to waits: a page slow to answer is not asked at each move.
 fn inspect(devtools: &mut Devtools, page: &mut Page, tab: u64, point: Point) -> Result<(), String> {
@@ -2239,6 +2241,7 @@ fn inspect(devtools: &mut Devtools, page: &mut Page, tab: u64, point: Point) -> 
     )
 }
 
+/// Plays `stroke` on the page of `session`.
 fn press(devtools: &mut Devtools, session: &str, stroke: &KeyStroke) -> Result<(), String> {
     let kind = match (stroke.pressed, stroke.text.is_some()) {
         (true, true) => "keyDown",

@@ -76,7 +76,18 @@ impl Panel {
         let page = (shown.tab, state.documents);
         if look.page != page {
             (look.page, look.waits, look.seen) = (page, false, None);
-            self.places = None;
+            (self.places, self.pointed) = (None, None);
+        }
+        if look.waits {
+            let late = look.at + LATE - ui.input(|input| input.time);
+            match late > 0.0 {
+                true => {
+                    let late = std::time::Duration::from_secs_f64(late);
+                    ui.ctx().request_repaint_after(late);
+                }
+                // What it said before may be true no more.
+                false => self.places = None,
+            }
         }
         if look.waits
             && let Some(told) = state.located.as_ref().filter(|it| it.asked == look.asked)
