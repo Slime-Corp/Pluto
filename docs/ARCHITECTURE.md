@@ -359,7 +359,7 @@ The screens of `frozen/src/ui/`, by group:
 | Panels | `surfaces` (the right panel's launcher), `subagents`, `terminal_drawer`, `terminal_surface`, `preview`, `server_browser`, `thread_servers` (the local servers of a thread, and how to stop one), `html_render`, `mcp_apps`, `video`, `media`, `lightbox` |
 | Settings | `settings*`, `shown_items` (what the sidebar's rows and a thread's details show), `setting_inheritance`, `providers*` (and `providers/`), `server_settings` (and `server_settings/`), `access_settings`, `qr_code` (a pairing link drawn as a code), `links_settings`, `diagnostics_settings` (and their folders), `settings_parts`, `memory_settings`, `usage*`, `scheduled_tasks`, `custom_model_editor`, `action_editor` |
 | Workflows | `workflows` (and `workflows/`): the runs, the questions that wait, the files and their editor |
-| The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, its alerts |
+| The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, its settings, its alerts |
 | The Library | `library` (and `library/`): its page and the changes to its row; `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | Reading aloud | `read_aloud` (and `read_aloud/`): the reading, its player and its bar; `markdown/read_aloud`: the word marked in the text; `voice_settings/page/read_aloud`: its settings |
@@ -384,7 +384,7 @@ The screens of `frozen/src/ui/`, by group:
 | `pasted_secrets.rs` | Finds the keys in a pasted text, and writes and reads the references to their files |
 | `spaces.rs` | The split between code projects and the chat space |
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
-| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); what is still to tell the desktop (`teller.rs`) |
+| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); its quiet hours (`settings.rs`); what is still to tell the desktop (`teller.rs`) |
 | `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); a kind of the owner's own (`draft.rs`) |
 | `time_zone.rs` | The name of the time zone that this computer's hours are read in |
 | `local_servers.rs` | Which of the machine's local servers belong to a thread |

@@ -297,9 +297,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   its push service kept that word: no alert comes until Pluto opens, as the notification asks.
 - A request that came while the app was on screen, and that its owner left unanswered, is told by a notification without
   buttons: it opens the thread.
-- Some of the Bot's tests on the server fail now and then on a busy machine: *with numbers and dates out of their
-  bounds*, *is written on a clean stop with what waited*, *is written at once for what must not be lost*, *looks at
-  once, then at its pace*. They did before the alerts; BT2 sees to them.
 - A damaged file of the chat space that holds bytes that are no text, or over 1 MB, cannot be copied
   through the server: Pluto never replaces it, and it must be moved by hand.
 - The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again after a
@@ -309,10 +306,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   it reaches the lists. An alert of a thread that was archived since says that it is gone, as of a
   deleted one: the list of threads says the same of both.
 - The Bot's server ([BT1](bot.md)): a release published first as a preview, and made the latest after
-  another, is never told. `Bot.ts` holds in one closure what is due, what was missed and what the
-  threads say: to split before BT2 adds to it. The whole state goes to the client twice at each look:
-  to weigh before the phone reads it. Two sites that no longer exist, followed alone, read as a
-  computer without a network.
+  another, is never told. The whole state goes to the client twice at each look: to weigh before the
+  phone reads it. Two sites that no longer exist, followed alone, read as a computer without a network.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
