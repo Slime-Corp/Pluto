@@ -34,6 +34,11 @@ says what each step does; it writes its raw output to `/tmp/pluto-measure`. The 
 headless Yuna that draws on the card (`agent-headless --gpu`), 1920 × 1080 at 60 Hz and scale 1,
 which gives its window its place, with a throwaway home and session bus; turns are blocked. The
 figures dated before 2026-12-25 come from a headless weston, in the window's own size, 1440 × 900.
+**A coming Yuna changes that place** (its change was still open on 2026-12-29): a window alone will fill the screen but
+for a margin, 1888 × 1048, where it takes the left half today, 936 × 1048. Figures taken before and after it do not
+compare: measure both versions again. To keep the left half, before the window opens, in `agent-headless`:
+`yuna msg request '{"kind":"set_tiling","tiling":"scrolling"}'`.
+
 The frame bench, `frozen/examples/bench.rs`, runs without a window, in a screen of 1440 × 900 points
 at scale 1, and counts each frame's CPU time only: neither the GPU's work nor the compositor's. A
 window of the high tier's 3840 × 2160 lays out more rows a frame, so the costs there are likely

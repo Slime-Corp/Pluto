@@ -112,6 +112,9 @@ thin ([following T3 Code](rules/following-t3-code.md)).
     - **GitHub read-only**: external repos, releases, advisories, issues and discussions via public unauthenticated
       reads or a dedicated fine-grained read-only token — never the owner's full coding token. T3 stays the sole owner
       of Code mode PRs, issues and CI.
+  - **One list of these connectors** (owner, 2026-12-29), in `pluto-core`, on the computer and the phone: each with
+    "Connect", its state and "Disconnect". Online services (Notion, Slack, Google Drive, Stripe, SumUp) are not in it:
+    the owner set them aside ([ideas](ideas.md)).
   - **Bot boundary**: Bot use of these connectors waits for the Bot's own framing so `the-bot.md`'s no-owner-context
     rule is never weakened.
 - **T3 footprint & kill condition.** Zero patches to T3 core; standard MCP registration + `ChatGuard` hook.
