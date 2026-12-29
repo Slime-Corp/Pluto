@@ -61,6 +61,8 @@ interface PushStore {
 // What the core does of it (`alerts.rs`).
 interface PushCore {
     fun endpoint(url: String, keys: PushKeys)
+    // The core believes that this phone has an address.
+    fun hasEndpoint(): Boolean
     // No address any more, for `why` when the owner did not ask for it.
     fun stopped(why: String?)
     fun came(text: String): PushShown
@@ -73,6 +75,8 @@ class Push(
     private val changed: (PushState) -> Unit,
 ) {
     private var current: Registration? = store.load()
+    // Asked, and not answered yet.
+    private var asking = false
 
     init {
         tell(null)
@@ -104,6 +108,7 @@ class Push(
 
     private fun ask() {
         val asked = current ?: return
+        asking = true
         tell(null)
         apps.register(asked.app.id, asked.token, asked.serverKey)
     }
@@ -111,7 +116,12 @@ class Push(
     // Pluto comes on screen: asked again, the application answers with the
     // address of now. It is the only way to hear that it lost its registration.
     fun renew() {
-        val app = current?.app ?: return
+        val app = current?.app
+        if (app == null) {
+            // Its file or the Keystore's key is gone: nothing that comes would open.
+            if (core.hasEndpoint()) end("The keys of the alerts are lost on this phone. Turn the alerts on again in Pluto's settings.")
+            return
+        }
         if (apps.installed().none { it.id == app.id }) {
             end("${app.name} is no longer on this phone, or no longer receives for other apps.")
         } else {
@@ -138,6 +148,7 @@ class Push(
     fun gaveEndpoint(token: String?, url: String?, message: String?) {
         val asked = named(token) ?: return
         if (url == null || url.length > MAX_ENDPOINT) return
+        asking = false
         if (!asked.answered && !keep(asked.with(answered = true))) return
         core.endpoint(url, asked.keys)
         if (message != null) apps.acknowledge(asked.app.id, asked.token, message)
@@ -156,9 +167,11 @@ class Push(
     fun failed(token: String?, reason: String?) {
         val asked = named(token) ?: return
         // Late: it was asked twice and answered since.
-        if (asked.answered) return
-        // The token that failed serves no more.
-        if (!keep(asked.with(token = UUID.randomUUID().toString()))) return
+        if (asked.answered && !asking) return
+        asking = false
+        // The token that failed serves no more, but for one that has its address: that one
+        // stays, as the protocol wants, and its owner knows that the application refuses now.
+        if (!asked.answered && !keep(asked.with(token = UUID.randomUUID().toString()))) return
         val name = asked.app.name
         tell(
             when (reason) {

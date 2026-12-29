@@ -15,20 +15,26 @@ The server's half, what rings and when, is in `pluto-server`: the section *The p
   no Google services. Refused: T3's relay and Google's; Pluto's own connection kept open, which Android closes as it
   sleeps, so that alerts came late or never.
 - **No library is added for it**: the protocol is a few broadcasts, and the ciphers are the platform's.
-- **The push service reads nothing.** What it carries is encrypted for keys that the phone made and keeps closed by the
-  Keystore (RFC 8291). Pluto acts on what opens with them alone, and heeds only the application that knows its token: the
-  receiver is open to every application of the phone. Checked by `PushKeysTest.kt` and `PushTest.kt`.
+- **The push service reads nothing.** What it carries is encrypted for the phone (RFC 8291), whose private key is kept
+  closed by the Keystore; what the server is given, the address and what encrypts for it, is in the app's private files.
+  Pluto acts on what opens with that key alone, and heeds only the application that knows its token: the receiver is open
+  to every application of the phone. Checked by `PushKeysTest.kt` and `PushTest.kt`.
 - **It is off until the owner turns it on** (owner), then the kept connection stops by itself: `keeps_connection`.
 
 ## What shows
 
 - **On the locked screen, that an agent needs you, and nothing of what** (owner). Android obeys when it is set to hide
   sensitive content there; the page of the alerts says so.
-- **A yes only to what is shown whole.** The server says what can be approved; the phone offers no yes either for a text
+- **A yes only to a command shown whole.** The server says what can be approved, a command alone, with the reason that
+  the agent gives; anything else is approved in the app. The phone offers no yes either for a text
   that was cut, that it changed or that holds what does not show. Android puts the buttons under a folded notification
   too: its single line then gives the command itself, cut with an ellipsis where it is long. Checked by
   `only_what_is_shown_whole_is_approved` and `a_yes_is_never_offered_without_what_it_allows`.
-- **Every answer needs the phone unlocked** (owner).
+- **Every answer needs the phone unlocked** (owner). Before Android 12 the system does not ask for it: the answer is
+  refused, and a notification says so.
+- **One notification for a conversation, of its newest alert**, forty in all. A button answers for the alert that it
+  showed: what becomes of that answer never touches a newer one. Two requests at once: the server tells the first again
+  once the other is over.
 - **On screen and connected, an alert is not posted**: the app shows it. A request that came and went unseen is told when
   the owner leaves the app.
 
@@ -39,8 +45,11 @@ The server's half, what rings and when, is in `pluto-server`: the section *The p
 - **An answer that cannot leave within 20 seconds is not sent later**, when what it answers may have changed: a
   notification says so, and what was typed goes to the conversation's composer. One that left without a reply says that
   it may have arrived. The same answer sent twice counts once.
-- **What stops the alerts is said**: the push application removed, or one that refuses; a phone that the server signed
-  out is told so by a last push.
+- **An alert that Android hides did not arrive**: the permission taken back, or the category closed. The page of the
+  alerts says so, and the server does not count it as had.
+- **What stops the alerts is said**: the push application removed, or one that refuses; the keys lost; a new address that
+  the server cannot learn before Pluto opens; a phone that the server signed out, told so by a last push. What a push
+  service still held for that one shows no more.
 
 ## The owner at the computer
 

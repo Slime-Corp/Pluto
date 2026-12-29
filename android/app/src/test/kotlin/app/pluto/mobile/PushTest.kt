@@ -42,6 +42,7 @@ class PushTest {
         override fun endpoint(url: String, keys: PushKeys) {
             told += "endpoint $url"
         }
+        override fun hasEndpoint() = told.lastOrNull()?.startsWith("endpoint") == true
         override fun stopped(why: String?) {
             told += "stopped $why"
         }
@@ -94,6 +95,28 @@ class PushTest {
         push.gaveEndpoint(phone.tokens[1], "https://push/a", null)
         push.failed(phone.tokens[1], "NETWORK")
         assertNull(phone.state.problem)
+        // Refused later, it says so and keeps the address that it has.
+        push.renew()
+        push.failed(phone.tokens[2], "ACTION_REQUIRED")
+        assertTrue(phone.state.problem!!.startsWith("ntfy needs something"))
+        assertTrue(phone.state.answered)
+        push.renew()
+        assertEquals(phone.tokens[1], phone.tokens[3])
+    }
+
+    @Test
+    fun keysThatAreLostStopTheAlertsAndSaySo() {
+        val phone = Phone()
+        val push = phone.push()
+        push.start(ntfy, "key")
+        push.gaveEndpoint(phone.tokens[0], "https://push/a", null)
+        phone.kept = null
+        val again = phone.push()
+        again.renew()
+        assertTrue(phone.told.last().startsWith("stopped The keys of the alerts are lost"))
+        assertNotNull(phone.state.problem)
+        again.renew()
+        assertEquals(2, phone.told.size)
     }
 
     @Test

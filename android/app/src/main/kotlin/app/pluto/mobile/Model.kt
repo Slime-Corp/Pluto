@@ -82,7 +82,7 @@ class Model(context: Context) {
 
     // The alerts that a push service brings; on the worker alone.
     val push by lazy {
-        Push(AndroidPushApps(app), PushFile(app), CorePush(core) { Notifications.post(app, it) }) { pushState = it }
+        Push(AndroidPushApps(app), PushFile(app), CorePush(core, { Notifications.canPost(app) }) { Notifications.post(app, it) }) { pushState = it }
     }
     var pushState by mutableStateOf(PushState())
         private set
@@ -163,10 +163,17 @@ class Viewed(
     val name: String,
 )
 
-private class CorePush(private val core: Core, private val post: (AlertNotice) -> Unit) : PushCore {
-    override fun endpoint(url: String, keys: PushKeys) = core.pushEndpoint(url, keys.p256dh, keys.authText)
+private class CorePush(
+    private val core: Core,
+    private val canPost: () -> Boolean,
+    private val post: (AlertNotice) -> Unit,
+) : PushCore {
+    override fun endpoint(url: String, keys: PushKeys) {
+        core.pushEndpoint(url, keys.p256dh, keys.authText)?.let(post)
+    }
+    override fun hasEndpoint(): Boolean = core.alertsView().hasEndpoint
     override fun stopped(why: String?) {
         core.pushStopped(why)?.let(post)
     }
-    override fun came(text: String): PushShown = core.pushCame(text)
+    override fun came(text: String): PushShown = core.pushCame(text, canPost())
 }

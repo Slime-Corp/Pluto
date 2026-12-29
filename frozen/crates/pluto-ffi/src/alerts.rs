@@ -40,8 +40,11 @@ const ANSWER: &str = "alerts:answer:";
 const LATE: Duration = Duration::from_secs(30);
 /// How long a test may take before the page says that it did not come.
 const TEST_WAIT: Duration = Duration::from_secs(60);
-/// How many alerts are remembered, so that none shows twice.
-const KEPT: usize = 200;
+/// How many alerts are remembered, so that none shows twice: as many as the server keeps.
+const KEPT: usize = 500;
+/// How many threads have a notification at once: Android shows no more than fifty of an app, and
+/// drops the next ones without a word (`Notifications.kt` takes the oldest away).
+const SHOWN: usize = 40;
 /// How many alerts the page lists.
 const LISTED: usize = 30;
 
@@ -49,6 +52,7 @@ const UNREACHABLE: &str = "Not sent: this phone cannot reach the computer.";
 const UNSURE: &str =
     "The computer did not confirm it: check the conversation before you answer again.";
 const SIGNED_OUT: &str = "Not sent: the server signed this phone out. Open Pluto to sign in again.";
+const LOCKED: &str = "Not sent: unlock the phone, then answer again.";
 const TEXT_KEPT: &str = "Your text is in the conversation's composer.";
 
 /// The address of this phone at its push service, and what encrypts for it.
@@ -84,9 +88,12 @@ struct Kept {
     /// The server that alerts it (`environmentId`), and whether it said that it does.
     server: Option<String>,
     registered: bool,
+    /// The server gives this phone no more access: what a push service still held shows no more.
+    signed_out: bool,
     had: Vec<Had>,
-    /// The last alert whose absence was told.
-    named: u64,
+    /// The alerts whose absence was told.
+    named: Vec<u64>,
+    /// The oldest first.
     shown: Vec<Shown>,
 }
 
@@ -97,14 +104,22 @@ impl Default for Kept {
             endpoint: None,
             server: None,
             registered: false,
+            signed_out: false,
             had: Vec::new(),
-            named: 0,
+            named: Vec::new(),
             shown: Vec::new(),
         }
     }
 }
 
 impl Kept {
+    /// Forgets the alerts of the server.
+    fn forget(&mut self) {
+        self.had.clear();
+        self.named.clear();
+        self.shown.clear();
+    }
+
     fn text(&self) -> String {
         let endpoint = self.endpoint.as_ref();
         let had = self.had.iter();
@@ -116,6 +131,7 @@ impl Kept {
                 .map(|at| json!({"url": at.url, "p256dh": at.p256dh, "auth": at.auth})),
             "server": self.server,
             "registered": self.registered,
+            "signedOut": self.signed_out,
             "had": had
                 .map(|had| json!({"id": had.id, "at": had.at.to_rfc3339(), "told": had.told}))
                 .collect::<Vec<_>>(),
@@ -145,6 +161,7 @@ impl Kept {
             }),
             server: text(&file["server"]),
             registered: file["registered"] == true,
+            signed_out: file["signedOut"] == true,
             had: list("had")
                 .filter_map(|had| {
                     Some(Had {
@@ -154,7 +171,7 @@ impl Kept {
                     })
                 })
                 .collect(),
-            named: file["named"].as_u64().unwrap_or_default(),
+            named: list("named").filter_map(Value::as_u64).collect(),
             shown: list("shown")
                 .filter_map(|shown| {
                     Some(Shown {
@@ -251,6 +268,8 @@ pub struct AlertAnswer {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct AnswerEnd {
     pub answer: AlertAnswer,
+    /// A newer alert took the place of its notification since: that one stays.
+    pub replaced: bool,
     /// Why the agent may not have it; none once it does.
     pub error: Option<String>,
 }
@@ -333,12 +352,8 @@ impl PhoneAlerts {
         if self.kept.had.iter().any(|had| had.id == id) {
             return false;
         }
-        self.change(|kept| {
-            let excess = (kept.had.len() + 1).saturating_sub(KEPT);
-            kept.had.drain(..excess);
-            let at = Utc::now();
-            kept.had.push(Had { id, at, told });
-        });
+        let at = Utc::now();
+        self.change(|kept| push_within(&mut kept.had, Had { id, at, told }, KEPT));
         true
     }
 
@@ -352,11 +367,16 @@ impl PhoneAlerts {
         self.change(|kept| kept.shown.clear());
     }
 
+    /// Whether the notification of `thread` is of an alert newer than `id`.
+    fn is_replaced(&self, thread: Option<&str>, id: u64) -> bool {
+        let mut shown = self.kept.shown.iter();
+        shown.any(|shown| shown.thread.as_deref() == thread && shown.id > id)
+    }
+
     /// The alert as a notification; none when it is not to show.
     fn show(&mut self, alert: Alert, time: impl FnOnce(&str) -> String) -> Option<AlertNotice> {
         // One that comes late does not take the place of a newer one.
-        let newer = |shown: &Shown| shown.thread == alert.thread && shown.id > alert.id;
-        if self.kept.shown.iter().any(newer) {
+        if self.is_replaced(alert.thread.as_deref(), alert.id) {
             return None;
         }
         let shown = Shown {
@@ -365,7 +385,7 @@ impl PhoneAlerts {
         };
         self.change(|kept| {
             kept.shown.retain(|other| other.thread != shown.thread);
-            kept.shown.push(shown);
+            push_within(&mut kept.shown, shown, SHOWN);
         });
         let until = alert.until.as_deref().map(time);
         let say = match until.filter(|until| !until.is_empty()) {
@@ -398,6 +418,13 @@ impl PhoneAlerts {
             reply_declines: alert.reply == Some(Reply::Instead),
         })
     }
+}
+
+/// Adds `item`, and forgets the oldest beyond `most`.
+fn push_within<T>(list: &mut Vec<T>, item: T, most: usize) {
+    let excess = (list.len() + 1).saturating_sub(most);
+    list.drain(..excess);
+    list.push(item);
 }
 
 /// "Run a command: make install", the lines of `text` in one.
@@ -481,7 +508,13 @@ fn register(session: &mut Session) {
         "p256dh": endpoint.p256dh, "auth": endpoint.auth});
     // Known from now: a push may overtake the answer.
     let server = session.link.environment().map(str::to_owned);
-    session.alerts.change(|kept| kept.server = server);
+    session.alerts.change(|kept| {
+        if kept.server != server {
+            // Another one numbers its alerts for itself.
+            kept.forget();
+            kept.server = server;
+        }
+    });
     session.request(REGISTER, "phoneAlerts.register", payload);
 }
 
@@ -549,7 +582,7 @@ pub fn lost(session: &mut Session) {
 
 /// The server refused the token.
 pub fn signed_out(session: &mut Session) {
-    session.alerts.change(|kept| kept.registered = false);
+    session.alerts.lost_access();
     for waiting in std::mem::take(&mut session.alerts.answering) {
         session.alerts.end(waiting, Some(SIGNED_OUT.to_owned()));
     }
@@ -570,21 +603,35 @@ pub fn leave(session: &mut Session) {
     alerts.change(|kept| {
         kept.endpoint = None;
         kept.registered = false;
+        kept.signed_out = false;
         kept.server = None;
-        kept.shown.clear();
+        kept.forget();
     });
 }
 
 impl PhoneAlerts {
+    fn lost_access(&mut self) {
+        self.change(|kept| {
+            kept.registered = false;
+            kept.signed_out = true;
+        });
+    }
+
     fn end(&mut self, Answering { answer, .. }: Answering, error: Option<String>) {
-        if error.is_none() {
-            self.hid(answer.thread_id.as_deref());
+        let thread = answer.thread_id.as_deref();
+        let replaced = self.is_replaced(thread, answer.id);
+        if error.is_none() && !replaced {
+            self.hid(thread);
         }
         let error = error.map(|error| match (&answer.text, &answer.thread_id) {
             (Some(_), Some(_)) => format!("{error} {TEXT_KEPT}"),
             _ => error,
         });
-        self.ended.push(AnswerEnd { answer, error });
+        self.ended.push(AnswerEnd {
+            answer,
+            replaced,
+            error,
+        });
     }
 }
 
@@ -619,9 +666,10 @@ pub fn answered(session: &mut Session, hub: &Arc<Hub>, key: &str, result: Result
         REGISTER => match result {
             Ok(_) => {
                 session.alerts.problem = None;
-                session
-                    .alerts
-                    .change(|kept| kept.registered = kept.endpoint.is_some());
+                session.alerts.change(|kept| {
+                    kept.registered = kept.endpoint.is_some();
+                    kept.signed_out = false;
+                });
                 if let Some(state) = &mut session.alerts.state {
                     state.registered = true;
                     state.problem = None;
@@ -661,19 +709,15 @@ fn opened(session: &mut Session, hub: &Arc<Hub>, key: &str, result: Result<Value
         }
     };
     // One that came since the question is told the next time.
-    let untold = |id: u64| {
-        let mut sent = state.sent.iter();
-        sent.any(|sent| sent.id == id && sent.received_at.is_none())
-    };
     session.alerts.change(|kept| {
         for had in &mut kept.had {
-            had.told |= !untold(had.id);
+            had.told |= state.knows(had.id);
         }
     });
     let now = Utc::now();
     let has_endpoint = session.alerts.kept.endpoint.is_some();
-    let missing = state.missing(session.alerts.kept.named, now);
-    let last = missing.last().map(|sent| sent.id);
+    let missing = state.missing(&session.alerts.kept.named, now);
+    let ids: Vec<u64> = missing.iter().map(|sent| sent.id).collect();
     let said = named_missing(&missing).filter(|_| has_endpoint && session.notices.on_screen());
     if key == OPEN {
         if has_endpoint {
@@ -686,9 +730,13 @@ fn opened(session: &mut Session, hub: &Arc<Hub>, key: &str, result: Result<Value
             Hub::later(hub, LATE, |app, _| look(&mut app.session, OPEN_AGAIN));
         }
     } else if key == OPEN_AGAIN
-        && let (Some(said), Some(last)) = (said, last)
+        && let Some(said) = said
     {
-        session.alerts.change(|kept| kept.named = last);
+        session.alerts.change(|kept| {
+            for id in ids {
+                push_within(&mut kept.named, id, KEPT);
+            }
+        });
         session.show_toast(said);
     }
     session.alerts.state = Some(state);
@@ -723,18 +771,31 @@ fn outcome(sent: &Sent, now: DateTime<Utc>) -> String {
 
 #[uniffi::export]
 impl Core {
-    /// The push app gave this phone an address; `p256dh` and `auth` encrypt for it.
-    pub fn push_endpoint(&self, url: String, p256dh: String, auth: String) {
-        let store = self.update(|app, _| {
-            let endpoint = Endpoint { url, p256dh, auth };
-            app.session.alerts.problem = None;
-            app.session
-                .alerts
-                .change(|kept| kept.endpoint = Some(endpoint));
-            register(&mut app.session);
-            app.session.alerts.store.clone()
+    /// The push app gave this phone an address; `p256dh` and `auth` encrypt for it. Gives the
+    /// notification to post when the server cannot learn a new one before Pluto opens.
+    pub fn push_endpoint(&self, url: String, p256dh: String, auth: String) -> Option<AlertNotice> {
+        let (store, notice) = self.update(|app, _| {
+            let session = &mut app.session;
+            let endpoint = Some(Endpoint { url, p256dh, auth });
+            session.alerts.problem = None;
+            let is_new = session.alerts.kept.endpoint != endpoint;
+            if is_new {
+                session.alerts.change(|kept| {
+                    kept.endpoint = endpoint;
+                    // The server knows the one before, where nothing arrives any more.
+                    kept.registered = false;
+                });
+            }
+            register(session);
+            let unheard = is_new && !session.net.online() && !session.notices.on_screen();
+            let notice = unheard.then(|| {
+                let say = "The push app gave this phone a new address, which the server learns when Pluto opens. No alert comes until then.";
+                about_alerts("Open Pluto to keep your alerts", say.to_owned())
+            });
+            (session.alerts.store.clone(), notice)
         });
         store.finish();
+        notice
     }
 
     /// The push app gives no address any more: the owner turned alerts off, or it says `why`,
@@ -761,11 +822,12 @@ impl Core {
         notice
     }
 
-    /// What a push says, decrypted, changes on the phone. It is kept once this returns: never
-    /// called on the interface's thread.
-    pub fn push_came(&self, text: String) -> PushShown {
+    /// What a push says, decrypted, changes on the phone. `can_post`: Android lets Pluto show
+    /// notifications; an alert that it hides did not reach its owner, and is not told to the server
+    /// as one that came. It is kept once this returns: never called on the interface's thread.
+    pub fn push_came(&self, text: String, can_post: bool) -> PushShown {
         let (store, shown) = self.update(|app, _| {
-            let shown = push_came(app, &text);
+            let shown = push_came(app, &text, can_post);
             (app.session.alerts.store.clone(), shown)
         });
         store.finish();
@@ -788,6 +850,15 @@ impl Core {
                 left: false,
             });
             give_answers(&mut app.session);
+        });
+    }
+
+    /// `answer` was given on a locked screen, where none is taken.
+    pub fn refuse_locked_answer(&self, answer: AlertAnswer) {
+        self.update(|app, _| {
+            let left = false;
+            let waiting = Answering { answer, left };
+            app.session.alerts.end(waiting, Some(LOCKED.to_owned()));
         });
     }
 
@@ -942,7 +1013,7 @@ fn test_line(test: Test, state: Option<&Alerts>) -> String {
     }
 }
 
-fn push_came(app: &mut crate::App, text: &str) -> PushShown {
+fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
     let session = &mut app.session;
     let is_ours = |session: &Session, environment: &str| {
         session.alerts.kept.endpoint.is_some()
@@ -954,7 +1025,7 @@ fn push_came(app: &mut crate::App, text: &str) -> PushShown {
             if !is_ours(session, &environment) {
                 return PushShown::Nothing;
             }
-            session.alerts.change(|kept| kept.registered = false);
+            session.alerts.lost_access();
             let say = "The server gives this phone no more access, so alerts have stopped. Open Pluto to sign in again.";
             let notice = about_alerts("Pluto was signed out", say.to_owned());
             return PushShown::Post { notice };
@@ -973,10 +1044,16 @@ fn push_came(app: &mut crate::App, text: &str) -> PushShown {
         }
         Some(Push::Alert(alert)) => *alert,
     };
-    if !is_ours(session, &alert.environment) || !session.alerts.had(alert.id, false) {
+    if !is_ours(session, &alert.environment) || session.alerts.kept.signed_out {
         return PushShown::Nothing;
     }
     let is_test = alert.kind == Kind::Test;
+    // On screen and connected, the app shows it already.
+    let on_screen = session.notices.on_screen() && session.net.online();
+    let is_seen = can_post || (on_screen && !is_test);
+    if !is_seen || !session.alerts.had(alert.id, false) {
+        return PushShown::Nothing;
+    }
     if is_test
         && matches!(
             session.alerts.test,
@@ -985,8 +1062,6 @@ fn push_came(app: &mut crate::App, text: &str) -> PushShown {
     {
         session.alerts.test = Some(Test::Came(alert.id));
     }
-    // On screen and connected, the app shows it already.
-    let on_screen = session.notices.on_screen() && session.net.online();
     if on_screen {
         look(session, REFRESH);
     }
@@ -1063,8 +1138,12 @@ mod tests {
         }
         push.to_string()
     }
+    /// What a push changes where Android shows the notifications.
+    fn came(core: &Core, push: String) -> PushShown {
+        core.push_came(push, true)
+    }
     fn posted(core: &Core, push: String) -> Option<AlertNotice> {
-        match core.push_came(push) {
+        match came(core, push) {
             PushShown::Post { notice } => Some(notice),
             _ => None,
         }
@@ -1086,19 +1165,19 @@ mod tests {
         let notice = posted(&core, push(5, json!({}))).expect("a notification");
         assert_eq!(notice.locked, "An agent needs you");
         assert!(notice.approve && notice.reply_declines && notice.attention);
-        assert_eq!(core.push_came(push(5, json!({}))), PushShown::Nothing);
+        assert_eq!(came(&core, push(5, json!({}))), PushShown::Nothing);
         // A newer one takes its place; an older one that comes late does not.
         assert!(posted(&core, push(7, json!({}))).is_some());
         assert!(posted(&core, push(6, json!({}))).is_none());
         let over = |id: u64| json!({"v": 1, "type": "over", "id": id}).to_string();
-        assert_eq!(core.push_came(over(5)), PushShown::Nothing);
+        assert_eq!(came(&core, over(5)), PushShown::Nothing);
         let thread_id = Some("a".to_owned());
-        assert_eq!(core.push_came(over(7)), PushShown::Cancel { thread_id });
+        assert_eq!(came(&core, over(7)), PushShown::Cancel { thread_id });
         // Told that it is over before it came.
-        assert_eq!(core.push_came(over(8)), PushShown::Nothing);
-        assert_eq!(core.push_came(push(8, json!({}))), PushShown::Nothing);
+        assert_eq!(came(&core, over(8)), PushShown::Nothing);
+        assert_eq!(came(&core, push(8, json!({}))), PushShown::Nothing);
         for push in ["", "{}", &push(9, json!({"environmentId": "elsewhere"}))] {
-            assert_eq!(core.push_came(push.to_owned()), PushShown::Nothing);
+            assert_eq!(came(&core, push.to_owned()), PushShown::Nothing);
         }
     }
 
@@ -1106,11 +1185,11 @@ mod tests {
     fn what_came_on_screen_and_was_left_unanswered_goes_when_it_is_answered_elsewhere() {
         let (core, _server) = alerted();
         core.set_foreground(true);
-        assert_eq!(core.push_came(push(5, json!({}))), PushShown::Nothing);
+        assert_eq!(came(&core, push(5, json!({}))), PushShown::Nothing);
         core.set_foreground(false);
         let over = json!({"v": 1, "type": "over", "id": 5}).to_string();
         let thread_id = Some("a".to_owned());
-        assert_eq!(core.push_came(over), PushShown::Cancel { thread_id });
+        assert_eq!(came(&core, over), PushShown::Cancel { thread_id });
     }
 
     /// Android shows the buttons under a folded notification too, which has a single line.
@@ -1143,7 +1222,7 @@ mod tests {
         let (core, server) = alerted();
         core.set_foreground(true);
         server.requests();
-        assert_eq!(core.push_came(push(5, json!({}))), PushShown::Nothing);
+        assert_eq!(came(&core, push(5, json!({}))), PushShown::Nothing);
         let (key, payload) = asked(&server).remove(0);
         assert_eq!(key, REFRESH);
         assert_eq!(payload["received"][0]["id"], 5);
@@ -1161,7 +1240,7 @@ mod tests {
     #[test]
     fn what_came_is_told_until_the_server_knows_it() {
         let (core, server) = alerted();
-        core.push_came(push(5, json!({})));
+        came(&core, push(5, json!({})));
         core.refresh_alerts();
         assert_eq!(asked(&server)[0].1["received"].as_array().unwrap().len(), 1);
         let row = |received: Option<&str>| {
@@ -1169,6 +1248,10 @@ mod tests {
                 "at": "2026-12-28T12:00:00.000Z", "sentAt": "2026-12-28T12:00:00.000Z",
                 "receivedAt": received}])
         };
+        // The server answered before it sent this one.
+        server.replies(&core, REFRESH, Ok(state(true, json!([]))));
+        core.refresh_alerts();
+        assert_eq!(asked(&server)[0].1["received"].as_array().unwrap().len(), 1);
         // It came after the server answered.
         server.replies(&core, REFRESH, Ok(state(true, row(None))));
         core.refresh_alerts();
@@ -1203,6 +1286,10 @@ mod tests {
         again();
         server.replies(&core, OPEN_AGAIN, Ok(state(true, lost(5))));
         assert_eq!(toast(), None);
+        // An older one, that the push service took later.
+        again();
+        server.replies(&core, OPEN_AGAIN, Ok(state(true, lost(4))));
+        assert!(toast().is_some());
     }
 
     #[test]
@@ -1240,6 +1327,88 @@ mod tests {
         assert_eq!(error.as_deref(), Some(UNREACHABLE));
         let server = online_with(&core, config());
         assert!(!keys(&server).iter().any(|key| key.starts_with(ANSWER)));
+    }
+
+    #[test]
+    fn the_end_of_an_answer_leaves_a_newer_alert_of_the_thread_alone() {
+        let (core, server) = alerted();
+        for result in [Ok(Value::Null), Err("This was answered already.")] {
+            posted(&core, push(5, json!({})));
+            core.answer_alert(answer(5, Some(true), None));
+            posted(&core, push(7, json!({})));
+            server.replies(&core, "alerts:answer:5", result);
+            assert!(core.take_answers().remove(0).replaced);
+            assert_eq!(core.hub.lock().session.alerts.kept.shown[0].id, 7);
+        }
+        core.answer_alert(answer(7, Some(true), None));
+        server.replies(&core, "alerts:answer:7", Ok(Value::Null));
+        assert!(!core.take_answers().remove(0).replaced);
+    }
+
+    #[test]
+    fn an_answer_given_on_a_locked_screen_is_refused_and_its_text_kept() {
+        let (core, server) = alerted();
+        core.refuse_locked_answer(answer(5, None, Some("the second one")));
+        let error = core.take_answers().remove(0).error.unwrap();
+        assert!(
+            error.starts_with(LOCKED) && error.ends_with(TEXT_KEPT),
+            "{error}"
+        );
+        assert_eq!(keys(&server), [""; 0]);
+    }
+
+    #[test]
+    fn what_android_does_not_show_did_not_arrive() {
+        let (core, server) = alerted();
+        core.refresh_alerts();
+        server.requests();
+        server.replies(&core, REFRESH, Ok(state(true, json!([]))));
+        assert_eq!(
+            core.push_came(push(5, json!({})), false),
+            PushShown::Nothing
+        );
+        core.refresh_alerts();
+        assert_eq!(asked(&server)[0].1["received"], json!([]));
+        // Allowed again, the same alert shows; the app itself needs no notification.
+        assert!(posted(&core, push(5, json!({}))).is_some());
+        core.set_foreground(true);
+        core.push_came(push(6, json!({})), false);
+        assert_eq!(core.hub.lock().session.alerts.kept.had.len(), 2);
+        let test = json!({"kind": "test", "threadId": null, "answers": {}});
+        assert_eq!(core.push_came(push(7, test), false), PushShown::Nothing);
+        assert_eq!(core.hub.lock().session.alerts.kept.had.len(), 2);
+    }
+
+    #[test]
+    fn a_new_address_is_no_registration_until_the_server_has_it() {
+        let (core, server) = alerted();
+        let gives = |url: &str| core.push_endpoint(url.into(), "public".into(), "auth".into());
+        assert_eq!(gives("https://push.example/a"), None);
+        assert!(core.alerts_view().registered);
+        server.replies(&core, REGISTER, Ok(Value::Null));
+        assert_eq!(gives("https://push.example/b"), None);
+        assert!(!core.alerts_view().registered);
+        server.replies(&core, REGISTER, Ok(Value::Null));
+        assert!(core.alerts_view().registered);
+        server.hangs_up(&core);
+        assert_eq!(gives("https://push.example/b"), None);
+        let notice = gives("https://push.example/c").unwrap();
+        assert_eq!(notice.title, "Open Pluto to keep your alerts");
+        assert!(!core.alerts_view().registered);
+        core.set_foreground(true);
+        assert_eq!(gives("https://push.example/d"), None);
+    }
+
+    #[test]
+    fn many_threads_keep_the_latest_notifications() {
+        let (core, _server) = alerted();
+        for id in 1..=SHOWN as u64 + 1 {
+            let more = json!({"threadId": format!("thread {id}")});
+            assert!(posted(&core, push(id, more)).is_some());
+        }
+        let hub = core.hub.lock();
+        let shown = &hub.session.alerts.kept.shown;
+        assert_eq!((shown.len(), shown[0].id), (SHOWN, 2));
     }
 
     #[test]
@@ -1297,9 +1466,16 @@ mod tests {
         let out = json!({"v": 1, "type": "signedOut", "environmentId": "here"}).to_string();
         assert_eq!(posted(&core, out).unwrap().title, "Pluto was signed out");
         assert!(!core.alerts_view().registered);
+        // What the push service still held.
+        assert_eq!(came(&core, push(4, json!({}))), PushShown::Nothing);
+        endpoint(&core);
+        server.replies(&core, REGISTER, Ok(Value::Null));
+        assert!(posted(&core, push(4, json!({}))).is_some());
         core.disconnect();
         assert!(!core.alerts_view().has_endpoint);
-        assert_eq!(core.push_came(push(5, json!({}))), PushShown::Nothing);
+        let kept = core.hub.lock().session.alerts.kept.clone();
+        assert!(kept.had.is_empty() && kept.shown.is_empty());
+        assert_eq!(came(&core, push(5, json!({}))), PushShown::Nothing);
         drop(server);
     }
 
@@ -1336,7 +1512,8 @@ mod tests {
             });
             kept.server = Some("here".into());
             kept.registered = true;
-            kept.named = 3;
+            kept.signed_out = true;
+            kept.named = vec![3, 5];
             kept.shown = vec![Shown {
                 thread: None,
                 id: 4,

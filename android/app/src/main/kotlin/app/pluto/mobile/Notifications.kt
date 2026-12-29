@@ -31,6 +31,8 @@ object Notifications {
     const val CONNECTION = "connection"
     // The intent extra naming the thread a notification opens.
     const val THREAD = "app.pluto.mobile.thread"
+    // As many as the core remembers (`alerts.rs`).
+    private const val MOST = 40
 
     fun channels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -52,6 +54,14 @@ object Notifications {
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
+
+    // Whether Android shows what is posted of the threads: its owner may have
+    // taken the permission back, or closed that channel alone.
+    fun canPost(context: Context): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        return manager.areNotificationsEnabled() &&
+            manager.getNotificationChannelCompat(THREADS)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
     // Opens Pluto, on `thread` when given.
     fun open(context: Context, thread: String?): PendingIntent {
@@ -88,20 +98,22 @@ object Notifications {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
         AnswerService.actions(context, notice).forEach(notification::addAction)
-        notify(context, notice.threadId, notification)
+        notify(context, idOf(notice.threadId), notification)
     }
 
     // The answer is on its way: its notification can be answered no more.
     fun sending(context: Context, answer: AlertAnswer) =
-        notify(context, answer.threadId, builder(context, answer.threadId, answer.title, "Sending your answer…").setSilent(true))
+        notify(context, idOf(answer.threadId), builder(context, answer.threadId, answer.title, "Sending your answer…").setSilent(true))
 
     fun answered(context: Context, end: AnswerEnd) {
-        val (answer, error) = end
+        val (answer, error) = end.answer to end.error
         if (error == null) {
-            NotificationManagerCompat.from(context).cancel(idOf(answer.threadId))
+            if (!end.replaced) NotificationManagerCompat.from(context).cancel(idOf(answer.threadId))
         } else {
+            // Beside the newer alert of its thread, which waits for its own answer.
+            val id = if (end.replaced) "answer ${answer.id}".hashCode() else idOf(answer.threadId)
             val style = NotificationCompat.BigTextStyle().bigText(error)
-            notify(context, answer.threadId, builder(context, answer.threadId, answer.title, error).setStyle(style))
+            notify(context, id, builder(context, answer.threadId, answer.title, error).setStyle(style))
         }
     }
 
@@ -114,10 +126,19 @@ object Notifications {
             .setAutoCancel(true)
             .setContentIntent(open(context, thread))
 
-    private fun notify(context: Context, thread: String?, notification: NotificationCompat.Builder) {
+    private fun notify(context: Context, id: Int, notification: NotificationCompat.Builder) {
         if (!allowed(context)) return
+        val manager = NotificationManagerCompat.from(context)
+        makeRoom(manager, id)
         @Suppress("MissingPermission")
-        NotificationManagerCompat.from(context).notify(idOf(thread), notification.build())
+        manager.notify(id, notification.build())
+    }
+
+    // Beyond fifty notifications of an app, Android drops the next one without
+    // a word: the oldest leaves instead.
+    private fun makeRoom(manager: NotificationManagerCompat, id: Int) {
+        val others = manager.activeNotifications.filter { it.id != id && !it.isOngoing }
+        others.sortedBy { it.postTime }.dropLast(MOST - 1).forEach { manager.cancel(it.id) }
     }
 
     // One notification per thread, and one for the connection: a newer event
@@ -127,7 +148,7 @@ object Notifications {
             val notification = builder(context, notice.threadId, notice.title, notice.body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(notice.body))
                 .setCategory(if (notice.attention) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
-            notify(context, notice.threadId, notification)
+            notify(context, idOf(notice.threadId), notification)
         }
     }
 
@@ -145,6 +166,12 @@ object Notifications {
         val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
         runCatching { context.startActivity(intent) }
             .onFailure { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+    }
+
+    // Android's page of Pluto's own notifications.
+    fun openSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        runCatching { context.startActivity(intent) }
     }
 
     // Android's page of another application, whose limits only its owner lifts.

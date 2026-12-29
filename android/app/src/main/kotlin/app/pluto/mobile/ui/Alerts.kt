@@ -43,6 +43,11 @@ fun AlertsPage() {
             val app = push.app
             if (app != null) {
                 SetToggle("bell", app.name, true, detail = statusOf(view, push)) { model.work { model.push.stop() } }
+                if (!remember(model.revision) { Notifications.canPost(context) }) {
+                    SetRow("bell-off", "Android hides Pluto's notifications", detail = "Allow them and their “Threads” category, or no alert shows", danger = true) {
+                        Notifications.openSettings(context)
+                    }
+                }
                 if (!remember(model.revision, app) { Notifications.unrestricted(context, app.id) }) {
                     SetRow("battery", "Battery limits", detail = "Let ${app.name} run without them, or Android may stop it while the phone sleeps") {
                         Notifications.openAppPage(context, app.id)

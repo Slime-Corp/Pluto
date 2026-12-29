@@ -11,6 +11,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -40,13 +41,18 @@ class AnswerService : Service() {
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE else 0,
         )
         val answer = intent?.let(::answerOf)
-        // From Android 12 on, the system asks to unlock before it starts this.
-        if (answer == null || getSystemService(KeyguardManager::class.java).isDeviceLocked) {
+        if (answer == null) {
             stopWhenDone()
             return START_NOT_STICKY
         }
         val model = (application as PlutoApplication).model
         model.answers = this
+        // From Android 12 on, the system asks to unlock before it starts this.
+        if (getSystemService(KeyguardManager::class.java).isDeviceLocked) {
+            waiting += answer.id
+            model.core.refuseLockedAnswer(answer)
+            return START_NOT_STICKY
+        }
         model.network.need(Need.Answer, true)
         // The connection that the app left behind may be dead without knowing it.
         if (!model.onScreen && waiting.isEmpty()) {
@@ -109,6 +115,9 @@ class AnswerService : Service() {
         ): NotificationCompat.Action {
             val intent = Intent(context, AnswerService::class.java)
                 .setAction(kind)
+                // Two alerts of one thread are two intents for Android: the button of an older
+                // notification never answers for the newer.
+                .setData(Uri.parse("pluto:alert/${notice.id}"))
                 .putExtra(ALERT, notice.id.toLong())
                 .putExtra(Notifications.THREAD, notice.threadId)
                 .putExtra(TITLE, notice.title)

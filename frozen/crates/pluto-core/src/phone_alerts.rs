@@ -229,13 +229,23 @@ impl Alerts {
         }
     }
 
-    /// Those that never came, after the one of number `named`, the oldest first. A test is not one:
-    /// whoever asked for it saw that it did not come.
-    pub fn missing(&self, named: u64, now: DateTime<Utc>) -> Vec<&Sent> {
+    /// Those that never came, but for the ones already `named`, the oldest first. A test is not
+    /// one: whoever asked for it saw that it did not come.
+    pub fn missing(&self, named: &[u64], now: DateTime<Utc>) -> Vec<&Sent> {
+        let is_told = |sent: &Sent| named.contains(&sent.id) || sent.kind == Kind::Test;
         self.sent
             .iter()
-            .filter(|sent| sent.id > named && sent.kind != Kind::Test && sent.is_missing(now))
+            .filter(|sent| !is_told(sent) && sent.is_missing(now))
             .collect()
+    }
+
+    /// Whether the server knows that the phone had the alert `id`, or keeps it no more. One newer
+    /// than all that it says came while it answered.
+    pub fn knows(&self, id: u64) -> bool {
+        match self.sent.iter().find(|sent| sent.id == id) {
+            Some(sent) => sent.received_at.is_some(),
+            None => self.sent.iter().any(|sent| sent.id > id),
+        }
     }
 
     /// The figures of the last seven days, the tests included.
@@ -396,7 +406,7 @@ mod tests {
                 (8, "On its way", 1, json!({})),
             ],
         );
-        let missing = alerts.missing(1, now);
+        let missing = alerts.missing(&[1], now);
         let ids: Vec<u64> = missing.iter().map(|sent| sent.id).collect();
         assert_eq!(ids, [3, 5]);
         assert_eq!(
