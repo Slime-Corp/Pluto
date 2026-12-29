@@ -175,6 +175,19 @@ fn the_kept_direction_is_built_and_not_the_one_looked_at() {
 }
 
 #[test]
+fn a_title_without_room_is_left_out() {
+    let titled = |width: f32| {
+        let size = Vec2::new(width, 800.0);
+        let (mut client, _browser) = opened_in(size, "design:narrow", json!({"builds": []}));
+        client.steps(2);
+        client.picture(&format!("library-title-{width}"));
+        client.shows("Shop front")
+    };
+    assert!(titled(WIDE.x));
+    assert!(!titled(776.0), "not letter by letter over the page");
+}
+
+#[test]
 fn a_design_whose_direction_is_kept_opens_on_its_page() {
     let (mut client, _browser) = opened("design:kept", directions(Some("quiet.html")));
     assert_eq!(live_pages(&mut client), 1);
