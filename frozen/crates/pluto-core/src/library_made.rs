@@ -183,6 +183,43 @@ impl Whole {
             forms: forms(&value["exports"]),
         })
     }
+
+    /// The file of that name, or the first without a name.
+    pub fn file(&self, name: Option<&str>) -> Option<&File> {
+        match name {
+            Some(name) => self.files.iter().find(|file| file.name == name),
+            None => self.files.first(),
+        }
+    }
+
+    /// What it can be saved as while `file` shows: that file in each of its forms, then all of them.
+    pub fn saves(&self, file: Option<&str>) -> Vec<Save> {
+        let of_file = self.file(file).into_iter().flat_map(|file| {
+            file.forms.iter().map(|form| Save {
+                file: Some(file.name.clone()),
+                form: form.clone(),
+                label: match form {
+                    Form::File => file.title(),
+                    form => form.label().to_owned(),
+                },
+            })
+        });
+        let whole = self.forms.iter().map(|form| Save {
+            file: None,
+            form: form.clone(),
+            label: form.label().to_owned(),
+        });
+        of_file.chain(whole).collect()
+    }
+}
+
+/// One way to save a thing made.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Save {
+    /// The file it is of; all of them without one.
+    pub file: Option<String>,
+    pub form: Form,
+    pub label: String,
 }
 
 /// A file that the server gives at an address of its own, for an hour.
@@ -288,6 +325,14 @@ impl Versions {
             older: value["older"].as_u64().unwrap_or_default() as usize,
             can_restore: value["canRestore"] == true,
         })
+    }
+
+    /// Those to choose from beside what is there now. The last page published is what is there; a
+    /// design may have been changed since its last version was kept.
+    pub fn earlier(&self, is_design: bool) -> &[Version] {
+        self.listed
+            .get(usize::from(!is_design)..)
+            .unwrap_or_default()
     }
 
     /// What to say in place of an empty list.
@@ -405,6 +450,22 @@ mod tests {
         assert_eq!(forms, ["One HTML file", "PDF", "docx"]);
         assert_eq!(whole.files[1].file_type.label(), "music");
         assert_eq!(whole.forms, [Form::Zip]);
+        let saves = |file| -> Vec<_> {
+            let saves = whole.saves(file).into_iter();
+            saves.map(|save| (save.file, save.label)).collect()
+        };
+        let html = |label: &str| (Some("index.html".to_owned()), label.to_owned());
+        let zip = (None, "All its files (ZIP)".to_owned());
+        let first = [
+            html("One HTML file"),
+            html("PDF"),
+            html("docx"),
+            zip.clone(),
+        ];
+        assert_eq!(saves(None), first);
+        let score = (Some("score.mid".to_owned()), "score.mid".to_owned());
+        assert_eq!(saves(Some("score.mid")), [score, zip.clone()]);
+        assert_eq!(saves(Some("gone.html")), [zip]);
     }
 
     #[test]
@@ -481,6 +542,10 @@ mod tests {
         let changes: Vec<_> = changes.iter().map(Option::as_deref).collect();
         let first = format!("index.html, {} and 23 more", one_line("a\nb.css"));
         assert_eq!(changes, [Some(first.as_str()), Some("index.html"), None]);
+        // The last page published is what is there now.
+        assert_eq!(versions.earlier(true).len(), 3);
+        assert_eq!(versions.earlier(false).len(), 2);
+        assert_eq!(Versions::default().earlier(false), []);
         assert_eq!(Versions::read(&json!({"older": 1})), None);
     }
 

@@ -29,6 +29,7 @@ mod views;
 // The pages and sheets, each with its own `impl Core` block.
 mod diff;
 mod library;
+mod library_made;
 mod licenses;
 mod memory;
 mod notices;

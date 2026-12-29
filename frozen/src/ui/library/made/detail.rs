@@ -3,7 +3,7 @@
 
 use chrono::Utc;
 use eframe::egui::{Id, Key, Pos2, Rect, Ui, Vec2};
-use pluto_core::library_made::{Call, Form, Given, Made, Version, Versions, Whole};
+use pluto_core::library_made::{Call, Given, Made, Save, Version, Versions, Whole};
 use serde_json::Value;
 
 use super::views::View;
@@ -82,11 +82,12 @@ impl Detail {
 
     /// The file that shows, among those of the first view's version.
     pub(super) fn shown_file(&self) -> Option<&pluto_core::library_made::File> {
-        let files = &self.whole.as_ref()?.files;
-        match &self.file {
-            Some(name) => files.iter().find(|file| file.name == *name),
-            None => files.first(),
-        }
+        self.whole.as_ref()?.file(self.file.as_deref())
+    }
+
+    fn saves(&self) -> Vec<Save> {
+        let whole = self.whole.as_ref();
+        whole.map_or(Vec::new(), |whole| whole.saves(self.file.as_deref()))
     }
 
     fn version(&self, id: &str) -> Option<&Version> {
@@ -232,7 +233,7 @@ impl App {
         }
     }
 
-    fn export_made(&mut self, file: Option<String>, to: Form) {
+    fn export_made(&mut self, save: Save) {
         let Some(open) = &self.library.made.open else {
             return;
         };
@@ -240,8 +241,8 @@ impl App {
         let number = self.ask_made(Call::Export {
             id,
             version,
-            file,
-            to,
+            file: save.file,
+            to: save.form,
         });
         if let Some(open) = &mut self.library.made.open {
             open.exporting = Some(number);
@@ -313,7 +314,7 @@ impl App {
         } else {
             "Save as\u{2026}"
         };
-        let can_save = listens && !busy && !saves(open).is_empty();
+        let can_save = listens && !busy && !open.saves().is_empty();
         let save = Button::new(words, Look::Primary).icon("download");
         let save = button(ui, save.enabled(can_save), "save");
         if can_save && save.clicked() {
@@ -500,8 +501,8 @@ impl App {
                 }
             }
             Wish::Chosen(Of::Save, at) => {
-                if let Some((file, form, _)) = saves(open).into_iter().nth(at) {
-                    self.export_made(file, form);
+                if let Some(save) = open.saves().into_iter().nth(at) {
+                    self.export_made(save);
                 }
             }
         }
@@ -516,24 +517,6 @@ enum Wish {
     Restore(String),
     /// The item of a menu at this place.
     Chosen(Of, usize),
-}
-
-/// Each thing that it can be saved as: the file it is of, the form, and how it is called.
-fn saves(open: &Detail) -> Vec<(Option<String>, Form, String)> {
-    let mut saves = Vec::new();
-    if let Some(file) = open.shown_file() {
-        for form in &file.forms {
-            let label = match form {
-                Form::File => file.title(),
-                form => form.label().to_owned(),
-            };
-            saves.push((Some(file.name.clone()), form.clone(), label));
-        }
-    }
-    for form in open.whole.iter().flat_map(|whole| &whole.forms) {
-        saves.push((None, form.clone(), form.label().to_owned()));
-    }
-    saves
 }
 
 impl Detail {
@@ -588,23 +571,18 @@ impl Detail {
                 items
             }
             Of::Save => {
-                let saves = saves(self).into_iter().enumerate();
-                let item = |(at, (.., label)): (usize, (_, _, String))| {
-                    Item::new(at.to_string(), label).icon("download")
+                let item = |(at, save): (usize, Save)| {
+                    Item::new(at.to_string(), save.label).icon("download")
                 };
-                saves.map(item).collect()
+                self.saves().into_iter().enumerate().map(item).collect()
             }
         }
     }
 
-    /// The versions to choose from beside "Now". The last page published is what shows now; a design
-    /// may have been changed since its last version was kept.
+    /// The versions to choose from beside "Now".
     fn earlier(&self) -> &[Version] {
-        let listed = self.versions.as_ref().map(|told| &told.listed);
-        let first = usize::from(!self.made.is_design);
-        listed
-            .and_then(|listed| listed.get(first..))
-            .unwrap_or_default()
+        let told = self.versions.as_ref();
+        told.map_or(&[], |told| told.earlier(self.made.is_design))
     }
 
     /// The version at this place of the menu; none for now.
