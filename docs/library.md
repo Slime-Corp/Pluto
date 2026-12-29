@@ -52,8 +52,9 @@ the phone, and a design prepared by the server. [Its rules](rules/the-librarys-k
 - **How.** On the server, `packages/contracts/src/libraryMade.ts` and `apps/server/src/library/made/`. The list is read from what
   exists: the design projects, and the pages that conversations published. The list, the export and the versions are on the phone too;
   the comments and two versions side by side stay on the computer.
-- **Built**: the list, the export, the versions and their restore, on the server, in `pluto-core` and on both clients. What
-  the server holds to is in its `PLUTO.md`, *What agents made*. **Left**: the comments, on the computer.
+- **Built**: the list, the export, the versions and their restore, on the server, in `pluto-core` and on both clients; the
+  comments, on the server and on the computer. [Its rules](rules/what-agents-made.md); what the server holds to is in its
+  `PLUTO.md`, *What agents made*.
 - **A restore is refused rather than lose a file** that Git does not hold as it is: one that is ignored, in a repository of its
   own, or that a filter or a line's end changes on its way into Git.
 
@@ -93,9 +94,15 @@ drew it, and says a plan's limit with who else can draw. [Its rules](rules/the-l
 
 ### LB5 — A project's look, three directions, and "Build it"
 
-- **Delivers.** The look of a code project (its colours, fonts and components) read into a `DESIGN.md`, and used by the sheet; three
-  directions from one request ([DW4](design-and-web.md#dw4--three-directions-1-session)); a design handed to a code project in a new thread,
-  then compared with what was built.
+Built on 2026-12-29, on the server, in `pluto-core` and on both clients. [Its rules](rules/looks-and-directions.md),
+[what was measured](measurements.md#looks-directions-and-build-it); what falls short is in the [debt](debt.md).
+
+- **The look of a project** is the `DESIGN.md` of its folder. The sheet says whether there is one, shows it, or has an agent read it in
+  the code; the owner then sees what it found beside what the project says, and writes it with one press.
+- **Three directions** of one request ([DW4](design-and-web.md#dw4--three-directions-1-session)) show as stills side by side, one is kept, the
+  others stay.
+- **"Build it"** hands a copy of the design to a project, in a new conversation that the owner sends. The agent compares what it
+  built with `compare_with_design`, and the design's page shows both.
 
 ### LB6 — Local plugins and Blender (3D, print, render, live window)
 

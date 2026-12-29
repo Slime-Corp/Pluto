@@ -9,27 +9,27 @@ use crate::app::Page;
 use crate::preview::FakeBrowser;
 use crate::ui::settings_parts::testing::{Client, Sent};
 
-const WIDE: Vec2 = Vec2::new(1280.0, 800.0);
+pub(super) const WIDE: Vec2 = Vec2::new(1280.0, 800.0);
 const NARROW: Vec2 = Vec2::new(480.0, 800.0);
 
-fn made(id: &str, title: &str) -> Value {
+pub(super) fn made(id: &str, title: &str) -> Value {
     json!({"id": id, "source": if id.starts_with("design") { "design" } else { "published" },
         "title": title, "kind": "Website", "type": "page", "at": "2026-12-01T10:00:00.000Z",
         "space": "code", "projectId": "p", "projectTitle": "Shop", "threadId": "t1",
         "threadTitle": "First ideas"})
 }
 
-fn list(made: &[Value]) -> Value {
+pub(super) fn list(made: &[Value]) -> Value {
     json!({"made": made, "total": made.len(), "all": made.len()})
 }
 
-fn whole(one: Value) -> Value {
+pub(super) fn whole(one: Value) -> Value {
     json!({"made": one, "exports": ["zip"], "files": [
         {"name": "index.html", "type": "page", "sizeBytes": 9, "exports": ["html", "pdf", "image"]},
         {"name": "prices.xlsx", "type": "sheet", "sizeBytes": 9, "exports": ["file"]}]})
 }
 
-fn versions(ids: &[&str], can_restore: bool) -> Value {
+pub(super) fn versions(ids: &[&str], can_restore: bool) -> Value {
     let each = ids.iter().map(|id| {
         json!({"id": id, "at": "2026-12-01T10:00:00.000Z", "threadTitle": "First ideas",
             "changed": [format!("{id}.html")], "changedCount": 1})
@@ -39,9 +39,14 @@ fn versions(ids: &[&str], can_restore: bool) -> Value {
 
 /// The client on the Library's page of a server that lists what was made, which has not yet.
 fn waiting(size: Vec2) -> Client {
-    let mut client = Client::new("library-made:", size, None);
+    let capabilities = json!({"libraryKinds": true, "libraryMade": true, "libraryComments": true});
+    waiting_on("library-made:", size, capabilities)
+}
+
+/// The same on a server of these `capabilities`; `prefix` begins the keys that the test looks at.
+pub(super) fn waiting_on(prefix: &'static str, size: Vec2, capabilities: Value) -> Client {
+    let mut client = Client::new(prefix, size, None);
     let app = client.app();
-    let capabilities = json!({"libraryKinds": true, "libraryMade": true});
     app.state.config["environment"]["capabilities"] = capabilities;
     let at = "2026-12-01T10:00:00Z";
     let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 2,
@@ -50,11 +55,14 @@ fn waiting(size: Vec2) -> Client {
             "updatedAt": at, "modelSelection": {"instanceId": "codex", "model": "gpt-6"}}]}});
     app.state.shell(&shell).expect("the shell loads");
     client.steps(3);
-    assert_eq!(
-        client.sent(),
-        [],
-        "nothing is followed while the page is away"
+    let kinds = Sent::Stream(
+        "libraryKinds.subscribe",
+        "library-kinds:live".into(),
+        json!({}),
     );
+    let mut sent = client.sent();
+    sent.retain(|sent| *sent != kinds);
+    assert_eq!(sent, [], "nothing is followed while the page is away");
     client.app().open_library();
     let kinds = json!({"row": [], "off": [], "phone": [], "shapes": []});
     client.answer("library-kinds:live", Ok(kinds));
@@ -79,7 +87,7 @@ fn listed(size: Vec2, made: &[Value]) -> Client {
 }
 
 /// The design of `made` open, with the versions `ids`.
-fn opened(ids: &[&str]) -> Client {
+pub(super) fn opened(ids: &[&str]) -> Client {
     opened_as("design:p", ids)
 }
 
@@ -100,7 +108,7 @@ fn opened_as(id: &str, ids: &[&str]) -> Client {
 
 /// The key and the input of the one request of `method` among `sent`.
 #[track_caller]
-fn key_of(sent: &[Sent], method: &str) -> (String, Value) {
+pub(super) fn key_of(sent: &[Sent], method: &str) -> (String, Value) {
     let mut found = sent.iter().filter_map(|sent| match sent {
         Sent::Request(sent, key, input) if *sent == method => Some((key.clone(), input.clone())),
         _ => None,
@@ -111,7 +119,7 @@ fn key_of(sent: &[Sent], method: &str) -> (String, Value) {
 }
 
 #[track_caller]
-fn asked(client: &mut Client, method: &str) -> (String, Value) {
+pub(super) fn asked(client: &mut Client, method: &str) -> (String, Value) {
     key_of(&client.sent(), method)
 }
 
@@ -434,12 +442,12 @@ fn two_versions_show_side_by_side_each_with_its_own_address() {
 }
 
 /// The answer to `libraryMade.open`: the file `name` at an address of its own.
-fn given(name: &str, address: usize) -> Value {
+pub(super) fn given(name: &str, address: usize) -> Value {
     json!({"relativeUrl": format!("/api/library/{address}/{name}"), "name": name})
 }
 
 /// The design open on its page, which the test's browser shows.
-fn showing() -> (Client, FakeBrowser) {
+pub(super) fn showing() -> (Client, FakeBrowser) {
     let mut client = opened(&["c", "b", "a"]);
     let (preview, browser) = FakeBrowser::new();
     client.app().preview.engine = Some(preview);

@@ -70,7 +70,7 @@ private fun Step(thread: String, step: AnswerStep) {
         })
         is AnswerOpens.Pages -> ({ model.nav.openSheet(Sheet.Research(opens.research, pages = true)) })
         is AnswerOpens.LookAgain -> ({
-            model.core.lookAgain(opens.research)
+            model.core.lookForQuotesAgain(opens.research)
             model.nav.back()
         })
         null -> memory?.let { { model.nav.openSheet(Sheet.RememberedMenu(it)) } }

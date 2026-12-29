@@ -101,7 +101,7 @@ impl App {
             Some(Asked::Open(Opens::Pages(research))) => {
                 self.write_research(&research, Press::Pages);
             }
-            Some(Asked::Open(Opens::LookAgain(research))) => self.look_again(&research),
+            Some(Asked::Open(Opens::LookAgain(research))) => self.look_for_quotes_again(&research),
             Some(Asked::Page(url)) => ui.ctx().open_url(egui::OpenUrl::new_tab(url)),
             Some(Asked::Correct(memory)) => self.correct_remembered(&memory),
             Some(Asked::Undo(change)) => self.change_remembered(Call::Undo { change }),

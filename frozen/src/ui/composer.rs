@@ -2980,7 +2980,12 @@ impl App {
         match result {
             Ok(value) => {
                 send.set_attachments(value["attachments"].clone());
-                self.start_turn(send);
+                let command = send.message["commandId"].as_str().map(str::to_owned);
+                if !self.start_turn(send)
+                    && let Some(command) = command
+                {
+                    self.comments_unsent(&command, None);
+                }
             }
             Err(error) => {
                 let (key, thread) = (send.send_key(), send.thread_id.clone());
@@ -3009,6 +3014,10 @@ impl App {
 
     /// A message that did not go comes back to its composer, and says why.
     fn refused_send(&mut self, key: &str, thread: &str, error: &str) {
+        let command = key.strip_prefix("command:");
+        if command.is_some_and(|command| self.comments_unsent(command, Some(error))) {
+            return;
+        }
         let is_design = self.held_for(key) == Some(DRAFT);
         let given_back = self.unsend(key, thread);
         match is_design {

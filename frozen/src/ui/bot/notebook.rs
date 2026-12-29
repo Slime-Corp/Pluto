@@ -12,7 +12,7 @@ use crate::app::App;
 use crate::theme;
 use crate::ui::request_wait::takes_presses;
 use crate::ui::scheduled_tasks::parts::{
-    Dialog, GAP, Said, label, note, read_only, text_area, warning,
+    Dialog, GAP, Said, TEXT_MAX, label, note, read_only, text_area, warning,
 };
 
 pub(super) const NOTEBOOK: &str = "Bot notebook";
@@ -189,6 +189,7 @@ impl App {
                     Id::new("bot-notebook-now"),
                     "What it holds now",
                     &book.text,
+                    TEXT_MAX,
                 );
             }
             if !book.path.is_empty() {

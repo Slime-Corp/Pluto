@@ -1,6 +1,6 @@
 //! What agents made (`pluto_core::library_made`): the list, searched and filtered, then one of
 //! them with its files, its versions and what it can be saved as. Two versions side by side and
-//! comments are on the computer.
+//! comments are on the computer. `library_design.rs` holds what there is beside it.
 //!
 //! The list is followed only while one of its pages shows. A page that an agent wrote is never
 //! drawn here: the server draws its picture, and the phone's browser opens the page itself, at an
@@ -30,7 +30,7 @@ const LIVE: &str = "library-made:live";
 const LIST: &str = "library-made:list";
 /// What the names of its pictures start with, among the session's images.
 const PICTURE: &str = "made:";
-const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
+pub const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
 const LOST: &str = "The connection dropped.";
 const MAYBE_DONE: &str =
     "The connection dropped before the server answered, which may have done it all the same.";
@@ -51,6 +51,24 @@ pub struct Things {
     /// What the screen is to do next, once.
     page: Option<String>,
     file: Option<MadeSaved>,
+}
+
+impl Things {
+    /// The page of one of them shows, over the list's.
+    pub fn is_one_shown(&self) -> bool {
+        self.showing > 1
+    }
+
+    /// The file chosen in the open one; none for its first.
+    pub fn chosen_file(&self) -> Option<&str> {
+        self.open.as_ref()?.file.as_deref()
+    }
+
+    pub fn show_first_file(&mut self) {
+        if let Some(open) = &mut self.open {
+            open.file = None;
+        }
+    }
 }
 
 /// The one whose page is open.
@@ -129,11 +147,14 @@ fn ask(session: &mut Session, call: Call) {
 }
 
 /// Asks what the open one is now.
-fn read_open(session: &mut Session) {
+fn read_open(session: &mut Session, hub: Option<&Arc<Hub>>) {
     let Some(open) = &session.made.open else {
         return;
     };
     let (id, version) = (open.made.id.clone(), open.version.clone());
+    if let Some(hub) = hub {
+        crate::library_design::read(session, hub, &id);
+    }
     ask(session, Call::Versions { id: id.clone() });
     ask(session, Call::Get { id, version });
 }
@@ -145,8 +166,8 @@ pub fn answered(session: &mut Session, hub: &Arc<Hub>, key: &str, result: &Resul
         // One that ends says it too: the list is read once more, then stands as it is.
         session.made.shelf.changed();
         // The page of the open one is over that of the list, which stays.
-        if result.is_ok() && session.made.showing > 1 {
-            read_open(session);
+        if result.is_ok() && session.made.is_one_shown() {
+            read_open(session, Some(hub));
         }
     } else if key == LIST {
         session.made.shelf.answered(result);
@@ -240,7 +261,7 @@ fn restored(session: &mut Session, id: &str, result: &Result<Value, String>) {
             session.show_toast("Restored as a new version");
             session.made.shelf.changed();
             if shows {
-                read_open(session);
+                read_open(session, None);
             }
         }
         Err(why) => {
@@ -491,7 +512,7 @@ impl Open {
     }
 }
 
-fn open(session: &mut Session, made: Option<Made>, folder: String) {
+fn open(session: &mut Session, hub: &Arc<Hub>, made: Option<Made>, folder: String) {
     let restored = session.made.calls.values().filter_map(|call| match call {
         Call::Restore { id, .. } => Some(id),
         _ => None,
@@ -511,7 +532,7 @@ fn open(session: &mut Session, made: Option<Made>, folder: String) {
     });
     session.made.page = None;
     session.made.file = None;
-    read_open(session);
+    read_open(session, Some(hub));
 }
 
 #[uniffi::export]
@@ -606,21 +627,18 @@ impl Core {
 
     /// Opens the page of one of the list. What is brought for it to be saved goes under `folder`.
     pub fn open_made(&self, id: String, folder: String) {
-        self.update(|app, _| {
+        self.update(|app, hub| {
             let session = &mut app.session;
             let made = session.made.shelf.made().iter().find(|made| made.id == id);
-            open(session, made.cloned(), folder);
+            open(session, hub, made.cloned(), folder);
         });
     }
 
     /// The same for a page that is known by its id alone, as the report of a research.
     pub fn open_made_page(&self, id: String, folder: String) {
-        self.update(|app, _| {
-            open(
-                &mut app.session,
-                Some(Made::page(id, String::new())),
-                folder,
-            );
+        self.update(|app, hub| {
+            let made = Made::page(id, String::new());
+            open(&mut app.session, hub, Some(made), folder);
         });
     }
 
@@ -630,7 +648,7 @@ impl Core {
 
     /// Asks again after a failure.
     pub fn read_made_again(&self) {
-        self.update(|app, _| read_open(&mut app.session));
+        self.update(|app, hub| read_open(&mut app.session, Some(hub)));
     }
 
     /// Chooses the file at `place` of `MadeView::files`.
@@ -651,7 +669,7 @@ impl Core {
                 let earlier = (place as usize).checked_sub(1);
                 let version = earlier.and_then(|at| open.earlier().get(at));
                 open.version = version.map(|version| version.id.clone());
-                read_open(&mut app.session);
+                read_open(&mut app.session, None);
             }
         });
     }
@@ -701,6 +719,32 @@ impl Core {
 }
 
 impl Core {
+    /// The open one, with the version and the file that are chosen.
+    pub(crate) fn shown_made(&self) -> Option<(String, Option<String>, Option<String>)> {
+        self.read(|app| {
+            let open = app.session.made.open.as_ref()?;
+            Some((
+                open.made.id.clone(),
+                open.version.clone(),
+                open.file.clone(),
+            ))
+        })
+    }
+
+    /// Turns to the file `name`, as it is now, and asks for the address of its page.
+    pub(crate) fn show_made_file(&self, name: String) {
+        self.update(|app, _| {
+            let session = &mut app.session;
+            if let Some(open) = &mut session.made.open {
+                open.file = Some(name);
+                if open.version.take().is_some() {
+                    read_open(session, None);
+                }
+            }
+        });
+        self.show_made_page();
+    }
+
     /// Asks one thing at a time of the open one.
     fn start_made(&self, busy: &'static str, call: impl FnOnce(&Open) -> Option<Call>) {
         self.update(|app, _| {

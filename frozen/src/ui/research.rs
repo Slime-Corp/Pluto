@@ -215,7 +215,7 @@ impl App {
     }
 
     /// Looks again for the quotes whose page could not be read.
-    pub(crate) fn look_again(&mut self, id: &str) {
+    pub(crate) fn look_for_quotes_again(&mut self, id: &str) {
         let Some(call) = self.researches.find(id).map(Research::look_again) else {
             return;
         };

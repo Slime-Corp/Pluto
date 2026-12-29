@@ -177,7 +177,7 @@ fn its_report_and_what_is_left_for_its_quotes_are_under_the_answer() {
     ];
     assert_eq!(steps(), opens);
     server.requests();
-    core.look_again(bees());
+    core.look_for_quotes_again(bees());
     let (_, method, payload) = asked(&server);
     assert_eq!(
         (method, payload),

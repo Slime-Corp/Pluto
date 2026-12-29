@@ -35,8 +35,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
     notebook and its rights are done; its conversation (now) and its memory use CH3's. PH3, alerts that arrive on the phone,
     is built and waits for [a week on the owner's](mobile.md#checked-by-hand).
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
-    (done), then LB5 (now); and LB2, the versions, the export and the list of what was made (done), then the comments
-    (now); LB4, the spreadsheets, 3D objects and videos (done), then LB6 (local plugins and Blender 3D/print/render/live
+    (done), then LB5, looks, directions and "Build it" (done); and LB2, the versions, the export, the list of what was made and the comments on it (done);
+    LB4, the spreadsheets, 3D objects and videos (done), then LB6 (local plugins and Blender 3D/print/render/live
     window, now), LB7 (Blender 3D video and audio, plus Audio kind) and LB8 (Office `.docx`/`.pptx` and local LibreOffice
     plugin), framed on 2026-12-29 ([rules](rules/local-plugins.md)).
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
@@ -49,6 +49,16 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
   chats locked, tasks started by an event), on the server and in `pluto-core`, still before uwui.
 - **Refused by the owner that day**: also building the large screens that wait for uwui
   ([the list](chat.md#what-waits)); the computer alone, without the phone.
+
+## The chat beyond CH5
+
+**CH6 through CH8 and a Typst LB6 plugin follow CH5 before uwui**, on desktop and phone together (owner, 2026-12-29),
+[framed, none built](chat-beyond.md#milestones-after-ch5): clean-up, guided setup, honest usage, always-on web search
+with offline switch and `Deep research` rename (CH6); sandboxed Poppler/Tesseract OCR, audio/video STT, Snowball FR/EN
+FTS5 in a separate Pluto DB and a 1-at-a-time Heavy-Job Coordinator (CH7); bidirectional `ChatGuard` and standalone
+read-only MCP connectors for Obsidian, Zotero, RSS/Atom and read-only GitHub (CH8), under [its rules](rules/chat-beyond.md).
+A one-day voice trial runs separately; rich Canvas editing, duplex voice and bulk history import stay deferred;
+multi-model compare and true at-rest encrypted locked chats stay unified in [C8](plan/c8-what-the-drawings-add.md).
 
 ## Open milestones
 

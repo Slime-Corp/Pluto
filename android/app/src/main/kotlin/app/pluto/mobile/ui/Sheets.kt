@@ -55,6 +55,8 @@ private fun title(sheet: Sheet): String = when (sheet) {
     is Sheet.Design -> sheet.title
     Sheet.MadeSaves -> "Save as"
     Sheet.MadeRestore -> "Restore this version?"
+    Sheet.MadeBuild -> "Build it in"
+    Sheet.DesignLook -> "Its look"
     Sheet.Project -> "Project"
     Sheet.Workspace -> "Workspace"
     Sheet.Branch -> ""
@@ -164,6 +166,8 @@ private fun SheetBody(sheet: Sheet) {
         is Sheet.Design -> DesignChoiceSheet(sheet.choice)
         Sheet.MadeSaves -> MadeSavesSheet()
         Sheet.MadeRestore -> MadeRestoreSheet()
+        Sheet.MadeBuild -> MadeBuildSheet()
+        Sheet.DesignLook -> DesignLookSheet()
         Sheet.Project -> ProjectSheet()
         Sheet.Workspace -> WorkspaceSheet()
         Sheet.Branch -> BranchSheet()

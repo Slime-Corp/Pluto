@@ -1,10 +1,12 @@
 //! What agents made (docs/library.md): the designs and the published pages that the server lists,
-//! the files of each, and what a client asks of them. `shelf` holds the list that a client shows.
+//! the files of each, and what a client asks of them. `shelf` holds the list that a client shows,
+//! `comments` what the owner says of one.
 //!
 //! The list is read from the server and kept nowhere. Its titles are written by agents and by the
 //! pages that they made: each is drawn on one line, and a character that would not show is named.
 //! A type or an export that this version does not know is kept as it came, and shown by its name.
 
+pub mod comments;
 pub mod shelf;
 
 use chrono::{DateTime, Utc};
@@ -445,6 +447,32 @@ pub enum Call {
         id: String,
         version: String,
     },
+    /// The comments on it, whatever the version; the three after it answer with them too.
+    Comments {
+        id: String,
+    },
+    AddComment {
+        id: String,
+        comment: Box<comments::Written>,
+    },
+    ChangeComment {
+        id: String,
+        comment: String,
+        text: String,
+    },
+    RemoveComment {
+        id: String,
+        comment: String,
+    },
+    /// Those to send, for one message (`comments::Batch`).
+    GatherComments {
+        id: String,
+    },
+    /// The message `message` was refused: its comments are to send again.
+    ReleaseComments {
+        id: String,
+        message: String,
+    },
 }
 
 impl Call {
@@ -457,6 +485,12 @@ impl Call {
             Self::Export { .. } => "libraryMade.export",
             Self::Versions { .. } => "libraryMade.versions",
             Self::Restore { .. } => "libraryMade.restore",
+            Self::Comments { .. } => "libraryMade.comments",
+            Self::AddComment { .. } => "libraryMade.addComment",
+            Self::ChangeComment { .. } => "libraryMade.changeComment",
+            Self::RemoveComment { .. } => "libraryMade.removeComment",
+            Self::GatherComments { .. } => "libraryMade.gatherComments",
+            Self::ReleaseComments { .. } => "libraryMade.releaseComments",
         }
     }
 
@@ -472,7 +506,16 @@ impl Call {
         };
         match self {
             Self::List(ask) => ask.payload(),
-            Self::Picture { id } | Self::Versions { id } => json!({"id": id}),
+            Self::Picture { id }
+            | Self::Versions { id }
+            | Self::Comments { id }
+            | Self::GatherComments { id } => json!({"id": id}),
+            Self::AddComment { id, comment } => json!({"id": id, "comment": comment.to_json()}),
+            Self::ChangeComment { id, comment, text } => {
+                json!({"id": id, "comment": comment, "text": text.trim()})
+            }
+            Self::RemoveComment { id, comment } => json!({"id": id, "comment": comment}),
+            Self::ReleaseComments { id, message } => json!({"id": id, "messageId": message}),
             Self::Get { id, version } => of(id, version, &None),
             Self::Open { id, version, file } => of(id, version, file),
             Self::Export {
@@ -698,6 +741,23 @@ mod tests {
                 },
                 "libraryMade.export",
                 json!({"id": "design:p1", "file": "a b.html", "to": "pdf"}),
+            ),
+            (
+                Call::ChangeComment {
+                    id: id(),
+                    comment: "c1".into(),
+                    text: " Bigger\n".into(),
+                },
+                "libraryMade.changeComment",
+                json!({"id": "design:p1", "comment": "c1", "text": "Bigger"}),
+            ),
+            (
+                Call::ReleaseComments {
+                    id: id(),
+                    message: "m1".into(),
+                },
+                "libraryMade.releaseComments",
+                json!({"id": "design:p1", "messageId": "m1"}),
             ),
         ] {
             assert_eq!((call.method(), call.payload()), (method, payload));

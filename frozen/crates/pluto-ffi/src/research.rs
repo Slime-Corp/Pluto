@@ -290,7 +290,7 @@ impl Core {
     }
 
     /// Looks again for the quotes whose page could not be read.
-    pub fn look_again(&self, id: String) {
+    pub fn look_for_quotes_again(&self, id: String) {
         self.update(|app, _| {
             let session = &mut app.session;
             let known = session.research.known.as_ref();
