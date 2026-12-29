@@ -254,6 +254,16 @@ fn responses_without_text_starts_with_the_call() {
 }
 
 #[test]
+fn responses_call_to_a_tool_of_a_namespace() {
+    let mut named = reply(true);
+    named.tool.as_mut().unwrap().name = "mcp__t3_code.code_run".into();
+    let output = &responses::response(&named)["output"];
+    let call = output.as_array().unwrap().last().unwrap();
+    assert_eq!(call["namespace"], "mcp__t3_code");
+    assert_eq!(call["name"], "code_run");
+}
+
+#[test]
 fn ollama_lines_with_a_tool() {
     let reply = reply(true);
     let lines = ollama::lines(&reply);

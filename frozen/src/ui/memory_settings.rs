@@ -649,6 +649,9 @@ impl App {
     }
 
     pub(crate) fn apply_memory(&mut self, id: &str, action: RowAction) {
+        if self.apply_chat_tools(id, &action) {
+            return;
+        }
         match action {
             RowAction::Toggle(on) if id == "memory-enabled" => {
                 self.change_memory(&MemoryScope::Main, MemoryChange::Enabled(on));
