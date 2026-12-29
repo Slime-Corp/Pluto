@@ -1582,6 +1582,8 @@ impl State {
                 }
                 self.refresh_subagent_requests();
             }
+            Some("thread.removed")
+                if is_bots_wake(item["threadId"].as_str().unwrap_or_default()) => {}
             Some("thread.removed") => {
                 let id = item["threadId"].as_str().unwrap_or_default();
                 self.thread_changes(id, None, sequence);
@@ -2421,7 +2423,11 @@ mod tests {
         state.shell(&changed).unwrap();
         let ids = state.threads.iter().map(|thread| thread.id.as_str());
         assert_eq!(ids.collect::<Vec<_>>(), ["bot:1"]);
-        assert_eq!(state.shell_sequence, Some(2));
+        let removed = json!({"kind":"thread.removed","sequence":3,"threadId":"bot:alone:1"});
+        state.shell(&removed).unwrap();
+        // It left no list: nothing is to be counted again, and its id is not kept.
+        assert!(state.left.is_empty());
+        assert_eq!(state.shell_sequence, Some(3));
     }
 
     #[test]
