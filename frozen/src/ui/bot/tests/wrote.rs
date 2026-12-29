@@ -4,7 +4,7 @@
 use eframe::egui::Vec2;
 use serde_json::{Value, json};
 
-use super::conversation::talking;
+use super::conversation::{MODEL, talking};
 use super::wakes::{chosen, settings, with};
 use super::{NARROW, STREAM, WIDE, ago, asked, opened, stays_inside, told, usable};
 use crate::app::Page;
@@ -49,10 +49,21 @@ fn state(fewer: bool) -> Value {
 
 /// The conversation: a question, its answer, then the two messages of no turn.
 fn conversation(size: Vec2, state: Value) -> Client {
+    let said = [
+        ("u", Some("r"), "Watch the chair"),
+        ("a", Some("r"), "I watch it."),
+        ("w1", None, NEWS),
+        ("w2", None, IDEA),
+    ];
+    conversation_of(size, state, &said)
+}
+
+/// A conversation of these messages: the id of each, its turn, its text.
+fn conversation_of(size: Vec2, state: Value, said: &[(&str, Option<&str>, &str)]) -> Client {
     let mut client = talking();
     client.harness.set_size(size);
     client.answer(STREAM, Ok(state));
-    let said = |place: usize, id: &str, run: Option<&str>, text: &str| {
+    let item = |(place, &(id, run, text)): (usize, &(&str, Option<&str>, &str))| {
         let kind = if id == "u" {
             "user_message"
         } else {
@@ -68,9 +79,7 @@ fn conversation(size: Vec2, state: Value) -> Client {
     let projection = json!({"thread": {"id": "bot"},
         "runs": [{"id": "r", "threadId": "bot", "ordinal": 1, "status": "completed",
             "startedAt": ago(60)}],
-        "visibleTurnItems": [said(0, "u", Some("r"), "Watch the chair"),
-            said(1, "a", Some("r"), "I watch it."), said(2, "w1", None, NEWS),
-            said(3, "w2", None, IDEA)]});
+        "visibleTurnItems": said.iter().enumerate().map(item).collect::<Vec<_>>()});
     client.receive(Event::Data(
         Route::Thread("bot".into()),
         json!({"kind": "snapshot", "snapshotSequence": 1, "projection": projection}),
@@ -118,18 +127,31 @@ fn a_message_of_its_own_says_what_woke_it_what_it_read_and_what_it_cost() {
 
 #[test]
 fn it_opens_under_the_name_of_the_bot_and_not_of_the_model_that_answers_there() {
-    let named = |state| {
-        let client = conversation(WIDE, state);
-        client
-            .texts()
-            .iter()
-            .filter(|(text, _)| text == "Bot")
-            .count()
+    let named = |said: &[(&str, Option<&str>, &str)], name: &str| {
+        let client = conversation_of(WIDE, state(false), said);
+        let texts = client.texts();
+        texts.iter().filter(|(text, _)| text == name).count()
     };
-    let mut answers = state(false);
-    answers["wrote"] = json!([]);
+    let asked = ("u", Some("r"), "Watch the chair");
+    let answer = ("a", Some("r"), "I watch it.");
+    let answers = [asked, answer];
+    let (bot, by_model) = (named(&answers, "Bot"), named(&answers, MODEL));
+    // The composer names it too.
+    assert_eq!(by_model, 2);
     // Each has its own: no question separates them from what comes before.
-    assert_eq!(named(state(false)), named(answers) + 2);
+    let both = [asked, answer, ("w1", None, NEWS), ("w2", None, IDEA)];
+    assert_eq!(named(&both, "Bot"), bot + 2);
+    // So has one whose why is not known: not yet, or no more.
+    let unknown = [asked, answer, ("w0", None, NEWS)];
+    assert_eq!(named(&unknown, "Bot"), bot + 1);
+    // The rest of an answer that it came in the middle of is of the model again: what was before
+    // is folded with the turn's work.
+    let rest = ("b", Some("r"), "And the table.");
+    let between = [asked, answer, ("w1", None, NEWS), rest];
+    assert_eq!(
+        (named(&between, "Bot"), named(&between, MODEL)),
+        (bot + 1, by_model)
+    );
 }
 
 #[test]

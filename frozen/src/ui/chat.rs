@@ -952,9 +952,12 @@ impl App {
                     turn_answered = false;
                     None
                 }
-                Row::Assistant { message, .. } if !turn_answered || self.bot_wrote(message) => {
-                    turn_answered = true;
-                    Some(message.id.as_str())
+                Row::Assistant { message, .. } => {
+                    let by_itself = self.bot_wrote(message);
+                    let opens = by_itself || !turn_answered;
+                    // What it came in the middle of goes on under the model's name.
+                    turn_answered = !by_itself;
+                    opens.then_some(message.id.as_str())
                 }
                 _ => None,
             })

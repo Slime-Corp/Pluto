@@ -10,6 +10,8 @@ use crate::ui::settings_parts::testing::{Client, Sent};
 
 const TALK: &str = "Write to it";
 const TITLE: &str = "Bot of the workshop";
+/// The model of each thread.
+pub(super) const MODEL: &str = "opus";
 const OPEN: &str = "bot.openConversation";
 
 fn talks(paused: bool) -> Value {
@@ -27,7 +29,8 @@ fn with_a_conversation() -> Client {
     client.app().state.config = config;
     let thread = |id: &str, project: &str, title: &str| {
         json!({"id": id, "projectId": project, "title": title, "createdAt": ago(90),
-            "updatedAt": ago(5), "latestUserMessageAt": ago(5)})
+            "updatedAt": ago(5), "latestUserMessageAt": ago(5),
+            "modelSelection": {"instanceId": "claude", "model": MODEL}})
     };
     let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 3,
         "projects": [

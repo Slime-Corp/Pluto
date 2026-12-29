@@ -23,12 +23,10 @@ const TEXT: f32 = 84.0;
 const LINE: f32 = 18.0;
 
 impl App {
-    /// Whether the Bot wrote `message` by itself: it is then of no turn.
+    /// Whether the Bot wrote `message` by itself: it is then of no turn. Why it did may be unknown,
+    /// not told yet or no more.
     pub(crate) fn bot_wrote(&self, message: &Message) -> bool {
-        let state = self.bot.state.as_ref();
-        message.run_id.is_none()
-            && state.is_some_and(|state| state.wrote(&message.id).is_some())
-            && self.bot_context()
+        message.run_id.is_none() && self.bot_context()
     }
 
     /// The line under the message `id` of the conversation, when the Bot wrote it by itself.
