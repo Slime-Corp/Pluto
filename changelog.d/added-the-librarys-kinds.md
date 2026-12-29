@@ -1,0 +1,1 @@
+- The Library, on the desktop and on the phone: fourteen kinds of things to ask an agent for, from a prototype to a poster. Each takes a size and the look of a project, and the agent receives them. On the desktop the kinds can be moved, taken off and put back, and new ones made, which show on the phone too. It needs a server that has the Library.

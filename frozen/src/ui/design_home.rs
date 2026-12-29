@@ -21,6 +21,7 @@
 //! which kinds there are: `sheet` is the page's part for it. The six kinds and the steps here are
 //! for the others.
 
+mod sent;
 mod sheet;
 
 use std::sync::mpsc::Receiver;
@@ -34,9 +35,11 @@ use serde_json::{Value, json};
 use crate::app::{App, Page};
 use crate::model::ModelSelection;
 use crate::theme::{self, Weight, font};
-use crate::ui::attachments::{ComposerFile, ComposerImage};
+use crate::ui::drafts::ComposerDraft;
 use crate::ui::settings_parts::wrapped;
 use crate::ui::widgets;
+pub(crate) use sent::DRAFT;
+use sent::Launched;
 use sheet::{Choosing, Opened, Preparing};
 
 const WIDTH: f32 = 720.0;
@@ -94,15 +97,17 @@ pub(crate) struct DesignHome {
     error: Option<String>,
     /// The thread the session was opened from.
     source: Option<Source>,
-    /// What is chosen on a server that keeps the Library, its open menu, the design that it makes
-    /// ready, and what one that it refused held.
+    /// The designs whose thread the server was asked to start.
+    launched: Vec<Launched>,
+    /// What is chosen on a server that keeps the Library, its open menu, and the design that it
+    /// makes ready.
     sheet: Sheet,
     menu: Option<Opened>,
     preparing: Option<Preparing>,
-    given_back: Option<(Vec<ComposerImage>, Vec<ComposerFile>)>,
 }
 
 /// The thread a design session was opened from.
+#[derive(Clone)]
 struct Source {
     thread_id: String,
     title: String,
@@ -131,12 +136,13 @@ struct Creating {
     within: Option<(String, String)>,
     title: String,
     brief: String,
+    /// The brief as it was typed, and the references.
+    held: ComposerDraft,
     model: Value,
     stage: Stage,
     /// Initialize Git once the profile is written.
     init_git: bool,
-    /// The references: images to persist, and uploaded files.
-    uploads: Vec<Value>,
+    /// The references that are uploaded.
     files: Vec<Value>,
 }
 
@@ -179,6 +185,13 @@ fn expand_home(path: &str) -> String {
     }
 }
 
+impl DesignHome {
+    /// A design is made ready: until it has its thread, another waits.
+    fn is_busy(&self) -> bool {
+        self.creating.is_some() || self.preparing.is_some()
+    }
+}
+
 impl App {
     /// The New design screen for a session beside `thread`: it works in
     /// `design/` of the thread's directory, and its brief points at the thread.
@@ -193,17 +206,23 @@ impl App {
         let Some(root) = root else {
             return;
         };
-        self.design_home = DesignHome {
-            source: Some(Source {
-                thread_id: thread.id.clone(),
-                title: thread.title.clone(),
-                project_id: thread.project_id.clone(),
-                root: root.trim_end_matches('/').to_owned(),
-            }),
-            sheet: std::mem::take(&mut self.design_home.sheet),
-            ..DesignHome::default()
-        };
         self.open_design_home();
+        self.take_back_design();
+        if self.design_home.is_busy() {
+            let why = "Another design is being created. Ask again once its thread is there.";
+            self.notify(crate::ui::toasts::Kind::Warning, why);
+            return;
+        }
+        // What was typed for another design, or was refused, stays to be sent or erased.
+        let home = &mut self.design_home;
+        home.source = Some(Source {
+            thread_id: thread.id.clone(),
+            title: thread.title.clone(),
+            project_id: thread.project_id.clone(),
+            root: root.trim_end_matches('/').to_owned(),
+        });
+        home.folder.clear();
+        home.folder_edited = false;
     }
 
     pub(crate) fn open_design_home(&mut self) {
@@ -214,6 +233,7 @@ impl App {
     /// The New design screen in the main area.
     pub(crate) fn design_home_page(&mut self, ui: &mut Ui, area: Rect) {
         ui.painter().rect_filled(area, 0.0, theme::background());
+        self.take_back_design();
         self.begin_sheet(ui);
         self.take_incoming_images();
         // `None` on a server without the Library: the page is then made of the six kinds here.
@@ -307,6 +327,7 @@ impl App {
             card.min + Vec2::new(16.0, 14.0),
             Pos2::new(card.right() - 16.0, card.bottom() - 56.0 - strip),
         );
+        let busy = self.design_home.is_busy();
         let placeholder = match &asked {
             Some(kind) if kind.hint.is_empty() => "What is it for?".to_owned(),
             Some(kind) => format!("{}…", kind.hint),
@@ -320,6 +341,8 @@ impl App {
             editor,
             egui::TextEdit::multiline(&mut self.design_home.brief)
                 .id_salt("design-home-brief")
+                // The page is emptied once the design has its thread.
+                .interactive(!busy)
                 .frame(egui::Frame::NONE)
                 .font(font(15.0, Weight::Regular))
                 .text_color(theme::foreground())
@@ -330,7 +353,7 @@ impl App {
                 )
                 .desired_width(editor.width()),
         );
-        if self.design_home.brief.is_empty() && !response.has_focus() {
+        if self.design_home.brief.is_empty() && !busy && !response.has_focus() {
             response.request_focus();
         }
         // The references below the brief, as in the composer.
@@ -477,7 +500,6 @@ impl App {
             Pos2::new(card.right() - 12.0 - 32.0, row_y - 1.0),
             Vec2::splat(32.0),
         );
-        let busy = self.design_home.creating.is_some() || self.design_home.preparing.is_some();
         let has_place = match in_library {
             true => asked.is_some() && self.library_listens(),
             false => !self.design_home.folder.trim().is_empty(),
@@ -774,10 +796,12 @@ impl App {
             Pos2::new(folder_row.right() - browse_width - 8.0, folder_row.bottom()),
         );
         let before = self.design_home.folder.clone();
+        let busy = self.design_home.is_busy();
         let typed = ui.put(
             field,
             egui::TextEdit::singleline(&mut self.design_home.folder)
                 .id_salt("design-home-folder")
+                .interactive(!busy)
                 .frame(egui::Frame::NONE)
                 .font(font(13.0, Weight::Regular))
                 .text_color(theme::muted_foreground())
@@ -830,9 +854,7 @@ impl App {
                 return;
             }
         };
-        let uploads = crate::ui::attachments::upload_payload(&self.composer_images);
-        self.composer_images.clear();
-        self.composer_files.clear();
+        let held = self.held_design();
         let home = &mut self.design_home;
         let cwd = expand_home(home.folder.trim().trim_end_matches('/'));
         let brief = home.brief.trim().to_owned();
@@ -916,7 +938,7 @@ impl App {
             model: model.clone(),
             stage,
             init_git,
-            uploads: uploads.clone(),
+            held: held.clone(),
             files: files.clone(),
         };
         match existing {
@@ -999,8 +1021,10 @@ impl App {
         if creating.stage != Stage::Git
             && let Err(error) = result
         {
-            self.design_home.creating = None;
-            self.design_home.error = Some(format!("Could not create the design: {error}"));
+            if let Some(creating) = self.design_home.creating.take() {
+                let why = format!("Could not create the design: {error}");
+                self.give_design_back(creating.held, why);
+            }
             return true;
         }
         if matches!(creating.stage, Stage::Project(_)) {
@@ -1047,14 +1071,11 @@ impl App {
             before: Vec::new(),
             message: input,
             launch: true,
-            uploads: creating.uploads,
+            uploads: crate::ui::attachments::upload_payload(&creating.held.images),
             redirect: None,
         };
         send.set_attachments(Value::Array(creating.files));
-        self.start_turn(send);
-        self.mark_design_project(&creating.cwd);
-        self.design_home = DesignHome::default();
-        self.select_thread(Some(thread_id));
+        self.launch_design(send, creating.held, &creating.cwd);
         true
     }
 }

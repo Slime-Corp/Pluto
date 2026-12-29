@@ -102,6 +102,9 @@ pub fn looks<'a>(
     looks
 }
 
+/// A design that was asked for, under its own id.
+pub struct Asked((Value, String));
+
 impl Sheet {
     /// Turns to the kind `id`; the other choices stay.
     pub fn turn_to(&mut self, id: &str) {
@@ -220,9 +223,15 @@ impl Sheet {
         payload
     }
 
-    /// The design has its thread: the same words asked again are another design.
-    pub fn started(&mut self) {
-        self.asked = None;
+    /// The design has its thread: the same words asked again are another design. What is returned
+    /// has them ask for the same one, should the thread not start after all.
+    pub fn started(&mut self) -> Option<Asked> {
+        self.asked.take().map(Asked)
+    }
+
+    /// The thread of `asked` did not start.
+    pub fn did_not_start(&mut self, asked: Asked) {
+        self.asked = Some(asked.0);
     }
 }
 

@@ -9,7 +9,7 @@ scripts/rules.py             # checks the pages; scripts/check.sh runs it
 ```
 
 The pages so far: [the checks and CI](checks.md), [following T3 Code](following-t3-code.md),
-[what a chat's agent is given](a-chats-agent.md). For any other topic, the
+[the Library's kinds](the-librarys-kinds.md), [what a chat's agent is given](a-chats-agent.md). For any other topic, the
 [older records of decisions](../adr/README.md#topics-without-a-page), the ADRs, still rule: that table names them. The
 milestone that touches a topic writes its page from them, then takes its row out of the table. They are never all
 written at once: much would describe a client about to be replaced.

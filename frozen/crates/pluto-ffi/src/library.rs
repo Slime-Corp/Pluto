@@ -136,10 +136,12 @@ fn told(library: &mut Library, result: &Result<Value, String>) {
     match state {
         Ok(state) => {
             library.state = Some(state);
+            library.followed = true;
             library.failure = None;
         }
         Err(failure) => {
-            library.followed = result.is_ok();
+            // "Try again" asks for it anew.
+            library.followed = false;
             library.failure = Some(failure);
         }
     }
