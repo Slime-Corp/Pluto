@@ -291,6 +291,8 @@ pub struct LibraryView {
 pub enum DesignChoice {
     Size,
     Look,
+    /// Engine chosen for this use when local plugins offer two or more engines.
+    Engine,
     /// One of the kind's own choices.
     Own {
         id: String,
@@ -308,6 +310,7 @@ impl From<DesignChoice> for Word {
         match choice {
             DesignChoice::Size => Self::Size,
             DesignChoice::Look => Self::Look,
+            DesignChoice::Engine => Self::Engine,
             DesignChoice::Own { id } => Self::Choice(id),
             DesignChoice::Drawer => Self::Drawer,
             DesignChoice::Setting { id } => Self::Setting(id),
@@ -320,6 +323,7 @@ impl From<Word> for DesignChoice {
         match word {
             Word::Size => Self::Size,
             Word::Look => Self::Look,
+            Word::Engine => Self::Engine,
             Word::Choice(id) => Self::Own { id },
             Word::Drawer => Self::Drawer,
             Word::Setting(id) => Self::Setting { id },

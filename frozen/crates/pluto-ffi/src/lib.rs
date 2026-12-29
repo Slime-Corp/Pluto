@@ -37,6 +37,7 @@ mod library_made;
 mod licenses;
 mod memory;
 mod notices;
+mod plugins;
 mod projects;
 mod remembered;
 mod settings;
