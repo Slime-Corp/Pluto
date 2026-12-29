@@ -298,6 +298,17 @@ The server's own share depends on what it did before, not on the browser. Most o
 five minutes is the browser of the owner's profile, which T3 does not stop
 ([debt](debt.md)); swapped memory is not counted.
 
+These figures are Chromium's. Brave Origin takes its place on Linux in the server's next version;
+the two compared by themselves, without the server or a client, on 2026-12-28, medians of five runs with
+other work on up to 15 % of the processor:
+
+| What | Chromium | Brave Origin |
+|---|---|---|
+| Start to the first page, a profile that lasts | 151 ms | 219 ms |
+| Animated page, frames a second | 51 | 51 |
+| Memory (PSS), a tab of a profile that lasts | 455 MB | 472 MB |
+| Memory (PSS), a private tab | 411 MB | 385 MB |
+
 ## The server on T3 v0.1.17
 
 The server's next version, `pluto-0.1.17` at `efe4a1f126`, on 2026-12-24 (Stage A),

@@ -29,8 +29,9 @@ under the tag `archive/harness-2026-12-28`.
   it, not because it exists.
 - **Nothing runs, polls or draws while there is nothing to do**, in the client.
 - **The owner's data is never lost**: a backup before each migration, atomic writes in the client.
-- **Nothing leaves the machine of Pluto's own accord**: only the agents' own traffic, and an
-  answer's safe images and link icons.
+- **Nothing leaves the machine of Pluto's own accord**: only the agents' own traffic, an
+  answer's safe images and link icons, and the lists by which the server's browser blocks ads and
+  dangerous files, asked of Brave.
 - **No real provider turn in automated checks.**
 - **Every step in daily use**: the owner works with Pluto at the end of each milestone.
 

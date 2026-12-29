@@ -78,8 +78,8 @@ The others (the frame bench, the measures, fuzzing, the icons) are in the README
 - The client's writes are atomic. The owner's database is copied before a migration.
 - Pluto's own code never looks for, reads, logs or keeps another program's credentials; T3's usage readers run only for
   an agent that the owner allowed. Secrets are typed by the owner.
-- Nothing leaves the machine of Pluto's own accord: no telemetry, no update check without consent. One exception: an
-  answer's safe images and link icons.
+- Nothing leaves the machine of Pluto's own accord: no telemetry, no update check without consent. Two exceptions: an
+  answer's safe images and link icons; the lists by which the server's browser blocks ads, asked of Brave.
 - Each provider's terms are honoured: Pluto reaches it by its official CLI, by a sign-in that it offers to third-party
   applications, or by a key ([ADR-0020](docs/adr/0020-the-chat.md)). Its web services are never scraped.
 
