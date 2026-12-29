@@ -12,10 +12,12 @@ use std::time::Duration;
 
 uniffi::setup_scaffolding!();
 
+mod answer_traces;
 mod asks;
 mod attachments;
 mod badge;
 mod catalog;
+mod chat_spaces;
 mod compose;
 mod icons;
 mod images;
@@ -43,10 +45,12 @@ mod usage;
 mod usage_access;
 mod waiting;
 
+pub use answer_traces::AnswerLine;
 pub use badge::Badge;
 pub use compose::Target;
 pub use library::DesignChoice;
 pub use markdown::{Block, BlockKind, Span};
+pub use remembered::MemoryText;
 pub use session::Net;
 pub use views::*;
 
@@ -69,6 +73,15 @@ pub struct App {
         String,
         std::collections::BTreeMap<String, pluto_core::requests::DraftAnswer>,
     >,
+}
+
+impl App {
+    /// Applies what the connection brought; true once it ended.
+    fn drain(&mut self, hub: &Arc<Hub>, remembered: bool) -> bool {
+        let ended = self.session.drain(hub, remembered);
+        chat_spaces::prepare(&mut self.session, &self.drafts);
+        ended
+    }
 }
 
 pub struct Hub {

@@ -131,15 +131,11 @@ are in the [measurements](measurements.md#a-chats-agent), what falls short in th
 Done on 2026-12-29: what is remembered, by whom it is written and who receives it are now [rules](rules/memory.md); the figures
 are in the [measurements](measurements.md#the-memory), what falls short in the [debt](debt.md#the-server).
 
-### CH4 — An answer that shows what it did (2 sessions, both clients)
+### CH4 — An answer that shows what it did, done
 
-- **Delivers.** Under an answer, one line: sources, memories used and kept, old chats read,
-  calculations, files made, what failed. Opened: each source, each memory corrected or undone, each
-  file. What the background writer kept, marked in the chat it comes from. On the phone, the same,
-  search in messages, and the versions of a conversation grouped as one chat.
-- **Where.** What it says is computed in `pluto-core`; each client only draws it.
-- **Measured.** Nothing drawn and nothing waking with it on screen; the frame bench's long thread no
-  slower.
+Done on 2026-12-29: what the line says, and from what, are now [rules](rules/under-a-chats-answer.md); the figures are in the
+[measurements](measurements.md#the-line-under-an-answer), what falls short in the [debt](debt.md#the-server). The phone has
+the same line, the search in messages, a conversation's versions as one chat, and makes the chat space and its projects.
 
 ### CH5 — Research whose quotes are checked (2 sessions, both)
 
@@ -153,7 +149,7 @@ are in the [measurements](measurements.md#the-memory), what falls short in the [
 
 ## Order
 
-CH1 to CH3, done. Then CH4 and CH5, now, before uwui: the [plan](PLAN.md#the-chat-the-bot-and-the-library) says why.
+CH1 to CH4, done. Then CH5, now, before uwui: the [plan](PLAN.md#the-chat-the-bot-and-the-library) says why.
 CH5 waits for the versions and the export of the [Library](library.md#milestones) (LB2).
 
 ## What waits
@@ -176,11 +172,7 @@ CH5 waits for the versions and the export of the [Library](library.md#milestones
 
 ## What the chat asks of the phone
 
-CH4 and CH5 bring what is under [the phone's screens](mobile-interface.md):
+CH4 brought what is under [the phone's screens](mobile-interface.md) but for these, left to CH5:
 
-- mathematics drawn, not shown as code;
-- search in messages, and a jump to the message;
-- the versions of a conversation grouped as one chat (the grouping goes to `pluto-core`);
-- the line under an answer, its sources and memories, with undo;
-- the chat space created from the phone, and its projects, with their own memories (CH4);
+- mathematics drawn, not shown as code: the desktop's library in the app, once the owner agrees to it;
 - the research's plan corrected, its progress, a notice when it ends.

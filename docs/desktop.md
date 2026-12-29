@@ -67,7 +67,7 @@ colour while they type. They want nothing that they did not ask for in sight.
 - **Under a message**, when the pointer or the focus is there: its hour, a copy, and what can be done from it (change
   it and keep both versions, go back to before it, ask again, go on in a copy). The place is kept, so nothing moves.
 - **Under an answer**: what it used and kept
-  ([CH4](chat.md#ch4--an-answer-that-shows-what-it-did-2-sessions-both-clients)), then files, commands and time.
+  ([built](rules/under-a-chats-answer.md)), then files, commands and time.
 - **Changes**: of the thread, not committed, or of one message; a file ticked once read; a piece undone; a remark on a
   line; the reading of another agent.
 - **The Library**: a row of kinds in the owner's order (prototype, document, slides, sheets, desktop and mobile

@@ -1,8 +1,10 @@
 //! Drives the phone's core, without its screens, against a running fixture server
 //! (`scripts/fixture-server.sh`), whose Claude calls no model: connects, lists the threads, sends a
 //! prompt, approves a command, answers questions, reads a turn's diff, stops a turn, comes back
-//! by itself after the network is cut, has a design made when the server keeps the Library, then finds
-//! what was made and restores a version. Any step that does not end within 20 seconds fails.
+//! by itself after the network is cut, has a design made when the server keeps the Library. In Chat, it
+//! makes the space of the chats and a project, adds a memory there, reads what an answer did with it,
+//! and finds a message again. Last, it finds what was made and restores a version. Any step that does not
+//! end within 20 seconds fails.
 //!
 //! usage: cargo run -p pluto-ffi --example against_server -- <port> <token-file>
 //!
@@ -13,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use pluto_ffi::{Core, DesignChoice, Item, Listener, Target, ThreadView};
+use pluto_ffi::{AnswerLine, Core, DesignChoice, Item, Listener, MemoryText, Target, ThreadView};
 
 const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -145,6 +147,10 @@ fn main() {
     });
     println!("    {threads} active threads");
 
+    // The one of the last thread, a design when this ran before, has no history of changes.
+    let projects = core.projects().into_iter().map(|row| row.badge);
+    let mut projects = projects.filter(|project| project.title == "T3 Code Rust");
+    core.pick_project(projects.next().expect("the fixture's").project_id);
     let sent = core.send(Target::Code, "approve the first thing".to_owned());
     assert_eq!(sent.error, None);
     let id = sent.created.expect("a new thread");
@@ -236,8 +242,85 @@ fn main() {
     if core.drawer(String::new()).library {
         asks_for_a_design(&core);
     }
+    chats(&core);
     finds_what_was_made(&core);
     println!("all seen");
+}
+
+/// Sends `prompt` as a new chat, once its place is ready, and waits for its answer.
+fn new_chat(core: &Core, prompt: &str) -> String {
+    let id = until("the chat started", || {
+        core.send(Target::Chat, prompt.to_owned()).created
+    });
+    core.select(Some(id.clone()));
+    until("the chat is answered", || {
+        let view = core.thread(id.clone());
+        (!view.running && !answers(core, &view).is_empty()).then_some(())
+    });
+    id
+}
+
+/// The line under the answer of the chat `id`.
+fn answer_line(core: &Core, id: &str) -> Option<AnswerLine> {
+    let mut items = core.thread(id.to_owned()).items.into_iter();
+    items.find_map(|item| match item {
+        Item::Answer { did, .. } => did,
+        _ => None,
+    })
+}
+
+/// A chat on a server that may have no space for them yet, one in a project, and what they remember.
+fn chats(core: &Core) {
+    core.set_chat(true);
+    core.open_draft();
+    let word = format!("w{}", std::process::id());
+    let plain = new_chat(core, &format!("trains to {word}"));
+    assert_eq!(answer_line(core, &plain), None);
+
+    let new = core.new_chat_project(format!("Garden {word}"));
+    let new = new.expect("a server with a Scratch folder");
+    until("the project is made", || {
+        let state = core.reply_state(new.key.clone());
+        assert_eq!(state.error, None);
+        state.done.then_some(())
+    });
+    let project = || core.chat_project(new.id.clone());
+    until("the project shows", project);
+    core.watch_memory();
+    if core.remembered().is_none() {
+        return println!("    this server keeps no memory");
+    }
+    until("its memories show", || project()?.memories);
+    core.open_memory_text();
+    let added = MemoryText::Added {
+        project: Some(new.id.clone()),
+    };
+    core.write_memory(added, format!("Tulips of {word}"));
+    until("the memory is kept", || {
+        project()?.memories.filter(|memories| memories.len() == 1)
+    });
+    core.new_chat_in(Some(new.id.clone()));
+    let chat = new_chat(core, "recall what you know");
+    let line = until("a line shows under the answer", || answer_line(core, &chat));
+    println!("    {}", line.text);
+    let trace = core.answer_trace(chat.clone(), line.run).expect("open");
+    println!("    {trace:#?}");
+    assert!(trace.steps.iter().any(|step| step.text.contains(&word)));
+    let text = answers(core, &core.thread(chat));
+    assert!(text.contains(&word) && !text.contains("pluto-memories"));
+
+    // Said, and in no title.
+    core.search_older("said: trains".to_owned());
+    let found = until("the message is found", || {
+        let said = core.drawer("said: trains".to_owned()).said;
+        said.into_iter().find(|row| row.id == plain)
+    });
+    println!("    {found:?}");
+    core.select(Some(plain.clone()));
+    core.show_message(plain.clone(), found.message.expect("which one"));
+    until("it opens at the message", || {
+        core.take_shown_message(plain.clone())
+    });
 }
 
 /// The second size of a kind, with the look of a project.
@@ -268,7 +351,7 @@ fn finds_what_was_made(core: &Core) {
     }
     let rows = until("what was made is listed", || {
         let list = core.made()?;
-        (!list.rows.is_empty()).then_some(list.rows)
+        (!list.rows.is_empty() || list.nothing.is_some()).then_some(list.rows)
     });
     let folder = std::env::temp_dir().join(format!("pluto-made-{}", std::process::id()));
     let folder = folder.to_string_lossy().into_owned();

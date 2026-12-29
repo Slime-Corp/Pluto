@@ -113,6 +113,8 @@ fun ThreadView(id: String, page: Boolean) {
         core.visit(id)
         core.threadShown(id)
     }
+    // The line under an answer says what became of the memories.
+    LaunchedEffect(id, view.chat) { if (view.chat) core.watchMemory() }
     // Nor does anybody read a request under a sheet or an image, which leave some of it in sight.
     val open = seen && nav.sheet == null && model.viewer == null
     val asked = remember(id, view, open) { if (open) asked(id, view) else null }
@@ -209,6 +211,13 @@ private fun Timeline(id: String, view: ThreadView, ready: Boolean, modifier: Mod
             following = true
             list.requestScrollToItem(0)
         }
+    }
+    // A message found by a search is gone to, once its row is there.
+    LaunchedEffect(model.revision, id) {
+        val row = core.takeShownMessage(id) ?: return@LaunchedEffect
+        val place = placeOf(row, core.thread(id)) ?: return@LaunchedEffect
+        following = false
+        list.requestScrollToItem(place)
     }
     // The clock ticks only while the thread works ("Working for …").
     var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
@@ -341,6 +350,15 @@ private fun newestKey(view: ThreadView): String? =
         ?: view.sending.lastOrNull()?.row
         ?: view.items.lastOrNull()?.let(::itemKey)
 
+// The place in the timeline of the row `key` of the conversation, after all that is below it.
+internal fun placeOf(key: String, view: ThreadView): Int? {
+    val fromEnd = view.items.asReversed().indexOfFirst { itemKey(it) == key }
+    if (fromEnd < 0) return null
+    val cards = view.requests.size + view.secrets.size + view.questions.size + view.approvals.size
+    val single = listOf(view.subagent != null, view.waits.isNotEmpty()).count { it }
+    return single + cards + view.sending.size + fromEnd
+}
+
 private fun itemKey(item: Item): String = when (item) {
     is Item.User -> item.key
     is Item.Answer -> item.key
@@ -394,6 +412,7 @@ private fun TimelineItem(thread: String, item: Item, now: Long) {
             val blocks = remember(item.key, item.hash) { model.core.answerBlocks(item.key) }
             Markdown(blocks, item.key)
             item.changes?.let { ChangesCard(thread, it) }
+            item.did?.let { AnswerLineRow(thread, it) }
         }
         is Item.Fold -> {
             val turn by animateFloatAsState(if (item.expanded) 90f else 0f, tween(200), label = "fold")

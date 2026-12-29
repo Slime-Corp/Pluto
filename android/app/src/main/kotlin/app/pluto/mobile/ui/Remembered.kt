@@ -127,7 +127,7 @@ private fun Switches(view: RememberedView) {
             detail = "“I moved to Lyon”, “Forget the cooking”: the model that writes your titles makes the change.",
         ) { nav.openSheet(Sheet.Remember(MemoryText.Sentence)) }
         SetRow("plus", "Add a memory", detail = "Write something your chats should know about you.") {
-            nav.openSheet(Sheet.Remember(MemoryText.Added))
+            nav.openSheet(Sheet.Remember(MemoryText.Added(null)))
         }
         if (view.subjects.isNotEmpty()) {
             SetRow("trash-2", "Forget everything", detail = "It can be brought back for 30 days.", danger = true, chevron = false) {
@@ -139,7 +139,7 @@ private fun Switches(view: RememberedView) {
 
 /// A memory, where it comes from, and its actions.
 @Composable
-private fun EntryRow(entry: RememberedEntry) {
+fun EntryRow(entry: RememberedEntry) {
     val nav = LocalModel.current.nav
     Row(
         Modifier.fillMaxWidth().background(P.overlay).padding(start = 18.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
@@ -308,8 +308,7 @@ fun RememberSheet(what: MemoryText) {
     val core = model.core
     val view = remember(model.revision) { core.remembered() }
     val initial = remember(what) {
-        val entries = core.remembered()?.subjects.orEmpty().flatMap { it.entries }
-        (what as? MemoryText.Correction)?.let { wanted -> entries.find { it.id == wanted.id }?.text }.orEmpty()
+        (what as? MemoryText.Correction)?.let { core.rememberedEntry(it.id)?.text }.orEmpty()
     }
     val (placeholder, done) = when (what) {
         is MemoryText.Sentence -> "I moved to Lyon" to "Change it"
@@ -357,8 +356,8 @@ private fun TextSheet(about: Any, initial: String, placeholder: String, done: St
 @Composable
 fun RememberedMenuSheet(id: String) {
     val model = LocalModel.current
-    val view = remember(model.revision) { model.core.remembered() }
-    val entry = view?.subjects.orEmpty().flatMap { it.entries }.find { it.id == id }
+    val entry = remember(model.revision, id) { model.core.rememberedEntry(id) }
+    if (entry == null) SheetNote("This memory was forgotten.") else SheetNote(entry.text)
     SRow("pencil", "Edit", enabled = entry != null) {
         entry?.let { model.nav.openSheet(Sheet.Remember(MemoryText.Correction(it.id, it.version))) }
     }
