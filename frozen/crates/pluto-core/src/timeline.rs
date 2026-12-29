@@ -166,6 +166,7 @@ enum Entry {
     Plan(ProposedPlan),
     HtmlRender(HtmlRenderEntry),
     McpApp(McpAppEntry),
+    Drawn(DrawnEntry),
     Work(WorkEntry),
 }
 
@@ -179,6 +180,17 @@ pub struct McpAppEntry {
     pub source_thread_id: String,
     pub item: Arc<TurnItem>,
     pub app: crate::mcp_app::McpApp,
+}
+
+/// An image that an agent drew for the Library, or why it did not, where its call happened.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawnEntry {
+    pub id: String,
+    pub run_id: Option<String>,
+    pub created_at: String,
+    /// The thread that drew it, whose folder holds it.
+    pub source_thread_id: String,
+    pub drawn: crate::library_drawn::Drawn,
 }
 
 /// A page an agent published, where its call happened.
@@ -197,6 +209,7 @@ impl Entry {
             Entry::Plan(p) => &p.id,
             Entry::HtmlRender(h) => &h.id,
             Entry::McpApp(a) => &a.id,
+            Entry::Drawn(d) => &d.id,
             Entry::Work(w) => &w.id,
         }
     }
@@ -207,6 +220,7 @@ impl Entry {
             Entry::Plan(p) => &p.created_at,
             Entry::HtmlRender(h) => &h.created_at,
             Entry::McpApp(a) => &a.created_at,
+            Entry::Drawn(d) => &d.created_at,
             Entry::Work(w) => &w.created_at,
         }
     }
@@ -219,6 +233,7 @@ impl Entry {
             Entry::Plan(p) => p.run_id.as_deref(),
             Entry::HtmlRender(h) => h.run_id.as_deref(),
             Entry::McpApp(a) => a.run_id.as_deref(),
+            Entry::Drawn(d) => d.run_id.as_deref(),
             Entry::Work(w) => w.run_id.as_deref(),
         }
     }
@@ -238,12 +253,12 @@ impl Entry {
     }
 
     /// Whether it shows where it happened rather than among the calls and the replies of its turn:
-    /// a card, a page, a plan, or what the agent sent.
+    /// a card, a page, a plan, an image that it drew, or what the agent sent.
     fn stands_alone(&self) -> bool {
         match self {
             Entry::Message(m) => m.notes.sent,
             Entry::Work(w) => w.source_kind == "event",
-            Entry::Plan(_) | Entry::HtmlRender(_) | Entry::McpApp(_) => true,
+            Entry::Plan(_) | Entry::HtmlRender(_) | Entry::McpApp(_) | Entry::Drawn(_) => true,
         }
     }
 
@@ -253,7 +268,7 @@ impl Entry {
         match self {
             Entry::Message(m) => m.role == "user" && !self.is_steer(),
             Entry::Work(w) => w.item_type.as_deref() == Some("notification"),
-            Entry::Plan(_) | Entry::HtmlRender(_) | Entry::McpApp(_) => false,
+            Entry::Plan(_) | Entry::HtmlRender(_) | Entry::McpApp(_) | Entry::Drawn(_) => false,
         }
     }
 
@@ -262,7 +277,7 @@ impl Entry {
         match self {
             Entry::Message(m) => m.run_id.as_deref(),
             Entry::Work(w) => w.run_id.as_deref(),
-            Entry::Plan(_) | Entry::HtmlRender(_) | Entry::McpApp(_) => None,
+            Entry::Plan(_) | Entry::HtmlRender(_) | Entry::McpApp(_) | Entry::Drawn(_) => None,
         }
     }
 
@@ -379,6 +394,8 @@ pub enum Row {
         snapshot: Box<crate::worktree_setup::WorktreeSetup>,
         embedded: bool,
     },
+    /// An image drawn for the Library, or why there is none.
+    Drawn(Box<DrawnEntry>),
     /// A local Codex image omitted by the server's native item projection.
     GeneratedImage {
         image: crate::generated_images::GeneratedImage,
@@ -1221,7 +1238,10 @@ fn attempt_folds(
         let kept = finished_attempts.contains(attempt.id.as_str())
             || failed.contains(&attempt.run_id)
             || matches!(entry, Entry::Message(m) if m.role == "user" || m.notes.sent)
-            || matches!(entry, Entry::HtmlRender(_) | Entry::McpApp(_))
+            || matches!(
+                entry,
+                Entry::HtmlRender(_) | Entry::McpApp(_) | Entry::Drawn(_)
+            )
             || matches!(entry, Entry::Work(w) if persistent_card(w)
                 || w.item_type.as_deref() == Some("system_notice"))
             || in_sight.contains(entry.id());
@@ -1408,6 +1428,16 @@ fn entries(detail: &Detail) -> Vec<Entry> {
                 source_thread_id: row.source_thread_id.clone(),
                 item: item.clone(),
                 app,
+            }));
+            continue;
+        }
+        if let Some(drawn) = crate::library_drawn::from_tool_item(item) {
+            out.push(Entry::Drawn(DrawnEntry {
+                id: item.id.clone(),
+                run_id: item.run_id.clone(),
+                created_at,
+                source_thread_id: row.source_thread_id.clone(),
+                drawn,
             }));
             continue;
         }
@@ -3236,6 +3266,7 @@ pub fn rows_showing(
             Entry::Plan(plan) => out.push(Row::Plan(Box::new(plan.clone()))),
             Entry::HtmlRender(page) => out.push(Row::HtmlRender(Box::new(page.clone()))),
             Entry::McpApp(app) => out.push(Row::McpApp(Box::new(app.clone()))),
+            Entry::Drawn(drawn) => out.push(Row::Drawn(Box::new(drawn.clone()))),
         }
         index += 1;
     }
@@ -3347,11 +3378,18 @@ fn attach_created_thread_summaries(
 }
 
 /// Keep recovered images after their response and outside its work fold,
-/// before the next prompt written after the file was saved.
+/// before the next prompt written after the file was saved. None where the server keeps the images
+/// that are drawn: they would show twice. One that it could not keep is still shown from here.
 pub fn insert_generated_images(
     rows: &mut Vec<Row>,
     images: &[crate::generated_images::GeneratedImage],
 ) {
+    if rows
+        .iter()
+        .any(|row| matches!(row, Row::Drawn(entry) if entry.drawn.file.is_some()))
+    {
+        return;
+    }
     for image in images {
         let saved_at: chrono::DateTime<chrono::Utc> = image.modified.into();
         let next_prompt = rows.iter().position(|row| {
@@ -3700,6 +3738,43 @@ mod tests {
         assert!(matches!(&rows[2], Row::HtmlRender(page) if page.render.attachment_id == "p-html"));
         assert!(matches!(&rows[3], Row::Assistant { .. }));
         assert_eq!(rows.len(), 4);
+    }
+
+    #[test]
+    fn an_image_of_the_library_stays_out_of_folds_and_shows_once() {
+        let (thread, mut detail) = settled();
+        let drawn = json!({"file": {"name": "image-1.png", "path": "/d/image-1.png"}});
+        detail.visible.insert(
+            3,
+            item(
+                "g",
+                "dynamic_tool",
+                "2026-01-01T00:02:30.000Z",
+                Some("run"),
+                json!({"title": "Generate image", "toolName": "", "input": {}, "drawn": drawn}),
+            ),
+        );
+        let mut rows = rows(&thread, &detail, &Expansion::default());
+        assert!(matches!(&rows[1], Row::TurnFold { .. }));
+        assert!(matches!(&rows[2], Row::Drawn(image)
+            if image.source_thread_id == "t" && image.drawn.file.is_some()));
+        assert!(matches!(&rows[3], Row::Assistant { .. }));
+        let same = crate::generated_images::GeneratedImage {
+            path: "/fixture/native/exec-image.png".into(),
+            modified: parse_time("2026-01-01T00:02:30.000Z").unwrap().into(),
+            bytes: 128,
+        };
+        insert_generated_images(&mut rows, std::slice::from_ref(&same));
+        assert_eq!(rows.len(), 4, "the agent's own copy is the same image");
+        if let Row::Drawn(entry) = &mut rows[2] {
+            entry.drawn.file = None;
+        }
+        insert_generated_images(&mut rows, &[same]);
+        assert_eq!(
+            rows.len(),
+            5,
+            "the server could not keep it: this copy is the only one"
+        );
     }
 
     #[test]

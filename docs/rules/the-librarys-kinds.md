@@ -10,7 +10,8 @@ its own repository, whose `PLUTO.md` lists it.
 - **The server keeps the kinds** (owner): Pluto's own, their order, those taken off, the owner's. The desktop and the phone
   show the same. A client names no kind, no use and no sheet in its code: a kind added on the server shows without a new client.
 - **What a client does not know, it shows.** A kind of a later server has its name; one drawn on an unknown sheet is
-  drawn on a screen. Refused: hiding it, which would look as if it were lost.
+  drawn on a screen; a choice that its sentence leaves out is said at the end of it. Refused: hiding it, which would look
+  as if it were lost.
 - **Taken off is not deleted** (owner). A kind that leaves the row can be put back, one of the owner's own included, and
   what was made with it keeps the name and the rule that it had: they are written in the design's own profile, in its folder.
 - **A client says which change, never the whole row.** Two clients that change it at once then keep both changes. Refused:
@@ -29,7 +30,3 @@ its own repository, whose `PLUTO.md` lists it.
   [plugin for SlimeEngine](../ideas.md), where an agent works in the engine itself.
 - **Against a server without the Library**, the desktop makes a design as before, in its own steps, and the phone shows no
   Library. That way leaves with the desktop client on egui.
-
-## Not built yet
-
-- **Image**, the fifteenth kind, comes with [LB3](../library.md#lb3--images). Until then a server offers fourteen.

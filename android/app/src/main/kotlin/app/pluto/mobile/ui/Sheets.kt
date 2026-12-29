@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 private fun title(sheet: Sheet): String = when (sheet) {
     is Sheet.Model -> "Model"
     is Sheet.Attach -> "Attach"
-    is Sheet.Design -> designChoiceTitle(sheet.choice)
+    is Sheet.Design -> sheet.title
     Sheet.MadeSaves -> "Save as"
     Sheet.MadeRestore -> "Restore this version?"
     Sheet.Project -> "Project"

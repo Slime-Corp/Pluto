@@ -316,6 +316,7 @@ pub(crate) fn row_key(row: &Row) -> Id {
         Row::Plan(plan) => Id::new(("plan", &plan.id)),
         Row::HtmlRender(page) => Id::new(("html-render", &page.id)),
         Row::McpApp(app) => Id::new(("mcp-app", &app.id)),
+        Row::Drawn(drawn) => Id::new(("drawn", &drawn.id)),
         Row::Event { id, .. } => Id::new(("event", id)),
         // One live row whether it shows a tool or "Thinking".
         Row::LiveWork {
@@ -377,6 +378,12 @@ fn estimate(row: &Row, width: f32) -> f32 {
             card + 8.0
         }
         Row::GeneratedImage { .. } => width.min(384.0) * 0.75 + 16.0,
+        Row::Drawn(image) => {
+            let text = image.drawn.problem.as_ref().map(|problem| &problem.text);
+            let text = text.map_or(0.0, |text| lines(text, width) * LINE + LINE);
+            let picture = image.drawn.file.as_ref().map_or(0.0, |_| width.min(384.0));
+            picture + text + LINE + 16.0
+        }
         Row::WorktreeSetup { snapshot, embedded } => {
             crate::ui::worktree_setup::card_height(snapshot, *embedded, false)
         }

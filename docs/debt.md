@@ -313,6 +313,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
   A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
   took back meanwhile (read in the code, not tried).
+- The Library's images ([LB3](library.md#lb3--images)). Grok Build is not offered: its drawing was not tried, and its terms say
+  neither that images are in the plan nor how they count; they ask that its images name it. Of Antigravity, one model was
+  tried, Gemini Neon; the others are offered on what its documentation says. That its images have run out is read in the words of
+  its log, which a later version may change: its own words show then, without the ways left. Neither agent has a setting for a wide
+  image or a page, which are asked in words; no page was tried, nor a change to an image already drawn, stopped by that limit.
+  Codex was not tried with an image given to start from, nor its fast mode. While an image is drawn, nothing says how long is left. An image that Codex drew just before a stop stays
+  in Codex's own folder. A Codex that keeps its sign-in in the system's keyring beside a `.env` file does not draw, and says why.
+  On the desktop, a model changed in an image's thread in the instant before its folder is read is still proposed to the next thread.
 - A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
   permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has
@@ -353,9 +361,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - What a chat's agent still cannot do, or still carries ([the rules](rules/a-chats-agent.md)):
   - a scanned PDF is read by Claude alone: Codex, and a model of OpenCode that takes no PDF, read its text
     through Python (`pypdf`), which finds none in an image and loses the columns of some tables;
-  - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and so
-    does an OpenCode that the server did not start itself. An app of the account that the owner set to
-    run without a question in Codex does so in its chats too;
+  - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and beside
+    the images that it draws; so does an OpenCode that the server did not start itself. An app of the
+    account that the owner set to run without a question in Codex does so in its chats too;
   - Codex summarises a chat that grew long with the owner's own prompt for it, if its settings hold one;
   - a plugin that the owner installed in OpenCode runs in its chats too, since one OpenCode serves code
     and chats. One apart for the chats would settle it, for 250 to 340 MB more;

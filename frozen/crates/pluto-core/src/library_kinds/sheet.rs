@@ -1,14 +1,17 @@
 //! What a design is asked with: one sentence to complete ("A website for every screen, with its own
-//! look"), then what to draw. The server makes the design's folder and its project from it
+//! look"), then what to draw; for an image, who draws it too. The server makes the design's folder and its project from it
 //! (`libraryKinds.prepare`), and the client starts the thread there.
 
 use std::collections::BTreeMap;
 
+use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 
-use super::{Kind, Size, State};
+use super::drawers::{Drawer, Drawers, Limit, Model};
+use super::{Asks, Kind, Named, Said, Shape, Size, State};
 use crate::forge::{filled, one_line};
-use crate::model::Project;
+use crate::model::{ModelSelection, Project};
+use crate::model_options;
 use crate::spaces::{Space, space_of};
 
 /// The request that prepares a design.
@@ -26,8 +29,20 @@ pub struct Sheet {
     sizes: BTreeMap<String, String>,
     /// The project whose look it takes; its own look for `None`.
     look: Option<String>,
+    /// The option taken for each choice of a kind, by the ids of both.
+    choices: BTreeMap<(String, String), String>,
+    /// Who draws, once somebody was chosen.
+    drawer: Option<ModelSelection>,
     /// What was asked last, and the id it was asked under.
     asked: Option<(Value, String)>,
+}
+
+/// What can be chosen on the sheet of a kind.
+#[derive(Clone, Copy, Debug)]
+pub struct Offer<'a> {
+    pub kind: &'a Kind,
+    pub looks: &'a [Look],
+    pub drawers: &'a Drawers,
 }
 
 /// A project whose look a design can take.
@@ -38,11 +53,17 @@ pub struct Look {
     pub name: String,
 }
 
-/// A word of the sentence that a menu changes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A word that a menu changes.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Word {
     Size,
     Look,
+    /// One of the kind's own choices, by its id.
+    Choice(String),
+    /// Who draws. It stands beside the sentence, with its settings.
+    Drawer,
+    /// A setting of the model that draws, by its id.
+    Setting(String),
 }
 
 /// A piece of the sentence: plain text, or a word to choose.
@@ -56,6 +77,8 @@ pub struct Piece {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub name: String,
+    /// What it is listed under, with those that say the same: "Codex, with GPT Image".
+    pub group: Option<String>,
     pub chosen: bool,
 }
 
@@ -129,52 +152,222 @@ impl Sheet {
         looks.iter().find(|look| Some(&look.project) == chosen)
     }
 
-    /// "A website for ", "every screen", ", with ", "its own look".
-    pub fn sentence(&self, kind: &Kind, looks: &[Look]) -> Vec<Piece> {
-        let plain = |text: String| Piece { text, word: None };
-        let word = |text: &str, word| Piece {
-            text: text.to_owned(),
-            word: Some(word),
-        };
-        let mut said = match self.size(kind) {
-            Some(size) => vec![
-                plain(format!("{} for ", kind.called)),
-                word(&size.name, Word::Size),
-                plain(", with ".into()),
-            ],
-            None => vec![plain(format!("{} with ", kind.called))],
-        };
-        let look = self.look(looks).map_or(OWN_LOOK, |look| &look.name);
-        said.push(word(look, Word::Look));
-        said
+    /// The option taken for `asks`: the first when it is offered no more.
+    fn option<'a>(&self, kind: &Kind, asks: &'a Asks) -> Option<&'a Named> {
+        let chosen = self.choices.get(&(kind.id.clone(), asks.id.clone()));
+        let mut options = asks.options.iter();
+        let chosen = options.find(|option| Some(&option.id) == chosen);
+        chosen.or_else(|| asks.options.first())
     }
 
-    /// What the menu of `word` offers, in the order that [`Self::choose`] takes.
-    pub fn choices(&self, kind: &Kind, looks: &[Look], word: Word) -> Vec<Choice> {
+    /// The sheet that `kind` is drawn on, at the size chosen.
+    pub fn shape(&self, state: &State, kind: &Kind) -> Shape {
+        let size = self.size(kind).and_then(|size| size.shape.as_ref());
+        state.shape_named(size.unwrap_or(&kind.shape))
+    }
+
+    /// Who draws: the one chosen while it can be asked, else the one that the server proposes.
+    /// `None` for a kind that no agent's tool draws, and when nobody can.
+    pub fn drawer(&self, offer: Offer) -> Option<ModelSelection> {
+        let chosen = self.drawer.as_ref();
+        let chosen = chosen.filter(|chosen| offer.drawers.find(chosen).is_some());
+        let drawer = chosen.cloned().or_else(|| offer.drawers.proposed());
+        drawer.filter(|_| offer.kind.is_drawn)
+    }
+
+    /// Why nothing can be asked: nobody draws a kind that is drawn.
+    pub fn refusal<'a>(&self, offer: Offer<'a>) -> Option<&'a str> {
+        let nobody = offer.drawers.nobody();
+        nobody.filter(|_| offer.kind.is_drawn)
+    }
+
+    /// The limit at `now` of the one who draws. It can be asked all the same: the server may know
+    /// late that the limit is over.
+    pub fn limit<'a>(&self, offer: Offer<'a>, now: DateTime<Utc>) -> Option<&'a Limit> {
+        let drawer = self.drawer(offer)?;
+        offer.drawers.find(&drawer)?.0.limit_at(now)
+    }
+
+    /// "A website for ", "every screen", ", with ", "its own look"; or as the kind has it said. A
+    /// choice of the kind that its sentence leaves out ends it.
+    pub fn sentence(&self, offer: Offer) -> Vec<Piece> {
+        let kind = offer.kind;
+        let plain = |text: String| Piece { text, word: None };
+        let own_way = |said: &Said| match said {
+            Said::Text(text) => Some(plain(text.clone())),
+            Said::Choice(id) => self.piece(
+                offer,
+                match id.as_str() {
+                    "size" => Word::Size,
+                    "look" => Word::Look,
+                    other => Word::Choice(other.to_owned()),
+                },
+            ),
+        };
+        let mut pieces: Vec<Piece> = match (kind.sentence.is_empty(), self.piece(offer, Word::Size))
+        {
+            (false, _) => kind.sentence.iter().filter_map(own_way).collect(),
+            (true, Some(size)) => {
+                vec![
+                    plain(format!("{} for ", kind.called)),
+                    size,
+                    plain(", with ".into()),
+                ]
+            }
+            (true, None) => vec![plain(format!("{} with ", kind.called))],
+        };
+        if kind.sentence.is_empty() {
+            pieces.extend(self.piece(offer, Word::Look));
+        }
+        for asks in &kind.choices {
+            let word = Word::Choice(asks.id.clone());
+            if !pieces
+                .iter()
+                .any(|piece| piece.word.as_ref() == Some(&word))
+            {
+                pieces.push(plain(", ".into()));
+                pieces.extend(self.piece(offer, word));
+            }
+        }
+        pieces
+    }
+
+    /// Who draws, "GPT-6.3 Astra, with GPT Image", then each of its settings, "High". Empty for a
+    /// kind that no agent's tool draws, and when nobody can.
+    pub fn drawing(&self, offer: Offer) -> Vec<Piece> {
+        let Some(drawer) = self.drawer(offer) else {
+            return Vec::new();
+        };
+        let Some((_, model)) = offer.drawers.find(&drawer) else {
+            return Vec::new();
+        };
+        let settings = model.settings.iter();
+        let settings = settings.map(|setting| Word::Setting(setting.id.clone()));
+        std::iter::once(Word::Drawer)
+            .chain(settings)
+            .filter_map(|word| self.piece(offer, word))
+            .collect()
+    }
+
+    /// `word` with what is chosen for it; `None` when nothing can be.
+    fn piece(&self, offer: Offer, word: Word) -> Option<Piece> {
+        let kind = offer.kind;
+        let text = match &word {
+            Word::Size => self.size(kind)?.name.clone(),
+            Word::Look => {
+                let look = self.look(offer.looks);
+                look.map_or(OWN_LOOK, |look| &look.name).to_owned()
+            }
+            Word::Choice(id) => self.option(kind, kind.asks(id)?)?.name.clone(),
+            Word::Drawer => {
+                let drawer = self.drawer(offer)?;
+                let (agent, model) = offer.drawers.find(&drawer)?;
+                agent.with_tool(&model.name)
+            }
+            Word::Setting(id) => {
+                let drawer = self.drawer(offer)?;
+                let setting = offer.drawers.find(&drawer)?.1.setting(id)?;
+                let value = setting.value(&drawer);
+                let chosen = setting.values.iter().find(|(one, _)| *one == value);
+                // Its own name where the server says no default, so that it can still be chosen.
+                chosen.map_or(&setting.name, |(_, name)| name).clone()
+            }
+        };
+        Some(Piece {
+            text,
+            word: Some(word),
+        })
+    }
+
+    /// What the menu of `word` is about: "Its look".
+    pub fn title(&self, offer: Offer, word: &Word) -> String {
+        let kind = offer.kind;
+        let own = match word {
+            Word::Size if kind.sizes.iter().any(|size| size.shape.is_some()) => Some("Its form"),
+            Word::Size => Some("What it is for"),
+            Word::Look => Some("Its look"),
+            Word::Choice(id) => kind.asks(id).map(|asks| asks.name.as_str()),
+            Word::Drawer => Some("Who draws it"),
+            Word::Setting(id) => {
+                let drawer = self.drawer(offer);
+                let found = drawer.and_then(|drawer| offer.drawers.find(&drawer));
+                let setting = found.and_then(|(_, model)| model.setting(id));
+                setting.map(|setting| setting.name.as_str())
+            }
+        };
+        own.unwrap_or_default().to_owned()
+    }
+
+    /// What the menu of `word` offers at `now`, in the order that [`Self::choose`] takes.
+    pub fn choices(&self, offer: Offer, word: &Word, now: DateTime<Utc>) -> Vec<Choice> {
         let choice = |name: &str, chosen| Choice {
             name: name.to_owned(),
+            group: None,
             chosen,
         };
+        let kind = offer.kind;
         match word {
             Word::Size => {
-                let now = self.size(kind);
+                let chosen = self.size(kind);
                 let sizes = kind.sizes.iter();
                 sizes
-                    .map(|size| choice(&size.name, Some(size) == now))
+                    .map(|size| choice(&size.name, Some(size) == chosen))
                     .collect()
             }
             Word::Look => {
-                let now = self.look(looks);
-                let own = choice(OWN_LOOK, now.is_none());
-                let others = looks.iter();
-                let others = others.map(|look| choice(&look.name, Some(look) == now));
+                let chosen = self.look(offer.looks);
+                let own = choice(OWN_LOOK, chosen.is_none());
+                let others = offer.looks.iter();
+                let others = others.map(|look| choice(&look.name, Some(look) == chosen));
                 std::iter::once(own).chain(others).collect()
+            }
+            Word::Choice(id) => {
+                let Some(asks) = kind.asks(id) else {
+                    return Vec::new();
+                };
+                let chosen = self.option(kind, asks);
+                let options = asks.options.iter();
+                options
+                    .map(|option| choice(&option.name, Some(option) == chosen))
+                    .collect()
+            }
+            Word::Drawer => {
+                let drawer = self.drawer(offer);
+                let chosen = drawer.and_then(|drawer| offer.drawers.find(&drawer));
+                let is_chosen = |agent: &Drawer, model: &Model| {
+                    chosen.is_some_and(|(by, with)| {
+                        by.instance_id == agent.instance_id && with.slug == model.slug
+                    })
+                };
+                let models = offer.drawers.models();
+                models
+                    .map(|(agent, model)| Choice {
+                        group: Some(agent.heading(now)),
+                        ..choice(&model.name, is_chosen(agent, model))
+                    })
+                    .collect()
+            }
+            Word::Setting(id) => {
+                let drawer = self.drawer(offer);
+                let Some(drawer) = drawer else {
+                    return Vec::new();
+                };
+                let found = offer.drawers.find(&drawer);
+                let Some(setting) = found.and_then(|(_, model)| model.setting(id)) else {
+                    return Vec::new();
+                };
+                let chosen = setting.value(&drawer);
+                let values = setting.values.iter();
+                values
+                    .map(|(value, name)| choice(name, *value == chosen))
+                    .collect()
             }
         }
     }
 
     /// Takes the choice at `place` of the menu of `word`.
-    pub fn choose(&mut self, kind: &Kind, looks: &[Look], word: Word, place: usize) {
+    pub fn choose(&mut self, offer: Offer, word: &Word, place: usize) {
+        let kind = offer.kind;
         match word {
             Word::Size => {
                 if let Some(size) = kind.sizes.get(place) {
@@ -182,8 +375,32 @@ impl Sheet {
                 }
             }
             Word::Look => {
-                let look = place.checked_sub(1).and_then(|place| looks.get(place));
+                let look = place.checked_sub(1);
+                let look = look.and_then(|place| offer.looks.get(place));
                 self.look = look.map(|look| look.project.clone());
+            }
+            Word::Choice(id) => {
+                let option = kind.asks(id).and_then(|asks| asks.options.get(place));
+                if let Some(option) = option {
+                    let asked = (kind.id.clone(), id.clone());
+                    self.choices.insert(asked, option.id.clone());
+                }
+            }
+            Word::Drawer => {
+                if let Some((agent, model)) = offer.drawers.models().nth(place) {
+                    let before = self.drawer(offer);
+                    self.drawer = Some(model.asked_of(agent, before.as_ref()));
+                }
+            }
+            Word::Setting(id) => {
+                let Some(drawer) = self.drawer(offer) else {
+                    return;
+                };
+                let found = offer.drawers.find(&drawer);
+                let setting = found.and_then(|(_, model)| model.setting(id));
+                if let Some((value, _)) = setting.and_then(|setting| setting.values.get(place)) {
+                    self.drawer = Some(model_options::with(&drawer, id, value));
+                }
             }
         }
     }
@@ -191,13 +408,8 @@ impl Sheet {
     /// What [`PREPARE`] is asked with. The same thing asked again, after an answer that was lost or
     /// a thread that did not start, is asked under the same id: the server answers with the same
     /// folder.
-    pub fn prepare(
-        &mut self,
-        kind: &Kind,
-        looks: &[Look],
-        brief: &str,
-        place: Option<&Place>,
-    ) -> Value {
+    pub fn prepare(&mut self, offer: Offer, brief: &str, place: Option<&Place>) -> Value {
+        let kind = offer.kind;
         let mut wanted = json!({
             "kindId": kind.id,
             "brief": brief.trim().chars().take(NAMING).collect::<String>(),
@@ -205,8 +417,16 @@ impl Sheet {
         if let Some(size) = self.size(kind) {
             wanted["sizeId"] = json!(size.id);
         }
-        if let Some(look) = self.look(looks) {
+        if let Some(look) = self.look(offer.looks) {
             wanted["lookProjectId"] = json!(look.project);
+        }
+        for asks in &kind.choices {
+            if let Some(option) = self.option(kind, asks) {
+                wanted["choices"][&asks.id] = json!(option.id);
+            }
+        }
+        if let Some(drawer) = self.drawer(offer) {
+            wanted["drawer"] = model_options::wire(&drawer);
         }
         match place {
             Some(Place::Thread(id)) => wanted["place"] = json!({"type": "thread", "threadId": id}),
@@ -256,8 +476,11 @@ impl Prepared {
 
 #[cfg(test)]
 mod tests {
-    use super::super::testing::state;
+    use std::sync::LazyLock;
+
+    use super::super::testing::{state, with_images};
     use super::*;
+    use crate::timeline::parse_time;
 
     fn project(id: &str, title: &str, root: &str) -> Project {
         Project {
@@ -283,8 +506,18 @@ mod tests {
         looks(&projects, Some("/data/scratch/"))
     }
 
+    /// Of a kind that nobody has to draw.
+    fn offer<'a>(kind: &'a Kind, looks: &'a [Look]) -> Offer<'a> {
+        static NOBODY: LazyLock<Drawers> = LazyLock::new(Drawers::default);
+        Offer {
+            kind,
+            looks,
+            drawers: &NOBODY,
+        }
+    }
+
     fn said(sheet: &Sheet, kind: &Kind, looks: &[Look]) -> String {
-        let pieces = sheet.sentence(kind, looks);
+        let pieces = sheet.sentence(offer(kind, looks));
         pieces.into_iter().map(|piece| piece.text).collect()
     }
 
@@ -303,14 +536,14 @@ mod tests {
             said(&sheet, &website, &looks),
             "A website for every screen, with its own look"
         );
-        sheet.choose(&website, &looks, Word::Size, 1);
-        sheet.choose(&website, &looks, Word::Look, 1);
+        sheet.choose(offer(&website, &looks), &Word::Size, 1);
+        sheet.choose(offer(&website, &looks), &Word::Look, 1);
         assert_eq!(
             said(&sheet, &website, &looks),
             "A website for a desktop alone, with the look of Pluto"
         );
         let chosen = |word| {
-            let choices = sheet.choices(&website, &looks, word);
+            let choices = sheet.choices(offer(&website, &looks), &word, Utc::now());
             choices.iter().position(|choice| choice.chosen)
         };
         assert_eq!((chosen(Word::Size), chosen(Word::Look)), (Some(1), Some(1)));
@@ -341,9 +574,9 @@ mod tests {
         let (state, looks) = (state(), two_looks());
         let kind = state.kind("website").expect("a website");
         let mut sheet = Sheet::default();
-        sheet.choose(kind, &looks, Word::Look, 2);
+        sheet.choose(offer(kind, &looks), &Word::Look, 2);
         let ask = |sheet: &mut Sheet, brief: &str, place: Option<&Place>| {
-            let mut payload = sheet.prepare(kind, &looks, brief, place);
+            let mut payload = sheet.prepare(offer(kind, &looks), brief, place);
             let id = payload["requestId"].take();
             (payload, id.as_str().expect("an id").to_owned())
         };
@@ -393,5 +626,163 @@ mod tests {
         Prepared::read(&root).expect("an answer").lead(&mut launch);
         assert_eq!(launch["workspaceStrategy"], json!({"type": "root"}));
         assert_eq!(Prepared::read(&json!({"projectId": "d"})), None);
+    }
+
+    /// Of the image of `state`, whose looks do not matter.
+    fn image(state: &State) -> Offer<'_> {
+        Offer {
+            kind: state.kind("image").expect("the image"),
+            looks: &[],
+            drawers: &state.drawers,
+        }
+    }
+
+    fn texts(pieces: Vec<Piece>) -> Vec<String> {
+        pieces.into_iter().map(|piece| piece.text).collect()
+    }
+
+    fn names(choices: Vec<Choice>) -> Vec<(String, bool)> {
+        let named = |choice: Choice| (choice.name, choice.chosen);
+        choices.into_iter().map(named).collect()
+    }
+
+    #[test]
+    fn an_image_is_asked_in_a_form_and_in_versions() {
+        let state = with_images();
+        let offer = image(&state);
+        let mut sheet = Sheet::default();
+        assert_eq!(
+            texts(sheet.sentence(offer)).concat(),
+            "A wide image, with its own look, in one version"
+        );
+        assert_eq!(sheet.shape(&state, offer.kind).id, "wide");
+        sheet.choose(offer, &Word::Size, 1);
+        let versions = Word::Choice("versions".into());
+        sheet.choose(offer, &versions, 1);
+        assert_eq!(
+            texts(sheet.sentence(offer)).concat(),
+            "A page image, with its own look, in three versions"
+        );
+        assert_eq!(sheet.shape(&state, offer.kind).id, "page");
+        assert_eq!(sheet.title(offer, &Word::Size), "Its form");
+        assert_eq!(sheet.title(offer, &versions), "How many versions");
+        // The versions of an image are not those of another kind.
+        let mut other = offer.kind.clone();
+        other.id = "motion".into();
+        let other = Offer {
+            kind: &other,
+            ..offer
+        };
+        assert!(
+            texts(sheet.sentence(other))
+                .concat()
+                .ends_with("in one version")
+        );
+    }
+
+    #[test]
+    fn a_choice_that_the_sentence_leaves_out_ends_it() {
+        let state = with_images();
+        let mut kind = state.kind("website").expect("a website").clone();
+        kind.choices = image(&state).kind.choices.clone();
+        assert_eq!(
+            said(&Sheet::default(), &kind, &[]),
+            "A website for every screen, with its own look, one version"
+        );
+        kind.sentence = vec![
+            Said::Text("One, ".into()),
+            Said::Choice("mood".into()),
+            Said::Choice("look".into()),
+        ];
+        assert_eq!(
+            said(&Sheet::default(), &kind, &[]),
+            "One, its own look, one version",
+            "what the kind does not describe is not said"
+        );
+    }
+
+    #[test]
+    fn an_image_is_asked_of_a_model_with_its_settings() {
+        let state = with_images();
+        let offer = image(&state);
+        let now = parse_time("2026-12-29T12:00:00Z").expect("a time");
+        let mut sheet = Sheet::default();
+        // The one that the server proposes, with what it proposes of it.
+        assert_eq!(
+            texts(sheet.drawing(offer)),
+            ["Gemini Neon, with Nano Banana", "High", "Off"]
+        );
+        let menu = sheet.choices(offer, &Word::Drawer, now);
+        let groups: Vec<_> = menu.iter().map(|choice| choice.group.as_deref()).collect();
+        let codex = Some("Codex, with GPT Image · ChatGPT Pro · nothing left for now");
+        let antigravity = Some("Antigravity, with Nano Banana");
+        assert_eq!(groups, [codex, codex, antigravity]);
+        let chosen = menu.iter().position(|choice| choice.chosen);
+        assert_eq!(chosen, Some(2));
+        assert_eq!(sheet.limit(offer, now), None);
+
+        let effort = Word::Setting("effort".into());
+        assert_eq!(sheet.title(offer, &effort), "Reasoning");
+        sheet.choose(offer, &effort, 0);
+        sheet.choose(offer, &Word::Setting("fast".into()), 0);
+        assert_eq!(
+            texts(sheet.drawing(offer)),
+            ["Gemini Neon, with Nano Banana", "Low", "On"]
+        );
+        let effort = names(sheet.choices(offer, &effort, now));
+        assert_eq!(effort, [("Low".into(), true), ("High".into(), false)]);
+
+        // Another agent keeps of it only what it offers too.
+        sheet.choose(offer, &Word::Drawer, 0);
+        assert_eq!(
+            texts(sheet.drawing(offer)),
+            ["GPT-6.3 Astra, with GPT Image"]
+        );
+        let payload = sheet.prepare(offer, "A cover", None);
+        assert_eq!(
+            payload["drawer"],
+            json!({"instanceId": "codex", "model": "gpt-6.3-astra"})
+        );
+        assert_eq!(payload["choices"], json!({"versions": "one"}));
+        let limit = sheet.limit(offer, now).expect("a limit");
+        assert_eq!(limit.text, "The plan has no image left.");
+        let later = parse_time("2026-12-29T14:00:00Z").expect("a time");
+        assert_eq!(sheet.limit(offer, later), None, "it is over");
+    }
+
+    #[test]
+    fn who_draws_no_more_is_asked_no_more() {
+        let state = with_images();
+        let mut sheet = Sheet::default();
+        sheet.choose(image(&state), &Word::Drawer, 1);
+        assert_eq!(
+            texts(sheet.drawing(image(&state))),
+            ["GPT-6.2 Sol, with GPT Image"]
+        );
+        let mut without = state.clone();
+        without.drawers.agents.remove(0);
+        assert_eq!(
+            sheet.drawer(image(&without)).map(|drawer| drawer.model),
+            Some("gemini-neon".into())
+        );
+        assert_eq!(sheet.refusal(image(&without)), None);
+        without.drawers = Drawers::read(&json!({"agents": [], "none": "Sign in to Codex."}));
+        let nobody = image(&without);
+        assert_eq!(sheet.refusal(nobody), Some("Sign in to Codex."));
+        assert_eq!(sheet.drawing(nobody), []);
+        assert_eq!(sheet.choices(nobody, &Word::Drawer, Utc::now()), []);
+        assert!(sheet.prepare(nobody, "", None).get("drawer").is_none());
+        // Nobody has to draw a website.
+        let website = Offer {
+            kind: state.kind("website").expect("a website"),
+            ..nobody
+        };
+        assert_eq!(sheet.refusal(website), None);
+        let website = Offer {
+            drawers: &state.drawers,
+            ..website
+        };
+        assert_eq!(sheet.drawing(website), []);
+        assert!(sheet.prepare(website, "", None).get("drawer").is_none());
     }
 }

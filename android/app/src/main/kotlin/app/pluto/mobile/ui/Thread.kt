@@ -350,6 +350,7 @@ private fun itemKey(item: Item): String = when (item) {
     is Item.Thinking -> item.key
     is Item.Note -> item.key
     is Item.Image -> item.key
+    is Item.Drawn -> item.key
 }
 
 @Composable
@@ -427,6 +428,12 @@ private fun TimelineItem(thread: String, item: Item, now: Long) {
         }
         is Item.Thinking -> WorkingRow("Thinking" to null)
         is Item.Image -> GeneratedImage(thread, item.path)
+        is Item.Drawn -> Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            item.picture?.let { GeneratedImage(it.thread, it.path) }
+            item.by?.let { T(it, 14f, P.muted, line = 1.4f) }
+            item.problem?.let { T(it, 15f, P.error, line = 1.4f) }
+            item.ways?.let { T(it, 14f, P.muted, line = 1.4f) }
+        }
         is Item.Note -> Row(
             Modifier.padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -668,7 +675,7 @@ private fun AttachmentImage(image: ImageRef, modifier: Modifier) {
     }
 }
 
-/// An image Codex generated: as wide as the answers, at its own ratio, a
+/// An image that an agent generated: as wide as the answers, at its own ratio, a
 /// tap opens it full screen.
 @Composable
 private fun GeneratedImage(thread: String, path: String) {

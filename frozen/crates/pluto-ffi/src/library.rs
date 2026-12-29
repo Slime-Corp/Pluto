@@ -1,16 +1,18 @@
 //! The Library: the kinds of things that an agent can be asked to draw, as the server keeps them,
 //! and the page that one is asked for on (`pluto_core::library_kinds`). Its composer is
 //! [`Target::Design`]: the server first makes the design's folder and its project, then the thread
-//! starts there. A kind is added, changed or moved on the computer.
+//! starts there, or draws when the kind is an image. A kind is added, changed or moved on the computer.
 
-use pluto_core::library_kinds::sheet::{self, Look, PREPARE, Prepared, Sheet, Word};
+use pluto_core::library_kinds::sheet::{self, Look, Offer, PREPARE, Piece, Prepared, Sheet, Word};
 use pluto_core::library_kinds::{CAPABILITY, Kind, SUBSCRIBE, State};
+use pluto_core::model_options;
 use pluto_core::protocol::Action;
 use serde_json::{Value, json};
 
 use crate::Core;
 use crate::compose::Target;
 use crate::session::{Session, sentence};
+use crate::times::return_line;
 
 const LIVE: &str = "library-kinds:live";
 const PREPARING: &str = "library-kinds:prepare";
@@ -76,6 +78,24 @@ fn looks(session: &Session) -> Vec<Look> {
     sheet::looks(&session.state.projects, session.scratch_root())
 }
 
+/// What the page of a design offers now.
+fn offered<'a>(state: &'a State, sheet: &Sheet, looks: &'a [Look]) -> Option<Offer<'a>> {
+    Some(Offer {
+        kind: sheet.kind(state)?,
+        looks,
+        drawers: &state.drawers,
+    })
+}
+
+/// Whether the design's page asks for something that an agent draws with a tool of its own: its
+/// model is chosen on the page.
+pub fn is_drawn(session: &Session) -> bool {
+    let library = &session.library;
+    let kind = library.state.as_ref();
+    let kind = kind.and_then(|state| library.sheet.kind(state));
+    kind.is_some_and(|kind| kind.is_drawn)
+}
+
 fn follow(session: &mut Session) {
     if !is_kept(session) {
         return;
@@ -100,18 +120,25 @@ pub fn connected(session: &mut Session) {
 }
 
 /// Asks the server to make a design ready.
-pub fn ask(session: &mut Session, asked: Asked) -> Result<(), String> {
+pub fn ask(session: &mut Session, mut asked: Asked) -> Result<(), String> {
     if session.library.is_busy() {
         return Err("The server still makes the last one ready.".into());
     }
     let looks = looks(session);
     let library = &mut session.library;
-    let kind = library
-        .state
-        .as_ref()
-        .and_then(|state| library.sheet.kind(state));
-    let kind = kind.ok_or("The server has not told its Library yet.")?;
-    let payload = library.sheet.prepare(kind, &looks, &asked.text, None);
+    let state = library.state.as_ref();
+    let offer = state.and_then(|state| offered(state, &library.sheet, &looks));
+    let offer = offer.ok_or("The server has not told its Library yet.")?;
+    if let Some(why) = library.sheet.refusal(offer) {
+        return Err(why.to_owned());
+    }
+    if let Some(drawer) = library.sheet.drawer(offer) {
+        asked.model = model_options::wire(&drawer);
+        // An agent that draws does nothing else: the server holds it to that.
+        asked.access = "approval-required".into();
+        asked.interaction = "default";
+    }
+    let payload = library.sheet.prepare(offer, &asked.text, None);
     session.request(PREPARING, PREPARE, payload);
     if let Some(Err(error)) = session.replies.remove(PREPARING) {
         return Err(error);
@@ -242,10 +269,20 @@ pub struct LibraryView {
 }
 
 /// What can be chosen for a design.
-#[derive(Clone, Copy, Debug, PartialEq, uniffi::Enum)]
+#[derive(Clone, Debug, PartialEq, uniffi::Enum)]
 pub enum DesignChoice {
     Size,
     Look,
+    /// One of the kind's own choices.
+    Own {
+        id: String,
+    },
+    /// Who draws an image.
+    Drawer,
+    /// A setting of the model that draws.
+    Setting {
+        id: String,
+    },
 }
 
 impl From<DesignChoice> for Word {
@@ -253,6 +290,21 @@ impl From<DesignChoice> for Word {
         match choice {
             DesignChoice::Size => Self::Size,
             DesignChoice::Look => Self::Look,
+            DesignChoice::Own { id } => Self::Choice(id),
+            DesignChoice::Drawer => Self::Drawer,
+            DesignChoice::Setting { id } => Self::Setting(id),
+        }
+    }
+}
+
+impl From<Word> for DesignChoice {
+    fn from(word: Word) -> Self {
+        match word {
+            Word::Size => Self::Size,
+            Word::Look => Self::Look,
+            Word::Choice(id) => Self::Own { id },
+            Word::Drawer => Self::Drawer,
+            Word::Setting(id) => Self::Setting { id },
         }
     }
 }
@@ -260,6 +312,8 @@ impl From<DesignChoice> for Word {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct DesignWord {
     pub choice: DesignChoice,
+    /// What it is about: "Its look".
+    pub title: String,
     pub text: String,
 }
 
@@ -272,6 +326,10 @@ pub struct DesignView {
     pub sentence: String,
     /// Its words that have more than one choice.
     pub words: Vec<DesignWord>,
+    /// Who draws it, then its settings; empty for what is not an image.
+    pub drawing: Vec<DesignWord>,
+    /// Why nothing can be drawn, or what to know first.
+    pub notice: Option<String>,
     /// An example of what to ask.
     pub hint: String,
     /// The server makes it ready.
@@ -281,11 +339,14 @@ pub struct DesignView {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct DesignOption {
     pub name: String,
+    /// What it is listed under, with those that say the same.
+    pub group: Option<String>,
     pub chosen: bool,
 }
 
 fn icon(state: &State, kind: &Kind) -> String {
     let icon = match state.shape_of(kind).id.as_str() {
+        _ if kind.is_drawn => "image",
         "phone" => "smartphone",
         "slide" => "layers",
         "page" => "file-text",
@@ -340,22 +401,39 @@ impl Core {
         self.read(|app| {
             let library = &app.session.library;
             let state = library.state.as_ref()?;
-            let kind = library.sheet.kind(state)?;
             let looks = looks(&app.session);
-            let sentence = library.sheet.sentence(kind, &looks);
-            let word = |choice: DesignChoice| {
-                let word = Word::from(choice);
-                let choices = library.sheet.choices(kind, &looks, word);
-                let mut chosen = choices.iter().filter(|_| choices.len() > 1);
-                let text = chosen.find(|one| one.chosen)?.name.clone();
-                Some(DesignWord { choice, text })
+            let (sheet, now) = (&library.sheet, chrono::Utc::now());
+            let offer = offered(state, sheet, &looks)?;
+            let kind = offer.kind;
+            let sentence = sheet.sentence(offer);
+            let word = |piece: Piece| {
+                let word = piece.word?;
+                Some(DesignWord {
+                    title: sheet.title(offer, &word),
+                    text: piece.text,
+                    choice: word.into(),
+                })
             };
-            let words = [DesignChoice::Size, DesignChoice::Look];
+            let has_others = |word: &DesignWord| {
+                let word = Word::from(word.choice.clone());
+                sheet.choices(offer, &word, now).len() > 1
+            };
+            let words = sentence.iter().cloned().filter_map(word);
+            let limit = || {
+                let limit = sheet.limit(offer, now)?;
+                let format = app.session.prefs.get("timestampFormat");
+                let format = format.as_str().unwrap_or("locale");
+                let back = return_line(limit.resets_at, now, format, app.clock_24h);
+                let said = [Some(limit.text.clone()), back].into_iter().flatten();
+                Some(said.collect::<Vec<_>>().join(" "))
+            };
             Some(DesignView {
                 name: kind.name.clone(),
                 icon: icon(state, kind),
+                words: words.filter(has_others).collect(),
                 sentence: sentence.into_iter().map(|piece| piece.text).collect(),
-                words: words.into_iter().filter_map(word).collect(),
+                drawing: sheet.drawing(offer).into_iter().filter_map(word).collect(),
+                notice: sheet.refusal(offer).map(str::to_owned).or_else(limit),
                 hint: kind.hint.clone(),
                 busy: library.is_busy(),
             })
@@ -365,15 +443,18 @@ impl Core {
     pub fn design_options(&self, choice: DesignChoice) -> Vec<DesignOption> {
         self.read(|app| {
             let library = &app.session.library;
-            let kind = library.state.as_ref();
-            let Some(kind) = kind.and_then(|state| library.sheet.kind(state)) else {
+            let looks = looks(&app.session);
+            let state = library.state.as_ref();
+            let offer = state.and_then(|state| offered(state, &library.sheet, &looks));
+            let Some(offer) = offer else {
                 return Vec::new();
             };
             let choices = library
                 .sheet
-                .choices(kind, &looks(&app.session), choice.into());
+                .choices(offer, &choice.into(), chrono::Utc::now());
             let options = choices.into_iter().map(|one| DesignOption {
                 name: one.name,
+                group: one.group,
                 chosen: one.chosen,
             });
             options.collect()
@@ -385,10 +466,9 @@ impl Core {
         self.update(|app, _| {
             let looks = looks(&app.session);
             let library = &mut app.session.library;
-            let kind = library.state.as_ref();
-            if let Some(kind) = kind.and_then(|state| library.sheet.kind(state)) {
-                let sheet = &mut library.sheet;
-                sheet.choose(kind, &looks, choice.into(), place as usize);
+            let state = library.state.as_ref();
+            if let Some(offer) = state.and_then(|state| offered(state, &library.sheet, &looks)) {
+                library.sheet.choose(offer, &choice.into(), place as usize);
             }
         });
     }

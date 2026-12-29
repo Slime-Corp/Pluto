@@ -1,12 +1,13 @@
 //! The Library's kinds (docs/library.md): what an agent can be asked to draw, in the owner's order,
 //! and what a client asks of the server that keeps them. `sheet` is the sentence that a design is
-//! asked with, and `draft` a kind of the owner's own.
+//! asked with, `drawers` those who can be asked for an image, and `draft` a kind of the owner's own.
 //!
 //! The server sends the whole state again at each change. A client names no kind itself: one that
 //! this version never heard of shows as any other, and one drawn on a sheet that it does not know
 //! is drawn on a screen.
 
 pub mod draft;
+pub mod drawers;
 pub mod sheet;
 
 use std::collections::HashSet;
@@ -14,6 +15,7 @@ use std::collections::HashSet;
 use serde_json::{Value, json};
 
 use crate::forge::{filled, one_line};
+use drawers::Drawers;
 
 /// The capability of a server that keeps the kinds.
 pub const CAPABILITY: &str = "libraryKinds";
@@ -30,6 +32,8 @@ pub struct State {
     /// The ids of the row in the order of a phone.
     phone: Vec<String>,
     pub shapes: Vec<Shape>,
+    /// Who can be asked for a kind that is drawn.
+    pub drawers: Drawers,
     /// Why the row cannot be changed, or is not the one it was, in the server's words.
     pub problem: Option<String>,
 }
@@ -49,8 +53,39 @@ pub struct Kind {
     pub rule: String,
     /// What it can be made for; the first is proposed.
     pub sizes: Vec<Size>,
+    /// What it asks beside its size and its look.
+    pub choices: Vec<Asks>,
+    /// The sheet's sentence, when it is not "A website for every screen, with its own look".
+    pub sentence: Vec<Said>,
+    /// An agent's own tool draws it: one of the state's drawers is asked.
+    pub is_drawn: bool,
     /// The owner made it.
     pub own: bool,
+}
+
+/// What a kind asks beside its size and its look: "one version" or "three versions".
+#[derive(Clone, Debug, PartialEq)]
+pub struct Asks {
+    pub id: String,
+    /// "How many versions".
+    pub name: String,
+    /// The first is proposed.
+    pub options: Vec<Named>,
+}
+
+/// An option of [`Asks`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Named {
+    pub id: String,
+    pub name: String,
+}
+
+/// A piece of the sentence that a kind has of its own.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Said {
+    Text(String),
+    /// `size`, `look`, or the id of one of the kind's choices.
+    Choice(String),
 }
 
 /// "every screen", as in "A website for every screen".
@@ -58,6 +93,8 @@ pub struct Kind {
 pub struct Size {
     pub id: String,
     pub name: String,
+    /// The shape that the sheet takes with it, when it is not the kind's.
+    pub shape: Option<String>,
 }
 
 /// A sheet that a kind is drawn on: how it reads in "drawn on …", and its proportions.
@@ -92,6 +129,7 @@ impl State {
             off: kinds(&value["off"]),
             phone: read_each(&value["phone"], filled),
             shapes: read_each(&value["shapes"], Shape::read),
+            drawers: Drawers::read(&value["drawers"]),
             problem: filled(&value["problem"]).map(|problem| one_line(&problem)),
         })
     }
@@ -111,7 +149,11 @@ impl State {
 
     /// The sheet of `kind`: a screen when the server names one that it does not describe.
     pub fn shape_of(&self, kind: &Kind) -> Shape {
-        let shape = self.shapes.iter().find(|shape| shape.id == kind.shape);
+        self.shape_named(&kind.shape)
+    }
+
+    fn shape_named(&self, id: &str) -> Shape {
+        let shape = self.shapes.iter().find(|shape| shape.id == id);
         shape.cloned().unwrap_or_else(|| Shape {
             id: "wide".into(),
             name: "a screen".into(),
@@ -171,6 +213,9 @@ impl Kind {
             hint: line(&value["hint"]),
             rule: line(&value["rule"]),
             sizes: read_each(&value["sizes"], Size::read),
+            choices: read_each(&value["choices"], Asks::read),
+            sentence: read_each(&value["sentence"], Said::read),
+            is_drawn: value["isDrawn"] == true,
             own: value["own"] == true,
             id,
             name,
@@ -178,11 +223,49 @@ impl Kind {
     }
 }
 
+impl Kind {
+    fn asks(&self, id: &str) -> Option<&Asks> {
+        self.choices.iter().find(|asks| asks.id == id)
+    }
+}
+
 impl Size {
     fn read(value: &Value) -> Option<Self> {
         let id = filled(&value["id"])?;
         let name = one_line(&filled(&value["name"])?);
-        Some(Self { id, name })
+        let shape = filled(&value["shape"]);
+        Some(Self { id, name, shape })
+    }
+}
+
+impl Asks {
+    /// One without an option asks nothing.
+    fn read(value: &Value) -> Option<Self> {
+        let id = filled(&value["id"])?;
+        let named = |option: &Value| {
+            let id = filled(&option["id"])?;
+            let name = one_line(&filled(&option["name"]).unwrap_or_else(|| id.clone()));
+            Some(Named { id, name })
+        };
+        let options = read_each(&value["options"], named);
+        let name = filled(&value["name"]).unwrap_or_else(|| "What to make".into());
+        (!options.is_empty()).then(|| Self {
+            name: one_line(&name),
+            options,
+            id,
+        })
+    }
+}
+
+impl Said {
+    fn read(value: &Value) -> Option<Self> {
+        let choice = filled(&value["choice"]).map(Self::Choice);
+        // The spaces at its ends part it from the words to choose.
+        choice.or_else(|| {
+            let text = value["text"].as_str()?;
+            let plain = |c: char| if c.is_whitespace() { ' ' } else { c };
+            Some(Self::Text(text.chars().map(plain).collect()))
+        })
     }
 }
 
@@ -297,6 +380,42 @@ pub(crate) mod testing {
                 {"id": "page", "name": "a page", "width": 100, "height": 141},
             ],
         })
+    }
+
+    /// The same with an image, and those who draw it.
+    pub(crate) fn with_images() -> State {
+        let mut told = told();
+        let row = told["row"].as_array_mut().expect("a row");
+        row.push(
+            json!({"id": "image", "name": "Image", "called": "An image", "shape": "wide",
+            "hint": "A cover", "rule": "", "own": false, "isDrawn": true,
+            "sizes": [{"id": "image-wide", "name": "wide", "shape": "wide"},
+                {"id": "image-page", "name": "page", "shape": "page"}],
+            "choices": [{"id": "versions", "name": "How many versions", "options": [
+                {"id": "one", "name": "one version"}, {"id": "three", "name": "three versions"}]}],
+            "sentence": [{"text": "A "}, {"choice": "size"}, {"text": " image, with "},
+                {"choice": "look"}, {"text": ", in "}, {"choice": "versions"}]}),
+        );
+        let effort = json!({"id": "effort", "label": "Reasoning", "type": "select", "options": [
+            {"id": "low", "label": "Low"}, {"id": "high", "label": "High", "isDefault": true}]});
+        let fast = json!({"id": "fast", "label": "Fast mode", "type": "boolean"});
+        told["drawers"] = json!({
+            "agents": [
+                {"instanceId": "codex", "name": "Codex", "tool": "GPT Image",
+                    "account": "ChatGPT Pro",
+                    "models": [{"slug": "gpt-6.3-astra", "name": "GPT-6.3 Astra"},
+                        {"slug": "gpt-6.2-sol", "name": "GPT-6.2 Sol"}],
+                    "limit": {"text": "The plan has no image left.",
+                        "resetsAt": "2026-12-29T13:00:00.000Z"}},
+                {"instanceId": "antigravity", "name": "Antigravity", "tool": "Nano Banana",
+                    "models": [{"slug": "gemini-neon", "name": "Gemini Neon",
+                        "capabilities": {"optionDescriptors": [effort, fast]}}]},
+                {"instanceId": "bare", "name": "Without a model", "models": []},
+            ],
+            "proposed": {"instanceId": "antigravity", "model": "gemini-neon",
+                "options": [{"id": "effort", "value": "high"}]},
+        });
+        State::read(&told).expect("a state")
     }
 
     pub(crate) fn state() -> State {
