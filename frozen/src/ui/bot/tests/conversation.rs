@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 use super::{STREAM, WIDE, ago, asked, opened, told, usable};
 use crate::app::Page;
+use crate::ui::palette::View;
 use crate::ui::settings_parts::testing::{Client, Sent};
 
 const TALK: &str = "Write to it";
@@ -110,6 +111,35 @@ fn it_is_no_ordinary_chat() {
     app.set_chat_mode(true);
     app.set_chat_mode(false);
     assert_ne!(client.app().selected.as_deref(), Some("bot"));
+}
+
+/// A new thread asked for while it is open goes where one's own threads are, never beside it.
+#[test]
+fn a_new_thread_never_starts_in_its_folder() {
+    for asked in [None, Some("b".to_owned())] {
+        let mut client = talking();
+        client.app().start_draft(asked);
+        let project = client.app().draft_project().map(|project| project.id);
+        assert_eq!(project.as_deref(), Some("p"));
+    }
+    let mut client = talking();
+    client.app().toggle_palette(View::Root);
+    client.steps(3);
+    assert!(!client.shows("New thread in Bot"), "{:?}", client.texts());
+    let offered = client.app().pickable_projects().len();
+    assert_eq!(offered, 2, "the project and the chats");
+}
+
+/// Whoever has only written to the Bot still has no project.
+#[test]
+fn it_is_no_project_of_ones_own() {
+    let mut client = with_a_conversation();
+    let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 4,
+        "projects": [{"id": "b", "title": "Bot", "workspaceRoot": "/srv/pluto/bot-space"}],
+        "threads": []}});
+    client.app().state.shell(&shell).expect("the shell loads");
+    client.steps(3);
+    assert!(client.shows("No projects yet"), "{:?}", client.texts());
 }
 
 #[test]

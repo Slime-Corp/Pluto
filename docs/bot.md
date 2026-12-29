@@ -3,7 +3,8 @@
 One agent that never closes: it follows the owner's threads, watches things for them, reminds, and later talks with
 them. **BT1 is built**: on the server in `apps/server/src/bot/` (its `PLUTO.md`, *The Bot*), in the desktop client in
 `frozen/src/ui/bot/` and `pluto-core`'s `bot.rs`. BT2 is under way: [its steps](#its-steps). What a change must respect:
-[the rules](rules/the-bot.md). There is one Bot for each [profile](adr/0123-a-profile-is-a-server-of-its-own.md).
+the rules of [what it may do](rules/the-bot.md),
+of [its rights](rules/the-bots-rights.md) and of [its conversation](rules/the-bots-conversation.md). There is one Bot for each [profile](adr/0123-a-profile-is-a-server-of-its-own.md).
 
 ## The need
 
@@ -44,8 +45,6 @@ trust is lost by stale messages, and by a stop that does not stop.
   phone.
 - **Rests on** [the memory](rules/memory.md) and [PH3](mobile.md), both built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
 - **How.** [What is not built yet](rules/the-bot.md#not-built-yet), in the rules. Besides:
-  - **One history on screen, short sessions behind it.** A wake starts from the instructions, the memory, the notebook and
-    the last messages, not from the whole history: it costs the same on the first day and a year later.
   - **Wakes have a thread of their own**, hidden, on the model chosen for them; it is also the journal. The conversation
     receives the result, or nothing.
 - **Estimated, not measured.** 2 to 4 US cents for a watch's wake on a cheap key.
@@ -64,23 +63,10 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
    what needs a yes, stored by the server and sent exactly as shown; the Bot's tools for its follows, its notebook and the
    threads. A tool called outside of its rights is refused by the server, whatever the model says. How:
    [what it does by itself, and what it asks](rules/the-bots-rights.md).
-4. **The conversation: under way.** One history, short sessions behind it; a page, a thread or a reminder asked for in words;
-   the memory read and written. *Done when*, each shown by a test or by a trial:
-   1. **One thread on the screen, short sessions behind it.** After an hour without a turn, or twenty turns, the next message
-      starts a new session of the agent. It holds the Bot's own instructions, the memory, the notebook and the last messages.
-      With Claude Code, Codex and OpenCode 2 on the fake model, message 63 sends what message 23 did, and no more than
-      message 3 but for the last messages, 6,000 characters at the most.
-   2. **What is asked for in words is followed.** A page, a thread and a reminder asked for in the conversation appear in what
-      the Bot follows, and the tools that did it have words in the client.
-   3. **The memory is read and written.** What the Bot remembers bears its origin and can be undone; after a text from
-      outside, it waits for a yes.
-   4. **A page's words never come back as the owner's.** An answer that rests on a text from outside is not carried into the
-      next session, which then acts by itself; one that reads that answer again must ask.
-   5. **A pause stops everything.** It ends the turn under way, refuses a message with a sentence, and nothing calls a model.
-   6. **Its folder is hidden.** Neither client shows `bot-space` or its thread in a list, a search or a palette.
-   7. **It works in the real client.** One writes to the Bot and reads its answer in the desktop client, on a disposable
-      server.
-5. **It writes first.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
+4. **The conversation: done.** One history on the screen, short sessions behind it; a page, a thread or a reminder asked for in
+   words; the memory read and written; a pause that ends an answer. How: [the conversation](rules/the-bots-conversation.md);
+   what it costs: [the figures](measurements.md#the-bot).
+5. **It writes first: under way.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
    under an idea.
 6. **Its face**: its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
 7. **The phone**: the conversation, what it follows, its settings, a page shared to it, its notices as alerts.

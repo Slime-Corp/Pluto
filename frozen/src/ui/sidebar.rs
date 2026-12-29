@@ -1069,7 +1069,7 @@ impl App {
         let muted = theme::alpha(theme::muted_foreground(), 0.6);
         let center = area.center().x;
         let small = font(12.0, Weight::Regular);
-        if self.state.projects.is_empty() {
+        if (self.state.projects.iter()).all(|project| self.is_bot_space(project)) {
             let width = widgets::text_width(ui, "No projects yet", small.clone());
             widgets::text(
                 ui,

@@ -32,7 +32,7 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
   - **The chat**: CH4, an answer that shows what it did (done), then CH5 (now), the last ([The chat](chat.md#milestones)),
     which reuses the Library's versions and export (LB2).
   - **The Bot**: BT2, in [seven steps](bot.md#its-steps): the ground, the gate of its wakes, its
-    notebook and its rights are done; its conversation (now) and its memory use CH3's. PH3, alerts that arrive on the phone,
+    notebook, its rights and its conversation are done; then it writes first (now). PH3, alerts that arrive on the phone,
     is built and waits for [a week on the owner's](mobile.md#checked-by-hand).
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
     (done), then LB5 (now); and LB2, the versions, the export and the list of what was made (done), then the comments

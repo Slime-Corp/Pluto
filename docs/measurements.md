@@ -523,8 +523,19 @@ and `--memory=5 --learn`, two minutes: each of the three read its finished chat 
 | The slowest of about fifty hostile pages and feeds of 2 MB | 377 ms |
 | The whole state sent to a client, at every limit | 119,382 characters, twice a look |
 
-How: the first three by the trial, from the server's times and a stand-in for `notify-send`; the frames of five minutes
-by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
+The conversation ([step 4 of BT2](bot.md#its-steps)), on 2026-12-29, with other work beside: the real programs on the fake
+model, 63 messages one after the other, `scripts/chat-agents.mjs --talk --messages=63`. A session has 20 turns; messages 3, 23, 43
+and 63 are each the third of theirs.
+
+| What | Claude Code | Codex | OpenCode 2 |
+|---|---:|---:|---:|
+| Bytes sent to the model with message 3 | 15,972 | 21,590 | 18,133 |
+| With message 23, after the last messages of the session before | 17,094 | 21,647 | 21,795 |
+| With message 63 | 15,273 | 19,821 | 15,067 |
+| From a pause to the end of the answer | 245 ms | 109 ms | 106 ms |
+
+How, for the first table: the first three by the trial, from the server's times and a stand-in for `notify-send`; the
+frames of five minutes by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.
 
 ## Files that serve elsewhere
