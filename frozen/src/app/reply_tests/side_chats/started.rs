@@ -193,11 +193,18 @@ fn a_thread_without_side_chats_says_why() {
     let mut draft = desk();
     draft.app().start_draft(None);
     draft.steps(3);
+    // Boxed: four windows are too much for the stack of a test's thread.
     let cases = [
-        (older, "Update this environment's server to use side chats."),
-        (aside, "Side chats cannot start side chats."),
-        (subagent, "Subagent threads cannot start side chats."),
-        (draft, "Side chats start after the first message."),
+        (
+            Box::new(older),
+            "Update this environment's server to use side chats.",
+        ),
+        (Box::new(aside), "Side chats cannot start side chats."),
+        (
+            Box::new(subagent),
+            "Subagent threads cannot start side chats.",
+        ),
+        (Box::new(draft), "Side chats start after the first message."),
     ];
     for (mut desk, why) in cases {
         desk.commands();
