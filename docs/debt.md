@@ -347,6 +347,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and so
     does an OpenCode that the server did not start itself. An app of the account that the owner set to
     run without a question in Codex does so in its chats too;
+  - Codex summarises a chat that grew long with the owner's own prompt for it, if its settings hold one;
   - a plugin that the owner installed in OpenCode runs in its chats too, since one OpenCode serves code
     and chats. One apart for the chats would settle it, for 250 to 340 MB more;
   - a chat's agent reads any thread, code included, without a question: a page that it reads could have

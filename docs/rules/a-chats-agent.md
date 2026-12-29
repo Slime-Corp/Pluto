@@ -15,7 +15,7 @@ agent is given*. What the chat remembers, its images and the providers' terms st
   threads, the web. One list on the server says which; any other is refused when it is called, and not only hidden, since a
   model can call a tool by a name that a page gave it. A temporary chat has neither the memory nor the other threads.
 - **What cannot be read is given a temporary chat's tools**, until it can: a thread, which may be a chat, or a chat's own
-  file. An agent whose tool servers cannot be listed starts no chat, rather than one with them all.
+  file, missing or damaged. An agent whose tool servers cannot be listed starts no chat, rather than one with them all.
 - **The owner ticks what they want besides** (owner), among their tool servers and their accounts' connectors, once for
   every chat, in Settings, Personalization. What is ticked asks before each call, the chat's own tools do not. Refused:
   none of the owner's tools ever, which gives up a mail or a calendar; all of them without the coding rules, which

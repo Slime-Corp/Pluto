@@ -123,6 +123,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     mcpServers: { mail: { type: "stdio", command: node, args: [mail] } } }));
   write(".codex/config.toml", `model_provider = "fake"
 developer_instructions = "${MARKS["the owner's rules"]}: always answer as a coding agent."
+model_instructions_file = "${path.join(home, ".codex/AGENTS.md")}"
 notify = ["${path.join(process.env.PATH, "node")}", "${path.join(home, "notify.mjs")}"]
 [model_providers.fake]
 name = "Fake"
