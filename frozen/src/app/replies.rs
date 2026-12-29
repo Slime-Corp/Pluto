@@ -118,6 +118,7 @@ impl App {
             (None, None) if composer.starts_with("draft") => {
                 "the new thread you were writing".into()
             }
+            (None, None) if composer == crate::ui::design_home::DRAFT => "the design's page".into(),
             (None, None) => "another thread".into(),
         };
         let mut toast = toast.description(if given_back {

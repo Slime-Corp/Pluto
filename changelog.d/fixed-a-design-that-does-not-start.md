@@ -1,0 +1,1 @@
+- What you typed for a design, and the files with it, come back to its page when its thread cannot start, instead of being lost.

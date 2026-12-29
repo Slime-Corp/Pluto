@@ -242,6 +242,7 @@ fun Composer(target: Target, placeholder: String) {
     val key = when (target) {
         is Target.Chat -> "chat"
         is Target.Code -> "code"
+        is Target.Design -> "design"
         is Target.Thread -> target.id
     }
     val view = remember(model.revision, target) { core.composer(target) }
@@ -296,18 +297,18 @@ fun Composer(target: Target, placeholder: String) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Tool(label = "Attach", round = true, onClick = { nav.openSheet(Sheet.Attach) }) { Icon("plus", P.text) }
+                Tool(label = "Attach", round = true, onClick = { nav.openSheet(Sheet.Attach(key)) }) { Icon("plus", P.text) }
                 Tool(
                     label = "Model: ${view.modelLabel}",
                     modifier = Modifier.weight(1f, fill = false),
-                    onClick = { nav.openSheet(Sheet.Model) },
+                    onClick = { nav.openSheet(Sheet.Model(target)) },
                 ) {
                     view.mark?.let { Mark(it) }
                     T(view.modelLabel, 15f, weight = FontWeight.Medium, lines = 1, line = 1.2f, modifier = Modifier.weight(1f, fill = false))
                     Icon("chevron-down", P.muted, size = 16.dp)
                 }
                 if (view.code) {
-                    Tool(label = "Access and mode", quiet = true, onClick = { nav.openSheet(Sheet.Model) }) {
+                    Tool(label = "Access and mode", quiet = true, onClick = { nav.openSheet(Sheet.Model(target)) }) {
                         Icon(view.accessIcon, P.muted2)
                         if (view.plan) T("Plan", 15f, P.muted2, FontWeight.Medium, line = 1.2f)
                     }

@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.pluto.core.DesignChoice
+import app.pluto.core.Target
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -27,6 +29,10 @@ sealed interface Page {
     /** The task editor: an existing task's id, or a new task. */
     data class TaskEdit(val id: String?) : Page
     data object Usage : Page
+    /** The kinds of things that an agent can draw. */
+    data object Library : Page
+    /** What to say to have one drawn: the kind that the core was turned to. */
+    data object Design : Page
     /** Personalization: custom instructions and memory. */
     data object Memory : Page
     data object Licenses : Page
@@ -36,9 +42,12 @@ sealed interface Page {
 data class Leaving(val index: Int, val page: Page, val serial: Long)
 
 sealed interface Sheet {
-    data object Model : Sheet
+    /** The model, the mode and the access of a composer. */
+    data class Model(val composer: Target) : Sheet
     data class ThreadMenu(val id: String) : Sheet
-    data object Attach : Sheet
+    /** What to attach to the composer of that key. */
+    data class Attach(val composer: String) : Sheet
+    data class Design(val choice: DesignChoice) : Sheet
     data object Project : Sheet
     data object Workspace : Sheet
     data object Branch : Sheet
