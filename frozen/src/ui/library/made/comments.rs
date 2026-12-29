@@ -332,7 +332,12 @@ impl App {
                 for comment in &comments.listed {
                     attachments::ask_again(&format!("comment:{server}:{}", comment.id));
                 }
+                let is_late = number < remarks.kept_by;
                 remarks.keep(number, comments);
+                if is_late {
+                    // What it says is newer than what is shown, or older: only another tells.
+                    self.ask_comments(id);
+                }
             }
             (Err(why), Call::AddComment { .. } | Call::ChangeComment { .. }) => {
                 let draft = remarks.draft.as_mut();

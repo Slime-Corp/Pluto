@@ -40,7 +40,7 @@ mod size_tests;
 mod window;
 
 pub use elements::Located;
-use elements::Lookup;
+use elements::{Lookup, Point};
 use find::Search;
 pub use find::{Found, Outcome};
 use guard::{Answer, Frames, Reach};
@@ -706,6 +706,9 @@ struct Page {
     /// How far it is scrolled inside its viewport, and how far it was when it was laid out.
     scrolled: f32,
     laid: f32,
+    /// Whether the page is asked what is under the pointer, and where the pointer went meanwhile.
+    pointed: bool,
+    point: Option<Point>,
     visible: bool,
     casting: bool,
     /// How many cast frames were shown, to tell one that came before a still.
@@ -1007,6 +1010,11 @@ enum Pending {
     Left {
         tab: u64,
     },
+    /// The world that what is at `point` is looked for in.
+    InspectWorld {
+        tab: u64,
+        point: Point,
+    },
     Inspect {
         tab: u64,
         pick: bool,
@@ -1206,6 +1214,8 @@ fn begin(
         heights: HeightFollower::default(),
         scrolled: 0.0,
         laid: 0.0,
+        pointed: false,
+        point: None,
         visible: true,
         casting: false,
         casts: 0,
@@ -1541,13 +1551,9 @@ fn drive(
                         size,
                         pick,
                     } => {
-                        if let Some(session) = session_of(&pages, tab) {
-                            devtools.send(
-                                Some(&session),
-                                "Runtime.evaluate",
-                                elements::describe(x, y, size),
-                                Pending::Inspect { tab, pick },
-                            )?;
+                        if let Some(page) = pages.get_mut(&tab) {
+                            let point = Point { x, y, size, pick };
+                            inspect(&mut devtools, page, tab, point)?;
                         }
                     }
                     Request::Close { tab } => {
@@ -1600,6 +1606,27 @@ fn drive(
                         lay_out(&mut devtools, page, started_at)?;
                     }
                 }
+                Some(Pending::InspectWorld { tab, point }) => {
+                    let Some(page) = pages.get_mut(&tab) else {
+                        continue;
+                    };
+                    match result["executionContextId"].as_i64() {
+                        Some(world) => {
+                            let pick = point.pick;
+                            devtools.send(
+                                Some(&page.session),
+                                "Runtime.evaluate",
+                                elements::describe(&point, world),
+                                Pending::Inspect { tab, pick },
+                            )?;
+                        }
+                        // The page is leaving: the pointer asks the next one.
+                        None => {
+                            (page.pointed, page.point) = (false, None);
+                            update(tab, &mut |state| state.inspected = None);
+                        }
+                    }
+                }
                 Some(Pending::Inspect { tab, pick }) => {
                     let element = result["result"]["value"].clone();
                     let element = element.is_object().then_some(element);
@@ -1609,6 +1636,12 @@ fn drive(
                         }
                         state.inspected = element.clone();
                     });
+                    if let Some(page) = pages.get_mut(&tab).filter(|_| !pick) {
+                        page.pointed = false;
+                        if let Some(point) = page.point.take() {
+                            inspect(&mut devtools, page, tab, point)?;
+                        }
+                    }
                 }
                 Some(Pending::Selected { tab, stroke }) => {
                     if let Some(words) = result["result"]["value"].as_str()
@@ -1888,6 +1921,7 @@ fn drive(
                     state.documents += 1;
                     state.content_width = None;
                     state.scroll = (0.0, 0.0);
+                    state.inspected = None;
                 });
                 if let Some(page) = pages.get_mut(&tab) {
                     page.heights = HeightFollower::default();
@@ -2189,6 +2223,24 @@ const SELECTED_SCRIPT: &str = "(() => {
         return field.value.slice(field.selectionStart, field.selectionEnd);
     return String(page.getSelection());
 })()";
+
+/// Asks the page what is at `point`. While it still looks for what was under the pointer, only the
+/// last place that this went to waits: a page slow to answer is not asked at each move.
+fn inspect(devtools: &mut Devtools, page: &mut Page, tab: u64, point: Point) -> Result<(), String> {
+    if !point.pick {
+        if page.pointed {
+            page.point = Some(point);
+            return Ok(());
+        }
+        page.pointed = true;
+    }
+    devtools.send(
+        Some(&page.session),
+        "Page.createIsolatedWorld",
+        elements::world(&page.target),
+        Pending::InspectWorld { tab, point },
+    )
+}
 
 /// Plays `stroke` on the page of `session`.
 fn press(devtools: &mut Devtools, session: &str, stroke: &KeyStroke) -> Result<(), String> {

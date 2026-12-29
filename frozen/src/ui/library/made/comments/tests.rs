@@ -324,6 +324,75 @@ fn place(client: &mut Client, browser: &FakeBrowser, tab: u64, places: Option<Va
 }
 
 #[test]
+fn a_page_that_stops_answering_says_nothing_and_is_not_asked_at_each_frame() {
+    let (mut client, browser, tab) = commented(&[comment("a", json!({}))]);
+    place(&mut client, &browser, tab, Some(json!([["a", null]])));
+    assert!(client.mentions("Its element is gone"));
+    draw(&mut client, &browser, tab, 1);
+    place(&mut client, &browser, tab, None);
+    assert!(!client.mentions("gone"));
+    // An animation: the page has another frame at each of the window's. Each lookup is answered at
+    // once, with nothing.
+    let now = |client: &Client| client.harness.ctx.input(|input| input.time);
+    let (mut looks, start) = (0, now(&client));
+    for _ in 0..100 {
+        let asked = browser.comments().1.last().map(|(asked, ..)| *asked);
+        looks += i32::from(asked.is_some());
+        browser.change(tab, |tab| {
+            tab.frame_seq += 1;
+            if let Some(asked) = asked {
+                let places = None;
+                tab.located = Some(Located { asked, places });
+            }
+        });
+        client.pass(0.01);
+    }
+    let most = (now(&client) - start) * 4.0 + 1.0;
+    assert!(looks > 2 && f64::from(looks) <= most, "{looks} of {most}");
+    // One that does not answer at all, not even that it cannot.
+    draw(&mut client, &browser, tab, 1);
+    place(&mut client, &browser, tab, Some(json!([["a", null]])));
+    draw(&mut client, &browser, tab, 1);
+    client.pass(1.0);
+    assert!(client.mentions("Its element is gone"));
+    client.pass(6.0);
+    assert!(!client.mentions("gone"));
+}
+
+#[test]
+fn a_window_at_rest_wakes_to_drop_what_a_silent_page_said() {
+    let (mut client, browser, tab) = commented(&[comment("a", json!({}))]);
+    place(&mut client, &browser, tab, Some(json!([["a", null]])));
+    client.pass(1.0);
+    browser.comments();
+    browser.change(tab, |tab| tab.frame_seq += 1);
+    // The frame that asks may be the last: nothing else moves.
+    let rest = client.frame(0.02);
+    assert_eq!(browser.comments().1.len(), 1);
+    assert!(rest <= std::time::Duration::from_secs(5), "{rest:?}");
+    // Once answered, it wakes for nothing.
+    let (asked, places) = (2, Some(json!([["a", null]])));
+    browser.change(tab, |tab| tab.located = Some(Located { asked, places }));
+    client.steps(3);
+    assert!(client.rest() > std::time::Duration::from_secs(10));
+}
+
+#[test]
+fn an_answer_that_comes_late_is_read_again() {
+    let (mut client, browser, tab) = commented(&[]);
+    write(&mut client, &browser, tab, "Bigger");
+    let (added, _) = add(&mut client);
+    client.answer(LIVE, Ok(json!(3)));
+    let (read, _) = asked(&mut client, "libraryMade.comments");
+    client.answer(&read, list(&[]));
+    client.answer(&added, list(&[comment("new", json!({}))]));
+    let (again, _) = asked(&mut client, "libraryMade.comments");
+    client.answer(&again, list(&[comment("new", json!({}))]));
+    assert!(client.has_named("Comment 1"));
+    assert_eq!(client.sent(), []);
+}
+
+#[test]
 fn an_element_that_is_gone_is_said_and_nothing_is_asked_at_rest() {
     let two = [
         comment("a", json!({})),

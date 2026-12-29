@@ -76,16 +76,25 @@ impl Panel {
         let page = (shown.tab, state.documents);
         if look.page != page {
             (look.page, look.waits, look.seen) = (page, false, None);
-            self.places = None;
+            (self.places, self.pointed) = (None, None);
+        }
+        if look.waits {
+            let late = look.at + LATE - ui.input(|input| input.time);
+            match late > 0.0 {
+                true => {
+                    let late = std::time::Duration::from_secs_f64(late);
+                    ui.ctx().request_repaint_after(late);
+                }
+                // What it said before may be true no more.
+                false => self.places = None,
+            }
         }
         if look.waits
             && let Some(told) = state.located.as_ref().filter(|it| it.asked == look.asked)
         {
             look.waits = false;
-            // A page that gave no answer says nothing of its elements.
-            if let Some(places) = told.places.as_ref().and_then(Places::read) {
-                self.places = Some(places);
-            }
+            // A page that gave no answer says nothing of its elements, nor do its former answers.
+            self.places = told.places.as_ref().and_then(Places::read);
         }
         if here.is_empty() || state.loading || state.frame.is_none() {
             return;
@@ -103,7 +112,7 @@ impl Panel {
         let since = ui.input(|input| input.time) - look.at;
         let least = match look.waits {
             true => LATE,
-            false if self.places.is_none() || self.brought.is_some() => 0.0,
+            false if look.seen.is_none() || self.brought.is_some() => 0.0,
             false => LOOKS,
         };
         if since < least {
@@ -118,6 +127,9 @@ impl Panel {
         let on_page = |id: &String| here.iter().any(|comment| comment.id == *id);
         let brought = self.brought.take().filter(on_page);
         engine.locate(shown.tab, look.asked, wanted, brought);
+        // This frame may be the last, when the page does not answer.
+        let late = std::time::Duration::from_secs_f64(LATE);
+        ui.ctx().request_repaint_after(late);
     }
 
     /// The element under the pointer, and a click or a drag that picks it or a region.

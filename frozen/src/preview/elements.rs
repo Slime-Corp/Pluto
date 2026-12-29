@@ -11,40 +11,99 @@ const TIME: u64 = 2_000;
 
 const WORLD: &str = "pluto-elements";
 
-/// `text(element)`: the start of the text that an element shows, on one line.
-const TEXT: &str = r#"function text(e) {
-  return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-}"#;
+/// What both scripts stand on. A form gives its fields by their names before its own properties, and
+/// a document its images: each property is asked of the browser's own prototype.
+///
+/// `read(element, part, gap)` gives `part` the texts in it, in order, whether the page's width
+/// shows them or not, and calls `gap` where the page parts them.
+///
+/// `letters(element)` is the start of its text without its spaces, which depend on its layout: each
+/// is read once. `saying(said)` tells of an element whether that is the text `said`, which `DESCRIBE`
+/// cut: both read as many letters, however far apart these are in the file.
+const COMMON: &str = r#"var E = Element.prototype, D = Document.prototype;
+  function own(proto, name) {
+    var get = Object.getOwnPropertyDescriptor(proto, name).get;
+    return function (of) { return get.call(of); };
+  }
+  var up = own(Node.prototype, 'parentElement'), named = own(E, 'tagName');
+  function tag(e) { return named(e).toLowerCase(); }
+  function box(e) { return E.getBoundingClientRect.call(e); }
+  function all(selector) {
+    try { return Array.from(D.querySelectorAll.call(document, selector)); } catch (e) { return []; }
+  }
+  var first = own(Node.prototype, 'firstChild'), next = own(Node.prototype, 'nextSibling');
+  var kind = own(Node.prototype, 'nodeType');
+  var unseen = /^(script|style|noscript|template)$/;
+  function read(e, part, gap) {
+    var left = 1000;
+    (function into(e, depth) {
+      for (var node = first(e); node && left-- > 0; node = next(node)) {
+        if (kind(node) === 3) { if (part(node.data.slice(0, 400)) === false) left = 0; }
+        else if (kind(node) === 1 && depth < 100 && !unseen.test(tag(node))) {
+          var parts = gap && (tag(node) === 'br' || !/^(inline|contents)$/.test(getComputedStyle(node).display));
+          if (parts) gap();
+          into(node, depth + 1);
+          if (parts) gap();
+        }
+      }
+    })(e, 0);
+  }
+  function bare(said) { return said.replace(/\s+/g, ''); }
+  var known = new Map();
+  function letters(e) {
+    var said = known.get(e);
+    if (said !== undefined) return said;
+    said = '';
+    read(e, function (part) { said += bare(part); return said.length < 80; });
+    known.set(e, said = said.slice(0, 80));
+    return said;
+  }
+  function saying(said) {
+    var wanted = bare(said), whole = said.length < 79;
+    return function (e) { return whole ? letters(e) === wanted : letters(e).startsWith(wanted); };
+  }"#;
 
-/// `(x, y, w, h)`: describes the element at a point of the viewport, or the smallest that holds the
-/// region of `w` by `h` from there: its box, a selector that finds it alone, its HTML and its
-/// notable computed styles (the fields of upstream's `ElementContextDetails`), and its text.
-const DESCRIBE: &str = r#"(function (x, y, w, h) {
-  TEXT
-  var el = document.elementFromPoint(x + (w || 0) / 2, y + (h || 0) / 2);
+/// `(x, y, w, h, pick)`: describes the element at a point of the viewport, or the smallest that holds
+/// the region of `w` by `h` from there: its box, a selector that finds it alone, its notable computed
+/// styles (the fields of upstream's `ElementContextDetails`), its text, and its HTML when `pick`.
+const DESCRIBE: &str = r#"(function (x, y, w, h, pick) {
+  COMMON
+  var classes = own(E, 'classList'), children = own(E, 'children'), body = own(D, 'body')(document);
+  var el = D.elementFromPoint.call(document, x + (w || 0) / 2, y + (h || 0) / 2);
   if (!el) return null;
   function holds(e) {
-    var r = e.getBoundingClientRect();
+    var r = box(e);
     return r.left <= x + 1 && r.top <= y + 1 && r.right >= x + w - 1 && r.bottom >= y + h - 1;
   }
-  if (w) while (el.parentElement && el !== document.body && !holds(el)) el = el.parentElement;
-  function alone(selector) {
-    try { return document.querySelectorAll(selector).length === 1; } catch (e) { return false; }
+  if (w) while (up(el) && el !== body && !holds(el)) el = up(el);
+  // The start of its text, on one line; never half of a character.
+  function text(e) {
+    var said = '', count = 0;
+    read(e, function (part) {
+      said += part;
+      count += bare(part).length;
+      return count < 80;
+    }, function () { said += ' '; });
+    return said.replace(/\s+/g, ' ').trim().slice(0, 80).replace(/[\ud800-\udbff]$/, '');
   }
+  function alone(selector) { return all(selector).length === 1; }
   function sel(e) {
     var parts = [];
-    while (e && e.nodeType === 1 && parts.length < 20) {
+    while (e && parts.length < 20) {
       if (parts.length >= 5 && alone(parts.join(' > '))) break;
-      if (e.id) { parts.unshift('#' + CSS.escape(e.id)); break; }
-      var s = e.tagName.toLowerCase() + Array.from(e.classList).slice(0, 2)
+      var id = E.getAttribute.call(e, 'id');
+      id = id && id.length <= 200 ? '#' + CSS.escape(id) : '';
+      if (id && alone(id)) { parts.unshift(id); break; }
+      var s = CSS.escape(tag(e)) + Array.from(classes(e))
+        .filter(function (c) { return c.length <= 100; }).slice(0, 2)
         .map(function (c) { return '.' + CSS.escape(c); }).join('');
-      var p = e.parentElement;
+      var p = up(e);
       if (p) {
-        var same = Array.from(p.children).filter(function (c) { return c.tagName === e.tagName; });
+        var same = Array.from(children(p)).filter(function (c) { return named(c) === named(e); });
         if (same.length > 1) s += ':nth-of-type(' + (same.indexOf(e) + 1) + ')';
       }
       parts.unshift(s);
-      if (e === document.body) break;
+      if (e === body) break;
       e = p;
     }
     return parts.join(' > ');
@@ -57,17 +116,17 @@ const DESCRIBE: &str = r#"(function (x, y, w, h) {
   var unsaid = ['none', 'normal', 'auto', '0px', 'rgba(0, 0, 0, 0)'];
   var styles = keys.map(function (k) {
     var v = cs.getPropertyValue(k);
-    return v && unsaid.indexOf(v) < 0 ? k + ': ' + v + ';' : '';
+    return v && unsaid.indexOf(v) < 0 ? k + ': ' + v.slice(0, 300) + ';' : '';
   }).filter(Boolean).join('\n');
-  var html = el.outerHTML;
+  var html = pick ? own(E, 'outerHTML')(el) : '';
   if (html.length > 4000) html = html.slice(0, 3999) + '…';
-  var r = el.getBoundingClientRect();
+  var r = box(el);
   return {
     x: r.left, y: r.top, width: r.width, height: r.height,
     region: w ? { x: x, y: y, width: w, height: h } : null,
     scrollX: scrollX, scrollY: scrollY, pageWidth: innerWidth,
-    tag: el.tagName.toLowerCase(), selector: sel(el), html: html, styles: styles, text: text(el),
-    title: document.title || null,
+    tag: tag(el), selector: sel(el), html: html, styles: styles, text: text(el),
+    title: own(D, 'title')(document).slice(0, 300) || null,
   };
 })"#;
 
@@ -79,33 +138,30 @@ const DESCRIBE: &str = r#"(function (x, y, w, h) {
 /// tag and that text, which moved; else what the selector finds, whose text was changed, or that
 /// took the place of the one that is gone.
 const LOCATE: &str = r#"(function (wanted, brought) {
-  TEXT
+  COMMON
   var tags = {};
-  function moved(tag, said) {
+  function moved(name, said) {
     if (!said) return null;
-    var all = tags[tag] = tags[tag] || Array.from(document.getElementsByTagName(tag))
-      .map(function (e) { return [e, text(e)]; });
-    var same = all.filter(function (one) { return one[1] === said; });
-    return same.length === 1 ? same[0][0] : null;
+    var alike = tags[name] = tags[name] || all(CSS.escape(name));
+    var same = alike.filter(saying(said));
+    return same.length === 1 ? same[0] : null;
   }
-  function find(selector, tag, said) {
-    var found = [];
-    try { found = Array.from(document.querySelectorAll(selector)); } catch (e) {}
-    found = found.filter(function (e) { return e.tagName.toLowerCase() === tag; });
-    var same = found.filter(function (e) { return text(e) === said; });
-    return same[0] || moved(tag, said) || found[0] || null;
+  function find(selector, name, said) {
+    var found = all(selector).filter(function (e) { return tag(e) === name; });
+    var same = found.filter(saying(said));
+    return same[0] || moved(name, said) || found[0] || null;
   }
-  var all = wanted.map(function (one) { return [one[0], find(one[1], one[2], one[3]), one[3]]; });
-  all.forEach(function (one) {
+  var each = wanted.map(function (one) { return [one[0], find(one[1], one[2], one[3]), one[3]]; });
+  each.forEach(function (one) {
     if (one[0] === brought && one[1]) {
-      one[1].scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      E.scrollIntoView.call(one[1], { block: 'center', inline: 'nearest', behavior: 'instant' });
     }
   });
-  return all.map(function (one) {
+  return each.map(function (one) {
     if (!one[1]) return [one[0], null, false];
-    var r = one[1].getBoundingClientRect();
+    var r = box(one[1]);
     var place = { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height };
-    return [one[0], place, text(one[1]) !== one[2]];
+    return [one[0], place, !saying(one[2])(one[1])];
   });
 })"#;
 
@@ -124,13 +180,27 @@ pub struct Located {
     pub places: Option<Value>,
 }
 
-/// The parameters of `Runtime.evaluate` that describe the element at `(x, y)`, or the one that holds
-/// the region of `size` from there.
-pub(super) fn describe(x: f32, y: f32, size: Option<(f32, f32)>) -> Value {
+/// What the pointer, or the owner's choice, asks about: the element at a point of the viewport, or the
+/// one that holds the region of `size` from there.
+#[derive(Clone, Copy)]
+pub(super) struct Point {
+    pub(super) x: f32,
+    pub(super) y: f32,
+    pub(super) size: Option<(f32, f32)>,
+    pub(super) pick: bool,
+}
+
+/// The parameters of `Runtime.evaluate` that describe what is at `point`, in `world`.
+pub(super) fn describe(point: &Point, world: i64) -> Value {
+    let Point { x, y, size, pick } = point;
     let (width, height) = size.unwrap_or_default();
-    let script = DESCRIBE.replacen("TEXT", TEXT, 1);
-    let expression = format!("{script}({x},{y},{width},{height})");
-    json!({"expression": expression, "returnByValue": true})
+    let script = DESCRIBE.replacen("COMMON", COMMON, 1);
+    json!({
+        "expression": format!("{script}({x},{y},{width},{height},{pick})"),
+        "contextId": world,
+        "returnByValue": true,
+        "timeout": TIME,
+    })
 }
 
 /// The parameters of `Page.createIsolatedWorld` for the page whose main frame is `frame`.
@@ -140,7 +210,7 @@ pub(super) fn world(frame: &str) -> Value {
 
 /// The parameters of `Runtime.evaluate` that look for them in `world`.
 pub(super) fn locate(lookup: &Lookup, world: i64) -> Value {
-    let script = LOCATE.replacen("TEXT", TEXT, 1);
+    let script = LOCATE.replacen("COMMON", COMMON, 1);
     let (wanted, brought) = (&lookup.wanted, json!(lookup.brought));
     json!({
         "expression": format!("{script}({wanted},{brought})"),
@@ -287,6 +357,99 @@ footer{height:900px}
         assert!(told[0][1].is_object() && told[0][2] == true, "{told}");
     }
 
+    /// A page that answers in the browser's place, by its scripts and by the names of its fields.
+    const HOSTILE: &str = r#"<!doctype html><title>Shop</title><style>body{margin:0} p,form{margin:0;height:40px}</style>
+<img name="querySelectorAll" hidden><form><input name="id"><input name="tagName"><input name="parentElement">
+<input name="children"></form><p id="card">One</p><p id="card"></p><p id="card"></p>
+<script>
+document.elementFromPoint = Document.prototype.elementFromPoint = function () { return document.body; };
+Element.prototype.getBoundingClientRect = function () { return { left: 7, top: 7, width: 7, height: 7 }; };
+document.forms[0].style.backgroundImage = 'url(data:image/png;base64,' + 'A'.repeat(1e6) + ')';
+document.forms[0].className = 'c'.repeat(1e6);
+</script>"#;
+
+    #[test]
+    fn a_page_cannot_answer_in_the_browsers_place() {
+        let (_net, preview) = open(HOSTILE, 860);
+        let form = picked(&preview, 800.0, 20.0, None);
+        assert_eq!(form.element.tag, "form");
+        assert_eq!(form.element.selector, "body > form");
+        assert_eq!((form.bounds.x, form.bounds.width), (0.0, 860.0));
+        assert!(form.element.styles.len() < 5_000);
+        // Three have the same id: each is found by its place.
+        let cards = [60.0, 100.0, 140.0].map(|y| picked(&preview, 40.0, y, None));
+        let told = located(&preview, 1, &cards.each_ref(), None);
+        for (at, card) in cards.iter().enumerate() {
+            assert_eq!(area(&told, at), Some(card.bounds), "{at}");
+        }
+        assert_eq!(cards[2].bounds.y, 120.0);
+    }
+
+    #[test]
+    fn the_pointer_is_answered_where_it_stops() {
+        let (net, preview) = open(CARDS, 860);
+        preview.evaluate(1, "scrollTo(0, 700)".into());
+        wait(&preview, "scroll", |tab| tab.scroll.0 == 700.0);
+        for step in 0..200 {
+            preview.inspect(1, 40.0 + step as f32 * 2.2, 230.0, None, false);
+        }
+        let tab = wait(&preview, "the last", |tab| {
+            let at = tab.inspected.as_ref().map(|it| it["x"].as_f64());
+            at.flatten().is_some_and(|x| x > 400.0)
+        });
+        let told = tab.inspected.expect("an element");
+        assert_eq!((&told["text"], &told["html"]), (&json!("Two"), &json!("")));
+        assert!(tab.picked.is_empty());
+        // It is not said of the page that comes next.
+        let documents = tab.documents;
+        preview.navigate(1, format!("{}?next", net.address(PAGE)));
+        let next = wait(&preview, "the next page", |tab| tab.documents > documents);
+        assert_eq!(next.inspected, None);
+    }
+
+    #[test]
+    fn a_text_reads_as_it_shows_and_is_the_same_at_any_width() {
+        let page = r#"<!doctype html><meta charset="utf-8"><style>h1{margin:0} .price{display:block}
+@media (max-width:500px){.long{display:none} .price{display:inline}}</style>
+<h1>Buy <b>n</b>ow<span class="long"> and save</span><script>var no;</script><br>today<span
+class="price">12 €</span><ul><li><a>Home</a></li><li><a>Pricing</a></li></ul></h1><p>One<br>Two</p>"#;
+        let (_net, preview) = open(page, 860);
+        let title = picked(&preview, 20.0, 20.0, Some((400.0, 10.0)));
+        let said = "Buy now and save today 12 € Home Pricing";
+        assert_eq!(title.element.text, said);
+        laid_out(&preview, 400);
+        let told = located(&preview, 1, &[&title], None);
+        assert_eq!(told[0][2], false, "{told}");
+        // Cut in the middle of a character of two halves, it is still found.
+        let long = format!(
+            "<!doctype html><meta charset=utf-8><p>{}</p>",
+            "a".repeat(79) + &"\u{1f600}".repeat(9)
+        );
+        drop((_net, preview));
+        let (_net, preview) = open(&long, 860);
+        let part = picked(&preview, 10.0, 25.0, None);
+        assert_eq!(part.element.text, "a".repeat(79));
+        let told = located(&preview, 2, &[&part], None);
+        assert_eq!(told[0][2], false, "{told}");
+    }
+
+    /// Lines and indentation are not read, however many: only the letters count.
+    #[test]
+    fn a_text_far_apart_in_its_file_is_the_same_until_the_page_changes() {
+        let gap = "\n".repeat(150);
+        let items: String = (0..40)
+            .map(|at| format!("<li>{gap}<a>{gap}Entry {at}{gap}</a>{gap}</li>"))
+            .collect();
+        let page = format!("<!doctype html><style>ul{{margin:0}}</style><ul>{items}</ul>");
+        let (_net, preview) = open(&page, 860);
+        let list = picked(&preview, 20.0, 20.0, Some((400.0, 400.0)));
+        assert_eq!(list.element.tag, "ul");
+        assert!(list.element.text.starts_with("Entry 0 Entry 1 Entry 2 "));
+        assert!(list.element.text.len() >= 79, "{}", list.element.text);
+        let told = located(&preview, 1, &[&list], None);
+        assert_eq!(told[0][2], false, "{told}");
+    }
+
     #[test]
     fn what_a_page_wrote_stays_a_string_of_the_script() {
         let lookup = Lookup {
@@ -296,7 +459,7 @@ footer{height:900px}
         };
         let params = locate(&lookup, 9);
         let expression = params["expression"].as_str().expect("an expression");
-        let call = expression.strip_prefix(&LOCATE.replacen("TEXT", TEXT, 1));
+        let call = expression.strip_prefix(&LOCATE.replacen("COMMON", COMMON, 1));
         let call = call.expect("the script first");
         let arguments = call.trim_start_matches('(').trim_end_matches(')');
         let read: Value = serde_json::from_str(&format!("[{arguments}]")).expect("plain values");

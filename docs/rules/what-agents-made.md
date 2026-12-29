@@ -37,12 +37,14 @@ is in its own repository, whose `PLUTO.md` says what it holds to.
   once.
 - **They leave in one message**, composed in `pluto-core` and sent as any other to the design's conversation, with the ids
   that the server gave. The client never says by itself that they were sent. After a cut, "Send again" sends the same message, which the
-  server takes once; a refusal gives them back.
+  server takes once; a refusal gives them back, and what one client took back, another cannot send any more.
 - **Only the page can say that an element is gone**, and only the version that shows: it is not kept. A page that has not come,
-  or does not answer, says nothing; one that hides the element at this width still has it.
+  or does not answer, says nothing, nor does what it said before; one that hides the element at this width still has it.
 - **An element is found again** by its selector with the same text; else by its text, when only one has it, since a new version moves
   things; else by its selector alone, since the text is what changes most. The client then says that its text has changed: when it
   was deleted, the next one like it may have taken its place, and only its picture tells.
 - **A region is a part of an element**, the smallest that holds it, so that it follows it at another width.
-- **The page is asked in a world of the client's own**, at most four times a second, and only when it moved: never at rest.
+- **The page is asked in a world of the client's own**, by the browser's own prototypes, and never for more than two seconds: it can
+  neither answer in the client's place nor hold it. Where the elements are is asked at most four times a second, and only when
+  the page moved: never at rest. What is under the pointer is asked one place at a time.
 - What a page says of its elements is a stranger's: it is cut to the server's limits, shown on one line, and never run.
