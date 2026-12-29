@@ -62,6 +62,10 @@ Three sessions at once, each on worktrees of its own of both repositories: LB1, 
 - **How.** On the server, `packages/contracts/src/libraryMade.ts` and `apps/server/src/library/made/`. The list is read from what
   exists: the design projects, and the pages that conversations published. The list, the export and the versions are on the phone too;
   the comments and two versions side by side stay on the computer.
+- **Built**: the list, the export, the versions and their restore, on the server, in `pluto-core` and on both clients. What
+  the server holds to is in its `PLUTO.md`, *What agents made*. **Left**: the comments, on the computer.
+- **A restore is refused rather than lose a file** that Git does not hold as it is: one that is ignored, in a repository of its
+  own, or that a filter or a line's end changes on its way into Git.
 
 ### LB3 — Images
 
