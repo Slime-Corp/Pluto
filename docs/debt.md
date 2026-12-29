@@ -336,6 +336,17 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it.
   A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
   took back meanwhile (read in the code, not tried).
+- Local plugins ([LB6](library.md#lb6--local-plugins-and-blender-3d-print-render-live-window)): in a design that has no
+  `.git` of its own, an agent's code in Blender's window can make one, whose settings Git would follow in that folder: it
+  can do as much with its own tools, outside of Blender. What a compositor offers that reaches the other windows is a list
+  of names (`wayland_guard.py`): a new one has to be added there. The code of an agent runs in the same Blender as the
+  bridge that copies the scene: code that sets out to deceive could falsify the copies made after it, never those made
+  before, and could outlast its time limit, which leaves the owner to close the window. When the server itself stops, a
+  window has four seconds to copy what is not saved; a scene too heavy for that keeps Blender's own copy, two minutes old at
+  most. When Blender ends by itself, that copy stays with the others in the server's `library/blend-backups`, and nothing says so
+  on the screen: "Open in Blender" then starts from the last file saved. The copies of a window all stay until
+  they weigh 2 GiB together, and those that hold the owner's work after that too: on heavy scenes they can take many GB, and only
+  a full disk stops them. On such a scene, what they changed in a text, a marker or the current frame alone is not known as theirs.
 - Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
   `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
   agent. A `DESIGN.md` that the code left behind is not noticed: it is read again when the owner asks. Claude asks before it reads the design

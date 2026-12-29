@@ -23,6 +23,7 @@ use crate::ui::diagnostics_settings::DIAGNOSTICS_PAGE;
 use crate::ui::fallback_model;
 use crate::ui::keybindings::{NEW_BINDING_LINE, new_binding_lines};
 use crate::ui::memory_settings::MEMORY_PAGE;
+use crate::ui::plugins_settings::PLUGINS_PAGE;
 use crate::ui::projects_page::PROJECT_PAGE;
 use crate::ui::scheduled_tasks::SCHEDULED_TASKS_PAGE;
 use crate::ui::secret_field::{REDACTED, field_id};
@@ -43,7 +44,7 @@ use layout::{GUTTER, RowLayout, SLOT, row_mark, scrolls_sideways, title_height, 
 
 /// `SETTINGS_SECTION_LABELS` with their icons (`SETTINGS_SECTION_ICONS`). The sidebar gives a
 /// place of their own to those past Archive.
-pub const PAGES: [(&str, &str); 16] = [
+pub const PAGES: [(&str, &str); 17] = [
     ("General", "settings-2"),
     ("Appearance", "palette"),
     ("Keybindings", "keyboard"),
@@ -61,6 +62,7 @@ pub const PAGES: [(&str, &str); 16] = [
     // Behind General's "View diagnostics".
     ("Diagnostics", "gauge"),
     ("Voice", "mic"),
+    ("Plugins", "box"),
 ];
 
 #[cfg(test)]
@@ -2410,6 +2412,9 @@ impl App {
             .map_or(entries.len(), |at| at + 1);
         entries.insert(providers, (MEMORY_PAGE, PAGES[MEMORY_PAGE]));
         entries.insert(providers, (VOICE_PAGE, PAGES[VOICE_PAGE]));
+        if self.has_local_plugins() {
+            entries.insert(providers, (PLUGINS_PAGE, PAGES[PLUGINS_PAGE]));
+        }
         if self.tools_available() {
             entries.insert(providers, (TOOLS_PAGE, PAGES[TOOLS_PAGE]));
         }
@@ -2533,6 +2538,7 @@ impl App {
             && page != TOOLS_PAGE
             && page != DIAGNOSTICS_PAGE
             && page != VOICE_PAGE
+            && page != PLUGINS_PAGE
         {
             let note = "This settings page is not ported to the native client yet.";
             let width = widgets::text_width(ui, note, font(14.0, Weight::Regular));
@@ -2567,7 +2573,9 @@ impl App {
             }
             SCHEDULED_TASKS_PAGE => self.scheduled_tasks_sections(),
             // They draw their own.
-            TOOLS_PAGE | CONNECTIONS_PAGE | DIAGNOSTICS_PAGE | VOICE_PAGE => Vec::new(),
+            TOOLS_PAGE | CONNECTIONS_PAGE | DIAGNOSTICS_PAGE | VOICE_PAGE | PLUGINS_PAGE => {
+                Vec::new()
+            }
             crate::ui::typography::APPEARANCE_PAGE => self.appearance_sections(),
             _ => self.general_sections(),
         };
@@ -2657,6 +2665,7 @@ impl App {
             MEMORY_PAGE,
             DIAGNOSTICS_PAGE,
             VOICE_PAGE,
+            PLUGINS_PAGE,
         ]
         .contains(&page)
         {
@@ -2688,6 +2697,9 @@ impl App {
         }
         if page == VOICE_PAGE {
             return self.voice_page(ui, left, y, width);
+        }
+        if page == PLUGINS_PAGE {
+            return self.plugins_page(ui, left, y, width);
         }
         // Custom instructions lead the Personalization page.
         if page == MEMORY_PAGE {

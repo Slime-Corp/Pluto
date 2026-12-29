@@ -45,6 +45,8 @@ sealed interface Page {
     data object Memory : Page
     /** The alerts that reach the phone, and those that did not. */
     data object Alerts : Page
+    /** Read-only view of host local plugins (Settings -> Plugins). */
+    data object Plugins : Page
     data object Licenses : Page
 }
 

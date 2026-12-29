@@ -95,6 +95,8 @@ pub struct Size {
     pub name: String,
     /// The shape that the sheet takes with it, when it is not the kind's.
     pub shape: Option<String>,
+    /// Engines offered for this use when local plugins apply; the first is the Settings default.
+    pub engines: Vec<Named>,
 }
 
 /// A sheet that a kind is drawn on: how it reads in "drawn on …", and its proportions.
@@ -234,7 +236,17 @@ impl Size {
         let id = filled(&value["id"])?;
         let name = one_line(&filled(&value["name"])?);
         let shape = filled(&value["shape"]);
-        Some(Self { id, name, shape })
+        let engines = read_each(&value["engines"], |engine| {
+            let id = filled(&engine["id"])?;
+            let name = one_line(&filled(&engine["name"]).unwrap_or_else(|| id.clone()));
+            Some(Named { id, name })
+        });
+        Some(Self {
+            id,
+            name,
+            shape,
+            engines,
+        })
     }
 }
 

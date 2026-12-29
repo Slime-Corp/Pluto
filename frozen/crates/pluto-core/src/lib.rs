@@ -36,6 +36,7 @@ pub mod library_drawn;
 pub mod library_kinds;
 pub mod library_made;
 mod listing;
+pub mod local_plugins;
 pub mod local_servers;
 pub mod mcp_app;
 pub mod mcp_servers;

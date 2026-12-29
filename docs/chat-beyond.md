@@ -43,17 +43,17 @@ thin ([following T3 Code](rules/following-t3-code.md)).
     remove or strictly gate the ToS-violating credential probes (`claudeResetCredits.ts`, `antigravityUsageLimits.ts`,
     [debt](debt.md#the-server)).
   - **Search behaviour**: web search is always on by default (remove the `+` menu toggle from the uwui mockups
-    `docs/design/desktop/parts/capsule.js` and `docs/design/mobile/parts/plus.js`); add an explicit per-chat
-    **Offline / No web search** switch for sensitive local work; rename `Research` to **`Deep research`** across both
+    `docs/design/desktop/parts/capsule.js` and `docs/design/mobile/parts/plus.js`); no switch
+    turns it off for a chat (owner, 2026-12-29); rename `Research` to **`Deep research`** across both
     clients and mockups; make the non-native search backend pluggable beyond `chatTools.braveApiKey` with a local
     monthly query counter and warning before overage.
   - **Guided setup and honest usage**: a first-run / health check showing installed CLIs, sign-in state, keys and a
-    testable check; per-turn observable token/cost display (saying *unknown* when hidden) with confirmation before
-    heavy actions such as Deep Research; small reusable prompt templates (including a guided-learning preset);
-    per-thread isolated chat workspaces (`chats/<thread-id>/`) so `code_run` cannot read another chat's files.
+    testable check; per-turn token/cost display, **optional and off by default** (owner, 2026-12-29), saying *unknown*
+    when the provider hides it; confirmation before heavy actions such as Deep Research, whatever that
+    setting; small reusable prompt templates (including a guided-learning preset); per-thread isolated chat workspaces (`chats/<thread-id>/`) so `code_run` cannot read another chat's files.
 - **T3 footprint & kill condition.** Uses T3's existing provider settings and events; drops any piece T3 ships itself.
 - **Done when.** `scripts/chat-agents.mjs` passes under 5,000 tokens with zero `AGENTS.md` leak; client-side delay is
-  measured ≤ 10 ms; offline mode blocks all web search calls; a clean-profile setup run completes without shell edits.
+  measured ≤ 10 ms; a clean-profile setup run completes without shell edits.
 
 ### Typst local plugin (1 session, LB6 foundation)
 

@@ -1002,6 +1002,7 @@ impl App {
             workflows: _,
             bot: _,
             library: _,
+            plugins: _,
             remembered: _,
             researches: _,
             discovery: _,
