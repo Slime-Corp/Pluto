@@ -229,7 +229,14 @@ mod tests {
     #[test]
     fn only_what_changed_is_asked() {
         let wakes = Wakes::read(&chosen()).expect("wakes");
-        let asked = |quiet, wakes| Call::ChangeSettings(Change { quiet, wakes }).payload();
+        let asked = |quiet, wakes| {
+            Call::ChangeSettings(Change {
+                quiet,
+                wakes,
+                entrusted: None,
+            })
+            .payload()
+        };
         assert_eq!(asked(None, Some(Some(wakes))), json!({"wakes": chosen()}));
         assert_eq!(asked(None, Some(None)), json!({"wakes": null}));
         assert_eq!(

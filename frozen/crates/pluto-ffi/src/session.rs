@@ -34,6 +34,7 @@ use crate::Hub;
 use crate::attachments::Attached;
 use crate::prefs::Prefs;
 
+mod conversations;
 #[cfg(test)]
 pub(crate) mod fake_server;
 mod last_place;
@@ -168,6 +169,12 @@ pub struct Session {
     pub library: crate::library::Library,
     /// What agents made (`library_made.rs`).
     pub made: crate::library_made::Things,
+    /// What the Library does of a design beside showing it (`library_design.rs`).
+    pub design: crate::library_design::Designs,
+    /// The places of the chats being made.
+    pub chat_spaces: crate::chat_spaces::ChatSpaces,
+    /// What the open chat's answers did.
+    pub answer_traces: crate::answer_traces::AnswerTraces,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -192,6 +199,10 @@ pub struct Session {
     /// on this connection.
     temporary: HashSet<String>,
     deleted: HashSet<String>,
+    /// The message that the open thread is to show.
+    sought: Option<conversations::Sought>,
+    /// The versions of the chat deleted last.
+    pub deleted_chat: Vec<String>,
     /// What was asked of the threads that the list leaves out.
     older: older::Older,
     last_place: last_place::LastPlace,
@@ -237,6 +248,9 @@ impl Session {
             tasks_streaming: false,
             library: Default::default(),
             made: Default::default(),
+            design: Default::default(),
+            chat_spaces: Default::default(),
+            answer_traces: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             alerts: crate::alerts::PhoneAlerts::load(None),
@@ -250,6 +264,8 @@ impl Session {
             generated: HashMap::new(),
             temporary,
             deleted: HashSet::new(),
+            sought: None,
+            deleted_chat: Vec::new(),
             older: older::Older::default(),
             last_place: Default::default(),
         }
@@ -290,8 +306,8 @@ impl Session {
         projects
     }
 
-    /// The threads a space lists, the latest first; temporary chats and
-    /// subagents are listed nowhere. Side chats and workflow steps are,
+    /// The threads a space lists, the latest first; temporary chats, the
+    /// Bot's conversation and subagents are listed nowhere. Side chats and workflow steps are,
     /// unlike on the desktop (`Thread::is_listed`): the phone has no other
     /// place for them.
     ///
@@ -304,7 +320,7 @@ impl Session {
             .filter(|t| t.archived_at.is_none() && !t.is_subagent())
             .filter(|t| {
                 let space = self.space(t);
-                space != Space::Temporary && space.is_chat() == chat
+                space.is_listed() && space.is_chat() == chat
             })
             .cloned()
             .collect();
@@ -526,11 +542,16 @@ impl Session {
 
     /// Loads the open thread's earlier turns above.
     pub fn load_earlier(&mut self, thread_id: &str) {
+        self.load_earlier_through(thread_id, None);
+    }
+
+    /// The same, the message `through` first.
+    fn load_earlier_through(&mut self, thread_id: &str, through: Option<&str>) {
         let cursor = self.state.begin_history_load(thread_id);
         if let (Some(cursor), Some(connection)) = (cursor, self.link.connection())
             && self.link.synced()
         {
-            connection.load_history(thread_id, &cursor, None);
+            connection.load_history(thread_id, &cursor, through);
         }
     }
 
@@ -577,7 +598,7 @@ impl Session {
     }
 
     /// Applies the connection's waiting events; true once it ended.
-    fn drain(&mut self, hub: &Arc<Hub>, remembered: bool) -> bool {
+    pub fn drain(&mut self, hub: &Arc<Hub>, remembered: bool) -> bool {
         for event in self.link.events() {
             if let Event::Disconnected(error) = event {
                 self.failed(error, remembered);
@@ -585,6 +606,9 @@ impl Session {
             }
             self.apply(hub, event);
         }
+        self.go_on_seeking();
+        crate::chat_spaces::go_on(self);
+        crate::memory::go_on_sharing(self);
         self.deliver(hub);
         false
     }
@@ -621,6 +645,9 @@ impl Session {
         crate::alerts::lost(self);
         crate::library::lost(self);
         crate::library_made::lost(self);
+        crate::library_design::lost(self);
+        crate::answer_traces::lost(self);
+        crate::chat_spaces::lost(self);
         // An image that the server had not given is asked for again by the screen that shows it. One
         // from elsewhere is still on its way.
         self.assets.retain(|key, asset| {
@@ -727,7 +754,10 @@ impl Session {
             }
             Event::Data(Route::Shell, value) => {
                 match self.state.shell(&value) {
-                    Ok(()) => self.listed = true,
+                    Ok(()) => {
+                        self.listed = true;
+                        crate::chat_spaces::listed(self);
+                    }
                     Err(error) => self.show_toast(error),
                 }
                 self.notices.pushed = self.alerts.push();
@@ -805,6 +835,26 @@ impl Session {
                 if key.starts_with(crate::library_made::PREFIX) =>
             {
                 crate::library_made::answered(self, hub, &key, &Err(message));
+            }
+            Event::Data(Route::Rpc(key), value)
+                if key.starts_with(crate::library_design::PREFIX) =>
+            {
+                crate::library_design::answered(self, hub, &key, &Ok(value));
+            }
+            Event::Failed(Route::Rpc(key), message)
+                if key.starts_with(crate::library_design::PREFIX) =>
+            {
+                crate::library_design::answered(self, hub, &key, &Err(message));
+            }
+            Event::Data(Route::Rpc(key), value)
+                if key.starts_with(crate::answer_traces::PREFIX) =>
+            {
+                crate::answer_traces::answered(self, hub, &key, &Ok(value));
+            }
+            Event::Failed(Route::Rpc(key), message)
+                if key.starts_with(crate::answer_traces::PREFIX) =>
+            {
+                crate::answer_traces::answered(self, hub, &key, &Err(message));
             }
             Event::Data(Route::Rpc(key), value) if crate::alerts::asked(&key) => {
                 self.pending.remove(&key);
@@ -925,6 +975,14 @@ impl Session {
         }
     }
 
+    /// Whether `key` was asked for in vain.
+    pub fn missed_asset(&self, key: &str) -> bool {
+        matches!(
+            self.assets.get(key),
+            Some(Asset::Missing | Asset::Failed(_))
+        )
+    }
+
     /// Whether the rule for what loads without a tap refused `key`.
     pub fn refused_asset(&self, key: &str) -> bool {
         matches!(self.assets.get(key), Some(Asset::Refused))
@@ -987,7 +1045,8 @@ impl Session {
         None
     }
 
-    fn fetch_asset(&mut self, hub: &Arc<Hub>, key: &str, reply: &Value) {
+    /// Brings the image whose address on the server `reply` gives, to be kept under `key`.
+    pub fn fetch_asset(&mut self, hub: &Arc<Hub>, key: &str, reply: &Value) {
         // Only from the server itself: an absolute URL elsewhere is refused.
         let url = reply["relativeUrl"].as_str().and_then(|relative| {
             let base = url::Url::parse(self.link.address().trim()).ok()?;
@@ -1345,6 +1404,7 @@ impl Session {
             || crate::memory::answered(self, &key, &result)
             || crate::remembered::answered(self, &key, &result)
             || crate::library::answered(self, &key, &result)
+            || crate::chat_spaces::answered(self, &key, &result)
         {
             return;
         }
@@ -1368,13 +1428,15 @@ impl Session {
         if let Some(sent) = self.take_send(&key)
             && let Err(error) = &result
         {
-            // The launch was refused: the draft comes back.
+            // The launch was refused: the draft comes back, when something was typed.
+            let back = match sent.text.is_empty() && sent.attachments.is_empty() {
+                true => "",
+                false => " Your text is back in the composer.",
+            };
             self.give_back(sent);
             self.leave_unmade_thread(&key);
-            self.show_toast(format!(
-                "Could not start the thread: {} Your text is back in the composer.",
-                sentence(error)
-            ));
+            let why = sentence(error);
+            self.show_toast(format!("Could not start the thread: {why}{back}"));
             self.replies.insert(key, result);
             return;
         }
@@ -1448,7 +1510,7 @@ fn pump(hub: Weak<Hub>, woken: mpsc::Receiver<()>, generation: u64, remembered: 
                 ended = true;
                 return;
             }
-            ended = app.session.drain(hub, remembered);
+            ended = app.drain(hub, remembered);
         });
         if ended {
             return;
@@ -1575,7 +1637,8 @@ mod tests {
         let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 1,
             "projects": [{"id": "p", "title": "Demo", "workspaceRoot": "/fixture/demo"},
                 {"id": "temporary", "title": "Temporary chats",
-                    "workspaceRoot": "/x/temporary-chats"}],
+                    "workspaceRoot": "/x/temporary-chats"},
+                {"id": "bot", "title": "Bot", "workspaceRoot": "/x/bot-space"}],
             "threads": threads}});
         session.state.shell(&shell).unwrap();
         session
@@ -1625,6 +1688,22 @@ mod tests {
         let asking = |parent: &str| session.pending_subagent(parent).map(|t| t.id.clone());
         assert_eq!(asking("main").as_deref(), Some("side"));
         assert_eq!(asking("fork"), None);
+    }
+
+    #[test]
+    fn the_bots_conversation_is_in_no_list() {
+        let session = session_with(json!([
+            a_thread("bot", "bot", json!({})),
+            a_thread("main", "p", json!({}))
+        ]));
+        let listed = |chat: bool| -> Vec<String> {
+            session.listed(chat).iter().map(|t| t.id.clone()).collect()
+        };
+        assert_eq!(listed(false), ["main"]);
+        assert_eq!(listed(true), Vec::<String>::new());
+        let projects = session.code_projects();
+        let projects: Vec<&str> = projects.iter().map(|p| &*p.id).collect();
+        assert_eq!(projects, ["p"]);
     }
 
     #[test]

@@ -11,9 +11,12 @@ scripts/rules.py             # checks the pages; scripts/check.sh runs it
 The pages so far: [the checks and CI](checks.md), [following T3 Code](following-t3-code.md),
 [the Bot's missions](bot-missions.md),
 [the Library's kinds](the-librarys-kinds.md), [the Library's images](the-librarys-images.md),
-[what agents made](what-agents-made.md), [local plugins](local-plugins.md), [what a chat's agent is given](a-chats-agent.md),
-[what the chats remember](memory.md), [the phone's alerts](phone-alerts.md), [the Bot](the-bot.md),
-[what Pluto writes itself](independence.md). For any other topic, the
+[what agents made](what-agents-made.md), [looks, directions and "Build it"](looks-and-directions.md),
+[local plugins](local-plugins.md), [what a chat's agent is given](a-chats-agent.md),
+[what shows under a chat's answer](under-a-chats-answer.md), [the chat beyond CH5](chat-beyond.md),
+[what the chats remember](memory.md),
+[the phone's alerts](phone-alerts.md), [the Bot](the-bot.md), [its rights](the-bots-rights.md)
+and [its conversation](the-bots-conversation.md), [what Pluto writes itself](independence.md). For any other topic, the
 [older records of decisions](../adr/README.md#topics-without-a-page), the ADRs, still rule: that table names them. The
 milestone that touches a topic writes its page from them, then takes its row out of the table. They are never all
 written at once: much would describe a client about to be replaced.

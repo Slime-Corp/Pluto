@@ -3,13 +3,15 @@
 //! its id alone (`olderSettledThreads.ts`, `threadFamilies.ts`). Of a server that gives its whole
 //! list, nothing is asked.
 //!
+//! A search among the chats looks into what was said too, in those that the list has as well.
+//!
 //! What was asked is forgotten with the connection, and with each new list: whoever still needs it
 //! asks again.
 
 use std::collections::HashMap;
 
+use pluto_core::message_search::{MATCHES, Match, matches, words};
 use pluto_core::protocol::Action;
-use pluto_core::spaces::Space;
 use serde_json::{Value, json};
 
 use super::Session;
@@ -17,10 +19,6 @@ use super::last_place::LastPlace;
 
 /// How many threads a page has, as in T3's sidebar.
 const PAGE: usize = 25;
-/// The most threads that a search brings: more would not be read.
-const FOUND: usize = 50;
-/// What the server searches for at least (`OrchestrationSearchThreadsInput`).
-const SHORTEST_QUERY: usize = 2;
 
 /// Where a list goes on past what the phone holds.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -62,6 +60,8 @@ pub struct Older {
     searching: Option<Search>,
     /// The last one that the server answered.
     searched: Option<Search>,
+    /// The chats whose messages have its words, the best first.
+    said: Vec<(String, Match)>,
     /// The threads looked for by their id: false on their way, true when the server has none.
     sought: HashMap<String, bool>,
 }
@@ -95,7 +95,7 @@ impl Session {
             Some(id) => p.id == id,
             None => {
                 let space = self.project_space(p);
-                space != Space::Temporary && space.is_chat() == self.chat
+                space.is_listed() && space.is_chat() == self.chat
             }
         });
         shown.map(|p| p.id.as_str()).collect()
@@ -150,7 +150,14 @@ impl Session {
         (shelf.loading, shelf.failed) = (loading, false);
     }
 
-    /// The drawer searches for `query`: among the older threads too.
+    /// The chats where `query` was said, once the server answered for these very words.
+    pub fn said(&self, query: &str) -> &[(String, Match)] {
+        let search = searchable(query).map(|query| (self.chat, query));
+        let answered = search.is_some() && search == self.older.searched;
+        if answered { &self.older.said } else { &[] }
+    }
+
+    /// The drawer searches for `query`: among the older threads, and in what the chats say.
     pub fn search_older(&mut self, query: &str) {
         self.older.search = searchable(query).map(|query| (self.chat, query));
         self.go_on_searching();
@@ -167,7 +174,8 @@ impl Session {
         self.net.online()
             && search.0 == self.chat
             && self.older.searched.as_ref() != Some(search)
-            && self.state.count_unlisted(|id| projects.contains(&id)) > 0
+            && (self.chat || self.state.count_unlisted(|id| projects.contains(&id)) > 0)
+            && !projects.is_empty()
     }
 
     /// Asks for what the drawer searches for, once the search before it is answered.
@@ -175,19 +183,21 @@ impl Session {
         let (None, Some(search)) = (&self.older.searching, self.older.search.clone()) else {
             return;
         };
-        let Some(older) = self.state.older_settled() else {
-            return;
-        };
         if !self.to_search(&search) {
             return;
         }
-        let input = json!({
+        let mut input = json!({
             "query": search.1,
-            "titlesOnly": true,
-            "olderSettledBefore": older.before,
             "projectIds": self.shelf_projects(None),
-            "limit": FOUND,
+            "limit": MATCHES,
         });
+        if !search.0 {
+            input["titlesOnly"] = json!(true);
+        }
+        // A server that gives its whole list knows nothing of the rest.
+        if let Some(older) = self.state.older_settled() {
+            input["olderSettledBefore"] = json!(older.before);
+        }
         if self.ask_older("search", "orchestration.searchThreads", input) {
             self.older.searching = Some(search);
         }
@@ -289,7 +299,7 @@ impl Session {
                     self.recount_older();
                 }
             }
-            _ => self.searched(result.map(|_| ())),
+            _ => self.searched(result.map(matches)),
         }
         // Those read may be the one on screen, or a chat to delete.
         self.threads_came();
@@ -314,11 +324,16 @@ impl Session {
         }
     }
 
-    fn searched(&mut self, found: Result<(), String>) {
+    fn searched(&mut self, found: Result<Vec<(String, Match)>, String>) {
         self.older.searched = self.older.searching.take();
-        if let Err(error) = found {
-            self.show_toast(format!("Could not search the older threads: {error}"));
-        }
+        self.older.said = match found {
+            Ok(said) => said,
+            Err(error) => {
+                let what = if self.chat { "chats" } else { "older threads" };
+                self.show_toast(format!("Could not search the {what}: {error}"));
+                Vec::new()
+            }
+        };
         self.go_on_searching();
     }
 
@@ -347,6 +362,5 @@ impl Session {
 
 /// `query` as the server searches for it; none when it is too short.
 fn searchable(query: &str) -> Option<String> {
-    let query = query.trim();
-    (query.chars().count() >= SHORTEST_QUERY).then(|| query.to_owned())
+    words(query).map(str::to_owned)
 }

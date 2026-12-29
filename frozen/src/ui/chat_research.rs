@@ -18,7 +18,10 @@ pub(crate) use pluto_core::chat_requests::research_message;
 impl App {
     /// Whether the next chat message is a research request.
     pub(crate) fn research_on(&self, draft: bool) -> bool {
-        self.chat_mode.research && self.chat_context(draft) && !self.temporary_context()
+        self.chat_mode.research
+            && self.chat_context(draft)
+            && !self.temporary_context()
+            && !self.bot_context()
     }
 
     /// The chat composer's Research toggle at `x`.

@@ -37,11 +37,12 @@ fn trimmed() -> Value {
         "projects": [{"id": "p", "title": "Demo", "workspaceRoot": "/fixture/demo"},
             {"id": "q", "title": "Tools", "workspaceRoot": "/fixture/tools"},
             {"id": "c", "title": "Chats", "workspaceRoot": "/fixture/chats"},
-            {"id": "t", "title": "Temporary", "workspaceRoot": "/fixture/temporary-chats"}],
+            {"id": "t", "title": "Temporary", "workspaceRoot": "/fixture/temporary-chats"},
+            {"id": "b", "title": "Bot", "workspaceRoot": "/fixture/bot-space"}],
         "threads": [row("open", "p", None), row("recent", "p", Some(CUT)), row("chat", "c", None)],
         "olderSettled": {"before": CUT, "asOfSequence": 10, "counts": [
             {"projectId": "p", "count": 30}, {"projectId": "q", "count": 2},
-            {"projectId": "c", "count": 1}]}}})
+            {"projectId": "c", "count": 1}, {"projectId": "b", "count": 4}]}}})
 }
 
 fn light() -> (std::sync::Arc<Core>, Server) {

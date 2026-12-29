@@ -49,7 +49,7 @@ impl App {
 
     /// Whether the next chat message asks for an image.
     pub(crate) fn image_on(&self, draft: bool) -> bool {
-        self.chat_mode.image && self.chat_context(draft)
+        self.chat_mode.image && self.chat_context(draft) && !self.bot_context()
     }
 
     /// The model a chat's question goes to, asked from the composer or again:

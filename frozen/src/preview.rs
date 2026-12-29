@@ -30,6 +30,7 @@ use base64::Engine as _;
 use eframe::egui;
 use serde_json::{Value, json};
 
+mod elements;
 mod find;
 mod guard;
 #[cfg(test)]
@@ -38,6 +39,8 @@ mod reach_tests;
 mod size_tests;
 mod window;
 
+pub use elements::Located;
+use elements::{Lookup, Point};
 use find::Search;
 pub use find::{Found, Outcome};
 use guard::{Answer, Frames, Reach};
@@ -216,12 +219,18 @@ enum Request {
         tab: u64,
         search: Search,
     },
-    /// The element at a point, for the Design surface's comments.
+    /// The element at a point, or the one that holds a region of a size, for a comment on it.
     Inspect {
         tab: u64,
         x: f32,
         y: f32,
+        size: Option<(f32, f32)>,
         pick: bool,
+    },
+    /// Where the elements of comments are.
+    Locate {
+        tab: u64,
+        lookup: Lookup,
     },
     Close {
         tab: u64,
@@ -267,10 +276,12 @@ pub struct TabState {
     pub links: Vec<String>,
     /// What the last search of the page found.
     pub found: Option<Found>,
-    /// The element under the pointer while commenting (`ELEMENT_SCRIPT`).
+    /// The element under the pointer while commenting (`elements`).
     pub inspected: Option<Value>,
     /// Elements clicked while commenting, for the client to take.
     pub picked: Vec<Value>,
+    /// Where the elements asked for last are.
+    pub located: Option<Located>,
     /// Messages an MCP app posted to its host (`APP_BINDING`), for the
     /// client to take.
     pub app_messages: Vec<Value>,
@@ -364,10 +375,26 @@ impl Preview {
     pub fn set_content(&self, tab: u64, html: String) {
         self.send(Request::SetContent { tab, html });
     }
-    /// Asks for the element at `(x, y)` (CSS pixels): it becomes the tab's
-    /// `inspected` element, and also joins `picked` when `pick`.
-    pub fn inspect(&self, tab: u64, x: f32, y: f32, pick: bool) {
-        self.send(Request::Inspect { tab, x, y, pick });
+    /// Asks for the element at `(x, y)` (CSS pixels), or for the one that holds the region of `size`
+    /// from there: it becomes the tab's `inspected` element, and also joins `picked` when `pick`.
+    pub fn inspect(&self, tab: u64, x: f32, y: f32, size: Option<(f32, f32)>, pick: bool) {
+        self.send(Request::Inspect {
+            tab,
+            x,
+            y,
+            size,
+            pick,
+        });
+    }
+    /// Asks where the elements of `wanted` are: for each a name, its selector, its tag and its text.
+    /// The one named `brought` is scrolled to. The answer comes in the tab's `located`, with `asked`.
+    pub fn locate(&self, tab: u64, asked: u64, wanted: Value, brought: Option<String>) {
+        let lookup = Lookup {
+            asked,
+            wanted,
+            brought,
+        };
+        self.send(Request::Locate { tab, lookup });
     }
     /// The elements clicked since the last call.
     pub fn take_picked(&self, tab: u64) -> Vec<Value> {
@@ -545,6 +572,34 @@ impl FakeBrowser {
         asked.collect()
     }
 
+    /// The elements picked since the last call, by a point or by a region from there, and the lookups
+    /// for the elements of comments: the number of each, and the comment to scroll to.
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn comments(
+        &self,
+    ) -> (
+        Vec<(f32, f32, Option<(f32, f32)>)>,
+        Vec<(u64, Value, Option<String>)>,
+    ) {
+        let (mut picked, mut looks) = (Vec::new(), Vec::new());
+        for input in self.inbox.try_iter() {
+            match input {
+                Input::Panel(Request::Inspect {
+                    x,
+                    y,
+                    size,
+                    pick: true,
+                    ..
+                }) => picked.push((x, y, size)),
+                Input::Panel(Request::Locate { lookup, .. }) => {
+                    looks.push((lookup.asked, lookup.wanted, lookup.brought));
+                }
+                _ => {}
+            }
+        }
+        (picked, looks)
+    }
+
     /// Whether the pointer was pressed on a page since the last call.
     pub(crate) fn pressed(&self) -> bool {
         let pressed = |input: &Input| {
@@ -651,6 +706,9 @@ struct Page {
     /// How far it is scrolled inside its viewport, and how far it was when it was laid out.
     scrolled: f32,
     laid: f32,
+    /// Whether the page is asked what is under the pointer, and where the pointer went meanwhile.
+    pointed: bool,
+    point: Option<Point>,
     visible: bool,
     casting: bool,
     /// How many cast frames were shown, to tell one that came before a still.
@@ -703,11 +761,6 @@ impl Page {
         Some((width, self.windows.shown(side("deviceHeight")?)?))
     }
 }
-
-/// Describes the element at a viewport point: its box, a selector, its
-/// HTML and its notable computed styles (the fields of upstream's
-/// `ElementContextDetails`), and the text it shows.
-const ELEMENT_SCRIPT: &str = r#"(function(x,y){var el=document.elementFromPoint(x,y);if(!el)return null;var r=el.getBoundingClientRect();function sel(e){var parts=[];while(e&&e.nodeType===1&&parts.length<5){if(e.id){parts.unshift('#'+CSS.escape(e.id));break;}var s=e.tagName.toLowerCase()+Array.from(e.classList).slice(0,2).map(function(c){return '.'+CSS.escape(c);}).join('');var p=e.parentElement;if(p){var same=Array.from(p.children).filter(function(c){return c.tagName===e.tagName;});if(same.length>1)s+=':nth-of-type('+(same.indexOf(e)+1)+')';}parts.unshift(s);if(e===document.body)break;e=p;}return parts.join(' > ');}var cs=getComputedStyle(el);var keys=['display','position','width','height','margin','padding','gap','font-family','font-size','font-weight','line-height','color','background-color','background-image','border','border-radius','box-shadow','text-align','grid-template-columns','flex-direction','justify-content','align-items'];var styles=keys.map(function(k){var v=cs.getPropertyValue(k);return v&&v!=='none'&&v!=='normal'&&v!=='auto'&&v!=='0px'&&v!=='rgba(0, 0, 0, 0)'?k+': '+v+';':'';}).filter(Boolean).join('\n');var html=el.outerHTML;if(html.length>4000)html=html.slice(0,3999)+'…';var text=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);return {x:r.left,y:r.top,width:r.width,height:r.height,tag:el.tagName.toLowerCase(),selector:sel(el),html:html,styles:styles,text:text,title:document.title||null};})"#;
 
 /// The binding a render tab's page reports its content height through.
 const HEIGHT_BINDING: &str = "__plutoContentHeight";
@@ -833,11 +886,13 @@ fn switches(scale: f32, server: &str) -> Vec<String> {
         // Nothing is asked of Google that no page asked for: without these, Chromium asks for the
         // updates of its parts, for the accounts signed in, for what its search box may offer and
         // for the time, each time it starts; now and then, for models that guess what a page
-        // needs; and for what its fields are for, at each page that has some.
+        // needs; and for what its fields are for, at each page that has some. The last of the features
+        // hides Chromium's notice before a site over plain http, with its button to go on: it asks
+        // in a window of its own, which a browser without a screen never shows.
         "--disable-component-update",
         "--gaia-url=http://127.0.0.1:9",
         "--google-base-url=http://127.0.0.1:9/",
-        "--disable-features=NetworkTimeServiceQuerying,PreconnectToSearch,AutofillServerCommunication",
+        "--disable-features=NetworkTimeServiceQuerying,PreconnectToSearch,AutofillServerCommunication,HttpsFirstDialogUi",
         "--optimization-guide-service-get-models-url=http://127.0.0.1:9",
         "--optimization-guide-service-get-hints-url=http://127.0.0.1:9",
     ]
@@ -957,6 +1012,11 @@ enum Pending {
     Left {
         tab: u64,
     },
+    /// The world that what is at `point` is looked for in.
+    InspectWorld {
+        tab: u64,
+        point: Point,
+    },
     Inspect {
         tab: u64,
         pick: bool,
@@ -972,6 +1032,15 @@ enum Pending {
         search: Search,
     },
     Find {
+        tab: u64,
+        asked: u64,
+    },
+    /// The world that `lookup` runs in.
+    ElementsWorld {
+        tab: u64,
+        lookup: Lookup,
+    },
+    Locate {
         tab: u64,
         asked: u64,
     },
@@ -1147,6 +1216,8 @@ fn begin(
         heights: HeightFollower::default(),
         scrolled: 0.0,
         laid: 0.0,
+        pointed: false,
+        point: None,
         visible: true,
         casting: false,
         casts: 0,
@@ -1465,14 +1536,26 @@ fn drive(
                             )?;
                         }
                     }
-                    Request::Inspect { tab, x, y, pick } => {
-                        if let Some(session) = session_of(&pages, tab) {
+                    Request::Locate { tab, lookup } => {
+                        if let Some(page) = pages.get(&tab) {
                             devtools.send(
-                                Some(&session),
-                                "Runtime.evaluate",
-                                json!({"expression": format!("{ELEMENT_SCRIPT}({x},{y})"), "returnByValue": true}),
-                                Pending::Inspect { tab, pick },
+                                Some(&page.session),
+                                "Page.createIsolatedWorld",
+                                elements::world(&page.target),
+                                Pending::ElementsWorld { tab, lookup },
                             )?;
+                        }
+                    }
+                    Request::Inspect {
+                        tab,
+                        x,
+                        y,
+                        size,
+                        pick,
+                    } => {
+                        if let Some(page) = pages.get_mut(&tab) {
+                            let point = Point { x, y, size, pick };
+                            inspect(&mut devtools, page, tab, point)?;
                         }
                     }
                     Request::Close { tab } => {
@@ -1525,6 +1608,27 @@ fn drive(
                         lay_out(&mut devtools, page, started_at)?;
                     }
                 }
+                Some(Pending::InspectWorld { tab, point }) => {
+                    let Some(page) = pages.get_mut(&tab) else {
+                        continue;
+                    };
+                    match result["executionContextId"].as_i64() {
+                        Some(world) => {
+                            let pick = point.pick;
+                            devtools.send(
+                                Some(&page.session),
+                                "Runtime.evaluate",
+                                elements::describe(&point, world),
+                                Pending::Inspect { tab, pick },
+                            )?;
+                        }
+                        // The page is leaving: the pointer asks the next one.
+                        None => {
+                            (page.pointed, page.point) = (false, None);
+                            update(tab, &mut |state| state.inspected = None);
+                        }
+                    }
+                }
                 Some(Pending::Inspect { tab, pick }) => {
                     let element = result["result"]["value"].clone();
                     let element = element.is_object().then_some(element);
@@ -1534,6 +1638,12 @@ fn drive(
                         }
                         state.inspected = element.clone();
                     });
+                    if let Some(page) = pages.get_mut(&tab).filter(|_| !pick) {
+                        page.pointed = false;
+                        if let Some(point) = page.point.take() {
+                            inspect(&mut devtools, page, tab, point)?;
+                        }
+                    }
                 }
                 Some(Pending::Selected { tab, stroke }) => {
                     if let Some(words) = result["result"]["value"].as_str()
@@ -1574,6 +1684,28 @@ fn drive(
                 Some(Pending::Find { tab, asked }) => {
                     let found = find::answer(asked, &message);
                     update(tab, &mut |state| state.found = Some(found));
+                }
+                Some(Pending::ElementsWorld { tab, lookup }) => {
+                    let Some(page) = pages.get(&tab) else {
+                        continue;
+                    };
+                    let asked = lookup.asked;
+                    match result["executionContextId"].as_i64() {
+                        Some(world) => devtools.send(
+                            Some(&page.session),
+                            "Runtime.evaluate",
+                            elements::locate(&lookup, world),
+                            Pending::Locate { tab, asked },
+                        )?,
+                        None => {
+                            let located = elements::answer(asked, &message);
+                            update(tab, &mut |state| state.located = Some(located.clone()));
+                        }
+                    }
+                }
+                Some(Pending::Locate { tab, asked }) => {
+                    let located = elements::answer(asked, &message);
+                    update(tab, &mut |state| state.located = Some(located.clone()));
                 }
                 Some(Pending::Context { settings }) => {
                     let ready = result["browserContextId"].as_str().map(str::to_owned);
@@ -1782,8 +1914,11 @@ fn drive(
                 let Some(tab) = tab_of(session) else {
                     continue;
                 };
-                let url = params["frame"]["url"]
-                    .as_str()
+                // A page of the browser's own, which says why a site did not open, stands for it.
+                let missed = params["frame"]["unreachableUrl"].as_str();
+                let url = missed
+                    .filter(|url| url.starts_with("http"))
+                    .or(params["frame"]["url"].as_str())
                     .unwrap_or_default()
                     .to_owned();
                 update(tab, &mut |state| {
@@ -1791,6 +1926,7 @@ fn drive(
                     state.documents += 1;
                     state.content_width = None;
                     state.scroll = (0.0, 0.0);
+                    state.inspected = None;
                 });
                 if let Some(page) = pages.get_mut(&tab) {
                     page.heights = HeightFollower::default();
@@ -2092,6 +2228,24 @@ const SELECTED_SCRIPT: &str = "(() => {
         return field.value.slice(field.selectionStart, field.selectionEnd);
     return String(page.getSelection());
 })()";
+
+/// Asks the page what is at `point`. While it still looks for what was under the pointer, only the
+/// last place that this went to waits: a page slow to answer is not asked at each move.
+fn inspect(devtools: &mut Devtools, page: &mut Page, tab: u64, point: Point) -> Result<(), String> {
+    if !point.pick {
+        if page.pointed {
+            page.point = Some(point);
+            return Ok(());
+        }
+        page.pointed = true;
+    }
+    devtools.send(
+        Some(&page.session),
+        "Page.createIsolatedWorld",
+        elements::world(&page.target),
+        Pending::InspectWorld { tab, point },
+    )
+}
 
 /// Plays `stroke` on the page of `session`.
 fn press(devtools: &mut Devtools, session: &str, stroke: &KeyStroke) -> Result<(), String> {
@@ -2475,6 +2629,24 @@ mod tests {
     #[test]
     fn the_browser_starts_at_the_windows_scale() {
         assert!(switches(1.5, "").contains(&"--force-device-scale-factor=1.5".to_owned()));
+    }
+
+    /// Chromium's notice before a site over plain http is a page of its own.
+    #[test]
+    fn a_site_that_did_not_open_keeps_its_address() {
+        let mut browser = Browser::new();
+        for (missed, shown) in [
+            ("http://box.test/a", "http://box.test/a"),
+            ("mailto:a@b.test", "chrome-error://chromewebdata/"),
+        ] {
+            browser.write(
+                json!({"method": "Page.frameNavigated", "sessionId": "session",
+                "params": {"frame": {"id": "main-frame", "url": "chrome-error://chromewebdata/",
+                "unreachableUrl": missed}}}),
+            );
+            browser.until("Page.getNavigationHistory");
+            assert_eq!(browser.preview.tab(1).expect("the tab").url, shown);
+        }
     }
 
     /// A page's own world never has the words, and cannot change what counts them.

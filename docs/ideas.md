@@ -40,9 +40,8 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
   ([ADR-0082](adr/0082-what-the-bench-is-for.md)).
 - A subset of Terminal-Bench as a public reference for Pluto's bench, run through Harbor: M2.4 until
   2026-12-14, left Stage 2 because it costs quota and serves neither the gate nor the routing
-  ([ADR-0083](adr/0083-the-order-of-the-stages-from-stage-2.md)). M2.2's survey (branch
-  `m2.2-bench-tasks`) sized it: version 4.1's 63 tasks without a GPU, 3 runs. Worth taking again
-  when Pluto's loop grows and needs a public figure.
+  ([ADR-0083](adr/0083-the-order-of-the-stages-from-stage-2.md)). M2.2's survey sized it:
+  version 4.1's 63 tasks without a GPU, 3 runs. Worth taking again when Pluto's loop grows and needs a public figure.
 - Dictation as good as Codex's, which the owner named as particularly good on 2026-12-14: Pluto's
   ([ADR-0095](adr/0095-dictation-follows-the-languages-spoken.md)) is to be measured beside it.
 - Two weeks of local, private counts of which features the owner uses. Kept on the machine, never
@@ -100,3 +99,27 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
 - **The agents' skills listed, and hidden one by one.** T3 v0.1.17 holds the setting
   (`disabledSkills`) and the call that lists them, without a screen for either. Settings → Tools is
   where it would go.
+- **Connectors and local plugins set aside on 2026-12-29**, to revisit after [CH6 to CH8](chat-beyond.md):
+  - **RenderDoc (Vulkan debugging)**: optional lightweight helper (beside the future SlimeEngine plugin, or as a small
+    local plugin for SlimeEngine, uwui and Yuna) capturing `.rdc` frames via `renderdoccmd` and inspecting passes,
+    pipelines and exported render targets headlessly via the `renderdoc` Python API.
+  - **DAW plugins (REAPER, Ardour, future Windows FL Studio)**: on the LB6 local-plugin foundation once the owner uses
+    one (REAPER `.rpp` + ReaScript for MIDI/arrangement power; Ardour GPLv2 `arlua`/`ardour-export` for free headless
+    Linux; FL Studio on Windows limited to Piano Roll scripts, MIDI/stems and `FL64.exe /R` renders).
+  - **Online services connected in one press** (Notion, Slack, Google Drive, Stripe, SumUp), set aside again by the
+    owner on 2026-12-29. If it returns, it comes after CH8, whose `ChatGuard` must first cover what they bring in; it
+    reads by default, and money never moves without the user's word on that very call. The sign-in exists, in T3's MCP
+    gateway and the desktop's Settings → Tools. Missing: the phone's screen; the browser's return, which the user pastes
+    by hand today; asking for the reading scopes alone, where T3 asks for all that a service offers. What each wants,
+    read that day in what their servers publish and their documentation, with no account connected:
+    - [Notion](https://developers.notion.com/docs/get-started-with-mcp) registers a client by itself; it has no
+      permission to read alone.
+    - [Stripe](https://docs.stripe.com/mcp) registers one by itself, lets the user choose its rights, and asks again
+      every 14 days.
+    - [Slack](https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses/) and
+      [Google Drive](https://developers.google.com/workspace/drive/api/guides/configure-mcp-server) want an app that the
+      user creates there; both have scopes that only read.
+    - [SumUp](https://developer.sumup.com/tools/ai/mcp-server/) registers none by itself: it takes a client described on
+      a public page, which T3 cannot present. Its one tool `execute` both reads and moves money.
+  - **Other deferred connectors & plugins**: Discord (official bot/server API or export only, never user-token
+    scraping); Inkscape (vector/print); FreeCAD and KiCad.

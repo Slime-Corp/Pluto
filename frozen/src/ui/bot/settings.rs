@@ -1,6 +1,6 @@
-//! The dialog of what the owner sets of the Bot: its quiet hours, and the model that it may wake
-//! with its limit for a day. A choice is sent as the dialog is saved, and stays there until the
-//! server took it.
+//! The dialog of what the owner sets of the Bot: its quiet hours, the projects entrusted to it, and
+//! the model that it may wake with its limit for a day. A choice is sent as the dialog is saved, and
+//! stays there until the server took it.
 //!
 //! The server says which models can be chosen, who pays for each and what the provider's terms say
 //! of it (`wakes::READERS`); it is asked each time the dialog opens, since a sign-in may have come
@@ -10,11 +10,12 @@ use eframe::egui::{Id, Rect, Ui};
 use pluto_core::bot::settings::{Change, Quiet};
 use pluto_core::bot::wakes::{self, FIRST_LIMIT, LIMITS, Reader, Wakes, Woken};
 use pluto_core::bot::{Call, settings::Settings as Known};
+use pluto_core::forge::one_line;
 use serde_json::{Value, json};
 
 use super::{PREFIX, READERS, UNREADABLE};
 use crate::app::App;
-use crate::model::ModelSelection;
+use crate::model::{ModelSelection, Project};
 use crate::protocol::UNKNOWN_REQUEST;
 use crate::theme;
 use crate::ui::chat::read_time_zone;
@@ -28,7 +29,14 @@ const NEVER: &str = "Never";
 const WAKES: &str = "bot-wakes";
 const MODEL_MENU: &str = "bot-model";
 const LIMIT: &str = "bot-limit";
-const ABOUT: &str = "When it may tell you things, and the model that it may wake by itself.";
+const ENTRUSTED: &str = "bot-entrusted";
+const ABOUT: &str = "When it may tell you things, what it may do, and the model that it may wake.";
+const TRUST: &str = "There the Bot writes to threads, those in Full access too, and starts some without \
+                     asking you, 20 a day at most. It still asks for a command, and once it has read \
+                     a text from outside. A project that is private for your chats stays hidden from \
+                     it.";
+/// How much of a project's name is on its button, in characters.
+const NAME: usize = 32;
 const AT_NIGHT: &str =
     "Then the Bot tells you reminders alone. The rest comes when they end, in one message.";
 const NO_MODEL: &str =
@@ -51,6 +59,11 @@ pub(super) struct Settings {
     /// By its place among `offered`; none is never.
     chosen: Option<usize>,
     quiet_before: Option<usize>,
+    /// The projects of code, by their ids and names, and those entrusted; `None` for a server whose
+    /// Bot does nothing by itself.
+    projects: Option<Vec<(String, String)>>,
+    entrusted: Vec<String>,
+    entrusted_before: Vec<String>,
     readers: Readers,
     /// A model may be woken: the one of `model`, once there is one.
     wakes: bool,
@@ -67,7 +80,7 @@ pub(super) struct Settings {
 }
 
 impl Settings {
-    fn new(known: &Known, time_zone: &str) -> Self {
+    fn new(known: &Known, projects: Option<Vec<(String, String)>>, time_zone: &str) -> Self {
         let offered = Quiet::OFFERED.map(|hours| Quiet::new(hours, time_zone));
         let mut offered = Vec::from(offered);
         let chosen = known.quiet.as_ref().map(|quiet| {
@@ -88,6 +101,9 @@ impl Settings {
             offered,
             chosen,
             quiet_before: chosen,
+            projects,
+            entrusted: known.entrusted.clone(),
+            entrusted_before: known.entrusted.clone(),
             readers: Readers::Asked,
             wakes: wakes.is_some(),
             model: wakes.clone().map(|wakes| (wakes.instance, wakes.model)),
@@ -159,6 +175,7 @@ impl Settings {
         Ok(Change {
             quiet: (self.chosen != self.quiet_before).then_some(quiet),
             wakes: (wakes != self.wakes_before).then_some(wakes),
+            entrusted: (self.entrusted != self.entrusted_before).then(|| self.entrusted.clone()),
         })
     }
 
@@ -177,6 +194,33 @@ impl Settings {
         }
         ui.add_space(6.0);
         note(ui, AT_NIGHT, 12.0, theme::muted_foreground());
+    }
+
+    fn trust(&mut self, ui: &mut Ui) {
+        let Some(projects) = &self.projects else {
+            return;
+        };
+        ui.add_space(GAP);
+        label(ui, "Projects entrusted to it", "");
+        let muted = theme::muted_foreground();
+        if projects.is_empty() {
+            note(ui, "There is no project of code yet.", 12.0, muted);
+            return;
+        }
+        let choices: Vec<_> = projects
+            .iter()
+            .map(|(id, name)| (name.as_str(), self.entrusted.contains(id), true))
+            .collect();
+        if let Some(clicked) = toggles(ui, ENTRUSTED, 10.0, &choices) {
+            let id = &projects[clicked].0;
+            match self.entrusted.iter().position(|one| one == id) {
+                Some(place) => _ = self.entrusted.remove(place),
+                None => self.entrusted.push(id.clone()),
+            }
+            self.problem = None;
+        }
+        ui.add_space(6.0);
+        note(ui, TRUST, 12.0, muted);
     }
 
     /// The model that may be woken. Returns where its picker opens, once there is something in it.
@@ -262,6 +306,31 @@ impl Settings {
     }
 }
 
+/// `name` on a line that a button has room for.
+fn short(name: &str) -> String {
+    let mut name = one_line(name);
+    if let Some((end, _)) = name.char_indices().nth(NAME) {
+        name.truncate(end);
+        name.push('\u{2026}');
+    }
+    name
+}
+
+/// The folder that tells the project at `root` from those at `others`, which look the same: the last
+/// one of its path that none of them has in the same place, from the end.
+fn folder_apart<'a>(root: &'a str, others: &[&str]) -> Option<&'a str> {
+    let from_end = |path: &'a str| path.rsplit(['/', '\\']).filter(|part| !part.is_empty());
+    let same = |other: &&str| {
+        let other = other.rsplit(['/', '\\']).filter(|part| !part.is_empty());
+        from_end(root)
+            .zip(other)
+            .take_while(|(a, b)| a == b)
+            .count()
+    };
+    let shared = others.iter().map(same).max()?;
+    from_end(root).nth(shared).or(Some(root))
+}
+
 impl App {
     pub(super) fn open_bot_settings(&mut self) {
         let state = self.bot.state.as_ref();
@@ -269,10 +338,35 @@ impl App {
             return;
         };
         let zone = read_time_zone().unwrap_or_else(|| "UTC".to_owned());
-        let settings = Settings::new(settings, &zone);
+        let trusts = state.is_some_and(|state| state.asks.is_some());
+        let settings = Settings::new(settings, trusts.then(|| self.projects_of_code()), &zone);
         self.open_menu = None;
         self.bot.settings = Some(settings);
         self.send_request(format!("{PREFIX}{READERS}"), wakes::READERS, json!({}));
+    }
+
+    /// The ids and the names of the projects that can be entrusted, as their buttons say them.
+    fn projects_of_code(&self) -> Vec<(String, String)> {
+        let projects = self.state.projects.iter();
+        let code = projects.filter(|project| !self.is_chats(project));
+        let code: Vec<_> = code
+            .map(|project| (project, short(&project.title)))
+            .collect();
+        let mut named: Vec<_> = (code.iter())
+            .map(|(project, name)| {
+                let alike =
+                    |(other, named): &&(&Project, String)| named == name && other.id != project.id;
+                let others = code.iter().filter(alike);
+                let others: Vec<_> = others.map(|(other, _)| &*other.workspace_root).collect();
+                let name = match folder_apart(&project.workspace_root, &others) {
+                    Some(folder) => format!("{name}, in {}", short(folder)),
+                    None => name.clone(),
+                };
+                (project.id.clone(), name)
+            })
+            .collect();
+        named.sort_by_key(|(_, name)| name.to_lowercase());
+        named
     }
 
     pub(super) fn bot_settings_dialog(&mut self, ui: &mut Ui) {
@@ -317,6 +411,7 @@ impl App {
                 ui.disable();
             }
             settings.quiet_hours(ui);
+            settings.trust(ui);
             // A server that cannot say what a model costs offers none.
             if !matches!(settings.readers, Readers::Unknown) {
                 ui.add_space(GAP);

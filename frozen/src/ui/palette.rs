@@ -437,6 +437,7 @@ impl App {
             View::Root => {
                 let current = self
                     .current_thread()
+                    .filter(|thread| !self.is_bot_thread(thread))
                     .and_then(|t| self.state.project(&t.project_id).cloned())
                     .or_else(|| self.draft_project());
                 let mut actions = Vec::new();

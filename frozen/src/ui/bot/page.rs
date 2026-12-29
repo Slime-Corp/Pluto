@@ -1,5 +1,5 @@
-//! The page: its header, what stands in the way of it, and what the Bot said, beside the lists or
-//! over them where the window is narrow.
+//! The page: its header, what stands in the way of it, and what the Bot said and asks, beside the
+//! lists or over them where the window is narrow.
 
 use std::sync::Arc;
 
@@ -7,12 +7,16 @@ use chrono::Local;
 use eframe::egui::{Id, Pos2, Rect, Ui, UiBuilder, Vec2};
 use pluto_core::bot::{Call, Notice as Said, State};
 
+use super::asks::{self, Stands};
+use super::conversation::TALK;
+use super::notebook::NOTEBOOK;
 use super::parts::{DAY, Line, Listing, by_day, day_line, day_name, kind_icon, small, words};
 use super::settings::SETTINGS as BOT_SETTINGS;
 use crate::app::App;
 use crate::theme::{self, Weight, font};
 use crate::ui::forge::{Blank, Notice};
 use crate::ui::in_view::Guess;
+use crate::ui::request_wait::takes_presses;
 use crate::ui::settings_parts::{BUTTON, Button, Look, hairline, icon_button};
 use crate::ui::widgets;
 
@@ -31,9 +35,20 @@ const TRY_AGAIN: &str = "Try again";
 const SETTINGS: &str = "Open settings";
 
 /// What a line of what it said opens.
-enum Go {
+pub(super) enum Go {
     Thread(String),
     Web(String),
+}
+/// What was clicked, with the id of the notice that it is in, or an empty one.
+pub(super) type Goes = Option<(String, Go)>;
+
+/// A line under what the Bot said.
+enum Under {
+    Said(Line),
+    /// Over what waits for the owner's yes.
+    Asks,
+    /// By its place among what waits.
+    Ask(usize),
 }
 
 impl App {
@@ -58,6 +73,7 @@ impl App {
         }
         self.bot_form_dialog(ui);
         self.bot_settings_dialog(ui);
+        self.bot_notebook_dialog(ui);
     }
 
     /// The name, how much it follows, and what there is to do.
@@ -74,16 +90,24 @@ impl App {
                 true => ("play", "Resume"),
                 false => ("pause", "Pause"),
             };
+            let opening = self.bot.is_asking(|call| *call == Call::OpenConversation);
             let mut buttons = vec![
                 ("bot-pause", icon, label, listens && !pausing),
                 ("bot-new", "plus", FOLLOW, listens),
             ];
+            if state.as_ref().is_some_and(|state| state.talks) {
+                let may = listens && !opening;
+                buttons.push(("bot-talk", "message-circle", TALK, may));
+            }
             if state.as_ref().is_some_and(|state| state.settings.is_some()) {
                 buttons.insert(1, ("bot-settings", "settings-2", BOT_SETTINGS, listens));
             }
+            if state.as_ref().is_some_and(|state| state.asks.is_some()) {
+                buttons.insert(1, ("bot-notebook", "file-text", NOTEBOOK, listens));
+            }
             let gap = if narrow { 4.0 } else { 6.0 };
-            // The settings are an icon at any width: they are not opened often.
-            let alone = |label| narrow || label == BOT_SETTINGS;
+            // The settings and the notebook are icons at any width: they are not opened often.
+            let alone = |label| narrow || [BOT_SETTINGS, NOTEBOOK].contains(&label);
             let width = |icon, label| match alone(label) {
                 true => ICON_BUTTON,
                 false => Button::new(label, Look::Outline).icon(icon).width(ui),
@@ -110,7 +134,9 @@ impl App {
                 match label {
                     _ if !response.clicked() => {}
                     FOLLOW => self.open_bot_form(None),
+                    TALK => self.ask_bot(Call::OpenConversation),
                     BOT_SETTINGS => self.open_bot_settings(),
+                    NOTEBOOK => self.open_bot_notebook(),
                     _ => self.ask_bot(Call::SetPaused(!paused)),
                 }
             }
@@ -263,9 +289,10 @@ impl App {
         }
     }
 
-    /// What it said, the newest at the end, day by day.
+    /// What it said, the newest at the end, day by day, then what waits for the owner's yes.
     fn bot_said(&mut self, ui: &mut Ui, area: Rect, state: &State) {
-        if state.notices.is_empty() {
+        let waiting = state.asks();
+        if state.notices.is_empty() && waiting.is_empty() {
             let blank = Blank {
                 icon: "bot",
                 title: "It has not told you anything yet",
@@ -275,21 +302,57 @@ impl App {
             blank.show(ui, area);
             return;
         }
-        let lines = by_day(state.notices.iter().map(|notice| notice.at));
-        let key = |line: &Line| match line {
-            Line::Day(day) => Id::new(("bot-day", day)),
-            Line::One(place) => Id::new(("bot-said", &state.notices[*place].id)),
+        // What still waits is told once: by the ask itself.
+        let waits = |notice: &Said| {
+            let ask = notice.ask.as_ref();
+            ask.is_some_and(|id| waiting.iter().any(|ask| ask.id == *id))
         };
+        let notices = state.notices.iter().filter(|notice| !waits(notice));
+        let notices: Vec<&Said> = notices.collect();
+        let lines = by_day(notices.iter().map(|notice| notice.at)).into_iter();
+        let mut lines: Vec<Under> = lines.map(Under::Said).collect();
+        if !waiting.is_empty() {
+            lines.push(Under::Asks);
+            lines.extend((0..waiting.len()).map(Under::Ask));
+        }
+        let key = |line: &Under| match line {
+            Under::Said(Line::Day(day)) => Id::new(("bot-day", day)),
+            Under::Said(Line::One(place)) => Id::new(("bot-said", &notices[*place].id)),
+            Under::Asks => Id::new("bot-asks"),
+            Under::Ask(place) => Id::new(("bot-ask", &waiting[*place].id)),
+        };
+        let listens = self.bot_listens();
+        let answers = |id: &str| {
+            self.bot
+                .is_asking(|call| matches!(call, Call::Answer { id: asked, .. } if asked == id))
+        };
+        let ids = waiting.iter().map(|ask| &*ask.id);
+        let answered: Vec<&str> = ids.filter(|id| answers(id)).collect();
+        let standing = asks::standing(waiting, &answered, state.newest());
+        let ready = !waiting.is_empty() && takes_presses(ui.ctx(), "bot-asks", standing);
+        let stands = |id: &str, doing: bool| match () {
+            _ if doing || answers(id) => Stands::Answered,
+            _ if !listens => Stands::Away,
+            _ => Stands::Waits {
+                ready,
+                paused: state.paused,
+            },
+        };
+        let mut answered = None;
         let keys: Vec<Id> = lines.iter().map(key).collect();
         let now = self.now;
         let mut go = None;
         let guess = |place: usize| match &lines[place] {
-            Line::Day(_) => Guess {
+            Under::Said(Line::Day(_)) | Under::Asks => Guess {
                 height: DAY,
                 stops: false,
             },
-            Line::One(place) => {
-                let notice = &state.notices[*place];
+            Under::Ask(_) => Guess {
+                height: 260.0,
+                stops: true,
+            },
+            Under::Said(Line::One(place)) => {
+                let notice = notices[*place];
                 Guess {
                     height: 90.0,
                     stops: notice.thread.is_some() || notice.url.is_some(),
@@ -307,15 +370,30 @@ impl App {
             &keys,
             guess,
             |ui, place, at, width| match &lines[place] {
-                Line::Day(day) => day_line(ui, at, width, &day_name(*day, now)),
-                Line::One(place) => {
-                    let notice = &state.notices[*place];
+                Under::Said(Line::Day(day)) => day_line(ui, at, width, &day_name(*day, now)),
+                Under::Said(Line::One(place)) => {
+                    let notice = notices[*place];
                     let source = state.source(notice);
                     said(ui, at, width, notice, &source, &mut go)
+                }
+                Under::Asks => asks::heading(ui, at, width),
+                Under::Ask(place) => {
+                    let ask = &waiting[*place];
+                    let stands = stands(&ask.id, ask.doing);
+                    let mut answer = None;
+                    let height = asks::card(ui, at, width, ask, stands, &mut answer, &mut go);
+                    if let Some(yes) = answer {
+                        let id = ask.id.clone();
+                        answered = Some(Call::Answer { id, yes });
+                    }
+                    height
                 }
             },
         );
         self.bot.said = Some(drawn);
+        if let Some(answer) = answered {
+            self.ask_bot(answer);
+        }
         let Some((id, go)) = go else {
             return;
         };
@@ -332,14 +410,7 @@ impl App {
 
 /// One thing that it said: where it comes from and its hour, its title, its text and what it opens.
 /// Returns its height; `go` is what was clicked in it, with its id.
-fn said(
-    ui: &Ui,
-    at: Pos2,
-    width: f32,
-    notice: &Said,
-    source: &str,
-    go: &mut Option<(String, Go)>,
-) -> f32 {
+fn said(ui: &Ui, at: Pos2, width: f32, notice: &Said, source: &str, go: &mut Goes) -> f32 {
     let muted = theme::muted_foreground();
     let mut y = at.y + 8.0;
     let (left, mut right) = (at.x + ASIDE, at.x + width);

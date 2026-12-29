@@ -4,14 +4,16 @@
 //! The server says when the list may have changed, and is asked for it only while the Library's page
 //! shows. `pluto_core::library_made` reads what it answers and holds the rules of the list.
 
+mod comments;
 mod detail;
+mod parts;
 #[cfg(not(test))]
 mod save;
 #[cfg(test)]
 mod tests;
 mod views;
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use chrono::Utc;
@@ -30,7 +32,9 @@ use crate::ui::forge::{Notice, ago};
 use crate::ui::scheduled_tasks::parts::{CONTROL, Field, line, toggles};
 use crate::ui::settings_parts::show_focus;
 use crate::ui::widgets;
+use comments::Remarks;
 use detail::Detail;
+pub(super) use detail::UNREADABLE;
 
 const PREFIX: &str = "library-made:";
 const LIVE: &str = "library-made:live";
@@ -56,6 +60,8 @@ pub(crate) struct MadeThings {
     /// Those that did not come: asked for again once the server is followed anew.
     failed: HashSet<String>,
     open: Option<Detail>,
+    /// What the owner says of each that is open, or was and has something on its way.
+    remarks: HashMap<String, Remarks>,
     calls: BTreeMap<u64, Call>,
     /// How many requests were sent, for each to have a number of its own.
     sent: u64,
@@ -74,6 +80,7 @@ impl Default for MadeThings {
             drawn: Vec::new(),
             failed: HashSet::new(),
             open: None,
+            remarks: HashMap::new(),
             calls: BTreeMap::new(),
             sent: 0,
             #[cfg(test)]
@@ -127,6 +134,7 @@ impl App {
             self.attachment_url(&key, answer, ctx);
         }
         self.watch_made_pages();
+        self.keep_written_comments();
         let shows = self.page == Some(Page::Library) && self.settings_page.is_none();
         if !(shows && self.has_library_made()) {
             if self.library.made.live.is_followed() {
@@ -372,19 +380,21 @@ impl App {
             Some(MediaState::Ready(image)) => return Some((key, image)),
             Some(MediaState::Failed) => _ = self.library.made.failed.insert(key),
             Some(_) => {}
-            None => self.ask_made_picture(key, &one.id),
+            None => {
+                let call = Call::Picture { id: one.id.clone() };
+                self.ask_made_picture(key, call.method(), call.payload());
+            }
         }
         None
     }
 
-    fn ask_made_picture(&mut self, key: String, id: &str) {
+    /// Asks for a picture that the server draws, to be kept under `key`.
+    fn ask_made_picture(&mut self, key: String, method: &'static str, payload: Value) {
         if !self.connected() || self.library.made.pictures.len() >= DRAWN_AT_ONCE {
             return;
         }
         attachments::mark_loading(&key);
-        let call = Call::Picture { id: id.to_owned() };
-        let request = format!("{PREFIX}picture:{key}");
-        self.send_request(request, call.method(), call.payload());
+        self.send_request(format!("{PREFIX}picture:{key}"), method, payload);
         self.library.made.pictures.insert(key);
     }
 }

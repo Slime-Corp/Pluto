@@ -730,6 +730,7 @@ impl App {
                     .filter(|t| !hidden.contains(t.id.as_str()))
                     .filter(|t| t.archived_at.is_none() && t.deleted_at.is_none())
                     .filter(|t| self.selected.as_deref() != Some(t.id.as_str()))
+                    .filter(|t| !self.is_bot_thread(t))
                     // The open thread's own side chats too, once written in.
                     .filter(|t| {
                         t.is_listed()

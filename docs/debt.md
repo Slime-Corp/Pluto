@@ -136,10 +136,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ([its memory](measurements.md#the-servers-browser-on-the-graphics-card)): T3 stops only the agents'
   one, after five minutes. Stopping it would sign the owner out of the sites whose log-in lasts as
   long as the browser.
-- A site over plain `http` opens in neither browser, `localhost` apart: Chromium 159 refuses it, with
-  `ERR_BLOCKED_BY_CLIENT` and no way on. Its own notice, with a button to go on, would show if its
-  automatic HTTPS were turned off and the client drew the page of that error. The machine's own
-  Chromium policies apply to both browsers, and refuse more.
+- The machine's own Chromium policies apply to both browsers. One that asks for HTTPS has them ask
+  before every site over plain `http`, a device of the home's network included; without it, they ask
+  before public sites only, and in some profiles only: Chromium 157 draws lots in each new one.
+- An address typed without its scheme is asked by `https`, except on this machine and at an address
+  of the home's network: a device named by a word, such as `nas`, needs its `http://` when it has no
+  certificate.
 - The server's browser, rare and not repaired: an animated tab may stay on its first picture when it
   opens in a new browser (5 times in 424), until the page is reloaded; a tab that opens while the
   profile is cleared may stay on "Loading". Both are in T3's code too.
@@ -299,12 +301,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   buttons: it opens the thread.
 - A damaged file of the chat space that holds bytes that are no text, or over 1 MB, cannot be copied
   through the server: Pluto never replaces it, and it must be moved by hand.
-- The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again after a
-  cut may be followed twice, since nothing tells the server that it is the same; the page then shows
-  both. A form that is not sent is lost when Pluto closes. The day and the hour of a reminder are
-  typed, without a calendar. Tab goes through each notice that opens something, 200 at most, before
-  it reaches the lists. An alert of a thread that was archived since says that it is gone, as of a
-  deleted one: the list of threads says the same of both.
+- The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again
+  after a cut may be followed twice, since nothing tells the server that it is the same; the page
+  then shows both. A form that is not sent, or a correction of the notebook that is not saved, is
+  lost when Pluto closes. The day and the hour of a reminder are typed, without a calendar. Tab goes
+  through each notice that opens something, 200 at most, before it reaches the lists. An alert of a
+  thread that was archived since says that it is gone, as of a deleted one: the list of threads says
+  the same of both. An ask names its project by its title alone: two of the same name look the same
+  there.
 - The Bot's server ([BT1](bot.md)): a release published first as a preview, and made the latest after
   another, is never told. The whole state goes to the client twice at each look: to weigh before the
   phone reads it. Two sites that no longer exist, followed alone, read as a computer without a network.
@@ -314,16 +318,31 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   summary. A reading cut before its news were told is asked again at the next look, and counts twice. The clock of the
   computer put ahead by a day then back lets the limit be passed once, and a wake dated ahead counts until the server
   starts again. No reading was made by a real model: only by the fake one.
-- A chat of Codex on one of OpenAI's own models is given eleven tools that its settings do not name (`exec`, `clock.sleep`,
-  sub-agents), 6,570 tokens in all where [the rule](rules/a-chats-agent.md) says 5,000: what Codex knows of the model gives
-  them, and `scripts/chat-agents.mjs` measured a model that Codex does not know. The Bot's readings are rid of them by
-  `agents.enabled` and `model_catalog_json` (the server's `codexReader.ts`); a chat, which has tools of its own, was not
-  tried. Left to CH4.
+- The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in
+  a memory of its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. A project that its conversation once looked into and that becomes private hides from
+  the chats all that the Bot remembered since. A message that an agent sends there starts no new session, whatever its length.
+  When every session of a day read a page, the next one starts from the questions without their answers. Tried with the fake model
+  alone: how a real one follows its instructions is not known.
+- A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
+  (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
+  under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
+  against what these models were trained for. The fake model writes no such program, so the guard was tried with a model that Codex
+  does not know; the question to the owner is the server's, whichever way the tool is called.
+- [The line under an answer](rules/under-a-chats-answer.md): which memories an answer used is the agent's word, tried only with the
+  fake model, which obeys; a real one may forget the line, and then nothing shows. A chat renamed while its answer is on screen
+  keeps its old name there until the next change. On the phone, a version of a chat whose first one is among the older chats shows
+  apart until that one is loaded, and an archived version is not known: neither goes when the chat is deleted there.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
-  `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
-  a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
+  `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it.
   A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
   took back meanwhile (read in the code, not tried).
+- Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
+  `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
+  agent. A `DESIGN.md` that the code left behind is not noticed: it is read again when the owner asks. Claude asks before it reads the design
+  handed over, which is outside the project, unless its conversation has full access. An agent of code without T3's tools
+  cannot compare. In a narrow window, the buttons over a design already went past its edge; "Build it…" is one more. On the
+  phone, the words to build a design come after those already typed for a new thread, rather than in their place. The place that builds take
+  on the server is counted at each hand-off, not at each comparison.
 - The Library's images ([LB3](library.md#lb3--images)). Grok Build is not offered: its drawing was not tried, and its terms say
   neither that images are in the plan nor how they count; they ask that its images name it. Of Antigravity, one model was
   tried, Gemini Neon; the others are offered on what its documentation says. That its images have run out is read in the words of
@@ -362,6 +381,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)): the risk is the owner's accounts. Kept by the
   owner's decision of 2026-11-18; the Rust server ports neither
   ([ADR-0022](adr/0022-the-triage-row-by-row.md)).
+- With the MCP gateway on, a tool server ticked for chats but switched off for the other threads is refused to the chats:
+  the gateway admits only what the other threads have (`gatewayStillAllows`, in `apps/server/src/mcp/mcpGatewayPolicy.ts`),
+  where the chats' list takes it whatever that switch (`chatAgentTools`). Read in the code on 2026-12-29, not run. Until it
+  is fixed, leave such a server on.
 - The fork listens on every address, and the ACP and Pi children receive their tokens in
   their environment, readable by the owner's other processes.
 - The fork checks the providers' CLIs every 5 minutes, even at rest, and the egui client can no
@@ -423,11 +446,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   neither the fake model nor `pluto-measure`, and checks `frozen/src/` for no change; Zed's and T3
   Code's retries could double a slow prompt; `summary.sh` prints large numbers as `1.343e+04`; a
   store path is parsed three ways (`run.sh`'s `store_name`, `pluto.sh`'s `package_of`, `t3code.sh`).
-  None changed a figure of M1.6b1. The branch `m16b2b` carries more of it, unreviewed.
+  None changed a figure of M1.6b1.
 - The rivals' bench counts frames but cannot judge them on time, and has no energy yet
   ([ADR-0026](adr/0026-the-rivals-measured-how.md)).
 - The rivals' figures of M1.6a and M1.6b1 are provisional, taken while other sessions loaded the
   machine ([`measurements.md`](measurements.md#the-rivals-bench-m16b1-provisional)).
+- The rivals' bench sets its subjects up in a headless sway, by points of the screen and fixed waits
+  (`scripts/rivals/subjects/`, through `crates/pluto-input`). In Yuna, `yuna msg call` could replace
+  these there: an element aimed at by its name, a capture taken once still. The timed part keeps its method.
 
 ## Windows and macOS
 

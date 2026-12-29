@@ -34,6 +34,11 @@ says what each step does; it writes its raw output to `/tmp/pluto-measure`. The 
 headless Yuna that draws on the card (`agent-headless --gpu`), 1920 × 1080 at 60 Hz and scale 1,
 which gives its window its place, with a throwaway home and session bus; turns are blocked. The
 figures dated before 2026-12-25 come from a headless weston, in the window's own size, 1440 × 900.
+**A coming Yuna changes that place** (its change was still open on 2026-12-29): a window alone will fill the screen but
+for a margin, 1888 × 1048, where it takes the left half today, 936 × 1048. Figures taken before and after it do not
+compare: measure both versions again. To keep the left half, before the window opens, in `agent-headless`:
+`yuna msg request '{"kind":"set_tiling","tiling":"scrolling"}'`.
+
 The frame bench, `frozen/examples/bench.rs`, runs without a window, in a screen of 1440 × 900 points
 at scale 1, and counts each frame's CPU time only: neither the GPU's work nor the compositor's. A
 window of the high tier's 3840 × 2160 lays out more rows a frame, so the costs there are likely
@@ -324,11 +329,17 @@ budget: two versions shown within 300 ms.
 | 200 versions of a design listed, the first time, then again | 2,866 and 40 ms; 64 for the first on a machine at rest |
 | Two versions with 14 files each, given by the server | 211 to 487 ms; 96 to 177 at rest |
 | A version restored | 773 ms; 295 to 323 at rest |
+| The list where 4,000 of the 5,000 conversations have a folder of their own: after a restart, then again | 359 to 519 ms, and 285 to 361 |
+| 1,000 comments on one design, the most: given by the server, their pictures' addresses signed | 113 ms, 147 at worst |
+| The page and its comments drawn, a frame: none, 20, 1,000 with 714 on the page | 0.07, 0.20 and 1.77 ms; 2.71 at p99 for the last |
+| The page with its comments, nothing moving | 0.3% of a core with its browser, 1 frame drawn in 30 s |
 | A page as an HTML file, a PDF, a picture; a design as a ZIP | 1 to 32 ms, 76 to 529, 111 to 427, 42 to 142 |
 
 How: the first row in the release client, drawn on the processor, against the packaged server with three designs, by the
 frames of a headless compositor. The rows of the list on a made-up database of 614 MB: 5,000 conversations, 125,000
 tool items, 3,000 published pages and 300 designs. The last row by a client of the protocol, with Brave Origin.
+The folders and the comments, on the same day: on a base of 87 MB, the processors waited for 8 to 19% of the time; the frames
+by a test of the release client, 200 of them, without the card; the rest in the development client.
 
 ## The server on T3 v0.1.17
 
@@ -450,6 +461,11 @@ scale written beforehand, the three in an order drawn at random and their markup
   as a description. ChatGPT knew the owner and Pluto did not. Two of Pluto's answers were asked again, the bench having
   hidden Python from it.
 
+### On a model that Codex knows
+
+On 2026-12-29, with `--codex-model=gpt-6.2-sol --memory=5`: 6,570 tokens before `agents.enabled` was turned off for a chat, 4,307 after, five
+memories included. Five tools show, the chat's own being behind `exec`.
+
 ## The Library's images
 
 [LB3](library.md#lb3--images), on 2026-12-29, on the owner's plans and with their go: the same request (a paper boat on a
@@ -472,6 +488,28 @@ lake at dawn, with a word written on its side, square) at the lowest and the hig
   images in four and a half hours.
 - **What it does not prove**: one image of each, judged by one agent that looked at them.
 
+## Looks, directions and "Build it"
+
+[LB5](library.md#lb5--a-projects-look-three-directions-and-build-it), on 2026-12-29, on the owner's desktop while other sessions
+built on it (a load average of 50 to 60 on 16 threads), the server from the branch's package, the desktop client in Yuna, and an agent that is a
+script. The three directions are pages with an animation that never ends. Over 20 seconds:
+
+| On the screen | Frames drawn | Processor time of the client and its browser | Wake-ups |
+|---|---|---|---|
+| Three directions, as stills | 1 | under 10 ms | 48 |
+| One of them opened, its page alive | 318 | 39,350 ms | 63,775 |
+| The three again, the page closed | 0 | 10 ms | 205 |
+
+- **Nothing is drawn while directions are compared.** The wake-ups are those of a connection at rest, then of the
+  browser too, which stays ready with no page. The phone, in the emulator, drew nothing either in 20 seconds.
+- **The page is drawn without a graphics card**, in software, which is most of its cost here.
+
+| On the server | Time |
+|---|---|
+| The pictures of three directions, drawn the first time | 3,460 ms |
+| One of them asked again | 3 to 6 ms |
+| A design of three pages copied, to be built | 39 and 211 ms |
+
 ## The memory
 
 [CH3](chat.md#ch3--one-memory-that-knows-the-owner-done), on 2026-12-29, on the owner's desktop: the server of the branch `chat-ch3`,
@@ -490,6 +528,19 @@ the length of a real one. For a budget of 1,500 tokens, counted at four bytes ea
 How: `scripts/chat-agents.mjs --memory=200 --runs=3 --ready`, then `--memory=5 --guard`, half a minute for each agent,
 and `--memory=5 --learn`, two minutes: each of the three read its finished chat (2026-12-29).
 
+## The line under an answer
+
+[CH4](chat.md#ch4--an-answer-that-shows-what-it-did-done), on 2026-12-29, on the owner's desktop.
+
+- **What naming the memories costs**: an instruction of about 65 tokens in the memory's 1,500; of 200 memories, 48 are told in
+  place of 50. With `--memory=200`, a first message carries 5,162 tokens for Claude Code, 4,938 for Codex, 4,266 for OpenCode.
+- **At rest**, a chat whose answers have the line draws nothing for more than 20 s, the whole window's own clock
+  (`nothing_is_drawn_again_at_rest_with_the_line_open`).
+- **On the frame bench's thread of 5,000 messages**, each answer with a search and two sources, the same thread read as code,
+  which has no line, then as a chat, three times each on a machine at work (a load of 12 to 22): a frame of the long scroll takes
+  2.8, 2.4 and 4.3 ms without the line, 2.8, 2.7 and 4.3 ms with it; an answer that streams there, 0.46, 0.43 and 0.43 ms
+  without, 0.29, 0.28 and 0.46 ms with it (medians). One line on screen costs about 3.5 µs a frame.
+
 ## The Bot
 
 [BT1](bot.md), on 2026-12-27, on the owner's desktop: the release client and the packaged server of the branch
@@ -505,8 +556,19 @@ and `--memory=5 --learn`, two minutes: each of the three read its finished chat 
 | The slowest of about fifty hostile pages and feeds of 2 MB | 377 ms |
 | The whole state sent to a client, at every limit | 119,382 characters, twice a look |
 
-How: the first three by the trial, from the server's times and a stand-in for `notify-send`; the frames of five minutes
-by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
+The conversation ([step 4 of BT2](bot.md#its-steps)), on 2026-12-29, with other work beside: the real programs on the fake
+model, 63 messages one after the other, `scripts/chat-agents.mjs --talk --messages=63`. A session has 20 turns; messages 3, 23, 43
+and 63 are each the third of theirs.
+
+| What | Claude Code | Codex | OpenCode 2 |
+|---|---:|---:|---:|
+| Bytes sent to the model with message 3 | 15,972 | 21,590 | 18,133 |
+| With message 23, after the last messages of the session before | 17,094 | 21,647 | 21,795 |
+| With message 63 | 15,273 | 19,821 | 15,067 |
+| From a pause to the end of the answer | 245 ms | 109 ms | 106 ms |
+
+How, for the first table: the first three by the trial, from the server's times and a stand-in for `notify-send`; the
+frames of five minutes by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.
 
 ## Files that serve elsewhere

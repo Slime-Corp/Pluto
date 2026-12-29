@@ -63,7 +63,8 @@ A session is one agent's work on one milestone; the sizes are rough.
   and the tools' texts; the owner's profile shown, and cleared
   ([ADR-0108](adr/0108-one-browser-profile-for-the-owner.md)); for agents, one check of a page at
   three widths, with its errors, its overflows and captures at full definition, and local styles and
-  scripts taken in as images are.
+  scripts taken in as images are. Added since, at the owner's request: a site over plain `http` opens
+  after Chromium's own notice, by its button, in the owner's tabs; an agent is refused as before.
 - **Touches.** The Nix package, `designCharter.ts`, `apps/server/src/htmlRender/`, the `html` tools,
   additions of Pluto's own.
 - **Measured.** Scrolling at 30 frames a second or more, a click to its frame in 60 ms or less, at
@@ -76,7 +77,7 @@ A session is one agent's work on one milestone; the sizes are rough.
 
 ### DW3 — Versions, comments, export, the list of designs (2 sessions)
 
-- **All but the comments is built**, as [LB2 of the Library](library.md#lb2--versions-comments-export-the-list-of-what-was-made)
+- **Built**, as [LB2 of the Library](library.md#lb2--versions-comments-export-the-list-of-what-was-made)
   says. There is no slider: two versions stand side by side.
 - **Versions** are the hidden Git references the server already keeps after each turn. Two are shown
   side by side or under a slider, each with its own images and styles. Restoring writes the old
@@ -92,6 +93,8 @@ A session is one agent's work on one milestone; the sizes are rough.
   change of width.
 
 ### DW4 — Three directions (1 session)
+
+Built with [LB5 of the Library](library.md#lb5--a-projects-look-three-directions-and-build-it).
 
 - One agent, one request, three named directions; stills side by side at the same width, one page
   live at a time; one kept, the others still found. A new design starts with one direction, the owner's choice of

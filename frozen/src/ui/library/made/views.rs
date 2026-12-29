@@ -7,6 +7,8 @@ use eframe::egui::{
 use pluto_core::library_made::{Call, FileType, Given};
 use serde_json::Value;
 
+use super::comments::Shown;
+use super::detail::Detail;
 use crate::app::App;
 use crate::theme::{self, Weight, font};
 use crate::ui::attachments::{self, Fetch, MediaState};
@@ -29,6 +31,8 @@ pub(super) struct View {
     pub(super) tab: Option<u64>,
     /// What the tab loaded.
     loaded: Option<String>,
+    /// How many documents the tab had shown when it was asked to load that.
+    before: u64,
     fit: Fit,
 }
 
@@ -79,7 +83,8 @@ impl View {
 impl App {
     /// Asks an address for each view that wants one.
     pub(super) fn ask_made_views(&mut self) {
-        let Some(mut open) = self.library.made.open.take() else {
+        let wants = |open: &mut Detail| open.beside.wants_page();
+        let Some(mut open) = self.library.made.open.take_if(wants) else {
             return;
         };
         let file = open.file_name().map(str::to_owned);
@@ -128,10 +133,18 @@ impl App {
             return;
         };
         if !std::mem::take(&mut open.is_drawn) {
-            let tabs: Vec<u64> = open.tabs().collect();
-            open.forget_tabs();
-            self.close_made_tabs(tabs);
+            self.close_made_pages();
         }
+    }
+
+    /// Closes the pages of the one that is open, which stays so.
+    pub(super) fn close_made_pages(&mut self) {
+        let Some(open) = &mut self.library.made.open else {
+            return;
+        };
+        let tabs: Vec<u64> = open.tabs().collect();
+        open.forget_tabs();
+        self.close_made_tabs(tabs);
     }
 
     pub(super) fn made_views(&mut self, ui: &mut Ui, body: Rect) {
@@ -167,8 +180,10 @@ impl App {
         let width = open.width;
         let (about, is_wrong) = open.about(index);
         let pictured = open.shows_pictured(index).then(|| open.made.clone());
+        let picking = open.panel.picks();
         let mut tries_again = false;
         let mut restarts = false;
+        let mut shown = None;
         if let Some(view) = open.views.get_mut(index) {
             let file_type = match &view.address {
                 Address::Given(given) => given.file_type.clone().or(file_type),
@@ -192,7 +207,7 @@ impl App {
                         Some(why) => {
                             restarts = offers_again(ui, area, index, "Could not show it", &why);
                         }
-                        None => self.made_document(ui, area, view, &url, width),
+                        None => shown = self.made_document(ui, area, view, &url, width, picking),
                     }
                 }
                 (Address::Given(_), Some(_)) => {
@@ -224,6 +239,9 @@ impl App {
             }
         }
         self.library.made.open = Some(open);
+        if let Some(shown) = shown {
+            self.comments_on_page(ui, &shown);
+        }
         if restarts {
             self.restart_pages();
         }
@@ -232,24 +250,35 @@ impl App {
         }
     }
 
-    /// The page at `url`, as wide as `width` says, and drawn smaller where there is less room.
-    fn made_document(&mut self, ui: &mut Ui, area: Rect, view: &mut View, url: &str, width: Width) {
+    /// The page at `url`, as wide as `width` says, and drawn smaller where there is less room. Its
+    /// clicks are not its own while an element is being picked. `None` until it shows.
+    fn made_document(
+        &mut self,
+        ui: &mut Ui,
+        area: Rect,
+        view: &mut View,
+        url: &str,
+        width: Width,
+        picking: bool,
+    ) -> Option<Shown> {
         let ctx = ui.ctx().clone();
         let is_new = view.tab.is_none();
         let tab = *view.tab.get_or_insert_with(|| {
             self.preview.next_tab += 1;
             self.preview.next_tab
         });
-        let Some(engine) = &self.preview.engine else {
-            return;
-        };
+        let engine = self.preview.engine.as_ref()?;
+        let state = engine.tab(tab).unwrap_or_default();
+        let navigates = !is_new && view.loaded.as_deref() != Some(url);
         if is_new {
             engine.open_render(tab, url.to_owned());
-        } else if view.loaded.as_deref() != Some(url) {
+        } else if navigates {
             engine.navigate(tab, url.to_owned());
         }
+        if is_new || navigates {
+            view.before = state.documents;
+        }
         view.loaded = Some(url.to_owned());
-        let state = engine.tab(tab).unwrap_or_default();
         let asked = width.css().unwrap_or(area.width()).floor().max(1.0);
         let held = ui.input(|input| input.pointer.any_down());
         let (laid, zoom) = view.fit.layout(
@@ -278,7 +307,7 @@ impl App {
         ui.painter().rect_filled(frame, 0.0, theme::background());
         if let Some(error) = &state.error {
             say(ui, frame, error);
-            return;
+            return None;
         }
         let place = UiBuilder::new().max_rect(frame).id_salt(("made", tab));
         let mut page = ui.new_child(place.layout(Layout::top_down(Align::Min)));
@@ -286,12 +315,21 @@ impl App {
         self.page_link_card(&mut page, frame, tab);
         let input = PageInput {
             zoom,
+            pointer: !picking,
             ..PageInput::default()
         };
         // The browser asks for a frame of the client's as each of its own comes.
         if !self.page_view(&mut page, frame, tab, &state, input) {
             say(ui, frame, "Loading\u{2026}");
         }
+        // Until the page comes, the tab shows the one before it.
+        let is_there = state.documents > view.before;
+        is_there.then_some(Shown {
+            frame,
+            tab,
+            state,
+            zoom,
+        })
     }
 }
 
@@ -357,7 +395,7 @@ fn offers_again(ui: &mut Ui, area: Rect, index: usize, title: &str, why: &str) -
 }
 
 /// Words in the middle of `area`.
-fn say(ui: &Ui, area: Rect, text: &str) {
+pub(super) fn say(ui: &Ui, area: Rect, text: &str) {
     let regular = font(13.0, Weight::Regular);
     let width = widgets::text_width(ui, text, regular.clone()).min(area.width() - 16.0);
     let place = Rect::from_center_size(area.center(), Vec2::new(width + 1.0, 18.0));

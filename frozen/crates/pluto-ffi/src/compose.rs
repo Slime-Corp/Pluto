@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use crate::App;
 use crate::catalog;
+use crate::chat_spaces;
 use crate::session::Session;
 
 /// A composer: the Chat or Code draft, a design to ask for (`library.rs`), or a thread.
@@ -39,6 +40,8 @@ pub struct Drafts {
     pub research: bool,
     pub image: bool,
     pub temporary: bool,
+    /// The chat project of the Chat draft; none for the chats of no project.
+    pub chat_project: Option<String>,
     /// The Code draft's project.
     pub project: Option<String>,
     /// The Code draft starts in a new worktree (else the checkout), off
@@ -63,15 +66,6 @@ pub fn code_project<'a>(session: &'a Session, picked: Option<&str>) -> Option<&'
             threads.iter().find_map(|t| open(&t.project_id))
         })
         .or_else(|| projects.first().copied())
-}
-
-/// The chat project a new chat goes to.
-pub fn chat_project(session: &Session, temporary: bool) -> Option<&Project> {
-    session.space_project(if temporary {
-        Space::Temporary
-    } else {
-        Space::Chats
-    })
 }
 
 /// `project_default_model`: the project's override, its own default, then
@@ -106,8 +100,8 @@ pub fn model(
         return thread.model_selection.clone();
     }
     let default = match target {
-        Target::Chat => chat_project(session, drafts.temporary)
-            .or_else(|| chat_project(session, false))
+        Target::Chat => chat_spaces::draft_project(session, drafts)
+            .or_else(|| session.space_project(Space::Chats))
             .map(|p| project_default(session, p)),
         Target::Design => None,
         _ => code_project(session, project).map(|p| project_default(session, p)),
@@ -270,13 +264,12 @@ pub fn send(app: &mut App, target: &Target, text: &str) -> Result<Option<String>
         Target::Chat | Target::Code => {
             let chat = *target == Target::Chat;
             let project = if chat {
-                chat_project(session, drafts.temporary)
-                    .ok_or("Open Chat once in Pluto on the computer: it creates the chat space.")?
+                chat_spaces::ready(session, drafts)?
             } else {
                 code_project(session, project_pick.as_deref())
                     .ok_or("Add a project in Pluto on the computer first.")?
-            }
-            .clone();
+                    .clone()
+            };
             let mut model_json = catalog::wire(&selection);
             let (text_out, records) = if chat && drafts.image && !drafts.temporary {
                 model_json = image_model(session).ok_or("Images need a ready Codex provider.")?;

@@ -25,7 +25,7 @@ pub(in crate::ui) const GAP: f32 = 20.0;
 /// Two fields stand side by side from this width.
 const PAIRED: f32 = 420.0;
 /// The highest a read-only text is before it scrolls (`max-h-64`).
-const TEXT_MAX: f32 = 256.0;
+pub(in crate::ui) const TEXT_MAX: f32 = 256.0;
 /// Of what is said above a dialog's buttons, which stay in the window.
 const WARNING_LINES: usize = 8;
 
@@ -434,7 +434,7 @@ pub(in crate::ui) fn labeled(
 }
 
 /// Several lines to type, that scroll once they are higher than `height`.
-pub(super) fn text_area(
+pub(in crate::ui) fn text_area(
     ui: &mut Ui,
     id: Id,
     called: &str,
@@ -474,7 +474,7 @@ pub(super) fn text_area(
 }
 
 /// A text to read and copy from, as it is, that scrolls once it is long.
-pub(super) fn read_only(ui: &mut Ui, id: Id, title: &str, text: &str) {
+pub(in crate::ui) fn read_only(ui: &mut Ui, id: Id, title: &str, text: &str, most: f32) {
     label(ui, title, "");
     let (width, mono) = (ui.available_width(), theme::mono(12.0));
     let mut lay_out = |ui: &Ui, text: &dyn TextBuffer, _: f32| -> Arc<egui::Galley> {
@@ -488,7 +488,7 @@ pub(super) fn read_only(ui: &mut Ui, id: Id, title: &str, text: &str) {
         ui.fonts_mut(|fonts| fonts.layout_job(job))
     };
     let height = lay_out(ui, &text, 0.0).size().y;
-    let rect = line(ui, height.min(TEXT_MAX) + 16.0);
+    let rect = line(ui, height.min(most) + 16.0);
     let radius = CornerRadius::same(theme::CONTROL_RADIUS);
     ui.painter().rect_filled(rect, radius, theme::muted());
     let inner = rect.shrink(8.0);

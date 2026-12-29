@@ -211,9 +211,7 @@ fn sheet_view(session: &Session, key: &str) -> SettingSheetView {
     match key {
         "chatModel" => {
             if session.space_project(Space::Chats).is_none() {
-                view.note = Some(
-                    "Open Chat once in Pluto on the computer: it creates the chat space.".into(),
-                );
+                view.note = Some("Open a new chat first: it makes the place of your chats.".into());
                 return view;
             }
             let current = chat_model(session).unwrap_or_default();

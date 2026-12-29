@@ -1,13 +1,16 @@
 //! The Bot (docs/bot.md, ADR-0126): what the server says it follows, what it said and what it
 //! looked at, and what a client asks of it. `draft` is the form that has it follow something,
-//! `teller` chooses what the desktop is told, and `wakes` is the model that reads for it.
+//! `teller` chooses what the desktop is told, `wakes` is the model that reads for it, `asks` what
+//! waits for the owner's yes, and `notebook` what it noted.
 //!
 //! The server sends the whole state again at each change. What it says comes from pages that anyone
 //! may write: a title is drawn on one line, a character that would not show is named, and only a
 //! web address is kept to be opened. A kind, a state or an outcome that this version does not know
 //! is kept as it came, and what the Bot follows is put back as the server had written it.
 
+pub mod asks;
 pub mod draft;
+pub mod notebook;
 pub mod settings;
 pub mod teller;
 pub mod wakes;
@@ -21,6 +24,8 @@ use url::Url;
 use crate::forge::{filled, one_line, words};
 use crate::timeline::parse_time;
 use crate::undrawn::named;
+use asks::Ask;
+use notebook::Notebook;
 use settings::{Change, Settings, Waits};
 use wakes::{Reading, Woken};
 
@@ -42,6 +47,7 @@ words! {
         Tests = "tests",
         Reminder = "reminder",
         Summary = "summary",
+        Asks = "asks",
     }
 }
 words! {
@@ -56,7 +62,7 @@ words! {
     }
 }
 words! {
-    /// What came of a look, or of a Pause.
+    /// What came of a look, of a Pause, or of what its agent wanted done.
     Outcome {
         Same = "same",
         Changed = "changed",
@@ -65,6 +71,10 @@ words! {
         Paused = "paused",
         Resumed = "resumed",
         Started = "started",
+        Asked = "asked",
+        Acted = "acted",
+        Declined = "declined",
+        Failed = "failed",
     }
 }
 
@@ -93,6 +103,7 @@ impl Kind {
             Self::Tests => "Tests",
             Self::Reminder => "Reminder",
             Self::Summary => "Summary",
+            Self::Asks => "Asks you",
             Self::Unknown(word) => unknown(word),
         }
     }
@@ -122,6 +133,10 @@ impl Outcome {
             Self::Paused => "Paused",
             Self::Resumed => "Resumed",
             Self::Started => "Started",
+            Self::Asked => "Asked",
+            Self::Acted => "Done",
+            Self::Declined => "Refused",
+            Self::Failed => "Failed",
             Self::Unknown(word) => unknown(word),
         }
     }
@@ -137,6 +152,11 @@ pub struct State {
     pub waits: Option<Waits>,
     /// What a model read in the last 24 hours, when one did.
     pub woken: Option<Woken>,
+    /// What waits for the owner's yes, the oldest first; `None` for a server whose Bot does nothing
+    /// by itself, and so has no notebook either.
+    pub asks: Option<Vec<Ask>>,
+    /// One can write to it (`Call::OpenConversation`).
+    pub talks: bool,
     pub follows: Vec<Follow>,
     /// The newest last.
     pub notices: Vec<Notice>,
@@ -175,6 +195,8 @@ pub struct Notice {
     pub at: Option<DateTime<Utc>>,
     pub kind: Kind,
     pub follow: Option<String>,
+    /// What it asks for, while that waits.
+    pub ask: Option<String>,
     pub title: String,
     pub text: String,
     pub bad: bool,
@@ -202,6 +224,11 @@ impl State {
         let mut follows = objects(&value["follows"], Follow::read);
         let mut known = HashSet::new();
         follows.retain(|follow| follow.id.is_empty() || known.insert(follow.id.clone()));
+        let asks = value["asks"].as_array().map(|asks| {
+            let mut known = HashSet::new();
+            let asks = asks.iter().filter_map(|ask| Ask::read(ask, &follows));
+            asks.filter(|ask| known.insert(ask.id.clone())).collect()
+        });
         let read_through = value["readThrough"].as_u64().unwrap_or_default();
         let mut notices = objects(&value["notices"], Notice::read);
         for notice in &mut notices {
@@ -217,15 +244,25 @@ impl State {
             settings: Settings::read(&value["settings"]),
             waits: Waits::read(&value["waits"]),
             woken: Woken::read(&value["woken"]),
+            asks,
+            talks: value["talks"] == true,
             follows,
             notices,
             journal,
         })
     }
 
-    /// It follows nothing, and has nothing to show of what it once followed.
+    /// It follows and asks nothing, and has nothing to show of what it once did.
     pub fn is_blank(&self) -> bool {
-        self.follows.is_empty() && self.notices.is_empty() && self.journal.is_empty()
+        self.asks().is_empty()
+            && self.follows.is_empty()
+            && self.notices.is_empty()
+            && self.journal.is_empty()
+    }
+
+    /// What waits for the owner's yes, or is being done after it.
+    pub fn asks(&self) -> &[Ask] {
+        self.asks.as_deref().unwrap_or_default()
     }
 
     /// The number of the last notice; 0 before the first one.
@@ -253,10 +290,14 @@ impl State {
         }
     }
 
-    /// What says "Paused" or "3 new" beside the Bot's name, when there is anything to say.
+    /// What says "Paused", "2 to answer" or "3 new" beside the Bot's name, when there is anything to say.
     pub fn badge(&self) -> Option<String> {
         if self.paused {
             return Some("Paused".into());
+        }
+        let waits = self.asks().iter().filter(|ask| !ask.doing).count();
+        if waits > 0 {
+            return Some(format!("{waits} to answer"));
         }
         let unread = self.unread();
         (unread > 0).then(|| format!("{unread} new"))
@@ -372,6 +413,7 @@ impl Notice {
             read: value["read"] == true,
             at: value["at"].as_str().and_then(parse_time),
             follow: filled(&value["followId"]),
+            ask: filled(&value["askId"]),
             title: title(value, &kind),
             text: shown(value["text"].as_str().unwrap_or_default()),
             bad: value["bad"] == true,
@@ -433,6 +475,25 @@ pub enum Call {
     /// The notice of this id was read, alone.
     MarkOneRead(String),
     ChangeSettings(Change),
+    /// The owner's answer to what the Bot asks.
+    Answer {
+        id: String,
+        yes: bool,
+    },
+    /// Reads the notebook.
+    Notebook,
+    /// Replaces the notebook that `version` names (`Notebook::corrected`).
+    WriteNotebook {
+        text: String,
+        version: String,
+    },
+    /// The thread where the owner and the Bot talk, made when there is none (`thread_to_open`).
+    OpenConversation,
+}
+
+/// The thread that the answer to [`Call::OpenConversation`] names.
+pub fn thread_to_open(answer: &Value) -> Option<String> {
+    filled(&answer["threadId"])
 }
 
 impl Call {
@@ -445,6 +506,10 @@ impl Call {
             Self::SetPaused(_) => "bot.setPaused",
             Self::MarkRead(_) | Self::MarkOneRead(_) => "bot.markRead",
             Self::ChangeSettings(_) => "bot.changeSettings",
+            Self::Answer { .. } => "bot.answer",
+            Self::Notebook => "bot.notebook",
+            Self::WriteNotebook { .. } => "bot.writeNotebook",
+            Self::OpenConversation => "bot.openConversation",
         }
     }
 
@@ -473,6 +538,12 @@ impl Call {
             Self::SetPaused(paused) => add("paused", Some(json!(paused))),
             Self::MarkRead(seq) => add("seq", Some(json!(seq))),
             Self::ChangeSettings(change) => payload = change.written(),
+            Self::Answer { id, yes } => {
+                add("id", Some(json!(id)));
+                add("yes", Some(json!(yes)));
+            }
+            Self::Notebook | Self::OpenConversation => {}
+            Self::WriteNotebook { text, version } => payload = Notebook::written(text, version),
         }
         payload
     }

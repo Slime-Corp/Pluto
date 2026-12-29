@@ -18,7 +18,9 @@ egui today and moves to uwui, the owner's UI framework
 ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)).
 
 The [Bot](bot.md) has a wider audience (owner, 2026-12-29). A person who never writes code should be
-able to entrust it with work over time. This leaves distribution and hosting open.
+able to entrust it with work over time.
+The [chat](chat-beyond.md) aims at general-purpose everyday use for every profile (developer or not) on Pluto's local
+PC and Android architecture (owner, 2026-12-29); public distribution and hosting stay out of plan.
 
 From 2026-11-15 to 2026-12-24 Pluto was to be a harness of its own. That work is archived
 under the tag `archive/harness-2026-12-28`.
@@ -74,7 +76,7 @@ Most are not met yet, and each gap is known debt.
 | Input to photon | at most one frame at p99 | not measured: needs the light sensor | the light sensor; the compositor's presentation times | stage C, on uwui |
 | Long sessions | after 24 hours and after 7 days with 15 threads open, the client's memory and wake-ups within 10 % of a fresh start | not measured | a long session on the fake model, accelerated | each stage's end |
 | Energy | at rest and over an hour of 15 threads streaming, at most half the best rival's | not measured | the HP's battery; the desktop's processor counters | each stage's end |
-| The chat's own delay | at most 10 ms added by Pluto from sending to the first word shown, same machine | over: 42 to 53 ms in T3's server alone, the client's part not measured ([2026-12-28](measurements.md#a-chats-agent)) | the fake model | stage B |
+| The chat's own delay | at most 10 ms added by Pluto's client from input to socket and socket to first pixel (re-baselined owner, 2026-12-29; T3's server and harnesses are measured without a budget per [following T3 Code](rules/following-t3-code.md)) | client part not measured yet; T3's server alone is 42 to 53 ms ([2026-12-28](measurements.md#a-chats-agent)) | the fake model | CH6 |
 | The HP | the client, a server and three agents without swap | not measured ([its commands](measurements.md#the-hp)) | `/proc/meminfo`, `vmstat` | each stage's end |
 | The binary's size | the client at most 30 MB stripped | the client, 59.0 MB stripped, on 2026-11-10 | the stripped binary's size | each stage's end |
 | A thread opened | a thread visited before shows whole in the next frame; one never opened, within 50 ms from a server on the same machine, to confirm by measure | not measured | the frame bench | stage B |
@@ -94,6 +96,9 @@ Guarantees, each with its check:
   the builders did not anticipate. [Measure](bot-missions.md#what-to-measure) missed and unwanted alerts
   separately. Test that pausing or withdrawing access stops new work and that a lost answer cannot cause
   a second delivery.
+- **The chat's connectors and heavy workers stay bounded**: external or connector text taints `ChatGuard` and blocks
+  unapproved private reads or outbound search queries; heavy OCR/STT/indexing runs one job at a time inside `bwrap` so
+  the 4 GB HP laptop stays zero-swap ([the chat beyond CH5](chat-beyond.md)).
 
 Also held, without a figure: no telemetry of Pluto's; secrets never in a log or a capture; Linux
 first-rank (Wayland, sharp fractional scales). The client on uwui meets WCAG 2.2 AA.
@@ -175,9 +180,10 @@ out, and Pluto keeps what T3 lacks.
 [ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), which the owner stopped on 2026-12-28 ([why](plan/README.md#the-order)).
 
 **Then the pause**, until uwui can draw the client: the server takes T3's stable releases, and the clients fixes only,
-but for the chat, the Bot and the Library, built meanwhile ([the plan](PLAN.md#the-chat-the-bot-and-the-library)).
-This includes [all eight milestones after BT2](bot-missions.md#milestones-after-bt2) on the current desktop
-and Android clients. The owner accepts drawing those screens again to have the complete Bot before uwui.
+but for the chat (including [CH6 to CH8 and the Typst plugin](chat-beyond.md#milestones-after-ch5)), the Bot
+(including [all eight milestones after BT2](bot-missions.md#milestones-after-bt2)) and the Library, built meanwhile on
+today's desktop and Android clients ([the plan](PLAN.md#the-chat-the-bot-and-the-library)). The owner accepts drawing
+those screens again to have the complete Bot before uwui.
 
 ### Stage C — The client on uwui
 

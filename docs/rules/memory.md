@@ -23,6 +23,8 @@ One memory of the owner, whatever the model they talk to. The code is the server
   --memory=200` counts it and tries the correction, with the real programs.
 - **The owner's memory is known in every project, a project's own in that project alone** (owner). A temporary chat is told
   nothing and leaves nothing.
+- **The Bot reads and changes it too** (owner), and what it kept says so. [Its conversation](the-bots-conversation.md) is not read
+  once it goes quiet: it notes by its tool, or not at all.
 - **One switch for each agent** (owner): off, its chats are told nothing, are not read, and cannot search the memory or the other threads.
   Refused: no agent until it is allowed, which leaves most models strangers; each agent knowing only what was said with
   it, which is no longer one memory.
@@ -41,6 +43,7 @@ One memory of the owner, whatever the model they talk to. The code is the server
   `scripts/chat-agents.mjs --memory=5 --guard`.
 - **An answer's image loads by itself only at an address that a source gave whole**; any other waits for a click. The agent writes
   that address, which could carry what it knows to a site that it read. Checked in `frozen/crates/pluto-core/src/media.rs`.
+- **What an answer used and kept shows under it**, and is undone there ([the line](under-a-chats-answer.md)).
 - **What another assistant says of the owner is pasted, then kept or refused line by line** (owner). Pluto never signs in there to
   fetch it.
 - **It is the owner's whole** (owner): read, corrected, said in a sentence, exported as a Markdown file for each subject and each project.
@@ -49,7 +52,5 @@ One memory of the owner, whatever the model they talk to. The code is the server
 
 ## Not built yet
 
-- **Under an answer, the memories that it used and kept**, corrected and undone there, and the mark of the reading in the
-  chat that it comes from: CH4 of [the chat](../chat.md#milestones). Until then, the page lists the changes and the chat of each.
 - **A code thread that asks for the memory** (owner). No code thread receives it meanwhile.
 - **The whole histories of other assistants**: decided later ([the chat](../chat.md#what-waits)).

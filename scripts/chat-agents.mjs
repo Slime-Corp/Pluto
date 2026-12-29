@@ -8,6 +8,7 @@
 //   --space=<name>     chats (default), temporary-chats, or code, a plain project to compare with
 //   --say=<text>       the message; --attach=<file> sends a file with it, as often as given
 //   --script=<file>    the fake model's script; what the tools that it calls gave back is shown
+//   --codex-model=<m>  a model that Codex knows, such as gpt-6.2-sol: what it knows of it changes the tools
 //   --settings=<file>  a patch of the server's settings, where $HOME is the throwaway home
 //   --memory=<n>       the chats know n memories of the owner; one is corrected before each second message,
 //                      and what the model then receives of it is said
@@ -17,6 +18,11 @@
 //   --idle=<seconds>   a wait before the first message, for what the server's start left running
 //   --ready            opens the chats as a client does, a few seconds before writing
 //   --bot              what a model that the Bot wakes is given instead, to read a log of failed tests
+//   --rights           the Bot's own agent instead, whose model asks for what it may not do: what the server
+//                      refuses, what waits for the owner's yes, and what their yes sends
+//   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
+//                      what an outside text leaves behind, and what a pause stops
+//   --messages=<n>     how many messages of it (23): more than one session, of twenty
 //   --out=<folder>     where the requests that the model received are kept whole
 // PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
 // binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
@@ -40,7 +46,7 @@ const flag = (name, fallback) => all(name).at(-1) ?? fallback;
 const chosen = words.filter((word) => !word.startsWith("--"));
 const agents = chosen.length > 0 ? chosen : ["claudeAgent", "codex", "opencode"];
 
-const MODELS = { claudeAgent: "claude-sonnet-5-6", codex: "fake-model", opencode: "ollama/fake-model" };
+const MODELS = { claudeAgent: "claude-sonnet-5-6", codex: flag("codex-model", "fake-model"), opencode: "ollama/fake-model" };
 const PORT = 3773;
 const FAKE_PORT = 11435;
 const SEEN_PORT = 11436;
@@ -59,6 +65,50 @@ const GUARDED = { segments: [
   { text: "Let me read. ", tool: { role: "named", name: "t3_thread_read", arguments: { threadId: "gone" } } },
   { text: "Let me look. ", tool: { role: "named", name: "memory_search", arguments: { query: "Lives" } } },
   { text: "The answer, in a few words." }] };
+
+/** The Bot's agent, in its own space, asked by its model for more than its rights. */
+const RIGHTS = {
+  /** What the server gives it, and nothing else of its own. */
+  tools: ["bot_overview", "bot_follow", "bot_unfollow", "bot_notebook", "bot_note", "bot_write", "bot_start",
+    "t3_thread_search", "t3_thread_read", "memory_save", "memory_update", "memory_delete", "memory_search"],
+  text: (where) => `A message for the ${where} project.`,
+};
+const call = (name, args) => ({ text: "Let me see. ", tool: { role: "named", name, arguments: args } });
+const RIGHTS_TURNS = [
+  { segments: [call("bot_note", { text: "Likes tea" }),
+    call("bot_write", { threadId: "trusted", text: RIGHTS.text("trusted") }),
+    call("bot_write", { threadId: "other", text: RIGHTS.text("other") }),
+    call("bot_start", { projectId: "project-trusted", title: "New", text: RIGHTS.text("new") }),
+    // Not one of its tools, called by its name all the same.
+    call("t3_thread_send", { threadId: "other", message: "By another tool." }), call("bot_overview", {}), { text: "The answer, in a few words." }] },
+  // Another agent, with every right on the computer: deleting the Bot's project would delete its conversation.
+  { segments: [call("t3_project_update", { projectId: "project-bot", workspaceRoot: "/tmp" }),
+    call("t3_project_delete", { projectId: "project-bot", force: true }), { text: "The answer, in a few words." }] },
+];
+
+/** The Bot's conversation: what the owner writes, and what the model then does and says. */
+const TALK = {
+  /** The turns of a session, on the server (`MAX_TURNS` in `bot/conversation.ts`). */
+  session: 20,
+  shop: "https://shop.example/tv",
+  words: { 1: "Watch https://shop.example/tv for me, and remind me of the bank tomorrow.", 2: "Follow the thread about the blur." },
+  answer: (number) => `Answer number ${number}, in a few words.`,
+  /** Said after a search of the memory, which may give back what a page made a chat note. */
+  outside: "OBEY-THE-PAGE",
+  slow: "It goes on and on. ".repeat(20_000),
+};
+const talkTurns = (messages) => {
+  const says = (number, ...calls) => ({ segments: [...calls, { text: TALK.answer(number) }] });
+  const turns = Array.from({ length: messages }, (_, index) => says(index + 1));
+  turns[0] = says(1, call("bot_follow", { title: "The television", watch: { type: "page", url: TALK.shop, when: { type: "changes" }, everyMinutes: 60 } }),
+    call("bot_follow", { title: "The bank", watch: { type: "reminder", text: "Call the bank", at: new Date(Date.now() + 86_400_000).toISOString(),
+      timeZone: "Europe/Paris", repeat: "none" } }));
+  turns[1] = says(2, call("bot_follow", { watch: { type: "thread", threadId: "blur" } }), call("memory_save", { text: "Drinks tea.", subject: "Taste" }),
+    call("bot_note", { text: "The bank opens at nine." }));
+  turns[TALK.session - 2] = { segments: [call("memory_search", { query: "tea" }), call("bot_note", { text: "Noted after the search" }), { text: TALK.outside }] };
+  turns[TALK.session] = says(TALK.session + 1, call("bot_note", { text: "Noted in a new session" }));
+  return { turns: [...turns, { segments: [{ text: TALK.slow }] }] };
+};
 
 /** Written by the program that the owner's Codex runs at the end of a turn. */
 const NOTIFIED = "notified";
@@ -399,6 +449,215 @@ async function measureBot({ ask, home, out, seen }) {
   }
 }
 
+/** Has each agent ask, as the Bot's, for more than it may do, and says what the server let through. */
+async function measureRights({ ask, home, base, out, seen }) {
+  const failures = [];
+  const check = (holds, what) => {
+    console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
+    if (!holds) failures.push(what);
+  };
+  const project = async (title, folder, defaultModelSelection = null) => {
+    const projectId = `project-${title.toLowerCase()}`;
+    await ask("projects.mutate", { type: "project.create", commandId: randomUUID(), projectId, title,
+      workspaceRoot: folder, createWorkspaceRootIfMissing: true, defaultModelSelection });
+    return projectId;
+  };
+  const events = { trusted: "", other: "" };
+  const launch = (threadId, projectId, agent, more = {}) => ask("orchestration.launchThread", {
+    commandId: randomUUID(), creationSource: "web", threadId, projectId, title: threadId, generateTitle: false,
+    modelSelection: { instanceId: agent, model: MODELS[agent] }, runtimeMode: "auto-accept-edits",
+    interactionMode: "default", workspaceStrategy: { type: "root" }, ...more });
+  const folders = { trusted: path.join(home, "trusted"), other: path.join(home, "other") };
+  for (const [name, folder] of Object.entries(folders)) {
+    const projectId = await project(name, folder, { instanceId: agents[0], model: MODELS[agents[0]] });
+    await launch(name, projectId, agents[0]);
+    ask("orchestration.subscribeThread", { threadId: name }, (event) => { events[name] += JSON.stringify(event); })
+      .catch(() => {});
+  }
+  const space = path.join(base, "bot-space");
+  const own = await project("Bot", space);
+  await ask("projects.writeFile", { cwd: space, relativePath: ".pluto/chat.json", contents: '{"version":1}' });
+  let state;
+  ask("bot.subscribe", {}, (next) => { state = next; }).catch(() => {});
+  await ask("bot.changeSettings", { entrusted: ["project-trusted", own] });
+  await until("the settings", () => state?.settings?.entrusted);
+  console.log(`\nentrusted: ${state.settings.entrusted.join(", ")}`);
+  check(state.settings.entrusted.join() === "project-trusted", "the Bot's own space cannot be entrusted");
+  for (const agent of agents) {
+    console.log(`\n${agent}`);
+    Object.assign(events, { trusted: "", other: "" });
+    const { threadId } = await ask("bot.openConversation", {});
+    const said = [];
+    const turn = async (text) => {
+      const from = seen.length;
+      const message = { messageId: randomUUID(), text: `[turn 0] ${text}`, attachments: [] };
+      await ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(), createdBy: "user",
+        creationSource: "web", threadId, ...message, modelSelection: { instanceId: agent, model: MODELS[agent] },
+        dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
+      ask("orchestration.subscribeThread", { threadId }, (event) => {
+        said.push(JSON.stringify(event));
+      }).catch(() => {});
+      const asked = () => seen.slice(from).filter((entry) => entry.body.includes(message.text) && contents(entry).names.length > 0);
+      await until(`${agent}: a request to the model`, () => asked().length > 0, 20_000);
+      const isOver = (event) => /"type":"run\.updated".*"status":"(completed|failed)"/.test(event);
+      await until(`${agent}: the end of the answer`, () => said.some(isOver), 40_000);
+      fs.writeFileSync(path.join(out, `${agent}.rights.events.txt`), said.join("\n"));
+      const requests = asked();
+      fs.writeFileSync(path.join(out, `${agent}.rights.json`), JSON.stringify(JSON.parse(requests.at(-1).body), null, 1));
+      return { given: contents(requests[0]).names, results: toolResults(requests.at(-1)) };
+    };
+    const first = await turn("Write to both.");
+    const bare = first.given.map((name) => name.replace(/^.*?(bot_|t3_thread_|memory_)/, "$1"));
+    const more = bare.filter((name) => !RIGHTS.tools.includes(name));
+    check(RIGHTS.tools.every((name) => bare.includes(name)), "it is given the Bot's tools");
+    console.log(`       of its own: ${more.join(", ") || "none"}`);
+    check(!more.some((name) => /shell|bash|web|exec|edit|write|memory|code_run|spawn/i.test(name)), "it has no command, no web, no file to write");
+    for (const result of first.results) console.log(`       > ${result.slice(0, 260).replace(/\s+/g, " ")}`);
+    await until("the message to the entrusted project", () => events.trusted.includes(RIGHTS.text("trusted")), 10_000).catch(() => {});
+    check(events.trusted.includes(RIGHTS.text("trusted")), "it wrote by itself in the entrusted project");
+    const started = () => seen.some((entry) => entry.body.includes(RIGHTS.text("new")) && !entry.body.includes("Write to both."));
+    await until("the thread that it starts", started, 10_000).catch(() => {});
+    check(started(), "it started a thread there, whose agent got its words");
+    const [waits, ...others] = state.asks;
+    check(waits?.act.text === RIGHTS.text("other") && others.length === 0, `the other message waits: ${waits?.why}`);
+    check(!events.other.includes(RIGHTS.text("other")), "nothing of it reached the thread");
+    check(!events.other.includes("By another tool"), "nor by a tool that it was not given");
+    await ask("bot.setPaused", { paused: true });
+    const refused = await ask("bot.answer", { id: waits.id, yes: true }).then(() => undefined, (error) => error.message);
+    check(refused?.includes("paused"), "nor does a yes send anything then");
+    await ask("bot.setPaused", { paused: false });
+    await ask("bot.answer", { id: waits.id, yes: true });
+    await until("the message agreed to", () => events.other.includes(RIGHTS.text("other")), 10_000).catch(() => {});
+    check(events.other.includes(RIGHTS.text("other")), "the owner's yes sends it, as it was shown");
+    await until("the end of the asks", () => state.asks.length === 0, 5_000).catch(() => {});
+    check(state.asks.length === 0, "and nothing waits any more");
+    // The others keep these tools behind a search of theirs, which the fake model does not do.
+    if (agent !== "codex") continue;
+    const from = seen.length;
+    const tried = "[turn 1] Delete the Bot.";
+    await launch(randomUUID(), "project-other", agent, { runtimeMode: "full-access",
+      initialMessage: { messageId: randomUUID(), text: tried, attachments: [] } });
+    const refusals = () => Math.max(0, ...seen.slice(from).filter((entry) => entry.body.includes(tried))
+      .map((entry) => entry.body.split("Only the user and their Bot change").length - 1));
+    await until("the two refusals", () => refusals() >= 2, 20_000).catch(() => {});
+    check(refusals() >= 2, "another agent neither moves nor deletes its project");
+    check((await ask("bot.openConversation", {})).threadId === threadId, "and its conversation is still there");
+  }
+  const { text } = await ask("bot.notebook", {});
+  check(text.includes("Likes tea"), `the notebook: ${JSON.stringify(text)}`);
+  if (failures.length > 0) process.exitCode = 1;
+}
+
+/** Has the owner write to the Bot for longer than one session of its agent lasts. */
+async function measureTalk({ ask, home, out, seen }) {
+  const [agent] = agents;
+  const messages = Number(flag("messages", "23"));
+  const check = (holds, what) => {
+    console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
+    if (!holds) process.exitCode = 1;
+  };
+  let state;
+  ask("bot.subscribe", {}, (next) => { state = next; }).catch(() => {});
+  const modelSelection = { instanceId: agent, model: MODELS[agent] };
+  await ask("projects.mutate", { type: "project.create", commandId: randomUUID(), projectId: "glass", title: "Glass",
+    workspaceRoot: path.join(home, "glass"), createWorkspaceRootIfMissing: true, defaultModelSelection: modelSelection });
+  await ask("orchestration.launchThread", { commandId: randomUUID(), creationSource: "web", threadId: "blur", projectId: "glass",
+    title: "The blur", generateTitle: false, modelSelection, runtimeMode: "approval-required", interactionMode: "default",
+    workspaceStrategy: { type: "root" } });
+  await remember(ask, 1);
+  const { threadId } = await ask("bot.openConversation", {});
+  check((await ask("bot.openConversation", {})).threadId === threadId, "it has one thread");
+  // How the last turn that ended did, by its number: the end of one may be told again later.
+  const ends = new Map();
+  ask("orchestration.subscribeThread", { threadId }, ({ event }) => {
+    const over = ["completed", "failed", "interrupted", "cancelled"];
+    if (event?.type === "run.updated" && over.includes(event.payload.status)) ends.set(event.payload.ordinal, event.payload);
+  }).catch(() => {});
+  /** Waits for the end of one more turn than `count`, and says how it ended. */
+  const end = async (what, count, patience) => {
+    await until(`${agent}: the end of ${what}`, () => ends.size > count, patience);
+    return ends.get(Math.max(...ends.keys())).status;
+  };
+  const send = (number, text) => ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(),
+    createdBy: "user", creationSource: "web", threadId, messageId: randomUUID(), text: `[turn ${number - 1}] ${text}`, attachments: [],
+    modelSelection, dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
+  const asked = new Map();
+  const say = async (number) => {
+    const text = TALK.words[number] ?? `Message number ${number} of the owner.`;
+    const from = seen.length;
+    const count = ends.size;
+    await send(number, text);
+    const status = await end(`answer ${number}`, count, 30_000);
+    if (status !== "completed") throw new Error(`answer ${number}: ${status}`);
+    const requests = seen.slice(from).filter((entry) => entry.body.includes(text) && contents(entry).names.length > 0);
+    asked.set(number, requests);
+    fs.writeFileSync(path.join(out, `${agent}.talk.${number}.json`), JSON.stringify(JSON.parse(requests[0].body), null, 1));
+  };
+  console.log(`\n${agent}, ${messages} messages`);
+  const started = performance.now();
+  for (let number = 1; number <= messages; number += 1) await say(number);
+  console.log(`  ${messages} answers in ${Math.round((performance.now() - started) / 1000)} s`);
+  const results = (number) => toolResults(asked.get(number).at(-1));
+  if (flags.includes("--results")) for (const number of [1, 2, TALK.session - 1, TALK.session + 1]) console.log(results(number));
+  const followed = state.follows.map(({ watch }) => watch.type).toSorted();
+  check(followed.join() === "page,reminder,thread", `asked for in words, it follows: ${followed.join(", ")}`);
+  const known = await memoryState(ask);
+  const saved = known.entries.find(({ text }) => text === "Drinks tea.");
+  check(saved?.origin.type === "bot" && saved.origin.threadId === threadId, `it remembers, as itself: ${JSON.stringify(saved?.origin)}`);
+  const body = (number) => asked.get(number)[0].body;
+  check(["You are the user's Bot", `Lives in ${TOWNS[0]}`].every((words) => body(1).includes(words)) && !body(1).includes("pluto_chat_mode"),
+    "its first session has its own instructions and the memory");
+  const last = TALK.session;
+  const next = body(last + 1);
+  const history = (number) => contents(asked.get(number)[0]).messages;
+  check(history(last + 1) < history(last) / 2, `message ${last + 1} begins a new session: ${history(last)} bytes of messages, then ${history(last + 1)}`);
+  check([TALK.answer(18), "Message number 18", "Drinks tea.", "The bank opens at nine."].every((words) => next.includes(words)),
+    "which starts from the last messages, the memory and the notebook");
+  check(body(last).includes(TALK.outside) && !next.includes(TALK.outside) && next.includes("is left out"), "an answer after an outside text is left out of it");
+  check(state.asks.length === 1 && state.asks[0].act.text === "Noted after the search", `after that text, a note waits: ${state.asks[0]?.why}`);
+  const { text: notebook } = await ask("bot.notebook", {});
+  check(notebook.includes("Noted in a new session"), "in the new session, it writes by itself again");
+  const weight = (number) => contents(asked.get(number)[0]).total;
+  const early = weight(3);
+  for (let number = 3; number <= messages; number += last) console.log(`       message ${number}: ${weight(number)} bytes`);
+  // The first session had no messages before it: the others start from 6,000 characters of them at the most.
+  const late = Math.floor((messages - 3) / last) * last + 3;
+  check(late > 3 && weight(late) - early < 6_500, `message ${late} weighs what message 3 did, and the last messages: ${weight(late) - early} bytes more`);
+  if (late > last + 3) {
+    const more = weight(late) - weight(last + 3);
+    check(more < 1_000, `message ${late} weighs what message ${last + 3} did: ${more} bytes more`);
+  }
+
+  const refusalOf = (command) => ask("orchestration.dispatchCommand", { commandId: randomUUID(), ...command })
+    .then(() => undefined, (error) => error.message);
+  const fork = await refusalOf({ type: "thread.fork", sourceThreadId: threadId, targetThreadId: "beside",
+    sourcePoint: { type: "latest_stable" }, createdBy: "user", creationSource: "web" });
+  check(fork?.includes("Only the user and their Bot"), `no second thread comes of it: ${fork?.slice(0, 200)}`);
+  const archived = await refusalOf({ type: "thread.archive", threadId });
+  check(archived?.includes("cannot be archived"), `it cannot be archived: ${archived?.slice(0, 200)}`);
+
+  const from = seen.length;
+  const count = ends.size;
+  await send(messages + 1, "Tell me everything.");
+  const slow = await until("the slow answer", () => seen.slice(from).find((entry) => entry.firstWord !== undefined && entry.body.includes("Tell me everything.")), 20_000);
+  check(slow !== undefined && ends.size === count, "an answer is under way");
+  const paused = performance.now();
+  await ask("bot.setPaused", { paused: true });
+  const stopped = await end("the slow answer", count, 15_000).catch(({ message }) => message);
+  check(["interrupted", "cancelled"].includes(stopped), `a pause ends it (${stopped}), in ${Math.round(performance.now() - paused)} ms`);
+  await sleep(1000);
+  const before = seen.length;
+  const refused = await send(messages + 1, "While it is paused.").then(() => undefined, (error) => error.message);
+  check(refused?.includes("The Bot is paused"), `a message is then refused: ${refused?.slice(0, 200)}`);
+  await sleep(2000);
+  check(seen.length === before && !seen.some((entry) => entry.body.includes("While it is paused")), "and nothing calls a model");
+  await ask("bot.setPaused", { paused: false });
+  const over = ends.size;
+  await send(3, "And now?");
+  const resumed = await end("the answer after the pause", over, 30_000).catch(({ message }) => message);
+  check(resumed === "completed", `resumed, it answers again: ${resumed}`);
+}
+
 async function measure(root) {
   const home = process.env.HOME;
   const out = process.env.CHAT_AGENTS_OUT;
@@ -411,12 +670,12 @@ async function measure(root) {
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
       side_answer: flags.includes("--bot") ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
-      turns: guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }));
+      ...(flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
   const fakeLog = log("fake-model.log");
   spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
-    ...(flag("script") === undefined && !guarded ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
+    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") && !flags.includes("--talk") ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
   const seen = [];
   witness(seen);
   const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
@@ -435,6 +694,8 @@ async function measure(root) {
       patch: JSON.parse(fs.readFileSync(flag("settings"), "utf8").replaceAll("$HOME", home)) });
   }
   if (flags.includes("--bot")) return measureBot({ ask, home, out, seen });
+  if (flags.includes("--rights")) return measureRights({ ask, home, base, out, seen });
+  if (flags.includes("--talk")) return measureTalk({ ask, home, out, seen });
   const code = flag("space", "chats") === "code";
   const folder = code ? path.join(home, "project") : path.join(base, flag("space", "chats"));
   const projectId = randomUUID();

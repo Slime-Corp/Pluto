@@ -179,6 +179,7 @@ impl App {
     fn is_openable(&self, thread: &Thread) -> bool {
         thread.archived_at.is_none()
             && thread.deleted_at.is_none()
+            && !self.is_bot_thread(thread)
             && !self.tag_hidden_threads().contains(thread.id.as_str())
     }
 
@@ -210,7 +211,7 @@ impl App {
 
     /// `recentThreadList`: the threads opened here, then the others by their last use, and how many
     /// are of the first kind.
-    fn recent_order(&self) -> (Vec<String>, usize) {
+    pub(crate) fn recent_order(&self) -> (Vec<String>, usize) {
         let threads = &self.state.threads;
         let opened = self.recent.visits.iter().filter(|id| {
             let thread = threads.iter().find(|thread| thread.id == **id);

@@ -93,3 +93,49 @@ fn what_waits_is_said_on_the_page() {
         client.picture("settings");
     }
 }
+
+#[test]
+fn projects_are_entrusted_one_by_one() {
+    let mut state = with(json!({}));
+    state["asks"] = json!([]);
+    let mut client = settings(WIDE, state.clone());
+    assert!(client.shows("Projects entrusted to it"));
+    client.click("uwui");
+    client.picture("entrusted");
+    client.click("Save");
+    let (key, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"entrusted": ["p"]}));
+    client.answer(&key, Ok(Value::Null));
+    state["settings"]["entrusted"] = json!(["p"]);
+    client.answer(STREAM, Ok(state));
+    open(&mut client);
+    client.click("uwui");
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"entrusted": []}));
+}
+
+#[test]
+fn a_bot_that_does_nothing_by_itself_is_entrusted_with_nothing() {
+    let client = settings(WIDE, with(json!({})));
+    assert!(!client.shows("Projects entrusted to it"));
+}
+
+/// Entrusting one for the other would let the Bot write where nobody meant it to.
+#[test]
+fn two_projects_of_one_name_are_told_apart_by_their_folders() {
+    let mut state = with(json!({}));
+    state["asks"] = json!([]);
+    let mut client = opened(WIDE, state);
+    let long = "/home/someone/a-client-with-a-long-name/2026/website-and-shop/packages";
+    let mut twin = client.app().state.projects[0].clone();
+    client.app().state.projects[0].workspace_root = format!("{long}/one/uwui");
+    (twin.id, twin.workspace_root) = ("twin".into(), format!("{long}/two/uwui"));
+    client.app().state.projects.push(twin);
+    open(&mut client);
+    assert!(client.shows("uwui, in one"));
+    client.click("uwui, in two");
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"entrusted": ["twin"]}));
+}
