@@ -22,6 +22,7 @@
 use std::collections::{HashMap, HashSet};
 
 use eframe::egui::{self, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
+use pluto_core::library_made::comments::Element;
 use serde_json::{Value, json};
 
 use crate::app::{App, PanelTab};
@@ -896,43 +897,16 @@ impl App {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
             if self.design.inspected_at != Some(at) {
                 self.design.inspected_at = Some(at);
-                engine.inspect(tab, at.x, at.y, false);
+                engine.inspect(tab, at.x, at.y, None, false);
             }
             if response.clicked() {
-                engine.inspect(tab, at.x, at.y, true);
+                engine.inspect(tab, at.x, at.y, None, true);
             }
         }
         let Some(element) = state.inspected.as_ref().filter(|_| pointer.is_some()) else {
             return;
         };
-        let number = |key: &str| element[key].as_f64().unwrap_or(0.0) as f32 * zoom;
-        let outline = Rect::from_min_size(
-            frame.min + Vec2::new(number("x"), number("y")),
-            Vec2::new(number("width"), number("height")),
-        );
-        let painter = ui.painter_at(frame);
-        let color = theme::primary();
-        painter.rect_filled(outline, 2.0, theme::alpha(color, 0.12));
-        painter.rect_stroke(outline, 2.0, Stroke::new(2.0, color), StrokeKind::Outside);
-        let tag = element["tag"].as_str().unwrap_or_default();
-        let tag_width = widgets::text_width(ui, tag, font(11.0, Weight::Medium)) + 10.0;
-        let chip_top = if outline.top() - 20.0 >= frame.top() {
-            outline.top() - 20.0
-        } else {
-            outline.top() + 2.0
-        };
-        let chip = Rect::from_min_size(
-            Pos2::new(outline.left().max(frame.left()), chip_top),
-            Vec2::new(tag_width, 18.0),
-        );
-        painter.rect_filled(chip, CornerRadius::same(4), color);
-        painter.text(
-            chip.center(),
-            egui::Align2::CENTER_CENTER,
-            tag,
-            font(11.0, Weight::Medium),
-            theme::primary_foreground(),
-        );
+        outline_element(ui, frame, element, zoom);
     }
 
     /// Pauses the surface's page while it is not shown.
@@ -945,6 +919,38 @@ impl App {
             self.design.shown = drawn;
         }
     }
+}
+
+/// Outlines an element as the page described it, in a page drawn at `zoom` in `frame`, with its tag.
+pub(in crate::ui) fn outline_element(ui: &Ui, frame: Rect, element: &Value, zoom: f32) {
+    let number = |key: &str| element[key].as_f64().unwrap_or(0.0) as f32 * zoom;
+    let outline = Rect::from_min_size(
+        frame.min + Vec2::new(number("x"), number("y")),
+        Vec2::new(number("width"), number("height")),
+    );
+    let painter = ui.painter_at(frame);
+    let color = theme::primary();
+    painter.rect_filled(outline, 2.0, theme::alpha(color, 0.12));
+    painter.rect_stroke(outline, 2.0, Stroke::new(2.0, color), StrokeKind::Outside);
+    let tag = element["tag"].as_str().unwrap_or_default();
+    let tag_width = widgets::text_width(ui, tag, font(11.0, Weight::Medium)) + 10.0;
+    let chip_top = if outline.top() - 20.0 >= frame.top() {
+        outline.top() - 20.0
+    } else {
+        outline.top() + 2.0
+    };
+    let chip = Rect::from_min_size(
+        Pos2::new(outline.left().max(frame.left()), chip_top),
+        Vec2::new(tag_width, 18.0),
+    );
+    painter.rect_filled(chip, CornerRadius::same(4), color);
+    painter.text(
+        chip.center(),
+        egui::Align2::CENTER_CENTER,
+        tag,
+        font(11.0, Weight::Medium),
+        theme::primary_foreground(),
+    );
 }
 
 /// No page yet: the palette, a title and what shows here.
@@ -989,36 +995,13 @@ fn empty_state(ui: &Ui, body: Rect) {
 /// picked on `page`: the agent gets the page's project path (or published
 /// page's title), the selector, the HTML and the notable styles.
 fn element_record(element: &Value, page: &HtmlRender) -> Option<Value> {
-    let tag = element["tag"].as_str().filter(|t| !t.is_empty())?;
-    let text = element["text"].as_str().unwrap_or_default();
-    let selector = element["selector"].as_str().filter(|s| !s.is_empty());
-    let label = if text.is_empty() {
-        selector.map_or_else(|| format!("<{tag}>"), str::to_owned)
-    } else {
-        let short: String = text.chars().take(40).collect();
-        let ellipsis = if text.chars().count() > 40 { "…" } else { "" };
-        format!("{tag} \u{201c}{short}{ellipsis}\u{201d}")
-    };
     let page_url = if page.attachment_id.starts_with(FILE_PREFIX) {
         page.title.clone()
     } else {
         format!("html_render page \u{201c}{}\u{201d}", page.title)
     };
-    let id = format!("element_{}", uuid::Uuid::new_v4().simple());
-    Some(json!({
-        "version": 1,
-        "contextId": id,
-        "kind": "element",
-        "label": crate::ui::composer_context::sanitize_label(&label, "element"),
-        "pageUrl": page_url,
-        "pageTitle": element["title"].as_str().map(str::to_owned).or(Some(page.title.clone())),
-        "tagName": tag,
-        "selector": selector,
-        "htmlPreview": element["html"].as_str().unwrap_or_default(),
-        "componentName": null,
-        "source": null,
-        "styles": element["styles"].as_str().unwrap_or_default(),
-    }))
+    let title = element["title"].as_str().unwrap_or(&page.title);
+    Some(Element::read(element)?.record(&page_url, Some(title)))
 }
 
 #[cfg(test)]

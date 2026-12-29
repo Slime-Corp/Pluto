@@ -1335,6 +1335,7 @@ impl App {
                         app.finish_reply(&id, None);
                         app.rewind_done(&id, None);
                         app.sent_done(&format!("command:{id}"));
+                        app.comments_sent(&id);
                         app.version_taken(&format!("command:{id}"));
                         app.edit_saved(&id);
                         app.turn_command_done(&id, true);
@@ -1477,6 +1478,7 @@ impl App {
             || self.side_chat_settled(id, Some(&message))
             || self.command_settled(id, Some(&message))
             || self.version_refused(&format!("command:{id}"), &message)
+            || self.comments_unsent(id, Some(&message))
         {
             return;
         }

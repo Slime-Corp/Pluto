@@ -1,0 +1,304 @@
+//! The elements of a page: the one at a point, or the smallest that holds a region, for the owner
+//! to comment on it; and those that comments are on, found again as the page changes.
+//!
+//! They are found in a world of the client's own, as a search is (`find`): the page can neither read
+//! what is looked for nor answer in its place.
+
+use serde_json::{Value, json};
+
+/// How long the page may look for them, in milliseconds: it draws nothing meanwhile.
+const TIME: u64 = 2_000;
+
+const WORLD: &str = "pluto-elements";
+
+/// `text(element)`: the start of the text that an element shows, on one line.
+const TEXT: &str = r#"function text(e) {
+  return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+}"#;
+
+/// `(x, y, w, h)`: describes the element at a point of the viewport, or the smallest that holds the
+/// region of `w` by `h` from there: its box, a selector that finds it alone, its HTML and its
+/// notable computed styles (the fields of upstream's `ElementContextDetails`), and its text.
+const DESCRIBE: &str = r#"(function (x, y, w, h) {
+  TEXT
+  var el = document.elementFromPoint(x + (w || 0) / 2, y + (h || 0) / 2);
+  if (!el) return null;
+  function holds(e) {
+    var r = e.getBoundingClientRect();
+    return r.left <= x + 1 && r.top <= y + 1 && r.right >= x + w - 1 && r.bottom >= y + h - 1;
+  }
+  if (w) while (el.parentElement && el !== document.body && !holds(el)) el = el.parentElement;
+  function alone(selector) {
+    try { return document.querySelectorAll(selector).length === 1; } catch (e) { return false; }
+  }
+  function sel(e) {
+    var parts = [];
+    while (e && e.nodeType === 1 && parts.length < 20) {
+      if (parts.length >= 5 && alone(parts.join(' > '))) break;
+      if (e.id) { parts.unshift('#' + CSS.escape(e.id)); break; }
+      var s = e.tagName.toLowerCase() + Array.from(e.classList).slice(0, 2)
+        .map(function (c) { return '.' + CSS.escape(c); }).join('');
+      var p = e.parentElement;
+      if (p) {
+        var same = Array.from(p.children).filter(function (c) { return c.tagName === e.tagName; });
+        if (same.length > 1) s += ':nth-of-type(' + (same.indexOf(e) + 1) + ')';
+      }
+      parts.unshift(s);
+      if (e === document.body) break;
+      e = p;
+    }
+    return parts.join(' > ');
+  }
+  var cs = getComputedStyle(el);
+  var keys = ['display', 'position', 'width', 'height', 'margin', 'padding', 'gap', 'font-family',
+    'font-size', 'font-weight', 'line-height', 'color', 'background-color', 'background-image',
+    'border', 'border-radius', 'box-shadow', 'text-align', 'grid-template-columns',
+    'flex-direction', 'justify-content', 'align-items'];
+  var unsaid = ['none', 'normal', 'auto', '0px', 'rgba(0, 0, 0, 0)'];
+  var styles = keys.map(function (k) {
+    var v = cs.getPropertyValue(k);
+    return v && unsaid.indexOf(v) < 0 ? k + ': ' + v + ';' : '';
+  }).filter(Boolean).join('\n');
+  var html = el.outerHTML;
+  if (html.length > 4000) html = html.slice(0, 3999) + '…';
+  var r = el.getBoundingClientRect();
+  return {
+    x: r.left, y: r.top, width: r.width, height: r.height,
+    region: w ? { x: x, y: y, width: w, height: h } : null,
+    scrollX: scrollX, scrollY: scrollY, pageWidth: innerWidth,
+    tag: el.tagName.toLowerCase(), selector: sel(el), html: html, styles: styles, text: text(el),
+    title: document.title || null,
+  };
+})"#;
+
+/// `(wanted, brought)`: where each `[id, selector, tag, text]` is, from the page's top left corner,
+/// or null once its element is gone. The one named `brought` is scrolled to first.
+///
+/// The element is the one that the selector finds with the same text; else the only one with that
+/// tag and that text, which moved; else what the selector finds, whose text was changed.
+const LOCATE: &str = r#"(function (wanted, brought) {
+  TEXT
+  var tags = {};
+  function moved(tag, said) {
+    if (!said) return null;
+    var all = tags[tag] = tags[tag] || Array.from(document.getElementsByTagName(tag))
+      .map(function (e) { return [e, text(e)]; });
+    var same = all.filter(function (one) { return one[1] === said; });
+    return same.length === 1 ? same[0][0] : null;
+  }
+  function find(selector, tag, said) {
+    var found = [];
+    try { found = Array.from(document.querySelectorAll(selector)); } catch (e) {}
+    found = found.filter(function (e) { return e.tagName.toLowerCase() === tag; });
+    var same = found.filter(function (e) { return text(e) === said; });
+    return same[0] || moved(tag, said) || found[0] || null;
+  }
+  var all = wanted.map(function (one) { return [one[0], find(one[1], one[2], one[3])]; });
+  all.forEach(function (one) {
+    if (one[0] === brought && one[1]) {
+      one[1].scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    }
+  });
+  return all.map(function (one) {
+    if (!one[1]) return [one[0], null];
+    var r = one[1].getBoundingClientRect();
+    return [one[0], { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }];
+  });
+})"#;
+
+/// What is looked for on a page.
+pub(super) struct Lookup {
+    pub(super) asked: u64,
+    /// For each comment its name, then its element's selector, tag and text.
+    pub(super) wanted: Value,
+    pub(super) brought: Option<String>,
+}
+
+/// The answer to one: `None` when the page gave none, which says nothing of its elements.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Located {
+    pub asked: u64,
+    pub places: Option<Value>,
+}
+
+/// The parameters of `Runtime.evaluate` that describe the element at `(x, y)`, or the one that holds
+/// the region of `size` from there.
+pub(super) fn describe(x: f32, y: f32, size: Option<(f32, f32)>) -> Value {
+    let (width, height) = size.unwrap_or_default();
+    let script = DESCRIBE.replacen("TEXT", TEXT, 1);
+    let expression = format!("{script}({x},{y},{width},{height})");
+    json!({"expression": expression, "returnByValue": true})
+}
+
+/// The parameters of `Page.createIsolatedWorld` for the page whose main frame is `frame`.
+pub(super) fn world(frame: &str) -> Value {
+    json!({"frameId": frame, "worldName": WORLD})
+}
+
+/// The parameters of `Runtime.evaluate` that look for them in `world`.
+pub(super) fn locate(lookup: &Lookup, world: i64) -> Value {
+    let script = LOCATE.replacen("TEXT", TEXT, 1);
+    let (wanted, brought) = (&lookup.wanted, json!(lookup.brought));
+    json!({
+        "expression": format!("{script}({wanted},{brought})"),
+        "contextId": world,
+        "returnByValue": true,
+        "timeout": TIME,
+    })
+}
+
+/// What the browser's `message` says of the lookup `asked`.
+pub(super) fn answer(asked: u64, message: &Value) -> Located {
+    let value = &message["result"]["result"]["value"];
+    let places = value.is_array().then(|| value.clone());
+    Located { asked, places }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::reach_tests::{Net, wait};
+    use super::*;
+    use crate::preview::{Preview, TabState};
+    use pluto_core::library_made::comments::{Area, Places, Spot};
+
+    const PAGE: &str = "/api/assets/t/page.html";
+
+    /// Three cards alike, in a row or in a column by the page's width, low on the page.
+    const CARDS: &str = r#"<!doctype html><title>Shop</title><style>
+body{margin:0} header{height:900px} main{display:flex;gap:20px} .card{flex:1;height:200px}
+p{margin:20px;height:40px} @media (max-width:500px){main{flex-direction:column} .card{flex:none} .wide{display:none}}
+footer{height:900px}
+</style><header></header><div><div><div><div><div><main>
+<div class="card"><p>One</p></div><div class="card"><p>Two</p></div><div class="card"><p>Two</p></div>
+<div class="card wide"><p>Four</p></div></main></div></div></div></div></div><footer>End</footer>"#;
+
+    /// The same, after its agent wrote it again: a card more before the others, and no fourth.
+    const LATER: &str = r#"<!doctype html><title>Shop</title><style>body{margin:0} p{margin:0;height:40px}
+</style><div><main><div class="card"><p>New</p></div><div class="card"><p>One</p></div></main></div>"#;
+
+    fn open(page: &str, width: u32) -> (Net, Preview) {
+        let net = Net::new(&[(PAGE, "text/html", page)], &[]);
+        let preview = net.browser();
+        preview.open_render(1, net.address(PAGE));
+        preview.resize(1, width, 600, 1.0);
+        laid_out(&preview, width);
+        (net, preview)
+    }
+
+    fn laid_out(preview: &Preview, width: u32) -> TabState {
+        wait(preview, "layout", |tab| {
+            preview.resize(1, width, 600, 1.0);
+            !tab.loading
+                && tab
+                    .content_width
+                    .is_some_and(|(laid, _)| laid == width as f32)
+        })
+    }
+
+    fn picked(preview: &Preview, x: f32, y: f32, size: Option<(f32, f32)>) -> Spot {
+        preview.inspect(1, x, y, size, true);
+        wait(preview, "element", |tab| !tab.picked.is_empty());
+        Spot::read(&preview.take_picked(1)[0]).expect("a spot")
+    }
+
+    /// Where each is now, by its number.
+    fn located(preview: &Preview, asked: u64, spots: &[&Spot], brought: Option<&str>) -> Value {
+        let each = spots.iter().enumerate().map(|(at, spot)| {
+            let element = &spot.element;
+            json!([at.to_string(), element.selector, element.tag, element.text])
+        });
+        preview.locate(1, asked, each.collect(), brought.map(str::to_owned));
+        let tab = wait(preview, "places", |tab| {
+            tab.located.as_ref().is_some_and(|told| told.asked == asked)
+        });
+        tab.located.unwrap().places.expect("the page answered")
+    }
+
+    fn area(told: &Value, at: usize) -> Option<Area> {
+        assert_eq!(told[at][0], at.to_string());
+        Area::read(&told[at][1])
+    }
+
+    #[test]
+    fn an_element_is_found_again_at_another_width_and_in_another_version() {
+        let (net, preview) = open(CARDS, 860);
+        // The page is scrolled by 700 to be pointed at.
+        preview.evaluate(1, "scrollTo(0, 700)".into());
+        wait(&preview, "scroll", |tab| tab.scroll.0 == 700.0);
+        let one = picked(&preview, 40.0, 230.0, None);
+        assert_eq!(
+            (one.element.tag.as_str(), one.element.text.as_str()),
+            ("p", "One")
+        );
+        assert_eq!((one.bounds.y, one.width), (920.0, 860.0));
+        // Two that nothing but their place tells apart, then a part of the fourth card.
+        let three = picked(&preview, 480.0, 230.0, None);
+        let part = picked(&preview, 665.0, 205.0, Some((100.0, 90.0)));
+        assert_eq!(
+            (part.element.tag.as_str(), part.element.text.as_str()),
+            ("div", "Four")
+        );
+        let (region, card) = (part.region.expect("a region"), part.bounds);
+        let wanted = ((665.0 - card.x) / card.width, 100.0 / card.width);
+        assert_eq!((region.x, region.width), wanted);
+        let all = [&one, &three, &part];
+        let told = located(&preview, 1, &all, None);
+        for (at, spot) in all.iter().enumerate() {
+            assert_eq!(area(&told, at), Some(spot.bounds), "{at}");
+        }
+
+        // One column: the third card is under the two others, and the fourth is hidden.
+        preview.evaluate(1, "scrollTo(0, 0)".into());
+        laid_out(&preview, 400);
+        let told = located(&preview, 2, &all, None);
+        assert_eq!(area(&told, 0).unwrap().y, 920.0);
+        assert_eq!(area(&told, 1).unwrap().y, 920.0 + 2.0 * 220.0);
+        assert_eq!(area(&told, 2).unwrap().width, 0.0, "hidden, and not gone");
+        // Scrolled to, it is where it was.
+        let brought = located(&preview, 3, &all, Some("1"));
+        assert_eq!(
+            (area(&brought, 0), area(&brought, 1)),
+            (area(&told, 0), area(&told, 1))
+        );
+        wait(&preview, "scroll", |tab| tab.scroll.0 > 1_000.0);
+
+        // Written again: the first is found by its text, further down, and the others are gone.
+        drop((net, preview));
+        let (_net, preview) = open(LATER, 860);
+        let told = located(&preview, 4, &all, None);
+        assert_eq!(area(&told, 0).unwrap().y, 40.0);
+        let places = Places::read(&told).expect("places");
+        assert_eq!(
+            (told[1][1].is_null(), told[2][1].is_null()),
+            (true, true),
+            "{places:?}"
+        );
+    }
+
+    #[test]
+    fn what_a_page_wrote_stays_a_string_of_the_script() {
+        let lookup = Lookup {
+            asked: 1,
+            wanted: json!([["a", "\"),alert(1)//", "p", "\u{2028}\\"]]),
+            brought: Some("\");alert(2)//".into()),
+        };
+        let params = locate(&lookup, 9);
+        let expression = params["expression"].as_str().expect("an expression");
+        let call = expression.strip_prefix(&LOCATE.replacen("TEXT", TEXT, 1));
+        let call = call.expect("the script first");
+        let arguments = call.trim_start_matches('(').trim_end_matches(')');
+        let read: Value = serde_json::from_str(&format!("[{arguments}]")).expect("plain values");
+        assert_eq!(read, json!([lookup.wanted, "\");alert(2)//"]));
+    }
+
+    #[test]
+    fn a_page_that_does_not_answer_says_nothing_of_its_elements() {
+        for message in [
+            json!({"error": {"message": "Execution was terminated"}}),
+            json!({"result": {"result": {"type": "undefined"}}}),
+            json!({"result": {"result": {"value": {"a": 1}}}}),
+        ] {
+            assert_eq!(answer(3, &message).places, None, "{message}");
+        }
+    }
+}

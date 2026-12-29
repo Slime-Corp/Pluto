@@ -30,6 +30,7 @@ use base64::Engine as _;
 use eframe::egui;
 use serde_json::{Value, json};
 
+mod elements;
 mod find;
 mod guard;
 #[cfg(test)]
@@ -38,6 +39,8 @@ mod reach_tests;
 mod size_tests;
 mod window;
 
+pub use elements::Located;
+use elements::Lookup;
 use find::Search;
 pub use find::{Found, Outcome};
 use guard::{Answer, Frames, Reach};
@@ -216,12 +219,18 @@ enum Request {
         tab: u64,
         search: Search,
     },
-    /// The element at a point, for the Design surface's comments.
+    /// The element at a point, or the one that holds a region of a size, for a comment on it.
     Inspect {
         tab: u64,
         x: f32,
         y: f32,
+        size: Option<(f32, f32)>,
         pick: bool,
+    },
+    /// Where the elements of comments are.
+    Locate {
+        tab: u64,
+        lookup: Lookup,
     },
     Close {
         tab: u64,
@@ -267,10 +276,12 @@ pub struct TabState {
     pub links: Vec<String>,
     /// What the last search of the page found.
     pub found: Option<Found>,
-    /// The element under the pointer while commenting (`ELEMENT_SCRIPT`).
+    /// The element under the pointer while commenting (`elements`).
     pub inspected: Option<Value>,
     /// Elements clicked while commenting, for the client to take.
     pub picked: Vec<Value>,
+    /// Where the elements asked for last are.
+    pub located: Option<Located>,
     /// Messages an MCP app posted to its host (`APP_BINDING`), for the
     /// client to take.
     pub app_messages: Vec<Value>,
@@ -364,10 +375,26 @@ impl Preview {
     pub fn set_content(&self, tab: u64, html: String) {
         self.send(Request::SetContent { tab, html });
     }
-    /// Asks for the element at `(x, y)` (CSS pixels): it becomes the tab's
-    /// `inspected` element, and also joins `picked` when `pick`.
-    pub fn inspect(&self, tab: u64, x: f32, y: f32, pick: bool) {
-        self.send(Request::Inspect { tab, x, y, pick });
+    /// Asks for the element at `(x, y)` (CSS pixels), or for the one that holds the region of `size`
+    /// from there: it becomes the tab's `inspected` element, and also joins `picked` when `pick`.
+    pub fn inspect(&self, tab: u64, x: f32, y: f32, size: Option<(f32, f32)>, pick: bool) {
+        self.send(Request::Inspect {
+            tab,
+            x,
+            y,
+            size,
+            pick,
+        });
+    }
+    /// Asks where the elements of `wanted` are: for each a name, its selector, its tag and its text.
+    /// The one named `brought` is scrolled to. The answer comes in the tab's `located`, with `asked`.
+    pub fn locate(&self, tab: u64, asked: u64, wanted: Value, brought: Option<String>) {
+        let lookup = Lookup {
+            asked,
+            wanted,
+            brought,
+        };
+        self.send(Request::Locate { tab, lookup });
     }
     /// The elements clicked since the last call.
     pub fn take_picked(&self, tab: u64) -> Vec<Value> {
@@ -545,6 +572,34 @@ impl FakeBrowser {
         asked.collect()
     }
 
+    /// The elements picked since the last call, by a point or by a region from there, and the lookups
+    /// for the elements of comments: the number of each, and the comment to scroll to.
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn comments(
+        &self,
+    ) -> (
+        Vec<(f32, f32, Option<(f32, f32)>)>,
+        Vec<(u64, Value, Option<String>)>,
+    ) {
+        let (mut picked, mut looks) = (Vec::new(), Vec::new());
+        for input in self.inbox.try_iter() {
+            match input {
+                Input::Panel(Request::Inspect {
+                    x,
+                    y,
+                    size,
+                    pick: true,
+                    ..
+                }) => picked.push((x, y, size)),
+                Input::Panel(Request::Locate { lookup, .. }) => {
+                    looks.push((lookup.asked, lookup.wanted, lookup.brought));
+                }
+                _ => {}
+            }
+        }
+        (picked, looks)
+    }
+
     /// Whether the pointer was pressed on a page since the last call.
     pub(crate) fn pressed(&self) -> bool {
         let pressed = |input: &Input| {
@@ -703,11 +758,6 @@ impl Page {
         Some((width, self.windows.shown(side("deviceHeight")?)?))
     }
 }
-
-/// Describes the element at a viewport point: its box, a selector, its
-/// HTML and its notable computed styles (the fields of upstream's
-/// `ElementContextDetails`), and the text it shows.
-const ELEMENT_SCRIPT: &str = r#"(function(x,y){var el=document.elementFromPoint(x,y);if(!el)return null;var r=el.getBoundingClientRect();function sel(e){var parts=[];while(e&&e.nodeType===1&&parts.length<5){if(e.id){parts.unshift('#'+CSS.escape(e.id));break;}var s=e.tagName.toLowerCase()+Array.from(e.classList).slice(0,2).map(function(c){return '.'+CSS.escape(c);}).join('');var p=e.parentElement;if(p){var same=Array.from(p.children).filter(function(c){return c.tagName===e.tagName;});if(same.length>1)s+=':nth-of-type('+(same.indexOf(e)+1)+')';}parts.unshift(s);if(e===document.body)break;e=p;}return parts.join(' > ');}var cs=getComputedStyle(el);var keys=['display','position','width','height','margin','padding','gap','font-family','font-size','font-weight','line-height','color','background-color','background-image','border','border-radius','box-shadow','text-align','grid-template-columns','flex-direction','justify-content','align-items'];var styles=keys.map(function(k){var v=cs.getPropertyValue(k);return v&&v!=='none'&&v!=='normal'&&v!=='auto'&&v!=='0px'&&v!=='rgba(0, 0, 0, 0)'?k+': '+v+';':'';}).filter(Boolean).join('\n');var html=el.outerHTML;if(html.length>4000)html=html.slice(0,3999)+'…';var text=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);return {x:r.left,y:r.top,width:r.width,height:r.height,tag:el.tagName.toLowerCase(),selector:sel(el),html:html,styles:styles,text:text,title:document.title||null};})"#;
 
 /// The binding a render tab's page reports its content height through.
 const HEIGHT_BINDING: &str = "__plutoContentHeight";
@@ -972,6 +1022,15 @@ enum Pending {
         search: Search,
     },
     Find {
+        tab: u64,
+        asked: u64,
+    },
+    /// The world that `lookup` runs in.
+    ElementsWorld {
+        tab: u64,
+        lookup: Lookup,
+    },
+    Locate {
         tab: u64,
         asked: u64,
     },
@@ -1465,12 +1524,28 @@ fn drive(
                             )?;
                         }
                     }
-                    Request::Inspect { tab, x, y, pick } => {
+                    Request::Locate { tab, lookup } => {
+                        if let Some(page) = pages.get(&tab) {
+                            devtools.send(
+                                Some(&page.session),
+                                "Page.createIsolatedWorld",
+                                elements::world(&page.target),
+                                Pending::ElementsWorld { tab, lookup },
+                            )?;
+                        }
+                    }
+                    Request::Inspect {
+                        tab,
+                        x,
+                        y,
+                        size,
+                        pick,
+                    } => {
                         if let Some(session) = session_of(&pages, tab) {
                             devtools.send(
                                 Some(&session),
                                 "Runtime.evaluate",
-                                json!({"expression": format!("{ELEMENT_SCRIPT}({x},{y})"), "returnByValue": true}),
+                                elements::describe(x, y, size),
                                 Pending::Inspect { tab, pick },
                             )?;
                         }
@@ -1574,6 +1649,28 @@ fn drive(
                 Some(Pending::Find { tab, asked }) => {
                     let found = find::answer(asked, &message);
                     update(tab, &mut |state| state.found = Some(found));
+                }
+                Some(Pending::ElementsWorld { tab, lookup }) => {
+                    let Some(page) = pages.get(&tab) else {
+                        continue;
+                    };
+                    let asked = lookup.asked;
+                    match result["executionContextId"].as_i64() {
+                        Some(world) => devtools.send(
+                            Some(&page.session),
+                            "Runtime.evaluate",
+                            elements::locate(&lookup, world),
+                            Pending::Locate { tab, asked },
+                        )?,
+                        None => {
+                            let located = elements::answer(asked, &message);
+                            update(tab, &mut |state| state.located = Some(located.clone()));
+                        }
+                    }
+                }
+                Some(Pending::Locate { tab, asked }) => {
+                    let located = elements::answer(asked, &message);
+                    update(tab, &mut |state| state.located = Some(located.clone()));
                 }
                 Some(Pending::Context { settings }) => {
                     let ready = result["browserContextId"].as_str().map(str::to_owned);
