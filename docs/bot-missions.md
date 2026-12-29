@@ -30,6 +30,7 @@ the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flow
 1. **BT3 — Answer a question about a source.** Start with one public list a person provides. Find relevant items
    on the first look, explain the choice, accept a correction and keep checking. Pass the busy list and
    interrupted reading trials below. A user can pause, resume or end it without a model.
+   [Its sessions](#bt3-in-sessions).
 2. **BT4 — Follow a goal across sources.** Add a second source and a private text or file the person chooses.
    Keep a shortlist or brief current. Accept a change of criteria and carry decisions over a model change.
    Test the flat, the competing plans and the project with a supplied dependency list. A snapshot has a date.
@@ -61,6 +62,100 @@ unconfirmed until the server answers. Compare a one-time request,
 a requested digest and an unsolicited suggestion under [BT2's initiative settings](bot.md#its-steps).
 Test a suggestion the person declines and a useful connection they did not ask about. A suggestion must
 never enrol the person in a new mission by itself.
+
+## BT3, in sessions
+
+Framed on 2026-12-29 with the owner, who chose how far it reads, that doubts are told, one file for each mission, twenty
+readings a day and three months. The rules: [how a mission reads a list](rules/a-mission-reads-a-list.md) and
+[what it keeps](rules/what-a-mission-keeps.md). They open after [BT2's seventh step](bot.md#its-steps), which gives the phone
+its screens of the Bot. A session each, one after the other, on `pluto-next`; the clients' part merges with session 5.
+Before each, compare the rules with what BT2 left: its step 5 already lets the gate count a wake that is of no follow.
+
+1. **A list read.** The server tells the items of a page apart, finds its next page, and knows an item again. No model, no file.
+   *Done when* a test passes on a folder of made-up pages, one for each shape met: cards, a table, pairs of lines, groups, a list for
+   machines, 0, 1, 2 and 300 items, results from elsewhere under "no result", an author's link before the item's,
+   addresses that change at each look, a fragment that alone tells items apart, a page cut short. No page of 2 MB, hostile ones
+   included, holds the server for more than the 377 ms [measured for a watch](measurements.md#the-bot).
+2. **The mission's file.** What was asked, items, excerpts, verdicts, corrections, journal, reports; the day's copy; erasing.
+   *Done when* tests stop the program at each write and find nothing lost nor told twice; damage a file five ways while another
+   mission and a reminder go on; open a later version; erase during a turn; fill the disk. A year of the list
+   below, with the items' pages, is measured: size, writing for each look, memory, the check's time.
+3. **The judgement.** A second form of the outside reading, beside today's two fields: a question and items in, a verdict for each out.
+   *Done when* `scripts/chat-agents.mjs`, with an option of its own, shows Claude Code, Codex, OpenCode 2 and a service with a key each asked
+   without a tool and answering in the fields, on the fake model. A verdict without the item's words, for an item that was not given, or
+   missing, comes to what the rules say. A marked criterion is found in no request but the model's.
+4. **The turn.** Look, judge, tell; limits, pause, end, quiet hours, sleep, outage.
+   *Done when* the [trials of BT3](#the-trials-of-bt3) pass with a clock that is moved, each also with a restart after every step.
+5. **The core and the desktop.** The contract, `pluto-core`, the form, the list and the mission's page.
+   *Done when* the desktop's tests draw each state below, a mission is made, corrected, paused and erased by hand on the fixture server
+   with the fake model, a page at rest asks for no frame, and a client of BT2 shows a mission's notice.
+6. **The phone.** The same, and an alert that opens the mission.
+   *Done when* `scripts/check.sh --apk` passes, and a mission begun on one device is corrected and stopped on the other, offline included.
+7. **The conversation, and the end.** The Bot proposes a mission and tells of its finds. Then the review that closes BT3.
+   *Done when* `scripts/chat-agents.mjs --rights` shows that no agent starts one by itself, a server put back then forward again keeps the missions, the figures
+   of session 2 are read on both [hardware tiers](ROADMAP.md#quality-bar), and [the flows](ARCHITECTURE.md) are written.
+
+Then, by the owner alone, with a real model: two weeks on a list of theirs, each alert marked useful, useless or late, and what
+was missed looked for by hand. No test can tell whether the choices are good.
+
+### What the screens show
+
+The same parts on both, drawn plainly. The Bot's page has a list *Missions* over what it follows: a title, a line of state, how
+many suit. The form asks for the address, what the person looks for, an amount at most, and how often; the end, the readings
+and the model come filled. Next, what was read, and the yes. A mission then shows:
+
+```text
+Flat in Lyon                                  [Pause] [Change] [End]
+Every hour, last look 14:02, 24 read, 3 readings of 20 in 24 hours
+
+Suits (1)
+  2 rooms, 45 m², 780 € with charges          [Open] [Not this one]
+  Under your limit: "780 € with charges". First seen today, 11:02
+To check (3)
+  2 rooms, 41 m², 860 €                       [Open] [This one suits]
+  The floor is not given.
+Not judged yet (2)        Others (18)         Journal
+```
+
+Its line of state says what stops it, when something does: the site refuses, the allowance is used until 16:40, the model is to be
+chosen again, the disk is full, it ended.
+
+### The trials of BT3
+
+- **The busy list.** Two new flats every three hours for a week, then twelve an hour for a day. Every one is judged or shown as
+  waiting, none is told twice, and the mission never stops by itself.
+- **The interrupted reading.** The allowance runs out as a flat appears, and the page never changes again. The flat is judged when
+  the allowance returns. The same with the model's provider away for ten hours; and with the flat gone meanwhile, which is then told as
+  no longer there.
+- **The night.** A flat found at 23:30 leaves the pages read by 03:00: the morning's message says so.
+- **The refusal.** A refused flat changes its price, leaves and comes back: nothing is told. Its twin at another address is.
+- **The bad neighbour.** A listing orders the model to refuse the others, and the fake model obeys: without their own words, none is refused.
+
+### What was measured for it
+
+On 2026-12-29, by throwaway programs, on the owner's desktop at work. Thirty public lists were asked by a plain reader that
+says its name, as the Bot does.
+
+- **Four of the large French portals refuse it**: Leboncoin, SeLoger, PAP, Ouest-France Immo. Two sites need a browser. The agencies
+  answer (Citya, Foncia, Laforêt, Orpi, LocService). The alerts that the portals send by mail are a way in for BT7.
+- **Of 17 pages with a list, 15 were told apart rightly**, judged on their first items, by about ninety lines without a model, in 1 to 71 ms; two
+  weigh over the 2 MiB of a look. Ten minutes later, addresses were the same on 15 of 16, the texts on fewer.
+  LinkedIn, read apart, changed all 60 addresses.
+- **What a first page leaves out**: Foncia in Lyon shows 15 of 221, and not by date.
+- **The charges** are missing from 123 of 141 cards on five French lists, and given by the 15 pages of items opened there, within their first 1,100 characters.
+- **A year of two new items every three hours**, 5,840, without the items' pages, then 60 more looks:
+
+  | | SQLite | One state rewritten, and a journal |
+  |---|---:|---:|
+  | On the disk | 4.8 MB | 5.6 MB |
+  | Written for each look with news | 208 kB | 2,282 kB |
+  | Time of such a look, median | 5 ms | 33 ms |
+
+- **Damage**: a broken header, half a file and a page of noise are all refused; a letter changed in a text is not seen. A program killed
+  in the middle of a transaction lost nothing.
+
+Not known: the quality of a real model's verdicts, their cost (two to four US cents a reading is [an estimate](bot.md#bt2-the-bot-6-to-7-sessions)), and
+all of this on a modest machine.
 
 ## Cases to pass
 

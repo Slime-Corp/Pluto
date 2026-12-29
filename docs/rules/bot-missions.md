@@ -5,15 +5,16 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 
 ## Not built yet
 
-The [cases and checks](../bot-missions.md) describe the work after BT2. Until each part ships, the
-[Bot's current rules](the-bot.md) apply. A mission gives no new right to an ordinary watch or a chat.
+The [cases and checks](../bot-missions.md) describe the work after BT2. BT3 has two pages: [how a mission reads a
+list](a-mission-reads-a-list.md) and [what it keeps](what-a-mission-keeps.md). Until each part ships, the
+[Bot's current rules](the-bot.md) apply. A mission gives no right to an ordinary watch or a chat.
 
 - **BT3 through BT10 ship before uwui on both clients** (owner). Rebuilding the screens later is worth
   having the whole workflow on either device now.
 - **A person can entrust the Bot with a result** (owner, 2026-12-29). It can research, keep a selection
   current, prepare work and carry out authorised steps through to a verifiable outcome. A project watch
-  is one use among many. A list of specialised watches or a prompt repeated on a schedule leaves the person
-  to connect the steps and notice what fell through.
+  is one use among many. Specialised watches or a prompt on a schedule leave the person
+  to connect the steps.
 - **Start with the Web and chosen files, then calendar and mail** (owner). No connected service is
   required to try a mission. A general tool setup would ask too much of a newcomer. Keep the reader
   separate from the sender. A person chooses which account and information each mission may use.
