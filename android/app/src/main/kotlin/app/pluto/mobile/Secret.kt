@@ -37,21 +37,51 @@ internal fun replaceText(file: File, text: String) {
     }
 }
 
-class Secret(context: Context) {
-    private val file = File(context.filesDir, "server")
-
+// What an AES-GCM key of the Android Keystore closes and opens: the IV, then
+// the ciphertext, in hex, a line each.
+class Seal(private val alias: String) {
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        (store.getKey(alias, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         generator.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .build(),
         )
         return generator.generateKey()
     }
+
+    fun close(text: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        val sealed = cipher.doFinal(text.toByteArray(Charsets.UTF_8))
+        return "${hex(cipher.iv)}\n${hex(sealed)}\n"
+    }
+
+    // The text that `lines` hold; none without them.
+    fun open(lines: List<String>): String? {
+        val iv = lines.getOrNull(0)?.let(::unhex) ?: return null
+        val sealed = lines.getOrNull(1)?.let(::unhex) ?: return null
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        val plain = cipher.doFinal(sealed)
+        return String(plain, Charsets.UTF_8).also { plain.fill(0) }
+    }
+}
+
+internal fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
+
+internal fun unhex(text: String): ByteArray? {
+    val t = text.trim()
+    if (t.length % 2 != 0) return null
+    return runCatching { ByteArray(t.length / 2) { t.substring(it * 2, it * 2 + 2).toInt(16).toByte() } }.getOrNull()
+}
+
+class Secret(context: Context) {
+    private val file = File(context.filesDir, "server")
+    private val seal = Seal("pluto-server-token")
 
     private fun lines(): List<String>? = runCatching { file.readLines() }.getOrNull()
 
@@ -62,22 +92,13 @@ class Secret(context: Context) {
     fun load(): Pair<String, String>? = runCatching {
         val lines = lines() ?: return null
         val server = lines.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return null
-        val iv = lines.getOrNull(1)?.let(::unhex) ?: return null
-        val sealed = lines.getOrNull(2)?.let(::unhex) ?: return null
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
-        val plain = cipher.doFinal(sealed)
-        val token = String(plain, Charsets.UTF_8)
-        plain.fill(0)
+        val token = seal.open(lines.drop(1)) ?: return null
         server to token
     }.getOrNull()
 
     // Saves both; the error to show when the Keystore refused.
     fun save(server: String, token: String): String? = runCatching {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        val sealed = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
-        replaceText(file, "$server\n${hex(cipher.iv)}\n${hex(sealed)}\n")
+        replaceText(file, "$server\n${seal.close(token)}")
         null
     }.getOrElse { it.message ?: "The token could not be saved" }
 
@@ -91,17 +112,5 @@ class Secret(context: Context) {
     fun forgetToken() {
         val server = server() ?: return
         runCatching { replaceText(file, "$server\n") }.onFailure { forget() }
-    }
-
-    private companion object {
-        const val ALIAS = "pluto-server-token"
-
-        fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
-
-        fun unhex(text: String): ByteArray? {
-            val t = text.trim()
-            if (t.length % 2 != 0) return null
-            return runCatching { ByteArray(t.length / 2) { t.substring(it * 2, it * 2 + 2).toInt(16).toByte() } }.getOrNull()
-        }
     }
 }

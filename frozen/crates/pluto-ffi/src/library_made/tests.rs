@@ -290,14 +290,27 @@ fn a_picture_is_asked_for_again_after_a_cut_and_kept_while_the_list_shows() {
     let server = connect(&core, "nowhere");
     server.requests();
     assert_eq!(picture(), None);
+    let (key, method, _) = asked(&server);
+    assert_eq!(method, "libraryMade.picture");
+    // Refused, then the connection drops: the next one is asked too.
+    server.replies(&core, &key, Err("It took too long."));
+    let elsewhere = "direct:https://pluto.example/a.png";
+    core.update(|app, _| assert!(app.session.start_asset(elsewhere)));
+    server.hangs_up(&core);
+    let server = connect(&core, "nowhere");
+    server.requests();
+    assert_eq!(picture(), None);
     assert_eq!(asked(&server).1, "libraryMade.picture");
+    // One that the phone downloads by itself goes on.
+    core.update(|app, _| assert!(!app.session.start_asset(elsewhere)));
     core.update(|app, _| {
         let key = "made:design:p:17".to_owned();
         app.session.finish_asset(key, Ok(vec![7]));
     });
     assert_eq!((picture(), picture()), (Some(vec![7]), Some(vec![7])));
     core.show_made(false);
-    assert!(core.read(|app| app.session.assets.is_empty()));
+    let left = core.read(|app| app.session.assets.keys().cloned().collect::<Vec<_>>());
+    assert_eq!(left, [elsewhere]);
 }
 
 #[test]

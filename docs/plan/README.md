@@ -20,10 +20,13 @@ before, C1 included, since the owner's client and the phone stand on the core th
 3. [C3, T3's contract compared](c3-t3s-contract-compared.md).
 4. [C4, the parity list](c4-the-parity-list.md), which the owner ticks.
 5. [C5, the client the owner works in](c5-the-client-the-owner-works-in.md): the first threshold.
+   Beside it, in the server's repository, [C5b, diagrams drawn by the server](c5b-diagrams-drawn-by-the-server.md).
 6. [C6, the rest, and egui removed](c6-the-rest-and-egui-removed.md): the second threshold.
 7. [C7, the Library drawn](c7-the-library.md), over what [is built before uwui](../library.md).
 8. [C8, what the drawings add](c8-what-the-drawings-add.md): the profiles, the Dashboard, the capsule and the rest that Pluto
    never had.
+
+The parts that Pluto writes itself come after, but for the dates: [below](#what-pluto-writes-itself-and-when).
 
 C3 and C4 share no file with C2 and may run beside it. The Android app and the web follow, as ADR-0132 says.
 
@@ -32,6 +35,30 @@ sorted and corrected there. It does not leave with egui, since the server stays.
 
 Stage B's audit was stopped by the owner on 2026-12-28, after half an hour, and is not taken up again: the client that
 it read is about to be replaced. Its notes are kept by the owner, outside this repository; C1 sorts them.
+
+## What Pluto writes itself, and when
+
+Decided by the owner on 2026-12-29: [what Pluto writes, and what proves it](../rules/independence.md). **Only the dates come before
+the client on uwui.** The other parts enter it with today's library, behind a crate of Pluto's that shows none of its types. The
+sizes are rough estimates in milestones, added to those planned; each part's trial corrects them.
+
+| When | Part | Size |
+|---|---|---|
+| C1 | dates, in the place of chrono, which is no longer maintained | 1 to 4 |
+| Beside C2 to C5 | [diagrams drawn by the server](c5b-diagrams-drawn-by-the-server.md) | 1 to 2 |
+| After C8, beside the phone, and before the web client, since `alacritty_terminal` does not build for a browser | the terminal | 6 to 16 |
+| Then, beside the phone and the web, which wait for none of them | Markdown, the phone's too | 4 to 8 |
+| | the WebSocket, QR codes, the small parts | 3 to 6 |
+| | the colours of code | 6 to 15 |
+| | mathematics | 10 to 20 |
+| Once uwui has them | JSON, base64, images | 1 to 3 |
+| Last, if the owner still wants it | diagrams of our own | 12 to 35 for the six commonest kinds |
+
+That is 32 to 74 milestones without the last line. The client that the owner works in comes 1 to 4 milestones later, a part of which was due: chrono had to
+leave at C1 anyway.
+
+Refused by the owner: nothing before the client, with the dates moved to jiff first, then written; and Markdown and the
+WebSocket before it too, 6 to 15 milestones later, with new network code tried in the client of every day.
 
 ## Where the logic lives
 

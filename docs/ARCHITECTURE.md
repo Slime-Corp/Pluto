@@ -416,7 +416,10 @@ The desktop client re-exports most of these modules under its own name (`frozen/
 - **A request that has just come** takes no tap, as on the desktop. `ui/RequestWait.kt` holds one
   wait for all the cards of a thread, which move together, and each card is given its result. The
   question on agents' usage has its own.
-- **In the background.** `ConnectionService` is a foreground service that keeps the connection, and
+- **Alerts.** The server's pushes come to `PushReceiver`, are decrypted (`PushKeys.kt`), and the core says what to show
+  (`alerts.rs`); `AnswerService` sends an answer given in a notification
+  ([the rules](rules/phone-alerts.md)). They need no kept connection.
+- **In the background, without them.** `ConnectionService` is a foreground service that keeps the connection, and
   so notifications, alive when the setting asks it (`Notifications.kt`). Android may stop the app:
   what was notified (`notices.json`) and the composers' texts (`drafts.json`) are in the app's
   private files, and the service starts again by itself, with the phone too (`StartReceiver`).

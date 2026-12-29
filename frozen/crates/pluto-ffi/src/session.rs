@@ -94,6 +94,9 @@ impl Net {
     }
 }
 
+/// What the key of an image that the phone downloads by itself starts with.
+pub const ELSEWHERE: &str = "direct:";
+
 /// An image the server serves, by key (`favicon:{project}`,
 /// `attachment:{id}`).
 #[derive(Clone)]
@@ -166,6 +169,8 @@ pub struct Session {
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
+    /// The alerts that the server pushes to this phone (`alerts.rs`).
+    pub alerts: crate::alerts::PhoneAlerts,
     /// A short message at the top of the screen, with its serial.
     pub toast: Option<(String, u64)>,
     serial: u64,
@@ -231,6 +236,7 @@ impl Session {
             made: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
+            alerts: crate::alerts::PhoneAlerts::load(None),
             toast: None,
             serial: 0,
             resubscribe: None,
@@ -608,11 +614,14 @@ impl Session {
             );
         }
         crate::memory::lost(self);
+        crate::alerts::lost(self);
         crate::library::lost(self);
         crate::library_made::lost(self);
-        // An image on its way is asked for again by the screen that shows it.
-        self.assets
-            .retain(|_, asset| !matches!(asset, Asset::Pending));
+        // An image that the server had not given is asked for again by the screen that shows it. One
+        // from elsewhere is still on its way.
+        self.assets.retain(|key, asset| {
+            key.starts_with(ELSEWHERE) || !matches!(asset, Asset::Pending | Asset::Failed(_))
+        });
         for key in std::mem::take(&mut self.pending) {
             if ChatFiles::asked(&key) {
                 continue;
@@ -640,6 +649,9 @@ impl Session {
             let on = self.prefs.flag(crate::notices::PREF);
             self.notices.signed_out(on);
         }
+        if refused {
+            crate::alerts::signed_out(self);
+        }
         if refused || !(self.established || remembered) {
             self.link.close();
             let error = if refused { TOKEN_REFUSED.into() } else { error };
@@ -655,6 +667,7 @@ impl Session {
     /// Leaves the server for the connection screen.
     pub fn disconnect(&mut self) {
         self.forget_place();
+        crate::alerts::leave(self);
         // The link itself stays, aimed at nothing: its generation keeps
         // counting, so that a late event of the old connection stays out, and
         // the phone's network stays the one it was.
@@ -663,9 +676,12 @@ impl Session {
         let none = crate::notices::Notices::load(None);
         let mut notices = std::mem::replace(&mut self.notices, none);
         notices.forget();
+        let none = crate::alerts::PhoneAlerts::load(None);
+        let alerts = std::mem::replace(&mut self.alerts, none);
         *self = Session::new(self.prefs.clone());
         self.link = link;
         self.notices = notices;
+        self.alerts = alerts;
     }
 
     fn apply(&mut self, hub: &Arc<Hub>, event: Event) {
@@ -692,6 +708,7 @@ impl Session {
                     crate::library::connected(self);
                     crate::library_made::connected(self);
                     self.open_last_place();
+                    crate::alerts::connected(self);
                     if back {
                         // "Reconnected" stays for a moment, then the bar
                         // leaves.
@@ -708,7 +725,8 @@ impl Session {
                     Ok(()) => self.listed = true,
                     Err(error) => self.show_toast(error),
                 }
-                let on = self.prefs.flag(crate::notices::PREF);
+                self.notices.pushed = self.alerts.push();
+                let on = self.prefs.flag(crate::notices::PREF) || self.notices.pushed;
                 let whole = State::lists_all(&value);
                 self.notices
                     .scan(&self.state.threads, self.link.environment(), on, whole);
@@ -782,6 +800,14 @@ impl Session {
                 if key.starts_with(crate::library_made::PREFIX) =>
             {
                 crate::library_made::answered(self, hub, &key, &Err(message));
+            }
+            Event::Data(Route::Rpc(key), value) if crate::alerts::asked(&key) => {
+                self.pending.remove(&key);
+                crate::alerts::answered(self, hub, &key, Ok(value));
+            }
+            Event::Failed(Route::Rpc(key), message) if crate::alerts::asked(&key) => {
+                self.pending.remove(&key);
+                crate::alerts::answered(self, hub, &key, Err(message));
             }
             Event::Data(Route::Rpc(key), value) => self.rpc_result(key, Ok(value)),
             Event::Failed(Route::Rpc(key), message) => self.rpc_result(key, Err(message)),

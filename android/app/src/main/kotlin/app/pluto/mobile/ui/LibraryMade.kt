@@ -248,37 +248,53 @@ fun SaveMadeFile() {
         val to = answer.data?.data
         if (file == null || to == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val error = withContext(Dispatchers.IO) { put(context, file, to) }
+            val error = withContext(Dispatchers.IO) { put(file, Place(context, to)) }
             core.toast(error?.let { "Could not save ${file.name}: $it" } ?: "Saved")
         }
     }
-    LaunchedEffect(model.revision) {
+    // One place is asked at a time: the answer does not say which file it is for.
+    LaunchedEffect(model.revision, waiting) {
+        if (waiting != null) return@LaunchedEffect
         val file = core.takeMadeFile() ?: return@LaunchedEffect
         waiting = file.path
         val ask = Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType(file.mime)
             .putExtra(Intent.EXTRA_TITLE, file.name)
-        runCatching { place.launch(ask) }.onFailure { core.toast("No app can keep this file") }
+        runCatching { place.launch(ask) }.onFailure {
+            waiting = null
+            core.toast("No app can keep this file")
+        }
     }
 }
 
 // Where a file waits for its place, in the cache, which Android may empty.
 private fun savedFrom(context: Context) = File(context.cacheDir, "library")
 
-// Why it could not, or null. Android made the document already: one that is left
-// empty or half written goes.
-private fun put(context: Context, file: File, to: Uri): String? {
-    val resolver = context.contentResolver
-    val error = fill(file) { resolver.openOutputStream(to, "wt") }
-    val holdsNothing = {
-        val length = runCatching { resolver.openAssetFileDescriptor(to, "r")?.use { it.length } }
-        length.getOrNull() == 0L
+// The document that the owner chose: one that Android made just now, or one of theirs.
+internal interface Chosen {
+    // In bytes; null or less than 0 where the app that keeps it does not say.
+    fun length(): Long?
+    fun open(): OutputStream?
+    fun delete()
+}
+
+private class Place(context: Context, private val at: Uri) : Chosen {
+    private val resolver = context.contentResolver
+    override fun length() = runCatching { resolver.openAssetFileDescriptor(at, "r")?.use { it.length } }.getOrNull()
+    override fun open() = resolver.openOutputStream(at, "wt")
+    override fun delete() {
+        runCatching { DocumentsContract.deleteDocument(resolver, at) }
     }
-    if (error != null && (error.isHalf || holdsNothing())) {
-        runCatching { DocumentsContract.deleteDocument(resolver, to) }
-    }
-    return error?.why
+}
+
+// Why it could not, or null. A failure leaves no empty document behind, and never
+// deletes one that held something, or that may have.
+internal fun put(file: File, to: Chosen): String? {
+    val wasEmpty = to.length() == 0L
+    val error = fill(file, to::open) ?: return null
+    if (wasEmpty) to.delete()
+    return if (error.isHalf && !wasEmpty) "${error.why}. What is there is not whole" else error.why
 }
 
 internal class NotSaved(val why: String, val isHalf: Boolean)

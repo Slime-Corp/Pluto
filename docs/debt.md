@@ -290,6 +290,16 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   and selected states.
 - The alarm that wakes the phone for a finished thread has never run on a phone. After a restart the
   phone remembers only the last request told per thread: an earlier one that comes back is told again.
+- [Alerts on the phone](rules/phone-alerts.md) ran on an emulator alone, with a push service of the bench's own: neither
+  ntfy nor Sunup has carried one ([the week that checks it](mobile.md#checked-by-hand)).
+- What a subagent of Claude Code wants to run is approved in the app alone: its request is in the main thread and its
+  command in its own, which nothing ties together. A phone signed out then in again may hear of the first afterwards, when
+  its push service kept that word: no alert comes until Pluto opens, as the notification asks.
+- A request that came while the app was on screen, and that its owner left unanswered, is told by a notification without
+  buttons: it opens the thread.
+- Some of the Bot's tests on the server fail now and then on a busy machine: *with numbers and dates out of their
+  bounds*, *is written on a clean stop with what waited*, *is written at once for what must not be lost*, *looks at
+  once, then at its pace*. They did before the alerts; BT2 sees to them.
 - A damaged file of the chat space that holds bytes that are no text, or over 1 MB, cannot be copied
   through the server: Pluto never replaces it, and it must be moved by hand.
 - The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again after a
