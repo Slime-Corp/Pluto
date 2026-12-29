@@ -44,7 +44,7 @@ trust is lost by stale messages, and by a stop that does not stop.
   "Fewer like this" under an idea; a page, a thread or a reminder asked for in the conversation, and a page shared from the
   phone.
 - **Rests on** [the memory](rules/memory.md) and [PH3](mobile.md), both built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
-- **How.** [What is not built yet](rules/the-bot.md#not-built-yet), in the rules. Besides:
+- **How.** [When it writes first](rules/the-bot.md#when-it-writes-first), in the rules. Besides:
   - **Wakes have a thread of their own**, hidden, on the model chosen for them; it is also the journal. The conversation
     receives the result, or nothing.
 - **Estimated, not measured.** 2 to 4 US cents for a watch's wake on a cheap key.
@@ -67,7 +67,16 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
    words; the memory read and written; a pause that ends an answer. How: [the conversation](rules/the-bots-conversation.md);
    what it costs: [the figures](measurements.md#the-bot).
 5. **It writes first: under way.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
-   under an idea.
+   under an idea. **Done when**, with a fake model:
+   - without a model, or with one that can only read, nothing is written and no model is called; the page says why;
+   - at each level, what a followed thing tells wakes it once, on the chosen model; an idea comes twice a day at most on
+     *It may suggest*, five wakes a day on *Free*, none in the quiet hours nor when nothing happened in the threads;
+   - a wake has a thread that no client nor chat shows, and starts from nothing of the one before; each counts for the
+     limit, is on the disk before its call, and ends with a pause, a stop of the server or after five minutes;
+   - what it writes is a message of the conversation, or nothing; no agent, workflow nor client can write one in its name;
+   - at each level its rights are the same; what a page woke or told asks for all, in the wake, then in the conversation;
+   - the desktop shows under such a message what woke it, what it read and what it cost; "Fewer like this" is told to the
+     next wakes.
 6. **Its face**: its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
 7. **The phone**: the conversation, what it follows, its settings, a page shared to it, its notices as alerts.
    Its thread raises no alert until then: an answer typed under one reaches the thread by a way of its own, which must first

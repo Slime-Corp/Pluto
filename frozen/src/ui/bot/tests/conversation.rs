@@ -41,7 +41,7 @@ fn with_a_conversation() -> Client {
     client
 }
 
-fn talking() -> Client {
+pub(super) fn talking() -> Client {
     let mut client = with_a_conversation();
     client.click_named(TALK);
     let (key, input) = asked(&mut client, OPEN);

@@ -22,10 +22,13 @@ its rights*, in its `PLUTO.md`. The rest about the Bot: [what it may do, and whe
   most, and asks before it reaches further.
 - **A text from outside takes its freedom away.** Once [its session](the-bots-conversation.md) read a page, a webhook's text, or
   a thread that read one, or searched the memory, where a chat may have noted a page's words, all that it changes asks, a
-  reminder, a note and a memory included: their words come back in a session that read nothing.
+  reminder, a note and a memory included: their words come back in a session that read nothing. A wake begins that way when
+  what woke it is a page, a price, a release or tests, whose words come from others.
 - **It follows by itself only an address that the owner wrote there**: any other can carry away what it knows.
 - **An agent that has tools of its own beside the server's is given none**: Claude Code, Codex and OpenCode 2 alone can
   be kept to the Bot's.
+- **The same when nobody asked it anything.** Woken by itself, it has these rights and no other, at each level of what it may
+  write first.
 
 ## The yes
 

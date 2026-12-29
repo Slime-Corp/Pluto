@@ -213,7 +213,11 @@ fn alert(new: &[&Notice]) -> Option<Alert> {
             title: last.title.clone(),
             body: last.text.clone(),
             bad: last.bad,
-            opens: thread.map_or(Opens::Bot, Opens::Thread),
+            // An idea is read before the thread that it is about.
+            opens: match last.kind {
+                Kind::Idea => Opens::Bot,
+                _ => thread.map_or(Opens::Bot, Opens::Thread),
+            },
         });
     }
     let newest = new.iter().rev().take(TITLES);

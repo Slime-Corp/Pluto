@@ -31,6 +31,8 @@ const ICON_BUTTON: f32 = 28.0;
 pub(super) const FOLLOW: &str = "Follow something";
 const CAN: &str = "It can watch a thread, a page, a price, releases or tests, and remind you. When \
                    something happens, it says so here, and on your desktop if notifications are on.";
+/// Leads to what the Bot wrote by itself.
+pub(super) const READ_IT: &str = "Read its message";
 const TRY_AGAIN: &str = "Try again";
 const SETTINGS: &str = "Open settings";
 
@@ -38,6 +40,8 @@ const SETTINGS: &str = "Open settings";
 pub(super) enum Go {
     Thread(String),
     Web(String),
+    /// What it wrote of it in the conversation.
+    Talk,
 }
 /// What was clicked, with the id of the notice that it is in, or an empty one.
 pub(super) type Goes = Option<(String, Go)>;
@@ -355,7 +359,9 @@ impl App {
                 let notice = notices[*place];
                 Guess {
                     height: 90.0,
-                    stops: notice.thread.is_some() || notice.url.is_some(),
+                    stops: [&notice.thread, &notice.url, &notice.message]
+                        .iter()
+                        .any(|opens| opens.is_some()),
                 }
             }
         };
@@ -404,6 +410,7 @@ impl App {
             Go::Thread(id) if self.listed_thread(&id).is_none() => self.thread_is_gone(),
             Go::Thread(id) => self.open_thread_route(id),
             Go::Web(url) => self.browse(&url),
+            Go::Talk => self.ask_bot(Call::OpenConversation),
         }
     }
 }
@@ -472,19 +479,25 @@ fn said(ui: &Ui, at: Pos2, width: f32, notice: &Said, source: &str, go: &mut Goe
     }
     let thread = notice.thread.clone().map(Go::Thread);
     let web = notice.url.clone().map(Go::Web);
+    let talk = notice.message.as_ref().map(|_| Go::Talk);
     let mut x = left;
-    if thread.is_some() || web.is_some() {
+    if thread.is_some() || web.is_some() || talk.is_some() {
         y += 8.0;
     }
-    for opens in [thread, web].into_iter().flatten() {
+    for opens in [talk, thread, web].into_iter().flatten() {
         let (id, icon, label, tip) = match &opens {
             Go::Thread(_) => ("thread", "square-terminal", "Open the thread", None),
             Go::Web(url) => ("web", "external-link", "Open the page", Some(url.clone())),
+            Go::Talk => ("talk", "message-circle", READ_IT, None),
         };
         let name = format!("{label}, {}", notice.title);
         let button = Button::new(label, Look::Outline).icon(icon).named(&name);
+        let own = button.width(ui);
+        if x > left && x + own > at.x + width {
+            (x, y) = (left, y + BUTTON + 6.0);
+        }
         let mut response = button.show(ui, Pos2::new(x, y), ui.id().with(id));
-        x += button.width(ui) + 6.0;
+        x += own + 6.0;
         if let Some(tip) = tip {
             response = response.on_hover_text(tip);
         }

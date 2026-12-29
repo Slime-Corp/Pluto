@@ -8,7 +8,7 @@
 //! `page` draws the header and what the Bot said, `lists` what it follows and its journal, `form`
 //! the dialog that has it follow something, `settings` that of its settings, `notebook` that of its
 //! notebook, `asks` what waits for the owner's yes, `conversation` leads to the thread where one
-//! writes to it and back, and `alerts` says what the desktop is told.
+//! writes to it and back, `wrote` says there where a message of its own comes from, and `alerts` says what the desktop is told.
 //! `pluto_core::bot` reads the state and holds the rules.
 //!
 //! When the connection drops, what is known stays, and what would ask the server something waits
@@ -33,13 +33,14 @@ mod parts;
 mod settings;
 #[cfg(test)]
 mod tests;
+mod wrote;
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use eframe::egui::{self, Id};
 use pluto_core::bot::teller::Teller;
-use pluto_core::bot::{CAPABILITY, Call, Follow, Notice, SUBSCRIBE, State};
+use pluto_core::bot::{CAPABILITY, Call, Follow, Kind as News, Notice, SUBSCRIBE, State};
 use pluto_core::forge::one_line;
 use pluto_core::server_link::{STABLE, retry_delay};
 use serde_json::{Map, Value, json};
@@ -95,6 +96,8 @@ pub(crate) struct Bot {
     form: Option<Form>,
     settings: Option<Settings>,
     notebook: Option<Box<Notebook>>,
+    /// The messages that it wrote by itself whose origin is open, by their ids.
+    whys: HashSet<String>,
     calls: BTreeMap<u64, Sent>,
     /// How many requests were sent, for each to have a number of its own.
     sent: u64,
@@ -275,7 +278,13 @@ impl App {
             self.mark_all_read();
         } else if self.focused {
             for thread in self.ids_in_sight() {
-                self.mark_read(|notice| notice.thread.as_ref() == Some(&thread));
+                // An idea about a thread is not in that thread.
+                self.mark_read(|notice| {
+                    notice.thread.as_ref() == Some(&thread) && notice.kind != News::Idea
+                });
+            }
+            if self.bot_conversation_in_sight() {
+                self.mark_read(|notice| notice.message.is_some());
             }
         }
     }
@@ -437,6 +446,7 @@ impl App {
             Call::Notebook => return,
             Call::WriteNotebook { .. } => "Could not save the Bot's notebook".into(),
             Call::OpenConversation => "Could not open the conversation with the Bot".into(),
+            Call::Fewer { .. } => "Could not tell the Bot".into(),
         };
         self.toasts
             .add(Toast::new(Kind::Error, title).description(error.clone()));

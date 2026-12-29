@@ -1,22 +1,62 @@
-//! The model that the owner has the Bot wake to read what changed: which can be chosen, who pays
-//! for it, how many times a day, and what each reading came to. The server alone holds the limit.
+//! The model that the owner has the Bot wake: which can be chosen, who pays for it, how many times a
+//! day, whether it may write first, and what each wake came to. The server alone holds the limit.
 
 use serde_json::{Value, json};
 
-use crate::forge::{filled, one_line};
+use crate::forge::{filled, one_line, words};
 
 /// What lists the models that can be chosen.
 pub const READERS: &str = "bot.readers";
-/// The limits that a client offers, in readings for any 24 hours, and the one offered first.
+/// The limits that a client offers, in wakes for any 24 hours, and the one offered first.
 pub const LIMITS: [u64; 4] = [5, 20, 50, 100];
 pub const FIRST_LIMIT: u64 = LIMITS[1];
 
-/// `BotWakes`: the model chosen, and the most readings in any 24 hours.
+words! {
+    /// `BotInitiative`: when it writes first. No level gives it a right that the others lack.
+    Level {
+        Asked = "asked",
+        Suggests = "suggests",
+        Free = "free",
+    }
+}
+
+impl Level {
+    /// In the order of a client's form; the first is the one offered.
+    pub const ALL: [Self; 3] = [Self::Asked, Self::Suggests, Self::Free];
+
+    pub fn label(&self) -> &str {
+        match self {
+            Self::Asked => "Only what you asked for",
+            Self::Suggests => "It may suggest",
+            Self::Free => "Free",
+            Self::Unknown(word) => word,
+        }
+    }
+
+    pub fn about(&self) -> &'static str {
+        match self {
+            Self::Asked => "It writes about what you asked it to follow, and nothing else.",
+            Self::Suggests => {
+                "It writes about what you asked it to follow. And twice a day at most, an idea of its \
+                 own."
+            }
+            Self::Free => {
+                "It writes about what you asked it to follow. And it wakes five times a day at most, \
+                 and decides whether to write. It gains no other right."
+            }
+            Self::Unknown(_) => "This version of Pluto does not know what this one does.",
+        }
+    }
+}
+
+/// `BotWakes`: the model chosen, and the most wakes in any 24 hours.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Wakes {
     pub instance: String,
     pub model: String,
     pub limit: u64,
+    /// `None`: it sums up what changed, and never writes first.
+    pub level: Option<Level>,
 }
 
 impl Wakes {
@@ -25,25 +65,33 @@ impl Wakes {
             instance: filled(&value["instanceId"])?,
             model: filled(&value["model"])?,
             limit: value["limit"].as_u64()?,
+            level: filled(&value["initiative"]).map(|level| Level::of(&level)),
         })
     }
 
     /// As the contract writes them.
     pub(super) fn written(&self) -> Value {
-        json!({"instanceId": self.instance, "model": self.model, "limit": self.limit})
+        let mut written =
+            json!({"instanceId": self.instance, "model": self.model, "limit": self.limit});
+        if let Some(level) = &self.level {
+            written["initiative"] = json!(level.word());
+        }
+        written
     }
 }
 
-/// `BotReader`: an agent or a key of the owner's that can read for the Bot.
+/// `BotReader`: an agent or a key of the owner's that the Bot can wake.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Reader {
     pub instance: String,
     pub name: String,
-    /// Who pays for a reading, and what the provider's terms say of it.
+    /// Who pays for a wake, and what the provider's terms say of it.
     pub pays: String,
     pub terms: String,
     /// Why it cannot be chosen now.
     pub refusal: Option<String>,
+    /// It can be the Bot's agent, and so write first; another only sums up what changed.
+    pub acts: bool,
     /// The id and the name of each.
     pub models: Vec<(String, String)>,
 }
@@ -64,6 +112,7 @@ impl Reader {
             pays: line("pays").unwrap_or_else(|| "The server does not say who pays.".into()),
             terms: line("terms").unwrap_or_default(),
             refusal: line("refusal"),
+            acts: value["acts"] == true,
             models: models.collect(),
             instance,
         })
@@ -82,7 +131,7 @@ impl Reader {
     }
 }
 
-/// The readings of the last 24 hours.
+/// The wakes of the last 24 hours.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Woken {
     pub count: u64,
@@ -99,14 +148,14 @@ impl Woken {
     }
 }
 
-/// "3 of 20 readings in the last 24 hours, about $0.01."
+/// "3 of 20 wakes in the last 24 hours, about $0.01."
 pub fn used(woken: Option<Woken>, limit: u64) -> String {
     let count = woken.map_or(0, |woken| woken.count);
     let cost = woken.and_then(|woken| woken.cost);
     let cost = cost.map(|cost| format!(", about {}", dollars(cost)));
-    let readings = if limit == 1 { "reading" } else { "readings" };
+    let wakes = if limit == 1 { "wake" } else { "wakes" };
     format!(
-        "{count} of {limit} {readings} in the last 24 hours{}.",
+        "{count} of {limit} {wakes} in the last 24 hours{}.",
         cost.unwrap_or_default()
     )
 }
@@ -134,6 +183,26 @@ impl Reading {
             cost: cost(&value["costUsd"]),
             failed: filled(&value["failed"]).map(|why| one_line(&why)),
         })
+    }
+
+    pub(super) fn was_called(&self) -> bool {
+        self.called
+    }
+
+    /// "$0.03, 5.09K tokens of claude-haiku-5-5", of its agent woken alone.
+    pub fn cost_said(&self) -> String {
+        let model = &self.model;
+        let used = match self.tokens {
+            Some(tokens) => format!(
+                "{} tokens of {model}",
+                crate::timeline::format_tokens(tokens)
+            ),
+            None => model.clone(),
+        };
+        match self.cost {
+            Some(cost) => format!("{}, {used}", dollars(cost)),
+            None => used,
+        }
     }
 
     /// "Read by claude-haiku-5-5, 913 tokens, $0.001".
@@ -201,7 +270,7 @@ mod tests {
                 read(true, json!({"milliseconds": 900, "inputTokens": 1200, "outputTokens": 34,
                     "costUsd": 0.00196})),
                 read(true, json!({"failed": "it took too long to answer"})),
-                read(false, json!({"failed": "the limit of 20 readings in 24 hours is reached"})),
+                read(false, json!({"failed": "the limit of 20 wakes in 24 hours is reached"})),
                 {"at": "2026-12-29T10:00:00Z", "title": "Shop", "outcome": "same"},
             ],
         }))
@@ -210,9 +279,9 @@ mod tests {
         assert_eq!(wakes.as_ref().map(Wakes::written), Some(chosen()));
         assert_eq!(
             used(state.woken, 20),
-            "3 of 20 readings in the last 24 hours, about $0.012."
+            "3 of 20 wakes in the last 24 hours, about $0.012."
         );
-        assert_eq!(used(None, 1), "0 of 1 reading in the last 24 hours.");
+        assert_eq!(used(None, 1), "0 of 1 wake in the last 24 hours.");
         let said = state.journal.iter().map(|entry| {
             let read = entry.read.as_ref();
             read.map(Reading::said)
@@ -220,7 +289,7 @@ mod tests {
         let expected = [
             Some("Read by haiku, 1.23K tokens, $0.0020".to_owned()),
             Some("Read by haiku. No summary: it took too long to answer".into()),
-            Some("Not read by haiku: the limit of 20 readings in 24 hours is reached".into()),
+            Some("Not read by haiku: the limit of 20 wakes in 24 hours is reached".into()),
             None,
         ];
         assert_eq!(said.collect::<Vec<_>>(), expected);
@@ -243,6 +312,42 @@ mod tests {
             asked(Some(None), Some(None)),
             json!({"quiet": null, "wakes": null})
         );
+    }
+
+    #[test]
+    fn the_level_is_sent_as_it_was_chosen() {
+        let mut written = chosen();
+        assert_eq!(Wakes::read(&written).expect("wakes").level, None);
+        for level in Level::ALL {
+            written["initiative"] = json!(level.word());
+            let wakes = Wakes::read(&written).expect("wakes");
+            assert_eq!(wakes.level.as_ref(), Some(&level));
+            assert_eq!(wakes.written(), written);
+        }
+        // One of a later server is put back as it came.
+        written["initiative"] = json!("bold");
+        let wakes = Wakes::read(&written).expect("wakes");
+        assert_eq!(wakes.level.as_ref().map(Level::label), Some("bold"));
+        assert_eq!(wakes.written(), written);
+    }
+
+    #[test]
+    fn a_wake_of_its_agent_says_its_cost_once() {
+        let entry = |outcome: &str, called: bool| {
+            let read = json!({"model": "haiku", "called": called, "inputTokens": 5000,
+                "outputTokens": 90, "costUsd": 0.03, "failed": "why"});
+            let entry = json!({"title": "Shop", "outcome": outcome, "detail": "x", "read": read});
+            let state = State::read(&json!({ "journal": [entry] })).expect("a state");
+            (
+                state.journal[0].outcome.label().to_owned(),
+                state.journal[0].read_said(),
+            )
+        };
+        let cost = Some("$0.030, 5.09K tokens of haiku".to_owned());
+        assert_eq!(entry("wrote", true), ("Wrote to you".into(), cost.clone()));
+        assert_eq!(entry("silent", true), ("Said nothing".into(), cost.clone()));
+        assert_eq!(entry("failed", true), ("Failed".into(), cost));
+        assert_eq!(entry("failed", false), ("Failed".into(), None));
     }
 
     #[test]

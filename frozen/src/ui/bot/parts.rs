@@ -30,6 +30,7 @@ pub(super) fn kind_icon(kind: &Kind) -> &'static str {
         Kind::Reminder => "clock",
         Kind::Summary => "layers",
         Kind::Asks => "message-circle-question-mark",
+        Kind::Idea => "lightbulb",
         Kind::Unknown(_) => "info",
     }
 }
@@ -61,6 +62,8 @@ pub(super) fn outcome_mark(outcome: &Outcome) -> (&'static str, Color32) {
         Outcome::Acted => ("circle-check", muted),
         Outcome::Declined => ("x", muted),
         Outcome::Failed => ("triangle-alert", theme::warning_foreground()),
+        Outcome::Wrote => ("message-circle", muted),
+        Outcome::Silent => ("minus", muted),
         Outcome::Unknown(_) => ("info", muted),
     }
 }

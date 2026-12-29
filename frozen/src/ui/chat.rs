@@ -2261,6 +2261,9 @@ impl App {
             {
                 self.answer_trace_row(ui, run, width - 8.0);
             }
+            if message.run_id.is_none() {
+                self.bot_wrote_row(ui, &message.id, width - 8.0);
+            }
         });
         ui.add_space(2.0);
         if show_meta {
