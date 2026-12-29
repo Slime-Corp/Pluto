@@ -1,0 +1,88 @@
+//! The settings: what is chosen, what is sent, and what stays when the server refuses it. What the
+//! quiet hours keep is said on the page.
+
+use pluto_core::bot::settings::Quiet;
+use serde_json::{Value, json};
+
+use super::{NARROW, STREAM, WIDE, ago, asked, opened, stays_inside, told};
+use crate::ui::chat::read_time_zone;
+use crate::ui::settings_parts::testing::Client;
+
+const SETTINGS: &str = "Bot settings";
+
+fn with(settings: Value) -> Value {
+    let mut state = told();
+    state["settings"] = settings;
+    state
+}
+
+fn hours(place: usize) -> Value {
+    let zone = read_time_zone().unwrap_or_else(|| "UTC".into());
+    let (from, to) = Quiet::OFFERED[place];
+    json!({"from": from, "to": to, "timeZone": zone})
+}
+
+fn settings(size: eframe::egui::Vec2, state: Value) -> Client {
+    let mut client = opened(size, state);
+    client.click_named(SETTINGS);
+    client
+}
+
+#[test]
+fn quiet_hours_are_chosen_then_turned_off() {
+    let mut client = settings(WIDE, with(json!({})));
+    client.click_named("23:00 to 08:00");
+    client.click("Save");
+    let (key, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"quiet": hours(0)}));
+    client.answer(&key, Ok(Value::Null));
+    assert!(!client.shows("Quiet hours"));
+
+    client.answer(STREAM, Ok(with(json!({"quiet": hours(0)}))));
+    client.click_named(SETTINGS);
+    client.click_named("Never");
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"quiet": null}));
+}
+
+#[test]
+fn a_refusal_leaves_the_choice_there() {
+    let mut client = settings(WIDE, with(json!({})));
+    client.click_named("22:00 to 09:00");
+    client.click("Save");
+    let (key, _) = asked(&mut client, "bot.changeSettings");
+    client.answer(&key, Err("The Bot could not save this."));
+    assert!(client.shows("The Bot could not save this."));
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"quiet": hours(1)}));
+}
+
+#[test]
+fn nothing_is_sent_when_nothing_changed() {
+    let own = json!({"from": "21:30", "to": "07:00", "timeZone": "Europe/Paris"});
+    let mut client = settings(WIDE, with(json!({ "quiet": own })));
+    assert!(client.has_named("21:30 to 07:00"));
+    client.click("Save");
+    assert!(client.sent().is_empty());
+    assert!(!client.shows("Quiet hours"));
+}
+
+#[test]
+fn a_server_without_settings_offers_none() {
+    assert!(!opened(WIDE, told()).has_named(SETTINGS));
+}
+
+#[test]
+fn what_waits_is_said_on_the_page() {
+    let mut state = with(json!({"quiet": hours(0)}));
+    state["waits"] = json!({"count": 2, "until": ago(-60)});
+    for size in [WIDE, NARROW] {
+        let mut client = opened(size, state.clone());
+        assert!(client.mentions("2 things wait until"));
+        client.click_named(SETTINGS);
+        stays_inside(&client, SETTINGS);
+        client.picture("settings");
+    }
+}

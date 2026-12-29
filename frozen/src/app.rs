@@ -536,6 +536,8 @@ pub struct App {
     pub(crate) bot: crate::ui::bot::Bot,
     /// The Library's kinds (`crate::ui::library`).
     pub(crate) library: crate::ui::library::Library,
+    /// What the chats remember, as the server keeps it (`crate::ui::memory`).
+    pub(crate) remembered: crate::ui::memory::Memory,
     /// `server.discoverSourceControl` for the Source Control settings.
     pub(crate) discovery: crate::ui::source_control::Discovery,
     /// The instance open in the Providers settings editor.
@@ -1140,6 +1142,7 @@ impl App {
             page: None,
             workflows: crate::ui::workflows::Workflows::read(&drafts),
             library: Default::default(),
+            remembered: Default::default(),
             bot: crate::ui::bot::Bot::read(
                 &read_ui_state(options.client_settings_path.as_deref())["botNotices"],
             ),
@@ -1415,6 +1418,7 @@ impl App {
             self.workflows_lost();
             self.bot_lost();
             self.library_lost();
+            self.memory_lost();
             self.design_lost();
             self.pull_requests_lost();
             self.issues_lost();
@@ -2368,6 +2372,7 @@ impl App {
         self.workflows.forget_server();
         self.bot.forget_server();
         self.library.forget_server();
+        self.remembered.forget_server();
         self.design_lost();
         self.toasts.forget_server();
         self.forget_pull_requests();
@@ -2405,6 +2410,7 @@ impl App {
             Some(crate::ui::toasts::Action::OpenAlert(opens)) => self.open_alert(opens),
             Some(crate::ui::toasts::Action::AskBot(call)) => self.ask_bot_again(*call),
             Some(crate::ui::toasts::Action::AskLibrary(call)) => self.ask_library_again(*call),
+            Some(crate::ui::toasts::Action::AskMemory(call)) => self.ask_memory_again(*call),
             Some(crate::ui::toasts::Action::OpenInEditor(path)) => {
                 if let Some(editor) = self.preferred_editor() {
                     self.open_in_editor(&path, editor);
@@ -2553,6 +2559,7 @@ impl eframe::App for App {
         self.watch_workflows();
         self.watch_bot(ui.ctx());
         self.watch_library(ui.ctx());
+        self.watch_memory(ui.ctx());
         self.watch_pull_requests(ui.ctx());
         self.watch_issues(ui.ctx());
         self.watch_links();
@@ -2980,6 +2987,7 @@ impl App {
             || self.workflows_result(&key, &result)
             || self.bot_result(&key, &result)
             || self.library_result(&key, &result)
+            || self.memory_result(&key, &result)
             || self.pull_request_result(&key, &result)
             || self.issue_result(&key, &result)
             || self.server_settings_result(&key, &result)

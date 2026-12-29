@@ -658,7 +658,7 @@ pub fn reset_answers() {
     answers().clear();
 }
 
-/// The source hosts of each run of the open thread, for the state revision
+/// The sources of each run of the open thread, for the state revision
 /// and the thread they were read at.
 type RunSources = (
     u64,
@@ -666,8 +666,8 @@ type RunSources = (
     std::collections::HashMap<String, Arc<std::collections::HashSet<String>>>,
 );
 
-/// The hosts of the sources of a run's answer (ADR-0022,
-/// `pluto_core::media::source_hosts`), read again for every run of the open
+/// The sources of a run's answer (ADR-0022,
+/// `pluto_core::media::sources`), read again for every run of the open
 /// thread in one pass when the state changes.
 fn answer_sources(core: &Core, run_id: Option<&str>) -> Arc<std::collections::HashSet<String>> {
     static RUN_SOURCES: std::sync::OnceLock<std::sync::Mutex<RunSources>> =
@@ -687,7 +687,7 @@ fn answer_sources(core: &Core, run_id: Option<&str>) -> Arc<std::collections::Ha
             .detail
             .as_ref()
             .map_or_else(Default::default, |detail| {
-                pluto_core::media::source_hosts_by_run(
+                pluto_core::media::sources_by_run(
                     detail.turn_items.iter().map(|item| item.as_ref()),
                 )
             });
@@ -701,13 +701,13 @@ fn answer_sources(core: &Core, run_id: Option<&str>) -> Arc<std::collections::Ha
 }
 
 /// Whether an answer's image loads without a tap: a workspace file or a
-/// `data:` URL, or a remote image ADR-0022's rule allows for its `sources`.
+/// `data:` URL, or a remote image that ADR-0072's rule allows for its `sources`.
 fn image_loads_by_itself(src: &str, sources: &std::collections::HashSet<String>) -> bool {
     use pluto_core::media::{ImageSource, classify};
     match classify(src, None) {
         ImageSource::Direct(url) if !url.starts_with("data:") => {
             pluto_core::media::remote_image_url(&url)
-                .is_some_and(|url| pluto_core::media::loads_by_itself(&url, sources))
+                .is_some_and(|url| pluto_core::media::image_loads_by_itself(&url, sources))
         }
         _ => true,
     }
@@ -1647,7 +1647,7 @@ impl Core {
     /// An answer's markdown image (`classifyMarkdownImageSource`): a file
     /// of the open thread's workspace through the server, a URL fetched
     /// here, or a data URL; asked for on first use. A remote image loads by
-    /// itself only as ADR-0022 allows for the answer under `answer` (its row
+    /// itself only as ADR-0072 allows for the answer under `answer` (its row
     /// key), through `http::try_get_public`; otherwise only once `tapped`.
     pub fn markdown_image(&self, src: String, answer: String, tapped: bool) -> Option<Vec<u8>> {
         use pluto_core::media::{ImageSource, classify};
@@ -1688,7 +1688,7 @@ impl Core {
                 if let Some(sources) = &sources {
                     // Not loaded by itself: waits for a tap, or, once the
                     // rule refused it while loading, for the same tap.
-                    if !pluto_core::media::loads_by_itself(&parsed, sources)
+                    if !pluto_core::media::image_loads_by_itself(&parsed, sources)
                         || session.refused_asset(&key)
                     {
                         return None;
@@ -1996,7 +1996,12 @@ mod tests {
 
     #[test]
     fn remote_images_load_by_themselves_only_from_the_sources() {
-        let sources = std::collections::HashSet::from(["docs.rs".to_owned()]);
+        let sources = ["docs.rs", "https://docs.rs/logo.png"].map(str::to_owned);
+        let sources = std::collections::HashSet::from(sources);
+        assert!(!image_loads_by_itself(
+            "https://docs.rs/other.png",
+            &sources
+        ));
         assert!(image_loads_by_itself("https://docs.rs/logo.png", &sources));
         assert!(image_loads_by_itself("//docs.rs/logo.png", &sources));
         assert!(!image_loads_by_itself(

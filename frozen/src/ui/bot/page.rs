@@ -8,6 +8,7 @@ use eframe::egui::{Id, Pos2, Rect, Ui, UiBuilder, Vec2};
 use pluto_core::bot::{Call, Notice as Said, State};
 
 use super::parts::{DAY, Line, Listing, by_day, day_line, day_name, kind_icon, small, words};
+use super::settings::SETTINGS as BOT_SETTINGS;
 use crate::app::App;
 use crate::theme::{self, Weight, font};
 use crate::ui::forge::{Blank, Notice};
@@ -56,6 +57,7 @@ impl App {
             None => self.bot_unknown(ui, body),
         }
         self.bot_form_dialog(ui);
+        self.bot_settings_dialog(ui);
     }
 
     /// The name, how much it follows, and what there is to do.
@@ -72,22 +74,30 @@ impl App {
                 true => ("play", "Resume"),
                 false => ("pause", "Pause"),
             };
-            let buttons = [
+            let mut buttons = vec![
                 ("bot-pause", icon, label, listens && !pausing),
                 ("bot-new", "plus", FOLLOW, listens),
             ];
+            if state.as_ref().is_some_and(|state| state.settings.is_some()) {
+                buttons.insert(1, ("bot-settings", "settings-2", BOT_SETTINGS, listens));
+            }
             let gap = if narrow { 4.0 } else { 6.0 };
-            let width = |icon, label| match narrow {
+            // The settings are an icon at any width: they are not opened often.
+            let alone = |label| narrow || label == BOT_SETTINGS;
+            let width = |icon, label| match alone(label) {
                 true => ICON_BUTTON,
                 false => Button::new(label, Look::Outline).icon(icon).width(ui),
             };
-            let whole = buttons.map(|(_, icon, label, _)| width(icon, label) + gap);
+            let whole = buttons
+                .iter()
+                .map(|(_, icon, label, _)| width(icon, label) + gap);
+            let whole: Vec<f32> = whole.collect();
             right -= whole.iter().sum::<f32>() - gap;
             // Drawn in the order that Tab follows.
             let mut x = right;
             for ((id, icon, label, enabled), whole) in buttons.into_iter().zip(whole) {
                 let id = ui.id().with(id);
-                let response = if narrow {
+                let response = if alone(label) {
                     let at = Pos2::new(x, bar.center().y - ICON_BUTTON / 2.0);
                     let place = Rect::from_min_size(at, Vec2::splat(ICON_BUTTON));
                     icon_button(ui, place, id, icon, label, enabled)
@@ -100,6 +110,7 @@ impl App {
                 match label {
                     _ if !response.clicked() => {}
                     FOLLOW => self.open_bot_form(None),
+                    BOT_SETTINGS => self.open_bot_settings(),
                     _ => self.ask_bot(Call::SetPaused(!paused)),
                 }
             }
@@ -146,6 +157,10 @@ impl App {
                 "Paused: the Bot looks at nothing and tells you nothing until you resume it.";
             let color = theme::muted_foreground();
             notices.push(("pause", color, text.to_owned(), None));
+        } else if let Some(waits) = &state.waits {
+            let hour = widgets::hour_minute(waits.until.with_timezone(&Local));
+            let color = theme::muted_foreground();
+            notices.push(("clock", color, waits.said(&hour), None));
         }
         if self.notifications_are_off() {
             let text =

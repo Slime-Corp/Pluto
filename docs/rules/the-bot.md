@@ -1,0 +1,52 @@
+# What the Bot may do, and when it speaks
+
+Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/bot`, `frozen/src/ui/bot.rs`,
+`frozen/src/ui/bot`
+
+The Bot runs on the server; how is in `pluto-server`: the section *The Bot* of its `PLUTO.md`. What it is for and what
+comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-the-bot-in-two-steps.md).
+
+## What it does
+
+- **A package on Pluto's server, one Bot for each profile** (owner). Refused: another project's agent behind Pluto's
+  window, with its own memory, rules and updates; a program apart, kept for the day it reads mail and calendars.
+- **Nothing calls a model before the owner has chosen one** (owner). What it follows today needs none.
+- **A watch is of a fixed kind, a form and never a script**, and a look says *the same*, *changed* or *could not look*,
+  never one for another. A page's address comes from the owner; its text is content, never an order.
+- **It never answers another agent's request** (owner).
+- **Pause is the server's** (owner): it ends the work under way and holds even when the disk refuses to write it.
+- **An agent reaches none of its requests**: they need `access:write`, which the owner's clients alone hold.
+
+## When it speaks
+
+- **One event makes one alert**, and stale news are not told: after a sleep, a stop or a pause, each thing is looked at once
+  and all is said in one message.
+- **In the quiet hours only reminders come**, one that was missed included: the owner chose their moment. The rest waits
+  for the end of the hours and comes in one message; of a thread, of tests and of a price only the last word is told, and
+  only while it is so: an approval given in the night is not asked for in the morning. The Bot goes on looking, and its
+  page says how much waits. The desktop alerts what the Bot tells, so it is quiet too.
+- **The quiet hours are off until the owner turns them on.** The drawing has 23:00 to 08:00 at first: that is for the
+  first meeting, not for a Bot already at work, whose alerts would become late without a word.
+- **They are the Bot's alone.** The alerts of the agents that wait, on the phone and on the desktop, have their own rules
+  ([the phone's](phone-alerts.md)).
+- **They follow the wall of the time zone in which they were chosen**, changes of time included, as a reminder does.
+
+## What is kept
+
+- **Its state is a file of its own**, never in T3's database. A file of a newer server is left alone; the one of the version
+  before is copied when it is first read.
+
+## Not built yet
+
+Each comes with a [step of BT2](../bot.md#its-steps); until then the Bot has no model and none of these rights.
+
+- **One gate for every wake** (step 2): a reserve taken first, a limit of calls and time, everything counted.
+- **The owner chooses who pays** (owner; step 2): any model that they have, a plan's or a key's, with its terms and its
+  effect on their limits said beside it, and a limit for a day held by the server.
+- **Who reads outside knows nothing of the owner** (step 2): the server fetches a page, and one call without tools returns
+  fixed fields.
+- **In code threads it reads** (owner; step 3). Writing to a thread or starting one asks, but in the projects entrusted to
+  it. What needs a yes is stored by the server and sent exactly as shown. Paying, publishing, deleting for good and changing
+  an account always ask.
+- **It writes first as much as the owner lets it** (owner; step 5): what was entrusted to it; suggestions, one or two a
+  day; free, which gives more wakes and never more rights.

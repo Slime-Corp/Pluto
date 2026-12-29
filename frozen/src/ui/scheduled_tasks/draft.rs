@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 
 use pluto_core::scheduled_tasks::time_of_day;
+use pluto_core::timeline::first_moment;
 use pluto_core::webhook_tasks::{self, Parts};
 use serde_json::{Value, json};
 
@@ -398,10 +399,10 @@ impl Draft {
                 if stored["type"] == "once" && timing.run_at.trim() == local_run_at(stored) {
                     return Ok(stored.clone());
                 }
-                let at = chrono::NaiveDateTime::parse_from_str(timing.run_at.trim(), RUN_AT_FORMAT)
-                    .map_err(|_| "Enter the date and time as YYYY-MM-DD HH:MM.".to_owned())?
-                    .and_local_timezone(chrono::Local)
-                    .earliest()
+                let wall =
+                    chrono::NaiveDateTime::parse_from_str(timing.run_at.trim(), RUN_AT_FORMAT)
+                        .map_err(|_| "Enter the date and time as YYYY-MM-DD HH:MM.".to_owned())?;
+                let at = first_moment(&chrono::Local, &wall)
                     .ok_or("This time does not exist that day: the clocks change.")?
                     .to_utc();
                 let mut schedule = self.kept("once");

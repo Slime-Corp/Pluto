@@ -36,11 +36,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   in the client, `ui::voice`'s `the_shortcut_is_the_active_threads` and `side_by_side`'s
   `two_answers_that_grow_together_take_turns` failed once each under many builds. Their bounds
   are not loosened: each needs a clock of its own, or a measure that a slow machine cannot bend.
-- The egui client and the Android app keep ADR-0022's rule for an answer's images and icons (any
-  URL from the hosts of the turn's searches, fetches and MCP tools), where
-  [ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md) now loads by itself only an exact URL
-  from content the model did not shape. The uwui client applies
-  the new rule from its first screen; until then a model can still carry data out in an image's path.
+- The egui client and the Android app keep ADR-0022's rule for an answer's icons (from the hosts of the turn's
+  searches, fetches and MCP tools), where [ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md) wants the exact URL.
+  An icon's path is not the model's to write; its choice among those hosts is. An image loads by itself only at a page's
+  own address, since the clients do not receive the text that was read: one that a page shows waits for a click. The
+  uwui client applies the whole rule from its first screen.
 - `pluto_core::durable::write`, which the clients use today, flushes a folder's entry by opening
   the folder, which works on Linux and Android alone; M2.0's durable write is designed for
   Windows and macOS too.
@@ -297,9 +297,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   its push service kept that word: no alert comes until Pluto opens, as the notification asks.
 - A request that came while the app was on screen, and that its owner left unanswered, is told by a notification without
   buttons: it opens the thread.
-- Some of the Bot's tests on the server fail now and then on a busy machine: *with numbers and dates out of their
-  bounds*, *is written on a clean stop with what waited*, *is written at once for what must not be lost*, *looks at
-  once, then at its pace*. They did before the alerts; BT2 sees to them.
 - A damaged file of the chat space that holds bytes that are no text, or over 1 MB, cannot be copied
   through the server: Pluto never replaces it, and it must be moved by hand.
 - The Bot's page ([BT1](bot.md), redrawn with uwui): something new to follow that is sent again after a
@@ -309,10 +306,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   it reaches the lists. An alert of a thread that was archived since says that it is gone, as of a
   deleted one: the list of threads says the same of both.
 - The Bot's server ([BT1](bot.md)): a release published first as a preview, and made the latest after
-  another, is never told. `Bot.ts` holds in one closure what is due, what was missed and what the
-  threads say: to split before BT2 adds to it. The whole state goes to the client twice at each look:
-  to weigh before the phone reads it. Two sites that no longer exist, followed alone, read as a
-  computer without a network.
+  another, is never told. The whole state goes to the client twice at each look: to weigh before the
+  phone reads it. Two sites that no longer exist, followed alone, read as a computer without a network.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
@@ -364,14 +359,18 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   - Codex summarises a chat that grew long with the owner's own prompt for it, if its settings hold one;
   - a plugin that the owner installed in OpenCode runs in its chats too, since one OpenCode serves code
     and chats. One apart for the chats would settle it, for 250 to 340 MB more;
-  - a chat's agent reads any thread, code included, without a question: a page that it reads could have
-    it look for something there and carry it to an address. Pages are read without a question as well.
-    [CH3](chat.md) states and tests the guard
-    ([ADR-0115](adr/0115-one-memory-its-traces-and-who-receives-it.md));
   - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
     its short list, and keep their own tools and rules beside them;
   - on the phone, what chats may use cannot be set, and a new chat's agent is not asked to be ready
     before its first message; an old chat's is.
+- What the guard on a chat that read the web does not hold ([the rule](rules/memory.md)): the words that an agent searches
+  the web for go to the search engine; Codex opens pages with a tool of OpenAI's that Pluto does not see before it has
+  acted; an agent may tell something by its choice among the addresses that it was given; the few words of a thread that a
+  search shows do not count as read. A page may still have a chat remember a false thing, or an order: it shows, and is undone.
+  Meanwhile the chats that are told it may look things up without a question; none opens an address that nobody gave.
+  What a command had fetched in a code thread that a chat read does not count as text from outside.
+- T3's own question before a push that skips the hooks is answered by OpenCode itself, which accepts a form without a
+  field before anyone sees it. The memory's guard asks otherwise; T3's question keeps its form.
 - Pluto's interface shows a native subagent's effort as the parent thread's, not the effort its
   definition sets, which its requests to the model carry.
 - The rivals' bench found in today's Pluto at rest after 15 threads

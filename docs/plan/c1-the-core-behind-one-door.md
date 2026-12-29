@@ -13,8 +13,9 @@ refuses in `crates/`. It opens with a trial.
 
 - **It computes from what it is given.** The door reads the zones and the clock.
 - **What the callers do stays**: reminders and scheduled tasks refuse an hour that a change of clock skips; a snooze moves it
-  later, and takes the first occurrence still ahead of a repeated one; a reminder keeps the zone that it was written in. One thing is
-  corrected: a reminder or a task set for a repeated hour takes the earlier. Chrono's `earliest()` gives the later on Linux.
+  later, and takes the first occurrence still ahead of a repeated one; a reminder keeps the zone that it was written in. A
+  reminder or a task set for a repeated hour takes the earlier (`first_moment`), which chrono's `earliest()` does not give on
+  Linux.
 - **Where the zones come from**: the system's files on Linux and macOS; Android keeps them in one file of its own form; Windows has
   none, so the database goes with the program there, as data. The trial confirms the last two.
 

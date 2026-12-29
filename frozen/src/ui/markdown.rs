@@ -3350,7 +3350,7 @@ impl<'a> Markdown<'a> {
                     let by_itself = match &self.strangers {
                         _ if loaded.is_some() => None,
                         Some(strangers) => strangers.fetch(uri),
-                        None => attachments::loads_by_itself(uri, &self.sources)
+                        None => attachments::image_loads_by_itself(uri, &self.sources)
                             .then(|| Some(attachments::Fetch::BySelf(self.sources.clone()))),
                     };
                     // Any other remote image waits for the owner's click, and so

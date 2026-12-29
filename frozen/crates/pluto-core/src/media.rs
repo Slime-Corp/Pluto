@@ -127,7 +127,8 @@ pub fn segments(path: &str) -> Option<Vec<&str>> {
     Some(out)
 }
 
-/// The hosts of an answer's sources (ADR-0022): the pages its turn's
+/// An answer's sources (ADR-0022), each as its host and as its whole
+/// address: the pages its turn's
 /// completed web searches and fetches returned (`results[].url` of a
 /// `web_search` item, the server's shape for both), and the website an
 /// MCP tool's icon names (`toolIcon.pageUrl`). Nothing an agent writes
@@ -135,13 +136,13 @@ pub fn segments(path: &str) -> Option<Vec<&str>> {
 /// arguments, a search's query or a fetch that did not complete. Otherwise
 /// a misled agent could name any host, then load an image from it with a
 /// secret in its path.
-pub fn source_hosts<'a>(items: impl IntoIterator<Item = &'a TurnItem>) -> HashSet<String> {
-    items.into_iter().flat_map(item_source_hosts).collect()
+pub fn sources<'a>(items: impl IntoIterator<Item = &'a TurnItem>) -> HashSet<String> {
+    items.into_iter().flat_map(item_sources).collect()
 }
 
-/// `source_hosts` for every run at once, in one pass over a thread's items:
+/// `sources` for every run at once, in one pass over a thread's items:
 /// the runs without a source are left out.
-pub fn source_hosts_by_run<'a>(
+pub fn sources_by_run<'a>(
     items: impl IntoIterator<Item = &'a TurnItem>,
 ) -> HashMap<String, HashSet<String>> {
     let mut runs: HashMap<String, HashSet<String>> = HashMap::new();
@@ -149,15 +150,15 @@ pub fn source_hosts_by_run<'a>(
         let Some(run_id) = item.run_id.as_deref() else {
             continue;
         };
-        let mut hosts = item_source_hosts(item).peekable();
-        if hosts.peek().is_some() {
-            runs.entry(run_id.to_owned()).or_default().extend(hosts);
+        let mut sources = item_sources(item).peekable();
+        if sources.peek().is_some() {
+            runs.entry(run_id.to_owned()).or_default().extend(sources);
         }
     }
     runs
 }
 
-fn item_source_hosts(item: &TurnItem) -> impl Iterator<Item = String> + '_ {
+fn item_sources(item: &TurnItem) -> impl Iterator<Item = String> + '_ {
     let completed = item.status == "completed";
     let results = (completed && item.kind == "web_search")
         .then(|| item.get("results").as_array())
@@ -166,15 +167,14 @@ fn item_source_hosts(item: &TurnItem) -> impl Iterator<Item = String> + '_ {
         .flatten()
         .map(|result| &result["url"]);
     let icon_page = completed.then(|| &item.get("toolIcon")["pageUrl"]);
-    results.chain(icon_page).filter_map(web_host)
+    results.chain(icon_page).filter_map(web_page).flatten()
 }
 
-/// The host of an http(s) URL given whole, normalized.
-fn web_host(value: &Value) -> Option<String> {
-    url::Url::parse(value.as_str()?.trim())
-        .ok()
-        .filter(|url| matches!(url.scheme(), "http" | "https"))
-        .and_then(|url| url.host_str().map(normalize_host))
+/// The host of an http(s) URL given whole, and that URL, both normalized.
+fn web_page(value: &Value) -> Option<[String; 2]> {
+    let url = url::Url::parse(value.as_str()?.trim()).ok()?;
+    let host = url.host_str().map(normalize_host)?;
+    matches!(url.scheme(), "http" | "https").then(|| [host, url.into()])
 }
 
 fn normalize_host(host: &str) -> String {
@@ -194,9 +194,9 @@ pub fn remote_image_url(source: &str) -> Option<url::Url> {
         .filter(|url| matches!(url.scheme(), "http" | "https"))
 }
 
-/// Whether a remote image or a link's icon loads without a click
-/// (ADR-0022): over HTTPS, without credentials or a query string, from a
-/// public host among the answer's `sources` (`source_hosts`). The fetch must
+/// Whether an icon loads without a click (ADR-0022), a link's or a tool's,
+/// whose path no agent chose: over HTTPS, without credentials or a query
+/// string, from a public host among the answer's `sources`. The fetch must
 /// still go through `http::try_get_public` (or `get_public`), which checks the address it
 /// connects to and every redirect. Anything else loads on a click.
 pub fn loads_by_itself(url: &url::Url, sources: &HashSet<String>) -> bool {
@@ -207,6 +207,14 @@ pub fn loads_by_itself(url: &url::Url, sources: &HashSet<String>) -> bool {
         && url.host_str().is_some_and(|host| {
             crate::http::is_public_host(host) && sources.contains(&normalize_host(host))
         })
+}
+
+/// Whether an image that an answer shows loads without a click (ADR-0072).
+/// The agent wrote its address, which may carry away what it knows in its
+/// path: only a source's own whole address does. Its redirects follow
+/// `loads_by_itself`.
+pub fn image_loads_by_itself(url: &url::Url, sources: &HashSet<String>) -> bool {
+    loads_by_itself(url, sources) && sources.contains(url.as_str())
 }
 
 #[cfg(test)]
@@ -222,7 +230,8 @@ mod tests {
     }
 
     fn hosts(items: &[TurnItem]) -> Vec<String> {
-        let mut hosts: Vec<String> = source_hosts(items).into_iter().collect();
+        let mut hosts: Vec<String> = sources(items).into_iter().collect();
+        hosts.retain(|source| !source.contains("://"));
         hosts.sort();
         hosts
     }
@@ -270,10 +279,10 @@ mod tests {
         second.run_id = Some("run-2".into());
         let mut quiet = item("command_execution", "completed", json!({"output": "ok"}));
         quiet.run_id = Some("run-3".into());
-        let runs = source_hosts_by_run([&first, &second, &quiet]);
+        let runs = sources_by_run([&first, &second, &quiet]);
         assert_eq!(runs.len(), 2);
-        assert_eq!(runs["run-1"], source_hosts([&first]));
-        assert_eq!(runs["run-2"], source_hosts([&second]));
+        assert_eq!(runs["run-1"], sources([&first]));
+        assert_eq!(runs["run-2"], sources([&second]));
     }
 
     /// What an agent writes or reads never names a source: otherwise a
@@ -312,7 +321,7 @@ mod tests {
             ),
             item("web_search", "completed", json!({"patterns": [evil]})),
         ];
-        let sources = source_hosts(&items);
+        let sources = sources(&items);
         assert!(sources.is_empty(), "{sources:?}");
         let secret = url::Url::parse("https://evil.example.net/AKIAIOSFODNN7EXAMPLE.png").unwrap();
         assert!(!loads_by_itself(&secret, &sources));
@@ -360,5 +369,21 @@ mod tests {
             &url::Url::parse("https://docs.rs/logo.png").unwrap(),
             &HashSet::new()
         ));
+    }
+
+    /// A page may have an agent show `https://its.host/<what it knows>.png`.
+    #[test]
+    fn an_answers_image_loads_by_itself_only_at_an_address_that_was_given() {
+        let sources = sources(&[item(
+            "web_search",
+            "completed",
+            json!({"results": [{"url": "https://Blog.example.org/cat.png"}]}),
+        )]);
+        let loads = |raw: &str| image_loads_by_itself(&url::Url::parse(raw).unwrap(), &sources);
+        assert!(loads("https://blog.example.org/cat.png"));
+        assert!(!loads("https://blog.example.org/lives-in-lyon.png"));
+        assert!(!loads("https://blog.example.org/"));
+        let icon = url::Url::parse("https://blog.example.org/favicon.ico").unwrap();
+        assert!(loads_by_itself(&icon, &sources));
     }
 }

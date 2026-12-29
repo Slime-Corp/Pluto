@@ -64,6 +64,11 @@ private fun title(sheet: Sheet): String = when (sheet) {
     is Sheet.MemoryEdit -> if (sheet.id != null) "Edit memory" else "Add a memory"
     is Sheet.MemoryMenu -> "Memory"
     Sheet.ClearMemories -> "Delete all memories"
+    is Sheet.Remember -> rememberTitle(sheet.what)
+    Sheet.BringMemories -> "What the other assistant said"
+    is Sheet.RememberedMenu -> "Memory"
+    Sheet.ForgetEverything -> "Forget everything"
+    Sheet.MakeProjectPrivate -> "Make a project private"
     is Sheet.ThreadMenu -> threadMenuTitle(sheet.id)
     is Sheet.Setting -> settingTitle(sheet.key)
     is Sheet.ProjectSetting -> projectSettingTitle(sheet.field)
@@ -169,6 +174,11 @@ private fun SheetBody(sheet: Sheet) {
         is Sheet.MemoryEdit -> MemoryEditSheet(sheet.id)
         is Sheet.MemoryMenu -> MemoryMenuSheet(sheet.id)
         Sheet.ClearMemories -> ClearMemoriesSheet()
+        is Sheet.Remember -> RememberSheet(sheet.what)
+        Sheet.BringMemories -> BringMemoriesSheet()
+        is Sheet.RememberedMenu -> RememberedMenuSheet(sheet.id)
+        Sheet.ForgetEverything -> ForgetEverythingSheet()
+        Sheet.MakeProjectPrivate -> MakeProjectPrivateSheet()
         is Sheet.License -> LicenseSheet(sheet.key)
     }
 }
