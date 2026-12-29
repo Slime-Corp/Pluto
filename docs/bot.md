@@ -56,11 +56,11 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 
 1. **The ground: done.** `Bot.ts` cut into its parts, its tests steady on a busy machine, and the quiet hours, chosen on
    the desktop.
-2. **The gate: under way.** The model of the wakes, chosen by the owner with its terms and its effect on their limits said beside
-   it; the limit for a day; a wake's reserve, its count and its end by a pause. Its first use: a page, a release or tests
-   that changed are read by one call without tools, which returns fixed fields; the journal says what it cost. *Done when*
-   the fake model shows that no call leaves without a model chosen, over the limit, in a pause or uncounted after a crash.
-3. **The notebook and the rights.** The notebook, a file that the owner reads and corrects; the projects entrusted to it;
+2. **The gate: done.** The model of the wakes, chosen by the owner with its terms and its effect on their limits said
+   beside it; a limit of readings for a day; a wake written before its call and ended by a pause. Its first use: a page,
+   a release or tests that changed are summed up by one call without tools, and the journal says what it cost. How:
+   [what wakes a model](rules/the-bot.md#what-wakes-a-model).
+3. **The notebook and the rights: under way.** The notebook, a file that the owner reads and corrects; the projects entrusted to it;
    what needs a yes, stored by the server and sent exactly as shown; the Bot's tools for its follows, its notebook and the
    threads. *Done when* a tool called outside of its rights is refused by the server, whatever the model says.
 4. **The conversation.** One history, short sessions behind it; a page, a thread or a reminder asked for in words. **Waits
