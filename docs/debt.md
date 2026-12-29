@@ -333,7 +333,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   messages: an older one says only that it is the Bot's. An answer over ten minutes no longer holds its message back,
   which then comes in the middle of it. The thread of a wake goes with it, but T3 keeps the empty rows of its turns, and
   the agent its transcript in its own home: nothing removes them. A server killed, and not stopped, between the end of a
-  wake and its message leaves no line of that wake but its count.
+  wake and its message leaves no line of that wake but its count. An agent whose settings change, or whose secrets a
+  vault still gives, at the very moment an idea is due as the server starts is said to be gone, and that idea is not
+  looked for.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
