@@ -38,7 +38,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
     (done), then LB5, looks, directions and "Build it" (done); and LB2, the versions, the export, the list of what was
     made and the comments on it (done); LB4, the spreadsheets, 3D objects and videos (done), LB6, local plugins and
     Blender for 3D objects, prints, renders and a window (done, [rules](rules/local-plugins.md)), then LB7 (Blender 3D
-    video and audio, plus Audio kind) and LB8 (Office `.docx`/`.pptx` and local OnlyOffice plugin), framed on 2026-12-29.
+    video and audio, plus Audio kind), framed on 2026-12-29, and LB8, Word and PowerPoint files, whose pages the
+    computer's OnlyOffice draws (done, [rules](rules/office-files.md)).
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
   None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
