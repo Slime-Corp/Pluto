@@ -52,7 +52,8 @@ sealed interface Sheet {
     data class ThreadMenu(val id: String) : Sheet
     /** What to attach to the composer of that key. */
     data class Attach(val composer: String) : Sheet
-    data class Design(val choice: DesignChoice) : Sheet
+    /** What can be chosen for a design; `title` says what it is about. */
+    data class Design(val choice: DesignChoice, val title: String) : Sheet
     /** What the open thing made is saved as, and the restore of its chosen version. */
     data object MadeSaves : Sheet
     data object MadeRestore : Sheet

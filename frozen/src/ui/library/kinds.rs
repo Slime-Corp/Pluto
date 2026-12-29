@@ -5,7 +5,7 @@ use eframe::egui::{
     CornerRadius, Id, Key, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, WidgetType,
 };
 use pluto_core::library_kinds::draft::{Draft, LONGEST_NAME, LONGEST_RULE};
-use pluto_core::library_kinds::{Call, State, Way};
+use pluto_core::library_kinds::{Call, Kind, State, Way};
 
 use crate::app::App;
 use crate::theme::{self, Weight, font};
@@ -60,8 +60,16 @@ impl Form {
     }
 }
 
+/// What stands for `kind`: its sheet, or a picture.
+pub(crate) fn kind_icon(state: &State, kind: &Kind) -> &'static str {
+    match kind.is_drawn {
+        true => "image",
+        false => shape_icon(&state.shape_of(kind).id),
+    }
+}
+
 /// What stands for a sheet of the shape `id`.
-pub(crate) fn shape_icon(id: &str) -> &'static str {
+fn shape_icon(id: &str) -> &'static str {
     match id {
         "phone" => "smartphone",
         "slide" => "layers",
@@ -95,7 +103,7 @@ impl App {
             let id = Id::new(("library-kind", &kind.id));
             let leaving = |call: &Call| matches!(call, Call::TakeOff { id } if *id == kind.id);
             let leaving = self.library.is_asking(leaving);
-            let icon = shape_icon(&state.shape_of(kind).id);
+            let icon = kind_icon(state, kind);
             if tile(ui, rect, id, icon, &kind.name, !leaving) {
                 self.open_sheet(&kind.id);
             }
@@ -157,7 +165,7 @@ impl App {
             None => {
                 // Its id is free text of the server's: the place in the list stands for it.
                 for (place, kind) in state.off.iter().enumerate() {
-                    let icon = shape_icon(&state.shape_of(kind).id);
+                    let icon = kind_icon(state, kind);
                     let back = Item::new(place.to_string(), &kind.name).icon(icon);
                     items.push(can(back, true));
                 }

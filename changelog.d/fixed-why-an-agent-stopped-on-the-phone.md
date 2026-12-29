@@ -1,0 +1,1 @@
+- The Android app shows in full why an agent stopped: until when a plan's limit holds, and what can be done.

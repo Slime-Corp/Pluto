@@ -314,7 +314,8 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   its Library was opened. A design is asked in three steps: the server prepares its folder and its project
   (`libraryKinds.prepare`), what is attached is uploaded, then the thread starts as any other, in that folder. The server
   reads the folder's `.pluto/design.json` when the session starts, and gives the agent the kind, its rule, the size and
-  the look.
+  the look. An image goes the same way ([its rules](rules/the-librarys-images.md)): the state says who can draw, the thread is
+  started with the one chosen, and the server keeps what they drew in the folder, then says so on the thread's item.
 - **An hour kept on the server goes with the name of its time zone** (a reminder of the Bot, the days
   of the usage page). `chrono` reads the hours, by `TZ` first; `pluto-core`'s `time_zone.rs` finds the
   name of that zone where `chrono` looks: in `TZ`, else in the system's setting. A `TZ` that names no
@@ -387,8 +388,10 @@ The screens of `frozen/src/ui/`, by group:
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
 | `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); its quiet hours (`settings.rs`); the model that reads for it (`wakes.rs`); what is still to tell the desktop (`teller.rs`) |
 | `memory.rs` (and `memory/`) | What the chats remember of the owner as the server says it, and what is asked of it: what the form writes (`written.rs`), what another assistant said (`brought.rs`), the files it is taken away in (`taken.rs`) |
-| `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); a kind of the owner's own (`draft.rs`) |
+| `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); who draws an image (`drawers.rs`); a kind of the owner's own (`draft.rs`) |
+| `library_drawn.rs` | What came of an image: its file, who drew it, or why there is none |
 | `library_made.rs` (and `library_made/`) | What agents made, its files and versions as the server says them, and what is asked of it; the list as it is searched and scrolled (`shelf.rs`) |
+| `model_options.rs` | The options of a model, as a selection keeps them and as they are sent |
 | `time_zone.rs` | The name of the time zone that this computer's hours are read in |
 | `local_servers.rs` | Which of the machine's local servers belong to a thread |
 | `repositories.rs` | A project's repositories and a thread's: what the server says of them, what may be shown, chosen and added |

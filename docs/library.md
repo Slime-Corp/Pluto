@@ -26,8 +26,8 @@ By the owner, in the two drawn interfaces and at their design sessions:
 
 ## The rules
 
-Two pages hold them: [The Library's kinds](rules/the-librarys-kinds.md) and [What agents made](rules/what-agents-made.md).
-For the rest, until it is built:
+Three pages hold them: [The Library's kinds](rules/the-librarys-kinds.md), [The Library's images](rules/the-librarys-images.md)
+and [What agents made](rules/what-agents-made.md). For the rest, until it is built:
 
 - **What was made is found by the server**, from the design projects and the pages of the conversations; no second copy is kept.
 - **A page that shows a file is not the file**: a spreadsheet, a 3D object or a video is made for real, and opened in a program
@@ -58,10 +58,12 @@ the phone, and a design prepared by the server. [Its rules](rules/the-librarys-k
 
 ### LB3 — Images
 
-- **Delivers.** The models that draw, with their efforts, as each signed-in agent declares them; an image asked from the sheet, in a
-  form (wide, square, page), in one version or three, from an image given to start from if there is one; who drew it, said on
-  the image.
-- **Before it.** Each agent's way is tried once with the owner's go, since it spends their plan; its terms are read.
+Built on 2026-12-29: an image is asked from the sheet, in a form (wide, square, page), in one version or three, from an image
+given to start from if there is one, of the models that Codex and Antigravity draw with. It is kept in its folder, says who
+drew it, and says a plan's limit with who else can draw. [Its rules](rules/the-librarys-images.md),
+[what was tried](measurements.md#the-librarys-images); what falls short is in the [debt](debt.md).
+
+- **Grok Build is not offered**: the owner left its trial for later. Its part is on the server alone.
 
 ### LB4 — Files that serve elsewhere
 
