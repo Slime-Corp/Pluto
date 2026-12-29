@@ -14,6 +14,8 @@ is in its own repository, whose `PLUTO.md` says what it holds to.
 - **What the client does not know, it shows**: a type or an export of a later server has its own name.
 - **A page that an agent wrote is a stranger's.** The desktop shows it in the browser that agents' pages have, never as a
   page of the client's; the phone opens it in its own browser, and shows the picture that the server drew.
+- **What a check found is said of the file as it is now**, never beside an earlier version, which is another file. A fault
+  comes first and is marked. The server's notes, and who drew an image, are shown as they come.
 - **An address is the server's, and lasts an hour.** One on another host is refused, no token goes with it, and a page that
   shows again is asked another: an old one would be answered "Not Found", drawn as if it were the page.
 - **A restore asks first, runs once, and says what it came to** even when its page was left. After a cut, nobody knows: the

@@ -381,6 +381,8 @@ pub struct MadeView {
     pub saves: Vec<String>,
     /// What the last file prepared does not hold.
     pub notes: Vec<String>,
+    /// What its check found of the chosen file, and who drew it, a line each.
+    pub about: Vec<String>,
 }
 
 /// A file on the phone, to be put where the owner says.
@@ -426,6 +428,7 @@ impl Open {
         let files = self.whole.iter().flat_map(|whole| &whole.files);
         let shown = self.whole.as_ref();
         let shown = shown.and_then(|whole| whole.file(self.file.as_deref()));
+        let about = shown.map_or(Vec::new(), |file| file.about(self.version.is_none()));
         let files = files.map(|file| MadeChoice {
             name: file.title(),
             detail: None,
@@ -463,6 +466,7 @@ impl Open {
             can_restore: can_restore && self.version.is_some(),
             saves: self.saves().into_iter().map(|save| save.label).collect(),
             notes: self.notes.clone(),
+            about,
         }
     }
 }

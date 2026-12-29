@@ -172,6 +172,7 @@ fun MadePage() {
         OpenMadePage()
         MadePicture(view.row, Modifier.fillMaxWidth().aspectRatio(1.6f), 24.dp)
         PageNote(view.row.about)
+        for (line in view.about) PageNote(line)
         view.failure?.let {
             PageNote("It could not be read. $it")
             Btn("Try again", Modifier.padding(top = 8.dp)) { core.readMadeAgain() }

@@ -139,6 +139,18 @@ pub struct File {
     pub size: u64,
     pub at: Option<DateTime<Utc>>,
     pub forms: Vec<Form>,
+    /// Who drew an image, as the server says it.
+    pub drawn_by: Option<String>,
+    /// What the server found of it, as it is now.
+    pub check: Option<Check>,
+}
+
+/// What the server found when it checked a file that serves elsewhere.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Check {
+    pub ok: bool,
+    /// A line each; the first says what is wrong when something is.
+    pub notes: Vec<String>,
 }
 
 impl File {
@@ -149,12 +161,41 @@ impl File {
             size: value["sizeBytes"].as_u64().unwrap_or_default(),
             at: value["at"].as_str().and_then(parse_time),
             forms: forms(&value["exports"]),
+            drawn_by: filled(&value["drawnBy"]).map(|text| one_line(&text)),
+            check: Check::read(&value["check"]),
         })
     }
 
     /// Its name on one line.
     pub fn title(&self) -> String {
         one_line(&self.name)
+    }
+
+    /// What is said under it, a line each: what its check found, then who drew it. A check is of the
+    /// file as it is now: beside a version (`is_now` false), it would be of another file.
+    pub fn about(&self, is_now: bool) -> Vec<String> {
+        let check = self.check.iter().filter(|_| is_now);
+        let found = check.flat_map(|check| {
+            std::iter::once(check.title().to_owned()).chain(check.notes.iter().cloned())
+        });
+        found.chain(self.drawn_by.clone()).collect()
+    }
+}
+
+impl Check {
+    fn read(value: &Value) -> Option<Self> {
+        let notes = value["notes"].as_array().into_iter().flatten();
+        Some(Self {
+            ok: value["ok"].as_bool()?,
+            notes: notes.filter_map(Value::as_str).map(one_line).collect(),
+        })
+    }
+
+    pub fn title(&self) -> &'static str {
+        match self.ok {
+            true => "Checked: nothing wrong was found.",
+            false => "Checked: something is wrong.",
+        }
     }
 }
 
@@ -475,6 +516,31 @@ mod tests {
         let score = (Some("score.mid".to_owned()), "score.mid".to_owned());
         assert_eq!(saves(Some("score.mid")), [score, zip.clone()]);
         assert_eq!(saves(Some("gone.html")), [zip]);
+    }
+
+    #[test]
+    fn a_file_says_what_its_check_found_and_who_drew_it() {
+        let file = |more: Value| {
+            let mut told = json!({"name": "lamp.glb", "type": "object", "sizeBytes": 1});
+            let more = more.as_object().unwrap().clone();
+            told.as_object_mut().unwrap().extend(more);
+            File::read(&told).unwrap()
+        };
+        let wrong = file(json!({"check": {"ok": false, "notes": ["It is\nopen.", 4, "2 parts."]}}));
+        let open = one_line("It is\nopen.");
+        let lines = ["Checked: something is wrong.", open.as_str(), "2 parts."];
+        assert_eq!(wrong.about(true), lines);
+        // A version is another file than the one that was checked.
+        assert_eq!(wrong.about(false), [""; 0]);
+        let drawn = file(json!({"drawnBy": "Drawn by a model"}));
+        assert_eq!(drawn.about(false), ["Drawn by a model"]);
+        for bad in [
+            json!({}),
+            json!({"check": {"notes": ["a"]}}),
+            json!({"check": 3}),
+        ] {
+            assert_eq!(file(bad).check, None);
+        }
     }
 
     #[test]

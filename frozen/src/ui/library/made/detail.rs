@@ -105,6 +105,36 @@ impl Detail {
         self.shown_file().map(|file| &file.file_type)
     }
 
+    /// The file that shows, as the version of that view has it: `whole` is of the lasting one.
+    fn told_file(&self, view: usize) -> Option<&File> {
+        let view = self.views.get(view)?;
+        let whole = self.whole.as_ref()?;
+        whole
+            .file(self.file_name())
+            .filter(|_| view.version == self.lasting())
+    }
+
+    /// What is said under the file of a view, a line each, and whether its check found a fault.
+    pub(super) fn about(&self, view: usize) -> (Vec<String>, bool) {
+        let is_now = self.shows_now(view);
+        self.told_file(view).map_or((Vec::new(), false), |file| {
+            let wrong = file.check.as_ref().is_some_and(|check| !check.ok);
+            (file.about(is_now), is_now && wrong)
+        })
+    }
+
+    /// Whether that view shows what the picture of the whole is of: its first file, as it is now.
+    pub(super) fn shows_pictured(&self, view: usize) -> bool {
+        let first = self.whole.as_ref().and_then(|whole| whole.file(None));
+        self.shows_now(view) && first.is_some() && self.told_file(view) == first
+    }
+
+    fn shows_now(&self, view: usize) -> bool {
+        self.views
+            .get(view)
+            .is_some_and(|view| view.version.is_none())
+    }
+
     fn saves(&self) -> Vec<Save> {
         let whole = self.whole.as_ref();
         whole.map_or(Vec::new(), |whole| whole.saves(self.file_name()))

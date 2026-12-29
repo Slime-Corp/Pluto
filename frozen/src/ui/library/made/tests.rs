@@ -252,6 +252,56 @@ fn another_file_is_chosen_and_one_that_is_no_page_is_only_saved() {
     assert!(client.shows("This file opens in another program"));
 }
 
+/// The design open on a lone object, with what the server says of it.
+fn object(more: Value) -> Client {
+    let mut client = opened(&["b", "a"]);
+    client.answer(LIVE, Ok(json!(2)));
+    let sent = client.sent();
+    let mut one = made("design:p", "Shop front");
+    (one["type"], one["picture"]) = (json!("object"), json!("18"));
+    let mut file =
+        json!({"name": "lamp.glb", "type": "object", "sizeBytes": 9, "exports": ["file"]});
+    let more = more.as_object().unwrap().clone();
+    file.as_object_mut().unwrap().extend(more);
+    let told = json!({"made": one, "exports": ["zip"], "files": [file]});
+    client.answer(&key_of(&sent, "libraryMade.get").0, Ok(told));
+    let (open, _) = key_of(&sent, "libraryMade.open");
+    client.answer(&open, Ok(given("lamp.glb", 0)));
+    client
+}
+
+#[test]
+fn a_checked_file_says_what_was_found_and_shows_its_picture() {
+    let check = json!({"check": {"ok": false, "notes": ["The base is open.", "2 parts."]}});
+    let mut client = object(check);
+    client.steps(2);
+    let picture = asked(&mut client, "libraryMade.picture").1;
+    assert_eq!(picture, json!({"id": "design:p"}));
+    client.picture("library-made-check");
+    for said in [
+        "Checked: something is wrong.",
+        "The base is open.",
+        "2 parts.",
+    ] {
+        assert!(client.shows(said), "{said}");
+    }
+    assert!(client.shows("This file opens in another program"));
+}
+
+#[test]
+fn what_was_found_of_a_file_is_not_said_of_an_earlier_one() {
+    let check = json!({"check": {"ok": true, "notes": []}, "drawnBy": "Drawn by a model"});
+    let mut client = object(check);
+    assert!(client.shows("Checked: nothing wrong was found."));
+    client.sent();
+    client.click_named("Version");
+    client.click("a.html");
+    let (key, _) = asked(&mut client, "libraryMade.open");
+    client.answer(&key, Ok(given("lamp.glb", 1)));
+    assert!(client.shows("Drawn by a model"));
+    assert!(!client.shows("Checked: nothing wrong was found."));
+}
+
 #[test]
 fn a_version_is_looked_at_then_restored_once_confirmed() {
     let mut client = opened(&["c", "b", "a"]);

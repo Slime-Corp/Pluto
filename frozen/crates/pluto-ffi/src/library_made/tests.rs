@@ -15,7 +15,8 @@ fn made(id: &str) -> Value {
 fn whole(id: &str) -> Value {
     json!({
         "made": made(id),
-        "files": [{"name": "index.html", "type": "page", "exports": ["html", "pdf"]},
+        "files": [{"name": "index.html", "type": "page", "exports": ["html", "pdf"],
+                "drawnBy": "Drawn by a model", "check": {"ok": true, "notes": ["2 parts."]}},
             {"name": "notes.html", "type": "page", "exports": ["html"]}],
         "exports": ["zip"],
     })
@@ -176,11 +177,17 @@ fn one_opens_with_its_files_its_versions_and_what_it_is_saved_as() {
     assert_eq!(view.older.as_deref(), Some("3 older ones are not listed."));
     assert!(view.versions[0].chosen && !view.can_restore);
     assert_eq!(view.saves, ["One HTML file", "PDF", "All its files (ZIP)"]);
+    let about = [
+        "Checked: nothing wrong was found.",
+        "2 parts.",
+        "Drawn by a model",
+    ];
+    assert_eq!(view.about, about);
     core.choose_made_file(1);
-    assert_eq!(
-        core.made_open().unwrap().saves,
-        ["One HTML file", "All its files (ZIP)"]
-    );
+    let second = core.made_open().unwrap();
+    assert_eq!(second.saves, ["One HTML file", "All its files (ZIP)"]);
+    assert_eq!(second.about, [""; 0]);
+    core.choose_made_file(0);
     core.choose_made_version(2);
     let payloads = answers(&core, &server);
     assert!(
@@ -189,6 +196,8 @@ fn one_opens_with_its_files_its_versions_and_what_it_is_saved_as() {
     );
     let view = core.made_open().unwrap();
     assert!(view.versions[2].chosen && view.can_restore);
+    // The check is of what is there now.
+    assert_eq!(view.about, ["Drawn by a model"]);
 }
 
 #[test]
