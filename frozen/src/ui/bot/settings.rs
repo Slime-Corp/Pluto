@@ -31,10 +31,10 @@ const MODEL_MENU: &str = "bot-model";
 const LIMIT: &str = "bot-limit";
 const ENTRUSTED: &str = "bot-entrusted";
 const ABOUT: &str = "When it may tell you things, what it may do, and the model that it may wake.";
-const TRUST: &str = "There the Bot writes to threads and starts some without asking you, 20 a day at \
-                     most. It still asks for a thread in Auto or in Full access, for a command, and \
-                     once it has read a text from outside. A project that is private for your chats \
-                     stays hidden from it.";
+const TRUST: &str = "There the Bot writes to threads, those in Full access too, and starts some without \
+                     asking you, 20 a day at most. It still asks for a command, and once it has read \
+                     a text from outside. A project that is private for your chats stays hidden from \
+                     it.";
 /// How much of a project's name is on its button, in characters.
 const NAME: usize = 32;
 const AT_NIGHT: &str =

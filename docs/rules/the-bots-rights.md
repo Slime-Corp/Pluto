@@ -13,9 +13,10 @@ its rights*, in its `PLUTO.md`. The rest about the Bot: [what it may do, and whe
   page can talk it out of. Checked by the server's tests, and by the real programs with `scripts/chat-agents.mjs --rights`.
 - **It reads the code threads** (owner), but for those of a project that is private for the chats, and of temporary chats.
 - **To write to a thread or to start one asks, but in the projects entrusted to it** (owner), one by one, in its settings.
-- **Even there it asks** for a thread that works in Auto or in Full access, for a message that begins as a command, and
-  past 20 in 24 hours. So it never pays, publishes nor changes an account unasked. A thread that edits files can still remove
-  one of its project's: that is what entrusting a project gives.
+- **Even there it asks** for a message that begins as a command, and past 20 in 24 hours.
+- **There it writes to a thread in any mode, Full access included** (owner), whose agent may then publish or delete by
+  itself. Refused by the owner: a yes for those threads alone. A thread that the Bot starts edits the project's files at
+  most, and asks before it reaches further.
 - **A text from outside takes its freedom away.** Once its conversation read a page, or a thread that read one, all that it
   changes asks, a reminder and a note included: their words come back in a conversation that read nothing.
 - **It follows by itself only an address that the owner wrote there**: any other can carry away what it knows.
