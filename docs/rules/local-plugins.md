@@ -55,14 +55,13 @@ program the owner uses). Framed on 2026-12-29; nothing is built yet.
   server cannot judge sound by ear. Voice-over TTS reuses T3's configured voice
   ([ADR-0113](../adr/0113-answers-are-read-aloud-by-the-systems-programs.md)) only when asked (never billed silently),
   or a future local TTS/DAW plugin.
-- **Office files and a local LibreOffice plugin** (owner, LB8). `make_file` builds `.docx` (`python-docx`) and `.pptx`
+- **Office files and a local OnlyOffice plugin** (owner, LB8). `make_file` builds `.docx` (`python-docx`) and `.pptx`
   (`python-pptx`) as uses of Document and Slides (their HTML/PDF pages stay the default). Where the host has
-  LibreOffice installed (never bundled in `pluto-server`), a local plugin runs `soffice.bin` inside `bwrap --unshare-all`
-  with **no network** (mandatory so external links in Office files never send HTTP requests), handles LibreOffice's
-  first-run profile exit code `81`, and renders `.docx`, `.pptx` and `.xlsx` via PDF and `pdftoppm` (`poppler-utils`)
-  into per-page PNGs so the agent sees every page, slide and chart and the Library keeps a real thumbnail. Without
-  LibreOffice, files still build with structural checks (plus IronCalc on `.xlsx`) and a note that layout was not
-  rendered visually. No live editing in LibreOffice.
+  OnlyOffice (never bundled in `pluto-server`), a local plugin runs its converter, `x2t`, inside `bwrap --unshare-all`
+  with **no network** (external links in Office files must send no request), then `pdftoppm`, so the agent sees every
+  page, slide and chart and the Library keeps a real thumbnail. It needs the font list that OnlyOffice writes when first
+  opened, and asks for that. Without them, files still build with structural checks and a note that layout was not
+  rendered. No live editing. Refused: LibreOffice, [compared](../library.md#lb8--office-files-docx-pptx-and-local-onlyoffice-plugin).
 - **Typst PDF plugin on the LB6 foundation** (owner, after LB6). Where the host has `typst` installed (never bundled in
   `pluto-server`), a local plugin runs `typst compile` inside `bwrap --unshare-all` with **no network**,
   `--root <run-dir>` and no `@preview` auto-download so Deep Research (CH5) and Library Documents produce clean PDFs
