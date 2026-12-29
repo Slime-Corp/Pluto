@@ -26,7 +26,8 @@ By the owner, in the two drawn interfaces and at their design sessions:
 
 ## The rules
 
-The kinds have a page of rules, [The Library's kinds](rules/the-librarys-kinds.md). For the rest, until it is built:
+Two pages hold them: [The Library's kinds](rules/the-librarys-kinds.md) and [What agents made](rules/what-agents-made.md).
+For the rest, until it is built:
 
 - **What was made is found by the server**, from the design projects and the pages of the conversations; no second copy is kept.
 - **A page that shows a file is not the file**: a spreadsheet, a 3D object or a video is made for real, and opened in a program

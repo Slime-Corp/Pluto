@@ -360,7 +360,7 @@ The screens of `frozen/src/ui/`, by group:
 | Settings | `settings*`, `shown_items` (what the sidebar's rows and a thread's details show), `setting_inheritance`, `providers*` (and `providers/`), `server_settings` (and `server_settings/`), `access_settings`, `qr_code` (a pairing link drawn as a code), `links_settings`, `diagnostics_settings` (and their folders), `settings_parts`, `memory_settings`, `usage*`, `scheduled_tasks`, `custom_model_editor`, `action_editor` |
 | Workflows | `workflows` (and `workflows/`): the runs, the questions that wait, the files and their editor |
 | The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, its alerts |
-| The Library | `library` (and `library/`): its page and the changes to its row; `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
+| The Library | `library` (and `library/`): its page and the changes to its row; `library/made` (and `library/made/`): what agents made, one of them with its versions and its export; `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | Reading aloud | `read_aloud` (and `read_aloud/`): the reading, its player and its bar; `markdown/read_aloud`: the word marked in the text; `voice_settings/page/read_aloud`: its settings |
 | Chats | `chat_mode`, `chat_files` (the space's files read and changed), `chat_projects`, `chat_research`, `chat_image`, `chat_versions` |
@@ -386,6 +386,7 @@ The screens of `frozen/src/ui/`, by group:
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
 | `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); what is still to tell the desktop (`teller.rs`) |
 | `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); a kind of the owner's own (`draft.rs`) |
+| `library_made.rs` (and `library_made/`) | What agents made, its files and versions as the server says them, and what is asked of it; the list as it is searched and scrolled (`shelf.rs`) |
 | `time_zone.rs` | The name of the time zone that this computer's hours are read in |
 | `local_servers.rs` | Which of the machine's local servers belong to a thread |
 | `repositories.rs` | A project's repositories and a thread's: what the server says of them, what may be shown, chosen and added |
