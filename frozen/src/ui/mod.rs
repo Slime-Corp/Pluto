@@ -92,6 +92,7 @@ pub mod palette;
 pub mod park;
 pub mod pickers;
 pub mod plan_card;
+pub mod plugins_settings;
 pub mod preview;
 pub mod proactive_panels;
 pub mod project_actions;

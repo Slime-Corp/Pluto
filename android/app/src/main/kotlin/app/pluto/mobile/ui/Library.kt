@@ -132,6 +132,7 @@ private fun Words(words: List<DesignWord>, icon: String) {
             val shown = when (word.choice) {
                 is DesignChoice.Size, is DesignChoice.Own -> icon
                 is DesignChoice.Look -> "palette"
+                is DesignChoice.Engine -> "wrench"
                 is DesignChoice.Drawer -> "sparkles"
                 is DesignChoice.Setting -> "brain"
             }

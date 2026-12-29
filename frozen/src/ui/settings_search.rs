@@ -13,6 +13,7 @@ use crate::app::App;
 use crate::theme::{self, Weight, font};
 use crate::ui::diagnostics_settings::DIAGNOSTICS_PAGE;
 use crate::ui::links_settings::LINKS_TARGET;
+use crate::ui::plugins_settings::{PLUGINS_PAGE, PLUGINS_TARGET};
 use crate::ui::project_folders::REPOSITORIES_TARGET;
 use crate::ui::projects_page::PROJECT_PAGE;
 use crate::ui::providers::TEXT_GENERATORS;
@@ -190,6 +191,7 @@ impl App {
             crate::ui::fallback_model::ROW => self.has_fallback_model() && !self.is_project_scope(),
             AGENTS_TARGET => self.shows_agent_servers(),
             LINKS_TARGET => pluto_core::peer_links::offered(&self.state.config),
+            PLUGINS_TARGET => self.has_local_plugins(),
             READ_ALOUD => pluto_core::read_aloud::offered(&self.state.config),
             REPOSITORIES_TARGET => place.is_some_and(|project| self.lists_folders(project)),
             LAYOUT_TARGET => place.is_some_and(|project| self.shows_layout(project)),
@@ -646,6 +648,12 @@ const BEFORE: &[Item] = &[
         secondary: false,
         auto_settlement: false,
     },
+    setting(
+        PLUGINS_TARGET,
+        "Blender",
+        PLUGINS_PAGE,
+        "local plugins 3d render mesh glb 3mf eevee cycles gpu sandbox memory threads path engine library window",
+    ),
     Item {
         id: "storage-worktrees",
         title: "Worktree cleanup",

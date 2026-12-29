@@ -527,6 +527,19 @@ included (about 0.3 GB).
 The server's package grows by 66 MB, from 2.87 to 2.93 GB with all that it needs; the tool's description adds 2,091 bytes to what an agent
 receives when it does not load its tools on demand, as Claude Code does.
 
+## Local plugins and Blender (LB6)
+
+[LB6](library.md#lb6--local-plugins-and-blender-3d-print-render-live-window), measured on 2026-12-29 on the owner's desktop
+(NixOS, RX 9070 XT, host Blender 5.3.1, zero bundling in `pluto-server`).
+
+| What | Figure |
+|---|---|
+| The server's test with the real Blender: what it can do tried in the sandbox, a `.3mf` of several materials, instances and text, a `.glb`, a `.png` of 320 × 180, the `.blend` guard and the refusals | 33 s, other work beside |
+| The same for the window, in `agent-headless --gpu`: open, look, take a picture, edit, save, refuse, close with a copy, open again | 13 s, and the 45 s of an endless edit that is stopped |
+| EEVEE 1080p in `bwrap` with `renderD*` alone (framing probes) | 3.6–5.1 s first frame, 0.34–1.2 s next (~1 GiB RAM) |
+| Added to the server's package | Pillow for the checks, and six small Python files; Blender is the computer's own |
+| What the tool `blender_live` and the words on Blender in `make_file` add to the list of tools that an agent receives | 949 bytes, from 69,809 to 70,758 |
+
 ## Alerts on the phone
 
 [PH3](mobile.md), on 2026-12-28, on the owner's desktop with other work beside: the packaged server of the branch

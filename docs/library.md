@@ -98,22 +98,17 @@ drew it, and says a plan's limit with who else can draw. [Its rules](rules/the-l
 
 ### LB6 — Local plugins and Blender (3D, print, render, live window)
 
-Framed on 2026-12-29 ([rules](rules/local-plugins.md), built before uwui).
+Built on 2026-12-29 ([rules](rules/local-plugins.md), [measures](measurements.md#local-plugins-and-blender-lb6)):
 
-- **Goal.** A small server-side local-plugin foundation with Settings → Plugins, and its first plugin: host Blender for
-  3D game objects (`.glb`), printable objects (`.3mf` from evaluated triangles), 3D still renders (`.png` under 3D), and
-  a Pluto-launched sandboxed Blender window for live co-editing.
-- **Out of scope.** Third-party plugin loading; arbitrary Python inside an already-open personal Blender window
-  ([ADR-0121](adr/0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md)); VSE and Grease Pencil; Blender
-  video (LB7); bundling Blender in `pluto-server`.
-- **Done when.** Settings → Plugins lists Blender's probed status, version, GPU/CPU backend and per-use defaults (read-only
-  host settings on the phone); the Library sheet offers an inline engine choice when two engines exist and snapshots it in
-  `.pluto/design.json`; sandboxed background Blender builds and checks `.glb`, `.3mf` and `.png` with zero network and
-  hash-guarded `.blend` preservation; "Open in Blender" opens a Vulkan window in `bwrap` with live inspection/edits,
-  in-memory backup before mutation and drag/Edit-Mode refusal; hosts without Blender pay zero idle work and degrade cleanly.
-- **Measured at framing.** Verified by real probes on Blender 5.3.1: EEVEE 1080p in `bwrap` with `renderD*` alone takes
-  3.6–5.1 s on the first frame and 0.34–1.2 s on the next (about 1 GiB RAM); Cycles HIP GPU with `/dev/kfd` needs an
-  address cap above 8 GiB; evaluated-triangle `.3mf` passes multi-material and modifier cases where `.glb` fails.
+- **Settings → Plugins** says what Blender the computer has and what it can render with, and sets its limits, its use of the
+  graphics card, its path and the engine that each use starts with. The phone shows it.
+- **Three uses of 3D with Blender**, chosen in the sheet's sentence: an object for a game (`.glb`), one for a printer
+  (`.3mf`) and a still render (`.png`), each checked by the server as the other engines' files are.
+- **"Open in Blender"**, on a design made with it: a window where the owner and the agent work on one scene. The agent
+  has a tool, `blender_live`: look, take a picture, edit, save.
+- **Out of scope**: loading a third party's plugin; Python in a Blender that the owner opened
+  ([ADR-0121](adr/0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md)); Blender's video editor and Grease
+  Pencil; Blender in the server's package.
 
 ### LB7 — Blender 3D video
 

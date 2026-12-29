@@ -41,6 +41,7 @@ fun PageView(page: Page) {
         Page.Made -> MadePage()
         Page.Memory -> MemoryPage()
         Page.Alerts -> AlertsPage()
+        Page.Plugins -> PluginsPage()
         Page.Licenses -> LicensesPage()
     }
 }

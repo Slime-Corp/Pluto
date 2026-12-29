@@ -275,6 +275,8 @@ pub struct App {
     pub(crate) mcp_sign_ins: crate::ui::chat::mcp_sign_in::McpSignIns,
     /// Settings → Tools: the MCP servers (`ui/tools_settings.rs`).
     pub(crate) tools: crate::ui::tools_settings::ToolsSettings,
+    /// Settings → Plugins: host local plugins such as Blender (`ui/plugins_settings.rs`).
+    pub(crate) plugins: crate::ui::plugins_settings::PluginsSettings,
     /// Groups, tags and snooze options, and the sidebar's rows (`ui/organize.rs`).
     pub(crate) organize: crate::ui::organize::Organize,
     pub(crate) deleted_threads: crate::ui::deleted_threads::DeletedThreads,
@@ -1142,6 +1144,7 @@ impl App {
             page: None,
             workflows: crate::ui::workflows::Workflows::read(&drafts),
             library: Default::default(),
+            plugins: Default::default(),
             remembered: Default::default(),
             bot: crate::ui::bot::Bot::read(
                 &read_ui_state(options.client_settings_path.as_deref())["botNotices"],
@@ -1418,6 +1421,7 @@ impl App {
             self.workflows_lost();
             self.bot_lost();
             self.library_lost();
+            self.plugins_lost();
             self.memory_lost();
             self.design_lost();
             self.pull_requests_lost();
@@ -2372,6 +2376,7 @@ impl App {
         self.workflows.forget_server();
         self.bot.forget_server();
         self.library.forget_server();
+        self.plugins.forget_server();
         self.remembered.forget_server();
         self.design_lost();
         self.toasts.forget_server();
@@ -2559,6 +2564,7 @@ impl eframe::App for App {
         self.watch_workflows();
         self.watch_bot(ui.ctx());
         self.watch_library(ui.ctx());
+        self.watch_plugins(ui.ctx());
         self.watch_memory(ui.ctx());
         self.watch_pull_requests(ui.ctx());
         self.watch_issues(ui.ctx());
@@ -2987,6 +2993,7 @@ impl App {
             || self.workflows_result(&key, &result)
             || self.bot_result(&key, &result)
             || self.library_result(&key, &result)
+            || self.plugins_result(&key, &result)
             || self.memory_result(&key, &result)
             || self.pull_request_result(&key, &result)
             || self.issue_result(&key, &result)

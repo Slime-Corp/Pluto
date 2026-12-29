@@ -313,6 +313,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
   A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
   took back meanwhile (read in the code, not tried).
+- Local plugins ([LB6](library.md#lb6--local-plugins-and-blender-3d-print-render-live-window)): the whole Wayland socket
+  is given to Blender's window, so that an agent's code in it can ask the compositor for what it lets any program have,
+  the clipboard or a picture of the screen where it allows them. A socket of the `security-context` protocol would close
+  this. The window was tried under `agent-headless`, where no systemd scope opens: its limits of memory there are the
+  processes' own.
 - The Library's images ([LB3](library.md#lb3--images)). Grok Build is not offered: its drawing was not tried, and its terms say
   neither that images are in the plan nor how they count; they ask that its images name it. Of Antigravity, one model was
   tried, Gemini Neon; the others are offered on what its documentation says. That its images have run out is read in the words of

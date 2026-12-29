@@ -31,6 +31,8 @@ pub struct Sheet {
     look: Option<String>,
     /// The option taken for each choice of a kind, by the ids of both.
     choices: BTreeMap<(String, String), String>,
+    /// The engine taken for each `(kind_id, size_id)` when a use has two engines.
+    engines: BTreeMap<(String, String), String>,
     /// Who draws, once somebody was chosen.
     drawer: Option<ModelSelection>,
     /// What was asked last, and the id it was asked under.
@@ -58,6 +60,8 @@ pub struct Look {
 pub enum Word {
     Size,
     Look,
+    /// Engine chosen for this use when local plugins offer two or more engines.
+    Engine,
     /// One of the kind's own choices, by its id.
     Choice(String),
     /// Who draws. It stands beside the sentence, with its settings.
@@ -160,6 +164,16 @@ impl Sheet {
         chosen.or_else(|| asks.options.first())
     }
 
+    /// The engine taken for the active size of `kind`: the first (Settings default) when unset.
+    fn engine<'a>(&self, kind: &'a Kind) -> Option<&'a Named> {
+        let size = self.size(kind)?;
+        let chosen = self.engines.get(&(kind.id.clone(), size.id.clone()));
+        size.engines
+            .iter()
+            .find(|engine| Some(&engine.id) == chosen)
+            .or_else(|| size.engines.first())
+    }
+
     /// The sheet that `kind` is drawn on, at the size chosen.
     pub fn shape(&self, state: &State, kind: &Kind) -> Shape {
         let size = self.size(kind).and_then(|size| size.shape.as_ref());
@@ -229,6 +243,13 @@ impl Sheet {
                 pieces.extend(self.piece(offer, word));
             }
         }
+        if self.size(kind).is_some_and(|size| size.engines.len() > 1)
+            && !pieces.iter().any(|piece| piece.word == Some(Word::Engine))
+            && let Some(engine) = self.piece(offer, Word::Engine)
+        {
+            pieces.push(plain(", using ".into()));
+            pieces.push(engine);
+        }
         pieces
     }
 
@@ -258,6 +279,7 @@ impl Sheet {
                 let look = self.look(offer.looks);
                 look.map_or(OWN_LOOK, |look| &look.name).to_owned()
             }
+            Word::Engine => self.engine(kind)?.name.clone(),
             Word::Choice(id) => self.option(kind, kind.asks(id)?)?.name.clone(),
             Word::Drawer => {
                 let drawer = self.drawer(offer)?;
@@ -286,6 +308,7 @@ impl Sheet {
             Word::Size if kind.sizes.iter().any(|size| size.shape.is_some()) => Some("Its form"),
             Word::Size => Some("What it is for"),
             Word::Look => Some("Its look"),
+            Word::Engine => Some("Engine"),
             Word::Choice(id) => kind.asks(id).map(|asks| asks.name.as_str()),
             Word::Drawer => Some("Who draws it"),
             Word::Setting(id) => {
@@ -320,6 +343,16 @@ impl Sheet {
                 let others = offer.looks.iter();
                 let others = others.map(|look| choice(&look.name, Some(look) == chosen));
                 std::iter::once(own).chain(others).collect()
+            }
+            Word::Engine => {
+                let Some(size) = self.size(kind) else {
+                    return Vec::new();
+                };
+                let chosen = self.engine(kind);
+                size.engines
+                    .iter()
+                    .map(|engine| choice(&engine.name, Some(engine) == chosen))
+                    .collect()
             }
             Word::Choice(id) => {
                 let Some(asks) = kind.asks(id) else {
@@ -379,6 +412,14 @@ impl Sheet {
                 let look = look.and_then(|place| offer.looks.get(place));
                 self.look = look.map(|look| look.project.clone());
             }
+            Word::Engine => {
+                if let Some(size) = self.size(kind)
+                    && let Some(engine) = size.engines.get(place)
+                {
+                    self.engines
+                        .insert((kind.id.clone(), size.id.clone()), engine.id.clone());
+                }
+            }
             Word::Choice(id) => {
                 let option = kind.asks(id).and_then(|asks| asks.options.get(place));
                 if let Some(option) = option {
@@ -416,6 +457,9 @@ impl Sheet {
         });
         if let Some(size) = self.size(kind) {
             wanted["sizeId"] = json!(size.id);
+        }
+        if let Some(engine) = self.engine(kind) {
+            wanted["engine"] = json!(engine.id);
         }
         if let Some(look) = self.look(offer.looks) {
             wanted["lookProjectId"] = json!(look.project);
@@ -478,7 +522,7 @@ impl Prepared {
 mod tests {
     use std::sync::LazyLock;
 
-    use super::super::testing::{state, with_images};
+    use super::super::testing::{state, told, with_images};
     use super::*;
     use crate::timeline::parse_time;
 
@@ -784,5 +828,72 @@ mod tests {
         };
         assert_eq!(sheet.drawing(website), []);
         assert!(sheet.prepare(website, "", None).get("drawer").is_none());
+    }
+
+    #[test]
+    fn a_use_with_two_engines_shows_inline_engine_choice_and_prepares_it() {
+        let mut raw = told();
+        raw["row"].as_array_mut().expect("row").push(json!({
+            "id": "three",
+            "name": "3D",
+            "called": "A 3D object",
+            "shape": "wide",
+            "hint": "A lamp",
+            "rule": "",
+            "own": false,
+            "sizes": [
+                {"id": "on-a-page", "name": "a page"},
+                {"id": "a-game", "name": "a game", "engines": [
+                    {"id": "threejs", "name": "three.js"},
+                    {"id": "blender", "name": "Blender"}
+                ]},
+                {"id": "a-render", "name": "a 3D render", "engines": [
+                    {"id": "blender", "name": "Blender"}
+                ]}
+            ]
+        }));
+        let state = State::read(&raw).expect("state");
+        let three = state.kind("three").expect("three");
+        let mut sheet = Sheet::default();
+        sheet.turn_to("three");
+
+        // 0 engines ("a page") -> no engine word.
+        assert_eq!(
+            said(&sheet, three, &[]),
+            "A 3D object for a page, with its own look"
+        );
+        assert!(
+            sheet
+                .prepare(offer(three, &[]), "Lamp", None)
+                .get("engine")
+                .is_none()
+        );
+
+        // 2 engines ("a game") -> inline choice pre-filled from server's default (first).
+        sheet.choose(offer(three, &[]), &Word::Size, 1);
+        assert_eq!(
+            said(&sheet, three, &[]),
+            "A 3D object for a game, with its own look, using three.js"
+        );
+        sheet.choose(offer(three, &[]), &Word::Engine, 1);
+        assert_eq!(
+            said(&sheet, three, &[]),
+            "A 3D object for a game, with its own look, using Blender"
+        );
+        assert_eq!(
+            sheet.prepare(offer(three, &[]), "Lamp", None)["engine"],
+            json!("blender")
+        );
+
+        // 1 engine ("a 3D render") -> no picker clutter, still sends engine="blender".
+        sheet.choose(offer(three, &[]), &Word::Size, 2);
+        assert_eq!(
+            said(&sheet, three, &[]),
+            "A 3D object for a 3D render, with its own look"
+        );
+        assert_eq!(
+            sheet.prepare(offer(three, &[]), "Lamp", None)["engine"],
+            json!("blender")
+        );
     }
 }

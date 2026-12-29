@@ -1,50 +1,46 @@
 # Local plugins
 
-Concerns: `frozen/crates/pluto-core/src/library_kinds.rs`, `frozen/src/ui/library.rs`, `frozen/src/ui/settings.rs`,
-`docs/library.md`
+Concerns: `frozen/crates/pluto-core/src/local_plugins.rs`, `frozen/crates/pluto-core/src/library_kinds.rs`,
+`frozen/crates/pluto-core/src/library_kinds/sheet.rs`, `frozen/crates/pluto-ffi/src/plugins.rs`,
+`frozen/src/ui/plugins_settings.rs`, `frozen/src/ui/plugins_settings/`, `frozen/src/ui/design.rs`,
+`frozen/src/ui/library.rs`, `frozen/src/ui/settings.rs`,
+`android/app/src/main/kotlin/app/pluto/mobile/ui/Plugins.kt`, `docs/library.md`
 
-Host programs that `pluto-server` drives beside its built-in tools (Blender first, then SlimeEngine and any other local
-program the owner uses). Framed on 2026-12-29; nothing is built yet.
+Programs of the server's computer that `pluto-server` drives beside its own tools: Blender first, then SlimeEngine and any
+other that the owner uses. How the server does it, its limits and its tests are in its `PLUTO.md`, *Local plugins*.
+
+- **One small foundation on the server** (owner). Its plugins are built in and show under Settings → Plugins; nothing loads
+  another's code ([ADR-0074](../adr/0074-what-pluto-loads-and-the-trust-gate.md)). Refused: an open marketplace, and a
+  bare choice of engine in the Library, which leaves SlimeEngine without a home.
+- **Looked for on demand, never polled.** A computer without the program pays nothing and is offered nothing. What it can do
+  is tried in the sandbox that the work itself has, and kept until the program or a setting changes, or the owner asks again.
+- **Blender stays out of the server's package** (owner). It is the computer's own, not a Flatpak nor a Snap, whose sandbox
+  would stand in the way of Pluto's; in the versions tested (4.2 to 5.x), on 8 GiB of memory at least.
+- **Blender has no reach.** Wherever it runs for Pluto it has no network and no home folder, and does not run the scripts that a
+  `.blend` carries. For a file, it reads the design and writes in a folder of its own, within limits. The graphics card is
+  the owner's to allow; without it the processor renders, and both the file's notes and the settings say so.
+- **An agent only builds the scene.** The export, the render and the checks are the server's code, on a copy: a script cannot
+  put forward a file of its own as Blender's. An object for a printer is made of the triangles that Blender would render,
+  not of a `.glb`, which opens a mesh of several materials and shows the cutters that were hidden.
+- **The window is one that Pluto opens** (owner), from "Open in Blender" on a design made with Blender. Only that design's
+  folder and the screen are within its reach, and nothing is added to the owner's own Blender. An agent's edit waits while the owner
+  drags or is in Edit Mode, has a time limit, and is undone in one step. Refused: Python in a Blender that
+  the owner opened ([ADR-0121](../adr/0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md)), and an add-on
+  of named actions, which limits the modelling and breaks from a version to the next.
+- **What a window answers is data.** An agent's code runs in the same Blender as the script that answers for it: the server
+  follows no path that comes from there, and checks a picture before it passes it on.
+- **The Python script is the source, the `.blend` is made from it.** Git and [the versions](what-agents-made.md) leave out the
+  `.blend`, too heavy for them. The owner's work in one is never lost: it is copied out of the design before a file replaces it, before an
+  agent's first edit, and when Pluto closes a window. The copies are the server's, the last twenty of them.
+- **Settings for the default, the Library's sentence for a choice** (owner). Each use starts with the engine that the
+  settings name; the sentence offers the others where there are several. The design's profile keeps the one that was chosen. When it is gone
+  or turned off, the design refuses: no other engine takes its place unasked. The phone shows the plugins and changes
+  nothing of them, but offers the same choice in the sentence.
+- **A 3D render is under 3D, not under Image.** Blender computes it, no model drew it: it names none, and stays apart
+  from [the images that agents draw](the-librarys-images.md).
 
 ## Not built yet
 
-- **One small local-plugin foundation on the server** (owner, LB6). Built-in modules only, surfaced under Settings →
-  Plugins; no third-party extension loader ([ADR-0074](../adr/0074-what-pluto-loads-and-the-trust-gate.md)). Refused: an
-  open plugin marketplace, and a bare Library engine picker that leaves no home for SlimeEngine.
-- **Detected on demand, never polled** (LB6). A machine without a plugin's program pays zero wake-ups and never sees a
-  broken option. Hardware probes (GPU render node, compute backend) run inside the same sandbox as the work itself,
-  cached by binary path and version, refreshed only when asked.
-- **Blender stays out of the server's package** (owner, LB6). The server drives the host's native Blender (not Flatpak
-  or Snap), records its exact version and capabilities, and refuses versions outside the tested range.
-- **Sandboxed background runs for Library files** (LB6). Blender runs with `--factory-startup --disable-autoexec
-  -noaudio --python-exit-code 1` inside `bwrap --unshare-all` (no network, no full host `/etc`, design folder read-only,
-  one writable run folder, bounded memory, threads and file size). GPU access (only the needed `renderD*` node for
-  EEVEE; plus `/dev/kfd` with a raised address limit for Cycles HIP) is opt-in and degrades cleanly to CPU or refusal
-  when `PrivateDevices` hides the card or host RAM is under 8 GiB.
-- **Live Blender runs in a Pluto-launched sandboxed window** (owner, LB6). "Open in Blender" launches a real Vulkan
-  window inside `bwrap` with an injected bridge script — no add-on installed in the owner's Blender preferences, no
-  network, no access to the home folder, only the design folder reachable. The bridge refuses edits while the owner
-  drags or is in Edit Mode, saves an in-memory backup (`save_as_mainfile(copy=True)`) before an agent's first mutation,
-  and wraps each agent step cleanly. Refused: arbitrary Python in an already-open personal Blender window (forbidden by
-  [ADR-0121](../adr/0121-an-agent-acts-on-the-owners-desktop-under-a-lasting-leave.md)), and a named-actions-only add-on
-  that limits modelling power and breaks across Blender releases.
-- **Independent checks stay the server's** (LB6). Every `.glb`, `.3mf`, `.png` render and video from Blender is verified
-  on a copy by the server's own checkers ([LB4](../library.md#lb4--files-that-serve-elsewhere)). Printable `.3mf` reads
-  Blender's evaluated triangles directly rather than converting through `.glb` (which splits multi-material meshes into
-  open parts and leaks modifiers); video compares pixel hashes rather than PNG file bytes (Blender writes timestamps in
-  PNG metadata).
-- **`.py` is the versioned source; `.blend` is a hash-guarded derived file** (LB6). `.blend`, `.blend1` and `.blend@`
-  stay out of Git and LB2's versions so large binaries do not bloat checkpoints. Before regenerating a `.blend`, the
-  server checks its hash: if the owner edited it by hand, it copies it to a backup outside the design folder and never
-  overwrites it silently. Opening a `.blend` outside the sandbox passes `-Y` (autoexec off).
-- **Defaults in Settings → Plugins, quick choice in the Library sentence** (owner, LB6). Per-use defaults and host
-  settings live in a versioned server file (unreadable and newer files preserved, as `kinds.json`). When a use has two
-  available engines, the Library sheet shows a short inline choice in its sentence, pre-filled from Settings.
-  `.pluto/design.json` stays at version 1 and snapshots the chosen engine; if that engine later vanishes on the host, the
-  design refuses rather than silently switching engines. The phone shows host settings read-only and keeps engine choice
-  when starting a design.
-- **3D still renders live under 3D, not Image** (LB6). A deterministic local Blender `.png` render carries no AI model
-  attribution and stays separate from [the Library's drawn images](the-librarys-images.md).
 - **Blender 3D video comes after 3D** (owner, LB7). Web motion stays the default for 2D and UI; Blender covers 3D scenes
   rendered with EEVEE or Cycles (not VSE or Grease Pencil in v1) under an explicit frame and time budget checked before
-  rendering starts.
+  rendering starts, comparing pixel hashes rather than PNG file bytes.

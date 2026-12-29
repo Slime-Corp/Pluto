@@ -84,6 +84,8 @@ pub(crate) struct DesignState {
     shown: bool,
     /// Workspaces known to be design projects or not (`None` while asked).
     projects: HashMap<String, Option<Option<Made>>>,
+    /// Those of them that are made with Blender.
+    blender: HashSet<String>,
     /// Threads already opened in the studio layout once.
     studio_threads: HashSet<String>,
     /// The studio's chat width, as the user dragged it (0 until then).
@@ -288,6 +290,10 @@ impl App {
             .insert(cwd.to_owned(), Some(Some(Made::Pages)));
     }
 
+    pub(crate) fn is_blender_design(&self, cwd: &str) -> bool {
+        self.design.blender.contains(cwd)
+    }
+
     /// Whether the open thread works in a design project, asking the server
     /// for the workspace's profile the first time.
     pub(crate) fn studio_active(&mut self) -> bool {
@@ -338,10 +344,12 @@ impl App {
     /// The design requests' answers; true when `key` was one of them.
     pub(crate) fn design_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
         if let Some(cwd) = key.strip_prefix("design-profile:") {
-            let made = result
-                .as_ref()
-                .ok()
-                .and_then(|value| pluto_core::library_drawn::made(value["contents"].as_str()?));
+            let profile = result.as_ref().ok();
+            let profile = profile.and_then(|value| value["contents"].as_str());
+            let made = profile.and_then(pluto_core::library_drawn::made);
+            if profile.is_some_and(pluto_core::local_plugins::is_made_with_blender) {
+                self.design.blender.insert(cwd.to_owned());
+            }
             self.design.projects.insert(cwd.to_owned(), Some(made));
             return true;
         }
@@ -396,7 +404,11 @@ impl App {
             .and_then(|id| pages.iter().position(|p| &p.attachment_id == id))
             .or_else(|| pages.len().checked_sub(1));
         let Some(current) = current else {
-            empty_state(ui, body);
+            let bottom = empty_state(ui, body);
+            if let Some(window) = self.design_window() {
+                let at = Pos2::new(body.center().x, bottom + 16.0);
+                self.design_window_button(ui, at, &window);
+            }
             return;
         };
         let page = pages[current].clone();
@@ -505,6 +517,10 @@ impl App {
         let reload = button(&mut right);
         let pin = button(&mut right);
         let comment = button(&mut right);
+        if let Some(window) = self.design_window() {
+            let place = button(&mut right);
+            self.design_window_icon(ui, place, &window);
+        }
         right -= 6.0;
         let width_buttons: Vec<(Width, &str, &str, Rect)> = Width::ALL
             .iter()
@@ -950,8 +966,8 @@ impl App {
     }
 }
 
-/// No page yet: the palette, a title and what shows here.
-fn empty_state(ui: &Ui, body: Rect) {
+/// No page yet: the palette, a title and what shows here. Returns where the words end.
+fn empty_state(ui: &Ui, body: Rect) -> f32 {
     let center = body.center();
     let media = Rect::from_center_size(Pos2::new(center.x, center.y - 48.0), Vec2::splat(36.0));
     ui.painter().rect(
@@ -981,11 +997,11 @@ fn empty_state(ui: &Ui, body: Rect) {
     job.wrap.max_width = 340.0f32.min(body.width() - 48.0);
     job.halign = egui::Align::Center;
     let galley = ui.fonts_mut(|f| f.layout_job(job));
-    ui.painter().galley(
-        Pos2::new(center.x, media.bottom() + 20.0 + 24.0 + 4.0),
-        galley,
-        theme::muted_foreground(),
-    );
+    let top = media.bottom() + 20.0 + 24.0 + 4.0;
+    let bottom = top + galley.size().y;
+    ui.painter()
+        .galley(Pos2::new(center.x, top), galley, theme::muted_foreground());
+    bottom
 }
 
 /// An `element` context record (`ElementContextRecord`) for an element

@@ -166,6 +166,8 @@ pub struct Session {
     tasks_streaming: bool,
     /// The kinds of things to draw, and the design being asked for (`library.rs`).
     pub library: crate::library::Library,
+    /// Read-only view of the server's local plugins (`plugins.rs`).
+    pub plugins: crate::plugins::Plugins,
     /// What agents made (`library_made.rs`).
     pub made: crate::library_made::Things,
     pub prefs: Prefs,
@@ -236,6 +238,7 @@ impl Session {
             tasks: None,
             tasks_streaming: false,
             library: Default::default(),
+            plugins: Default::default(),
             made: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
@@ -710,6 +713,7 @@ impl Session {
                         });
                     }
                     crate::library::connected(self);
+                    crate::plugins::connected(self);
                     crate::remembered::connected(self);
                     crate::library_made::connected(self);
                     self.open_last_place();
@@ -1345,6 +1349,7 @@ impl Session {
             || crate::memory::answered(self, &key, &result)
             || crate::remembered::answered(self, &key, &result)
             || crate::library::answered(self, &key, &result)
+            || crate::plugins::answered(self, &key, &result)
         {
             return;
         }
