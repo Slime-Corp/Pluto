@@ -541,6 +541,48 @@ and `--memory=5 --learn`, two minutes: each of the three read its finished chat 
   2.8, 2.4 and 4.3 ms without the line, 2.8, 2.7 and 4.3 ms with it; an answer that streams there, 0.46, 0.43 and 0.43 ms
   without, 0.29, 0.28 and 0.46 ms with it (medians). One line on screen costs about 3.5 µs a frame.
 
+## Research
+
+[CH5](chat.md#ch5--research-whose-quotes-are-checked-done), on 2026-12-29, on the owner's desktop, other sessions building beside.
+
+**With Claude Code, Codex and OpenCode on the fake model**, each the same: a plan of three steps is corrected to two and started twice,
+the client closes, another comes back once the report is there. The page quoted is a saved one, at a public address that only the
+sandbox has:
+
+| Quote | Said |
+|---|---|
+| Right, across tags, a note's mark and a soft hyphen | found |
+| A figure changed, 48.2% to 42.8% | not found |
+| Two pieces with `[…]` between | found, with words left out |
+| A sentence that the page does not hold | not found |
+| A page that answers 404 | the page could not be read: an error (404) |
+| An address that nobody gave | waits; asked of nobody until the owner agrees, then found |
+
+- One research was started, not two; two pages were asked for before the owner agreed. The report is in the Library with two versions.
+- **What it adds to a chat's first message**: 400 tokens for Claude Code, 361 for Codex, 441 for OpenCode. With 200 memories, 5,562,
+  5,299 and 4,707: under the 5,000 tokens, the memory's 1,200 or so apart. The guard and the reading of a finished chat hold as before.
+
+**On 200 real pages**, the documentation of programs, whose sentences another program took out:
+
+| Quote | Of | Found | Found, cut | Not found |
+|---|---|---|---|---|
+| A sentence as it is | 800 | 800 | | |
+| A word changed | 800 | | | 800 |
+| A figure changed | 138 | | | 138 |
+| A word left out in silence | 800 | 9 | | 791 |
+| A cut that is said | 800 | 8 | 785 | 7 |
+| A sentence of another page | 200 | 1 | | 199 |
+
+- The nine left out in silence are signs without a letter (`←`, `'_`), or a word that the page has elsewhere without; the one of
+  another page is on both; the seven cuts not found keep a piece too short to be looked for.
+- To read a page's words takes 12 ms, 270 ms for the longest; to look for a quote, 0.03 ms.
+- **A page of 3 MB made to be slow**: the server answers others after 150 ms at most, for it reads the page in
+  pieces, and gives it up after the 20 seconds that a page has.
+- **To lay a report out**, in a process apart: 0.2 s and 72 MB. One of 28,000 characters made to take gigabytes, a table of 5,000
+  columns, ends at the 256 MB that the process may have, and the server goes on.
+
+How: `scripts/chat-agents.mjs <agent> --research`, half a minute for each agent; the pages by a throwaway script over `/nix/store`.
+
 ## The Bot
 
 [BT1](bot.md), on 2026-12-27, on the owner's desktop: the release client and the packaged server of the branch

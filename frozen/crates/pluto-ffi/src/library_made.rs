@@ -512,6 +512,29 @@ impl Open {
     }
 }
 
+fn open(session: &mut Session, hub: &Arc<Hub>, made: Option<Made>, folder: String) {
+    let restored = session.made.calls.values().filter_map(|call| match call {
+        Call::Restore { id, .. } => Some(id),
+        _ => None,
+    });
+    let restored: Vec<&String> = restored.collect();
+    session.made.open = made.map(|made| Open {
+        busy: restored.contains(&&made.id).then_some(RESTORING),
+        made,
+        whole: None,
+        whole_of: None,
+        versions: None,
+        failure: None,
+        version: None,
+        file: None,
+        folder: PathBuf::from(folder),
+        notes: Vec::new(),
+    });
+    session.made.page = None;
+    session.made.file = None;
+    read_open(session, Some(hub));
+}
+
 #[uniffi::export]
 impl Core {
     /// A page of what was made shows, or shows no more.
@@ -606,25 +629,16 @@ impl Core {
     pub fn open_made(&self, id: String, folder: String) {
         self.update(|app, hub| {
             let session = &mut app.session;
-            let restores =
-                |call: &Call| matches!(call, Call::Restore { id: restored, .. } if *restored == id);
-            let is_restoring = session.made.calls.values().any(restores);
             let made = session.made.shelf.made().iter().find(|made| made.id == id);
-            session.made.open = made.cloned().map(|made| Open {
-                made,
-                whole: None,
-                whole_of: None,
-                versions: None,
-                failure: None,
-                version: None,
-                file: None,
-                busy: is_restoring.then_some(RESTORING),
-                folder: PathBuf::from(folder),
-                notes: Vec::new(),
-            });
-            session.made.page = None;
-            session.made.file = None;
-            read_open(session, Some(hub));
+            open(session, hub, made.cloned(), folder);
+        });
+    }
+
+    /// The same for a page that is known by its id alone, as the report of a research.
+    pub fn open_made_page(&self, id: String, folder: String) {
+        self.update(|app, hub| {
+            let made = Made::page(id, String::new());
+            open(&mut app.session, hub, Some(made), folder);
         });
     }
 

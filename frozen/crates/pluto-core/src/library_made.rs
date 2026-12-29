@@ -97,6 +97,23 @@ pub struct Made {
 }
 
 impl Made {
+    /// A page that a conversation published, known by its id alone until the server tells it.
+    pub fn page(id: String, title: String) -> Self {
+        Self {
+            id,
+            is_design: false,
+            title,
+            kind: None,
+            file_type: FileType::Page,
+            at: None,
+            project: None,
+            project_title: None,
+            thread: None,
+            thread_title: None,
+            picture: None,
+        }
+    }
+
     /// `None` for one that nothing could be asked about.
     fn read(value: &Value) -> Option<Self> {
         let line = |name: &str| filled(&value[name]).map(|text| one_line(&text));
