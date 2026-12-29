@@ -37,6 +37,8 @@ sealed interface Page {
     data object Made : Page
     /** Personalization: custom instructions and memory. */
     data object Memory : Page
+    /** The alerts that reach the phone, and those that did not. */
+    data object Alerts : Page
     data object Licenses : Page
 }
 
@@ -263,5 +265,6 @@ class Nav(private val model: Model) {
         app.pluto.mobile.ui.clearImages()
         app.pluto.mobile.ui.clearFavicons()
         core.disconnect()
+        model.work { model.push.stop() }
     }
 }

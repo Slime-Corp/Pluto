@@ -128,7 +128,8 @@ The APK is signed with Gradle's debug key, for installing by hand.
 `nix develop .#emulator` provides a headless x86_64 emulator (the computer's
 loopback is `10.0.2.2` there); a debug build opens a demo session from a
 JSON file (`adb shell am start … --es demo demo.json`, the file in the app's
-files) to look at the timeline without a server.
+files) to look at the timeline without a server. It also stands for the phone's push app, with
+`scripts/fake-push-service.mjs` on the computer: alerts are tried whole, and none leaves the machine.
 
 Wired to the server: the connection screen (plain http for private and
 Tailscale addresses only, https through Android's root certificates (not yet
@@ -176,12 +177,17 @@ JPEG of at most 3072 px), other files up to 50 MiB are uploaded when
 attached (`attachments.createUploadUrl`) and sent by id; a refused message
 brings its attachments back with its text.
 
-Thread notifications (Settings → Notifications) tell when a thread
-finishes, fails, or needs an answer while Pluto is in the background; a
-foreground service keeps the connection open meanwhile (the phone may have
-no push service), and a row asks Android to lift the battery limits that
-would close it. The service starts again with the phone, and tells what happened while Pluto was
-stopped. Tapping one opens its thread.
+Alerts (Settings → Alerts) reach the phone whether or not Pluto runs: the server encrypts them and
+pushes them through an app of the phone that receives for the others, ntfy or Sunup (UnifiedPush).
+A command shown whole is approved from the notification, a request declined or answered, a finished
+thread sent a message; that needs the phone to reach the computer, and what could not leave says so.
+The page tests them, counts those of the week, and Pluto names at its opening those that never came.
+A chat alerts once its switch is on (its menu). [What holds](docs/rules/phone-alerts.md).
+
+Without such an app, "Stay connected for notifications" tells the same while Pluto is in the
+background: a foreground service keeps the connection open meanwhile, and a row asks Android to lift
+the battery limits that would close it. The service starts again with the phone, and tells what
+happened while Pluto was stopped. Tapping a notification opens its thread.
 
 Not wired yet: chat projects' own memories, creating the chat space from the phone, the "ask" line of Needs
 you, snoozed threads, published pages and MCP apps in the

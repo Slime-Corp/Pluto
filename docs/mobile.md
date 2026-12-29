@@ -4,7 +4,7 @@ What Pluto's Android app must do, and in which order it is built. What it looks 
 [The phone's interface](mobile-interface.md). The status is in the [plan](PLAN.md); why is in:
 
 - [ADR-0117](adr/0117-how-the-phone-reaches-the-computer.md): reaching the computer from outside;
-- [ADR-0118](adr/0118-the-phones-notifications-are-pushed.md): notifications;
+- [How the phone is alerted](rules/phone-alerts.md): notifications;
 - [ADR-0119](adr/0119-what-the-phone-gains-before-uwui.md): what is built in today's app, what
   waits, and the order;
 - [ADR-0018](adr/0018-the-markets-features-and-the-triage.md): the whole of what the app is to
@@ -137,18 +137,13 @@ A session is one agent's work on one milestone; the sizes are rough.
 - **Measured.** From opening to connected, at home and on a mobile network; from Wi-Fi to mobile without
   losing the thread; the app's size; a stranger's key refused; `pluto-link` at rest.
 
-### PH3 — Alerts that arrive (2 sessions, server and app)
+### PH3 — Alerts that arrive (server and app)
 
-- **Delivers.** [ADR-0118](adr/0118-the-phones-notifications-are-pushed.md): the server's package that
-  pushes, encrypted, on T3's own events; the desk's presence, the delay, the switch on each chat;
-  Approve, Decline and a reply from the notification; the last lines of an answer in it; the alerts that
-  never came named at the next opening; a test button. The kept connection leaves the app.
-- **Touches.** A package of Pluto's on the server with one marked line; `pluto-ffi`'s `notices.rs`,
-  `Notifications.kt`, `ConnectionService.kt`.
-- **Waits** for A3; for PH2 to answer from outside.
-- **Measured.** On the owner's phone: alerts sent and received over a week, their delay, the battery with
-  and without. On the bench: the push service down, the phone away for a day, an alert answered on the
-  desktop first.
+- **Built** on 2026-12-28, server, core, app and desktop; [what holds](rules/phone-alerts.md), and
+  [the figures](measurements.md#alerts-on-the-phone). Tried whole on an emulator, against a push service of the bench's
+  own: never through a real one, nor on a phone.
+- **Left, the owner's**: the server switched to `pluto-next`, then [the week of alerts](#checked-by-hand). If it passes,
+  the kept connection leaves the app (`ConnectionService.kt`, `StartReceiver`, what `notices.rs` posts), and its setting.
 
 ### PH4 — Read and prepared without the computer (2 to 3 sessions, core and app)
 
@@ -178,8 +173,8 @@ memories, research) comes with [CH3 to CH5](chat.md#what-the-chat-asks-of-the-ph
 
 ## Order
 
-PH1, done. PH3 comes now, before the [Bot](PLAN.md#the-chat-the-bot-and-the-library) that needs it: until PH2, an alert is answered
-only where the phone reaches the computer. The others come after uwui, in an order asked again then.
+PH1 and PH3, done, but for PH3's week on the owner's phone. The [Bot](PLAN.md#the-chat-the-bot-and-the-library) needs it: until PH2,
+an alert is answered only where the phone reaches the computer. The others come after uwui, in an order asked again then.
 
 ## What a client on uwui keeps
 
@@ -209,5 +204,9 @@ What no emulator tells, for the owner:
    an hour of sleep? Its ticket opens the server's port to who holds it: it is ended after the trial.
 2. **After an update**: a restart of the phone, then an agent's request with Pluto never opened.
 3. **A night** with notifications on: the battery used, and a request made at the end of it.
-4. The feel: the thread that follows its end, the keyboard, one hand.
-5. The pairing code read by a real camera ([debt](debt.md)).
+4. **The week of alerts**, once the server runs `pluto-next`. Install ntfy (or Sunup) on the phone, open it once, and lift
+   its battery limits in Android; in Pluto, Settings → Alerts, turn them on, then *Send a test*. A real request, the phone
+   locked: approve it from the notification. Seven days after, the same page gives what was sent, what came, and how
+   late: note the figures, and the battery used by ntfy and by Pluto. One alert in a hundred lost comes back as a question.
+5. The feel: the thread that follows its end, the keyboard, one hand.
+6. The pairing code read by a real camera ([debt](debt.md)).

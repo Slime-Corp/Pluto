@@ -882,6 +882,7 @@ impl App {
             browse: _,
             thread_menu: _,
             last_visited: _,
+            at_desk: _,
             visited_turn,
             project_scope: _,
             scope_menu: _,

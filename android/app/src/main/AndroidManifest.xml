@@ -22,6 +22,12 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- The applications that receive pushes for the others (PushReceiver.kt). -->
+    <queries>
+        <intent>
+            <action android:name="org.unifiedpush.android.distributor.REGISTER" />
+        </intent>
+    </queries>
     <application
         android:name=".PlutoApplication"
         android:label="Pluto"
@@ -52,6 +58,31 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the connection to the user's own Pluto server open to notify thread events; the phone has no push service." />
+        </service>
+        <!-- An answer given from a notification. -->
+        <service
+            android:name=".AnswerService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+        <!-- UnifiedPush: the application that receives for Pluto is another one, so both are open;
+             the receiver heeds only who knows its token. -->
+        <receiver
+            android:name=".PushReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT" />
+                <action android:name="org.unifiedpush.android.connector.MESSAGE" />
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED" />
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
+                <action android:name="org.unifiedpush.android.connector.TEMP_UNAVAILABLE" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".RaisedService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.RAISE_TO_FOREGROUND" />
+            </intent-filter>
         </service>
         <receiver
             android:name=".StartReceiver"
