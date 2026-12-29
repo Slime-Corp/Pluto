@@ -83,7 +83,7 @@ private fun Direction(one: MadeDirection, place: Int, free: Boolean) {
     Column(Modifier.width(220.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val shape = RoundedCornerShape(16.dp)
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1.6f).card(P.surface, shape).clip(shape).tap { core.showDirection(place.toUInt()) },
+            Modifier.fillMaxWidth().aspectRatio(1.6f).card(P.surface, shape).clip(shape).tap(name = "Open ${one.name}") { core.showDirection(place.toUInt()) },
             contentAlignment = Alignment.Center,
         ) {
             val open = remember(LocalModel.current.revision) { core.madeOpen()?.row?.id }
@@ -91,7 +91,7 @@ private fun Direction(one: MadeDirection, place: Int, free: Boolean) {
                 rememberImage("made:still:$open:$place:${one.name}:$name", one.name) { core.directionPicture(place.toUInt()) }
             }
             if (picture == null) Icon("panels-top-left", P.icon)
-            else Image(picture.bitmap, "Open ${one.name}", Modifier.fillMaxSize(), alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
+            else Image(picture.bitmap, null, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
         }
         T(one.name, 16f, weight = FontWeight.Medium, lines = 1)
         one.about?.let { T(it, 13f, P.muted, lines = 3, line = 1.4f) }
@@ -196,8 +196,8 @@ fun MadePairPage() {
                     else if (picture == null) LoadingNote()
                     else Image(
                         picture.bitmap,
-                        name,
-                        Modifier.fillMaxWidth().aspectRatio(picture.bitmap.width.toFloat() / picture.bitmap.height).tap { model.viewer = picture },
+                        null,
+                        Modifier.fillMaxWidth().aspectRatio(picture.bitmap.width.toFloat() / picture.bitmap.height).tap(name = "Open $name") { model.viewer = picture },
                         contentScale = ContentScale.Fit,
                     )
                 }
