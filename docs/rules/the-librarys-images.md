@@ -27,13 +27,8 @@ server's half is in its own repository, whose `PLUTO.md` lists it. What holds fo
   folder itself would else become an image's agent. A page asked where images are drawn does the same.
 - **The server keeps the image**, in the design's folder, before the turn ends: the agent's own copy is in a folder that it may empty.
   A name is never used twice, even after the thread is taken back: the clients keep a picture under its name.
-- **The image says who drew it** (owner), where it shows.
+- **The image says who drew it** (owner), where it shows: in its thread, and beside its file in [the list of what was made](what-agents-made.md).
 - **A limit is said as the plan says it, with when it ends and who else can draw** (owner). One whose end has passed holds no more, though
   the server did not say so yet. Who has nothing left can still be chosen.
 - **An image shows once.** Codex keeps a copy that the clients also find: they leave it out of a conversation whose images the
   server keeps, but show it where the server could not keep any.
-
-## Not built yet
-
-- **The list of what was made says it too.** The server tells it (`drawnBy`); both clients will show it with the comments of
-  [LB2](../library.md#lb2--versions-comments-export-the-list-of-what-was-made).

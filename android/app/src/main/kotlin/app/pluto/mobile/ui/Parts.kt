@@ -335,8 +335,8 @@ fun Group(content: @Composable ColumnScope.() -> Unit) {
 
 /// `.note`: a quiet paragraph under a group.
 @Composable
-fun PageNote(text: String) {
-    T(text, 13f, P.muted, line = 1.45f, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp))
+fun PageNote(text: String, color: Color = P.muted) {
+    T(text, 13f, color, line = 1.45f, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp))
 }
 
 /// `.set`: a row of a group; `value` shows at the end (or under the label

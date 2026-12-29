@@ -24,10 +24,12 @@ pub(super) const UNREADABLE: &str = "The server's answer is in a form that Pluto
 /// The one that is open.
 pub(super) struct Detail {
     pub(super) made: Made,
-    /// Its files, as the version of the lasting view had them.
+    /// Its files, as the version `whole_of` had them: that of the lasting view, once it answered.
     whole: Option<Whole>,
+    whole_of: Option<String>,
     versions: Option<Versions>,
-    failure: Option<String>,
+    /// The version whose files could not be read last, and why.
+    failure: Option<(Option<String>, String)>,
     /// The file that was chosen; the first without one.
     file: Option<File>,
     /// What shows: a version, or two side by side, the earlier on the left.
@@ -56,6 +58,7 @@ impl Detail {
         Self {
             made,
             whole: None,
+            whole_of: None,
             versions: None,
             failure: None,
             file: None,
@@ -103,6 +106,42 @@ impl Detail {
 
     pub(super) fn shown_type(&self) -> Option<&FileType> {
         self.shown_file().map(|file| &file.file_type)
+    }
+
+    /// The file that shows, as the version of that view has it, when the server told that one.
+    fn told_file(&self, view: usize) -> Option<&File> {
+        let view = self.views.get(view)?;
+        let whole = self.whole.as_ref()?;
+        whole
+            .file(self.file_name())
+            .filter(|_| view.version == self.whole_of)
+    }
+
+    /// What is said under the file of a view, a line each, and whether its check found a fault.
+    pub(super) fn about(&self, view: usize) -> (Vec<String>, bool) {
+        let shown = self.views.get(view).map(|view| &view.version);
+        if let Some((version, why)) = &self.failure
+            && Some(version) == shown
+        {
+            return (vec![format!("Its files could not be read: {why}")], true);
+        }
+        let is_now = self.shows_now(view);
+        self.told_file(view).map_or((Vec::new(), false), |file| {
+            let wrong = file.check.as_ref().is_some_and(|check| !check.ok);
+            (file.about(is_now), is_now && wrong)
+        })
+    }
+
+    /// Whether that view shows what the picture of the whole is of: its first file, as it is now.
+    pub(super) fn shows_pictured(&self, view: usize) -> bool {
+        let first = self.whole.as_ref().and_then(|whole| whole.file(None));
+        self.shows_now(view) && first.is_some() && self.told_file(view) == first
+    }
+
+    fn shows_now(&self, view: usize) -> bool {
+        self.views
+            .get(view)
+            .is_some_and(|view| view.version.is_none())
     }
 
     fn saves(&self) -> Vec<Save> {
@@ -191,10 +230,12 @@ impl App {
                             open.views.iter_mut().for_each(View::renew);
                         }
                         open.made = whole.made.clone();
-                        open.whole = Some(whole);
+                        (open.whole, open.whole_of) = (Some(whole), version);
                         open.failure = None;
                     }
-                    Err(why) => open.failure = Some(why),
+                    // A lost connection is said elsewhere, and what is open is asked again after it.
+                    Err(why) if open.whole.is_some() && why == crate::ui::library::LOST => {}
+                    Err(why) => open.failure = Some((version, why)),
                 }
                 self.ask_made_views();
             }
@@ -293,7 +334,8 @@ impl App {
         hairline(ui, body.left(), body.right(), split - 1.0);
         let mut wishes = Vec::new();
         self.made_bar(ui, bar, &mut open, &mut wishes);
-        let failure = open.failure.clone().filter(|_| open.whole.is_none());
+        let failure = open.failure.as_ref().map(|(_, why)| why.clone());
+        let failure = failure.filter(|_| open.whole.is_none());
         self.library.made.open = Some(open);
         if self.connected() {
             self.ask_made_views();
