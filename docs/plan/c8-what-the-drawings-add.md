@@ -19,7 +19,12 @@ The drawings were read whole for it on 2026-12-29, page by page, and compared wi
 | **Settings of one's own data**: the keys given to agents, listed and forgotten; all exported as files; past conversations of other assistants brought in | A chat exported alone | The list of the keys without their values; the export; the import, which [the owner decides later](../chat.md#what-waits) |
 | **The first opening**: the agents found on the machine, each ready, to sign in or to install | "Add a project to start" | Nothing new |
 
-**Order.** After C6. The profiles come first, since the list of what waits, the settings and the phone's pairing stand on them. The
+**What is under the screens comes first, without uwui** (owner, 2026-12-29): the last column, on the server and in `pluto-core`, is
+built once the chat, the Bot and the Library are done ([the plan](../PLAN.md#the-chat-the-bot-and-the-library)). It opens with a
+framing session, which cuts it into milestones and begins with the trial of two servers side by side. The capsule and the
+conversation aloud are not of it.
+
+**Order of the screens.** After C6. The profiles come first, since the list of what waits, the settings and the phone's pairing stand on them. The
 capsule holds nothing back: it comes when uwui can draw it.
 
 **Out of scope.** The two kinds of the Library for games, which [the owner took out](../library.md#what-is-already-settled).
