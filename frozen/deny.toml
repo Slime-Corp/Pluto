@@ -7,8 +7,8 @@
 all-features = true
 targets = ["x86_64-unknown-linux-gnu", "aarch64-linux-android", "x86_64-linux-android"]
 
-# Every advisory fails the check, a yanked crate too, but these: crates declared unmaintained, and one
-# fault, with no corrected release that the crates above them accept. Each is followed in docs/debt.md.
+# Every advisory fails the check, a yanked crate too, but these: crates declared unmaintained, with no
+# maintained release that the crates above them accept. Each is followed in docs/debt.md.
 [advisories]
 yanked = "deny"
 ignore = [
@@ -18,7 +18,6 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zvariant, merged into zbus 6; only AccessKit's adapter on Linux uses it, through zbus 5" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names, merged into zbus 6; only AccessKit's adapter on Linux uses it, through zbus 5" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, merged into zbus 6; only AccessKit's adapter on Linux uses it, through zbus 5" },
-    { id = "RUSTSEC-2026-0724", reason = "zbus 5: a program of the same session can cut the client off from D-Bus; corrected in zbus 6.9 alone, and only AccessKit's adapter on Linux uses it, through zbus 5 (AccessKit/accesskit#881)" },
     { id = "RUSTSEC-2026-0374", reason = "basic-toml, archived; only uniffi 0.32's code generator reads TOML with it, at build time, through askama; no uniffi release drops it" },
     { id = "RUSTSEC-2026-0543", reason = "chrono, unmaintained since 2026-11-17 with no maintained release; only the frozen egui client, pluto-core and pluto-ffi use it, until C1 puts Pluto's own dates in its place (docs/rules/independence.md)" },
 ]
