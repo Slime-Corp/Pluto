@@ -11,8 +11,9 @@ list.
 
 **Its libraries.** Markdown, the colours of code and mathematics come with today's, each behind a crate of Pluto's that shows
 none of its types ([the rule](../rules/independence.md)). To hold [C2](c2-from-the-server-to-the-screen.md)'s cost of a piece added, the finished blocks
-of an answer are kept and the last one alone is read again: not tried yet. merman does not come: a diagram is an image from
-the server.
+of an answer are kept and the last one alone is read again. C2 tries it, one very long block of code included, whose cost would
+still grow with each piece: it needs a bound, or a way of its own. merman does not come: [the server draws the
+diagrams](c5b-diagrams-drawn-by-the-server.md).
 
 **It begins with a thin slice**: one real thread, read and answered, against a server.
 

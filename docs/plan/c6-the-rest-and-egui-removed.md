@@ -12,5 +12,5 @@ follows C8.
 **Refused.** The old client removed at the first threshold, which would leave the owner months without what is missing;
 and the switch made only once all is there, when faults of use are the dearest to correct.
 
-**Done when** no line kept in C4's list waits; diagrams are drawn by the server; [Stage C's exit](../ROADMAP.md#stage-c--the-client-on-uwui) is met; the
+**Done when** no line kept in C4's list waits; [the server draws the diagrams](c5b-diagrams-drawn-by-the-server.md); [Stage C's exit](../ROADMAP.md#stage-c--the-client-on-uwui) is met; the
 owner has given the go to remove egui's package; the Android app still builds from what stays in `frozen/`.
