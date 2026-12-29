@@ -22,8 +22,9 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is 
   warning. Refused: a per-chat Offline / No web search mode, which the owner finds useless.
 - **Isolate each chat's workspace** (owner, CH6). Each thread gets its own folder (`chats/<thread-id>/`) so `code_run`
   and file reads cannot inspect another chat's documents or locked files.
-- **Honest observable usage only** (owner, CH6). Show per-turn tokens and cost where known and say *unknown* otherwise,
-  with confirmation before heavy runs such as Deep Research. Remove or gate ToS-violating credential probes and never
+- **A chat's usage is shown only to who asks for it, and honestly** (owner, CH6). A setting, off by default since most
+  people do not want to see it, shows per-turn tokens and cost where known and *unknown* otherwise. Heavy runs such as
+  Deep Research ask for confirmation whatever that setting. Remove or gate ToS-violating credential probes and never
   read another program's credentials.
 - **Rich Canvas editing waits for uwui; Typst and LB2 comments ship now** (owner, LB6/uwui). Selection-targeted inline
   diffs wait for uwui rather than being built twice in egui; Typst ships as a sandboxed [local plugin](local-plugins.md)
