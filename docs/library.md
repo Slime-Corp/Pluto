@@ -135,22 +135,35 @@ Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before u
   alignment, silence, clipping, LUFS loudness) and explicitly note that sound quality is not judged by ear; TTS never
   runs or bills unless explicitly requested and configured.
 
-### LB8 — Office files (.docx, .pptx) and local LibreOffice plugin
+### LB8 — Office files (.docx, .pptx) and local OnlyOffice plugin
 
-Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui).
+Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui). OnlyOffice took LibreOffice's place
+that day, by the owner's choice after the trial below.
 
 - **Goal.** Add `.docx` (`python-docx`) under Document and `.pptx` (`python-pptx`) under Slides in `make_file` (HTML/PDF
-  stays the default for both), and add a **local LibreOffice plugin** in the LB6 foundation that converts `.docx`, `.pptx`
+  stays the default for both), and add a **local OnlyOffice plugin** in the LB6 foundation that converts `.docx`, `.pptx`
   and `.xlsx` to PDF inside `bwrap --unshare-all` with no network and splits pages via `pdftoppm` (`poppler-utils`) into
   PNGs so the agent sees every page, slide and chart and the Library keeps real thumbnails.
-- **Out of scope.** Bundling LibreOffice in `pluto-server`; live editing in LibreOffice; Typst.
+- **How it converts.** `x2t`, the converter inside OnlyOffice's desktop editors, takes a small XML file that names the
+  source, the PDF, a folder of its own and a list of fonts, `AllFonts.js`. **The application writes that list at its first
+  start, with a screen**; without it `x2t` fails (codes 80 and 132 seen) and writes no PDF. The plugin reads a copy of
+  the list, never the rest of the application's folder, and where there is none it asks the user to open OnlyOffice
+  once. The list holds full paths, on NixOS those of one version: the plugin checks that they exist, and asks again
+  after an update that removed them.
+- **Out of scope.** Bundling OnlyOffice in `pluto-server`; live editing in OnlyOffice; Typst.
 - **Dependencies & measured facts.** `python-docx` 1.2.0 (3.2 MiB unpacked, MIT), `python-pptx` 1.0.2 (3.9 MiB unpacked,
   MIT), and `poppler-utils` 26.11.0 (7.0 MiB unpacked, GPL CLI) — total closure delta on `pluto-server` to be measured
-  when added. Verified on LibreOffice 26.8.3.1 in `bwrap` offline on `budget.xlsx`: 1.2 s to PDF, 0.6 s to PNG; note that
-  `soffice.bin` exits `81` on first run with a fresh profile to bootstrap it before converting.
-- **Done when.** Agents build and check `.docx`, `.pptx` and `.xlsx`; on hosts with LibreOffice, every page, slide and
-  chart renders offline in `bwrap` to PNG previews and Library thumbnails; on hosts without LibreOffice, files still build
-  with structural checks (and IronCalc for `.xlsx`) and clearly note that visual layout was not rendered.
+  when added. OnlyOffice 10.0.0 is AGPL-3.0, run as the host's own program.
+- **The trial** (2026-12-29, the owner's desktop while other work loaded it, a document, a slide with a chart and a
+  spreadsheet, in `bwrap` offline, three runs each): OnlyOffice took 0.6 to 1.2 s a file, LibreOffice 26.8.3.1 1.2 to
+  2.3 s. OnlyOffice brings Carlito and Caladea, as wide as Calibri and Cambria, so its lines break where Word's should;
+  LibreOffice does the same once given both fonts (2.8 MiB), but left the euros out of the spreadsheet chart's axis.
+  OnlyOffice drew the slide's soft shadow as a hard line, and `pdftoppm` warned of it. Nothing was compared with
+  Microsoft Office. Refused: both programs, two paths to test and a picture that differs from one machine to the next.
+- **Done when.** Agents build and check `.docx`, `.pptx` and `.xlsx`; on hosts with OnlyOffice, every page, slide and
+  chart renders offline in `bwrap` to PNG previews and Library thumbnails; on hosts without it, or where it was never
+  opened, files still build with structural checks (and IronCalc for `.xlsx`) and clearly note that visual layout was not
+  rendered.
 
 ## What waits for uwui
 
