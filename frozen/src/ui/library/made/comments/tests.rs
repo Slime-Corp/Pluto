@@ -324,6 +324,44 @@ fn place(client: &mut Client, browser: &FakeBrowser, tab: u64, places: Option<Va
 }
 
 #[test]
+fn a_page_that_stops_answering_says_nothing_and_is_not_asked_at_each_frame() {
+    let (mut client, browser, tab) = commented(&[comment("a", json!({}))]);
+    place(&mut client, &browser, tab, Some(json!([["a", null]])));
+    assert!(client.mentions("Its element is gone"));
+    draw(&mut client, &browser, tab, 1);
+    place(&mut client, &browser, tab, None);
+    assert!(!client.mentions("gone"));
+    // An animation: a frame of the page at each of the window's, for a second.
+    browser.comments();
+    for _ in 0..100 {
+        browser.change(tab, |tab| {
+            tab.frame_seq += 1;
+            if let Some(told) = &mut tab.located {
+                told.asked += 1;
+            }
+        });
+        client.pass(0.01);
+    }
+    let looks = browser.comments().1.len();
+    assert!((1..=5).contains(&looks), "{looks} lookups");
+}
+
+#[test]
+fn an_answer_that_comes_late_is_read_again() {
+    let (mut client, browser, tab) = commented(&[]);
+    write(&mut client, &browser, tab, "Bigger");
+    let (added, _) = add(&mut client);
+    client.answer(LIVE, Ok(json!(3)));
+    let (read, _) = asked(&mut client, "libraryMade.comments");
+    client.answer(&read, list(&[]));
+    client.answer(&added, list(&[comment("new", json!({}))]));
+    let (again, _) = asked(&mut client, "libraryMade.comments");
+    client.answer(&again, list(&[comment("new", json!({}))]));
+    assert!(client.has_named("Comment 1"));
+    assert_eq!(client.sent(), []);
+}
+
+#[test]
 fn an_element_that_is_gone_is_said_and_nothing_is_asked_at_rest() {
     let two = [
         comment("a", json!({})),
