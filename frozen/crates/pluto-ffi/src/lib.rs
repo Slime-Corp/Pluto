@@ -33,6 +33,7 @@ mod licenses;
 mod memory;
 mod notices;
 mod projects;
+mod remembered;
 mod settings;
 mod sheets;
 mod tasks;

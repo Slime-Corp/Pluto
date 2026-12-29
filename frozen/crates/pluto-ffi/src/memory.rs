@@ -9,6 +9,9 @@
 //! The instructions being typed stay in the interface until Save. What was
 //! saved and that the server did not take stays in the session: the page
 //! offers it again.
+//!
+//! A server that keeps the memories itself has them in `remembered.rs`, and only the instructions
+//! here.
 
 use pluto_core::chat_files::{
     self, Change, ChatFile, ChatFiles, FileKind, LaggingSpaces, Request, Settled, StartedOver,
@@ -100,7 +103,7 @@ fn instructions(file: &Value) -> [String; 2] {
 }
 
 /// `relative_time_label`.
-fn relative(iso: &str, now: chrono::DateTime<chrono::Utc>) -> String {
+pub(crate) fn relative(iso: &str, now: chrono::DateTime<chrono::Utc>) -> String {
     let Some(date) = pluto_core::timeline::parse_time(iso) else {
         return String::new();
     };
@@ -423,6 +426,9 @@ impl Core {
     pub fn personalization_load(&self) {
         self.update(|app, _| {
             for kind in [FileKind::Memory, FileKind::Instructions] {
+                if kind == FileKind::Memory && crate::remembered::is_kept(&app.session) {
+                    continue;
+                }
                 if let Some(file) = chats_file(&app.session, kind) {
                     let request = app.session.personalization.files.read(&file);
                     ask(&mut app.session, request);
