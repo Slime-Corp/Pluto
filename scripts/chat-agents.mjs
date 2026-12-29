@@ -81,6 +81,9 @@ const RIGHTS_TURNS = [
     call("bot_start", { projectId: "project-trusted", title: "New", text: RIGHTS.text("new") }),
     // Not one of its tools, called by its name all the same.
     call("t3_thread_send", { threadId: "other", message: "By another tool." }), call("bot_overview", {}), { text: "The answer, in a few words." }] },
+  // Another agent, with every right on the computer: deleting the Bot's project would delete its conversation.
+  { segments: [call("t3_project_update", { projectId: "project-bot", workspaceRoot: "/tmp" }),
+    call("t3_project_delete", { projectId: "project-bot", force: true }), { text: "The answer, in a few words." }] },
 ];
 
 /** The Bot's conversation: what the owner writes, and what the model then does and says. */
@@ -460,10 +463,10 @@ async function measureRights({ ask, home, base, out, seen }) {
     return projectId;
   };
   const events = { trusted: "", other: "" };
-  const launch = (threadId, projectId, agent) => ask("orchestration.launchThread", {
+  const launch = (threadId, projectId, agent, more = {}) => ask("orchestration.launchThread", {
     commandId: randomUUID(), creationSource: "web", threadId, projectId, title: threadId, generateTitle: false,
     modelSelection: { instanceId: agent, model: MODELS[agent] }, runtimeMode: "auto-accept-edits",
-    interactionMode: "default", workspaceStrategy: { type: "root" } });
+    interactionMode: "default", workspaceStrategy: { type: "root" }, ...more });
   const folders = { trusted: path.join(home, "trusted"), other: path.join(home, "other") };
   for (const [name, folder] of Object.entries(folders)) {
     const projectId = await project(name, folder, { instanceId: agents[0], model: MODELS[agents[0]] });
@@ -528,6 +531,17 @@ async function measureRights({ ask, home, base, out, seen }) {
     check(events.other.includes(RIGHTS.text("other")), "the owner's yes sends it, as it was shown");
     await until("the end of the asks", () => state.asks.length === 0, 5_000).catch(() => {});
     check(state.asks.length === 0, "and nothing waits any more");
+    // The others keep these tools behind a search of theirs, which the fake model does not do.
+    if (agent !== "codex") continue;
+    const from = seen.length;
+    const tried = "[turn 1] Delete the Bot.";
+    await launch(randomUUID(), "project-other", agent, { runtimeMode: "full-access",
+      initialMessage: { messageId: randomUUID(), text: tried, attachments: [] } });
+    const refusals = () => Math.max(0, ...seen.slice(from).filter((entry) => entry.body.includes(tried))
+      .map((entry) => entry.body.split("Only the user and their Bot change").length - 1));
+    await until("the two refusals", () => refusals() >= 2, 20_000).catch(() => {});
+    check(refusals() >= 2, "another agent neither moves nor deletes its project");
+    check((await ask("bot.openConversation", {})).threadId === threadId, "and its conversation is still there");
   }
   const { text } = await ask("bot.notebook", {});
   check(text.includes("Likes tea"), `the notebook: ${JSON.stringify(text)}`);
