@@ -50,6 +50,12 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 - **Refused by the owner that day**: also building the large screens that wait for uwui
   ([the list](chat.md#what-waits)); the computer alone, without the phone.
 
+## The Bot beyond BT2
+
+Framing only. The owner wants a personal assistant for people with different needs, including those who never
+open a code project. [The cases to pass](bot-missions.md) include following several projects as one example.
+The scope, permissions and order of work are open. BT2 continues as planned.
+
 ## Open milestones
 
 ### A3 — The switch, its end

@@ -17,6 +17,10 @@ egui today and moves to uwui, the owner's UI framework
 ([ADR-0001](adr/0001-a-native-client-on-egui-until-uwui.md)), whose first program it is
 ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)).
 
+The [Bot](bot.md) has a wider audience (owner, 2026-12-29). A person who never writes code should be
+able to entrust it with work over time. Judge it on [different people's goals](bot-missions.md), including
+one the builders did not anticipate. This leaves distribution and hosting open.
+
 From 2026-11-15 to 2026-12-24 Pluto was to be a harness of its own. That work is archived
 under the tag `archive/harness-2026-12-28`.
 
@@ -100,6 +104,7 @@ Open, each decided when it becomes necessary:
 
 | Topic | Candidates | Decide at |
 |---|---|---|
+| [The Bot beyond BT2](bot-missions.md) | Extend individual watches, schedule existing agents, or let the Bot follow an objective across sources | The Bot's framing, before implementation |
 | An addition outside the fork | proposed to T3; written as an ACP agent | when each is next touched |
 | The provider of cryptography under rustls, and the reader of certificates | ring, as today; aws-lc-rs, which rustls recommends and which could hold the phone's key; rustls-platform-verifier | the phone's stage, or sooner if ring is no longer maintained |
 | Going public | packages, each provider's terms ([ADR-0020](adr/0020-the-chat.md)) | the owner's go |
