@@ -610,6 +610,9 @@ impl Session {
         crate::memory::lost(self);
         crate::library::lost(self);
         crate::library_made::lost(self);
+        // An image on its way is asked for again by the screen that shows it.
+        self.assets
+            .retain(|_, asset| !matches!(asset, Asset::Pending));
         for key in std::mem::take(&mut self.pending) {
             if ChatFiles::asked(&key) {
                 continue;

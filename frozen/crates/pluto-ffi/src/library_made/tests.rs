@@ -225,10 +225,70 @@ fn a_connection_that_drops_leaves_nothing_waiting() {
     assert_eq!(core.made_open().unwrap().busy, None);
     assert_eq!(
         toast(&core),
-        "Could not restore it: The connection dropped."
+        "Could not restore it: The connection dropped before the server answered, which may have \
+            done it all the same."
     );
     core.show_made_page();
     assert_eq!(core.made_open().unwrap().busy, None);
+}
+
+#[test]
+fn what_a_restore_came_to_is_said_though_its_page_was_left() {
+    let core = core();
+    let server = opened(&core, "nowhere", "");
+    core.choose_made_version(1);
+    answers(&core, &server);
+    core.restore_made();
+    let (key, ..) = asked(&server);
+    core.open_made("design:p".into(), String::new());
+    server.requests();
+    assert_eq!(core.made_open().unwrap().busy.as_deref(), Some(RESTORING));
+    core.open_made("design:q".into(), String::new());
+    server.requests();
+    assert_eq!(core.made_open().unwrap().busy, None);
+    server.replies(&core, &key, Err("An agent is working on this design."));
+    assert_eq!(
+        toast(&core),
+        "Could not restore it: An agent is working on this design."
+    );
+}
+
+#[test]
+fn one_whose_page_is_closed_is_read_no_more() {
+    let core = core();
+    let server = opened(&core, "nowhere", "");
+    core.show_made(true);
+    server.replies(&core, LIVE, Ok(json!(2)));
+    assert_eq!(
+        answers(&core, &server).len(),
+        3,
+        "the list, and the open one"
+    );
+    server.replies(&core, LIST, Ok(list(&["design:p"])));
+    core.show_made(false);
+    server.replies(&core, LIVE, Ok(json!(3)));
+    assert_eq!(asked(&server).0, LIST);
+}
+
+#[test]
+fn a_picture_is_asked_for_again_after_a_cut_and_kept_while_the_list_shows() {
+    let core = core();
+    let server = listed(&core, "nowhere");
+    let picture = || core.made_picture("design:p".into(), "17".into());
+    assert_eq!((picture(), picture()), (None, None));
+    assert_eq!(asked(&server).1, "libraryMade.picture");
+    server.hangs_up(&core);
+    let server = connect(&core, "nowhere");
+    server.requests();
+    assert_eq!(picture(), None);
+    assert_eq!(asked(&server).1, "libraryMade.picture");
+    core.update(|app, _| {
+        let key = "made:design:p:17".to_owned();
+        app.session.finish_asset(key, Ok(vec![7]));
+    });
+    assert_eq!((picture(), picture()), (Some(vec![7]), Some(vec![7])));
+    core.show_made(false);
+    assert!(core.read(|app| app.session.assets.is_empty()));
 }
 
 #[test]
@@ -318,10 +378,12 @@ fn a_file_is_brought_whole_without_the_token() {
     );
     assert_eq!(std::path::Path::new(&file.path), folder.join("Shop.pdf"));
     assert_eq!(std::fs::read_to_string(&file.path).unwrap(), "a file");
-    assert_eq!(file.notes, ["Not in the file: a.png."]);
+    let notes = |core: &Core| core.made_open().unwrap().notes;
+    assert_eq!(notes(&core), ["Not in the file: a.png."]);
     // One that is cut short is not kept.
     let asked_for = serves(listener, "a fi");
     core.save_made(1);
+    assert!(notes(&core).is_empty());
     let (key, ..) = asked(&server);
     server.replies(&core, &key, Ok(export(6)));
     waits(&core);

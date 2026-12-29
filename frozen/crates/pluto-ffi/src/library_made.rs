@@ -28,8 +28,12 @@ use crate::{Core, Hub};
 pub const PREFIX: &str = "library-made:";
 const LIVE: &str = "library-made:live";
 const LIST: &str = "library-made:list";
+/// What the names of its pictures start with, among the session's images.
+const PICTURE: &str = "made:";
 const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
 const LOST: &str = "The connection dropped.";
+const MAYBE_DONE: &str =
+    "The connection dropped before the server answered, which may have done it all the same.";
 /// The largest file that the phone saves: it is held whole in memory.
 const MOST: u64 = 256 * 1024 * 1024;
 
@@ -61,6 +65,8 @@ struct Open {
     /// What is waited for, and the folder that a file goes to.
     busy: Option<&'static str>,
     folder: PathBuf,
+    /// What the last file prepared does not hold.
+    notes: Vec<String>,
 }
 
 const OPENING: &str = "Opening\u{2026}";
@@ -136,7 +142,8 @@ pub fn answered(session: &mut Session, hub: &Arc<Hub>, key: &str, result: &Resul
     if key == LIVE {
         // One that ends says it too: the list is read once more, then stands as it is.
         session.made.shelf.changed();
-        if result.is_ok() {
+        // The page of the open one is over that of the list, which stays.
+        if result.is_ok() && session.made.showing > 1 {
             read_open(session);
         }
     } else if key == LIST {
@@ -154,11 +161,19 @@ pub fn answered(session: &mut Session, hub: &Arc<Hub>, key: &str, result: &Resul
 pub fn lost(session: &mut Session) {
     session.made.shelf.lost();
     for (_, call) in std::mem::take(&mut session.made.calls) {
-        told(session, call, &Err(LOST.into()));
+        let why = match call {
+            Call::Restore { .. } => MAYBE_DONE,
+            _ => LOST,
+        };
+        told(session, call, &Err(why.into()));
     }
 }
 
 fn told(session: &mut Session, call: Call, result: &Result<Value, String>) {
+    if let Call::Restore { id, .. } = &call {
+        restored(session, id, result);
+        return;
+    }
     let server = url::Url::parse(session.link.address().trim()).ok();
     let Some(open) = &mut session.made.open else {
         return;
@@ -183,19 +198,6 @@ fn told(session: &mut Session, call: Call, result: &Result<Value, String>) {
                 open.versions = Some(versions);
             }
         }
-        Call::Restore { id, .. } if id == open.made.id => {
-            open.busy = None;
-            match result.and_then(|value| Versions::read(value).ok_or(UNREADABLE.into())) {
-                Ok(versions) => {
-                    open.versions = Some(versions);
-                    open.version = None;
-                    session.show_toast("Restored as a new version");
-                    session.made.shelf.changed();
-                    read_open(session);
-                }
-                Err(why) => failed = Some(("Could not restore it", why)),
-            }
-        }
         Call::Open { id, .. } if id == open.made.id => {
             open.busy = None;
             match result.and_then(|value| given(value).ok_or(UNREADABLE.into())) {
@@ -216,6 +218,35 @@ fn told(session: &mut Session, call: Call, result: &Result<Value, String>) {
     }
     if let Some((what, why)) = failed {
         session.show_toast(format!("{what}: {}", sentence(&why)));
+    }
+}
+
+/// Says what a restore came to, though the page that asked for it was left.
+fn restored(session: &mut Session, id: &str, result: &Result<Value, String>) {
+    let versions = result.as_ref().map_err(String::clone);
+    let versions = versions.and_then(|told| Versions::read(told).ok_or(UNREADABLE.into()));
+    let open = session.made.open.as_mut();
+    let open = open.filter(|open| open.made.id == id);
+    let shows = open.is_some();
+    match versions {
+        Ok(versions) => {
+            if let Some(open) = open {
+                open.busy = None;
+                open.versions = Some(versions);
+                open.version = None;
+            }
+            session.show_toast("Restored as a new version");
+            session.made.shelf.changed();
+            if shows {
+                read_open(session);
+            }
+        }
+        Err(why) => {
+            if let Some(open) = open {
+                open.busy = None;
+            }
+            session.show_toast(format!("Could not restore it: {}", sentence(&why)));
+        }
     }
 }
 
@@ -248,8 +279,8 @@ fn fetch(session: &mut Session, hub: &Arc<Hub>) {
                         path: path.to_string_lossy().into_owned(),
                         mime: mime(&given.name).into(),
                         name: given.name,
-                        notes: given.notes,
                     });
+                    open.notes = given.notes;
                 }
                 Err(why) => session.show_toast(format!("Could not save {}: {why}", given.name)),
             }
@@ -348,6 +379,8 @@ pub struct MadeView {
     pub can_restore: bool,
     /// What it can be saved as.
     pub saves: Vec<String>,
+    /// What the last file prepared does not hold.
+    pub notes: Vec<String>,
 }
 
 /// A file on the phone, to be put where the owner says.
@@ -356,8 +389,6 @@ pub struct MadeSaved {
     pub path: String,
     pub name: String,
     pub mime: String,
-    /// What it does not hold.
-    pub notes: Vec<String>,
 }
 
 fn row(made: &Made) -> MadeRow {
@@ -431,6 +462,7 @@ impl Open {
             older: (older > 0).then(|| format!("{older} older ones are not listed.")),
             can_restore: can_restore && self.version.is_some(),
             saves: self.saves().into_iter().map(|save| save.label).collect(),
+            notes: self.notes.clone(),
         }
     }
 }
@@ -449,7 +481,12 @@ impl Core {
             };
             match (was, session.made.showing) {
                 (0, 1) => follow(session),
-                (1, 0) => _ = session.send(Action::StopStream(LIVE.into())),
+                (1, 0) => {
+                    session.send(Action::StopStream(LIVE.into()));
+                    // Those of a long list would stay in the phone's memory.
+                    let assets = &mut session.assets;
+                    assets.retain(|key, _| !key.starts_with(PICTURE));
+                }
                 _ => {}
             }
         });
@@ -510,7 +547,7 @@ impl Core {
 
     /// The picture of one, which the server draws the first time: asked for once.
     pub fn made_picture(&self, id: String, picture: String) -> Option<Vec<u8>> {
-        let key = format!("made:{id}:{picture}");
+        let key = format!("{PICTURE}{id}:{picture}");
         let call = Call::Picture { id };
         // Nothing changes for the other screens: no notification.
         let mut app = self.hub.lock();
@@ -524,6 +561,9 @@ impl Core {
     pub fn open_made(&self, id: String, folder: String) {
         self.update(|app, _| {
             let session = &mut app.session;
+            let restores =
+                |call: &Call| matches!(call, Call::Restore { id: restored, .. } if *restored == id);
+            let is_restoring = session.made.calls.values().any(restores);
             let made = session.made.shelf.made().iter().find(|made| made.id == id);
             session.made.open = made.cloned().map(|made| Open {
                 made,
@@ -532,8 +572,9 @@ impl Core {
                 failure: None,
                 version: None,
                 file: None,
-                busy: None,
+                busy: is_restoring.then_some(RESTORING),
                 folder: PathBuf::from(folder),
+                notes: Vec::new(),
             });
             session.made.page = None;
             session.made.file = None;
@@ -628,6 +669,7 @@ impl Core {
             };
             if let Some(call) = call(open) {
                 open.busy = Some(busy);
+                open.notes.clear();
                 ask(session, call);
             }
         });

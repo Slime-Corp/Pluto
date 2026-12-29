@@ -8,6 +8,7 @@ package app.pluto.mobile.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -51,6 +52,7 @@ import app.pluto.mobile.LocalModel
 import app.pluto.mobile.Page
 import app.pluto.mobile.Sheet
 import java.io.File
+import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -167,7 +169,7 @@ fun MadePage() {
             EmptyPage("Not here any more", "Go back to the Library and open it again.")
             return@PageFrame
         }
-        val notes = madeActions()
+        OpenMadePage()
         MadePicture(view.row, Modifier.fillMaxWidth().aspectRatio(1.6f), 24.dp)
         PageNote(view.row.about)
         view.failure?.let {
@@ -184,7 +186,7 @@ fun MadePage() {
             }
         }
         view.busy?.let { PageNote(it) }
-        for (note in notes) PageNote(note)
+        for (note in view.notes) PageNote(note)
         view.thread?.let { thread ->
             GroupLabel("Where it comes from")
             Group { SetRow("message-square", "Open its conversation") { nav.openPage(Page.Thread(thread)) } }
@@ -216,18 +218,29 @@ fun MadePage() {
     }
 }
 
-// Does what the core has made ready: opens a page in the phone's browser, or
-// asks where a file goes and puts it there. Returns what that file does not hold.
+// Opens a page in the phone's browser once the core has its address, unless
+// something else came over the page that asked for it.
 @Composable
-private fun madeActions(): List<String> {
+private fun OpenMadePage() {
+    val model = LocalModel.current
+    val links = LocalUriHandler.current
+    LaunchedEffect(model.revision) {
+        val page = model.core.takeMadePage()
+        if (page == null || model.nav.pages.lastOrNull() != Page.Made) return@LaunchedEffect
+        runCatching { links.openUri(page) }.onFailure { model.core.toast("No app opens this page") }
+    }
+}
+
+// Asks where a file that the core brought goes, and puts it there. It stands
+// under the whole app: Android may stop Pluto while the owner chooses, and the
+// answer comes to what is there when Pluto starts again.
+@Composable
+fun SaveMadeFile() {
     val model = LocalModel.current
     val core = model.core
     val context = LocalContext.current
-    val links = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    // Android may stop Pluto while the owner chooses the place.
     var waiting by rememberSaveable { mutableStateOf<String?>(null) }
-    var notes by rememberSaveable { mutableStateOf(listOf<String>()) }
     val place = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
         val file = waiting?.let(::File)
         waiting = null
@@ -239,31 +252,53 @@ private fun madeActions(): List<String> {
         }
     }
     LaunchedEffect(model.revision) {
-        core.takeMadePage()?.let { page ->
-            runCatching { links.openUri(page) }.onFailure { core.toast("No app opens this page") }
-        }
-        core.takeMadeFile()?.let { file ->
-            waiting = file.path
-            notes = file.notes
-            val ask = Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType(file.mime)
-                .putExtra(Intent.EXTRA_TITLE, file.name)
-            runCatching { place.launch(ask) }.onFailure { core.toast("No app can keep this file") }
-        }
+        val file = core.takeMadeFile() ?: return@LaunchedEffect
+        waiting = file.path
+        val ask = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(file.mime)
+            .putExtra(Intent.EXTRA_TITLE, file.name)
+        runCatching { place.launch(ask) }.onFailure { core.toast("No app can keep this file") }
     }
-    return notes
 }
 
 // Where a file waits for its place, in the cache, which Android may empty.
 private fun savedFrom(context: Context) = File(context.cacheDir, "library")
 
-private fun put(context: Context, file: File, to: Uri): String? = runCatching {
-    val out = context.contentResolver.openOutputStream(to, "wt") ?: error("its place cannot be written")
-    out.use { file.inputStream().use { from -> from.copyTo(it) } }
-    file.delete()
-    null
-}.getOrElse { it.message ?: "it could not be written" }
+// Why it could not, or null. Android made the document already: one that is left
+// empty or half written goes.
+private fun put(context: Context, file: File, to: Uri): String? {
+    val resolver = context.contentResolver
+    val error = fill(file) { resolver.openOutputStream(to, "wt") }
+    val holdsNothing = {
+        val length = runCatching { resolver.openAssetFileDescriptor(to, "r")?.use { it.length } }
+        length.getOrNull() == 0L
+    }
+    if (error != null && (error.isHalf || holdsNothing())) {
+        runCatching { DocumentsContract.deleteDocument(resolver, to) }
+    }
+    return error?.why
+}
+
+internal class NotSaved(val why: String, val isHalf: Boolean)
+
+// Copies `file`, then deletes it. Nothing is opened to be written, which empties
+// what was there, before `file` is found.
+internal fun fill(file: File, open: () -> OutputStream?): NotSaved? {
+    var isHalf = false
+    return try {
+        file.inputStream().use { from ->
+            val out = open() ?: return NotSaved("its place cannot be written", false)
+            isHalf = true
+            out.use { from.copyTo(it) }
+        }
+        file.delete()
+        null
+    } catch (error: Exception) {
+        val isGone = !file.exists()
+        NotSaved(if (isGone) "the phone emptied its cache. Save it again" else error.message ?: "it could not be written", isHalf)
+    }
+}
 
 @Composable
 fun MadeSavesSheet() {

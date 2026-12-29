@@ -292,7 +292,9 @@ fn finds_what_was_made(core: &Core) {
     });
     let open = || core.made_open().expect("it is open");
     let before = open().versions.len();
-    core.choose_made_version(before as u32 - 1);
+    // After "Now" and the last one, which is most often the same: the one before differs, however
+    // many times this has run.
+    core.choose_made_version(2.min(before as u32 - 1));
     until("the version is read", || {
         (!open().saves.is_empty()).then_some(())
     });
