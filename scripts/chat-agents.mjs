@@ -796,11 +796,12 @@ async function measureWake({ ask, home, out, seen }) {
   const quiet = await wake("a wake for nothing", () => news("glow"));
   check(quiet.entry.outcome === "silent" && state.wrote.length === 2, `with nothing to say, it says nothing: ${quiet.entry.outcome}`);
 
-  const shell = await new Promise((resolve, reject) => ask("orchestration.subscribeShell", {}, resolve).catch(reject));
-  const alone = [...JSON.stringify(shell).matchAll(/"(bot:alone:[^"]+)"/g)].map(([, id]) => id);
-  check(new Set(alone).size === 1, "all its wakes are in one thread");
-  const refused = await send(alone[0], 1, "Write to them.").then(() => undefined, (error) => error.message);
-  check(refused?.includes("Only the user and their Bot"), `where no client writes: ${refused?.slice(0, 200)}`);
+  /** The threads where it works alone, as the server lists them. */
+  const lonely = async () => {
+    const shell = await new Promise((resolve, reject) => ask("orchestration.subscribeShell", {}, resolve).catch(reject));
+    return [...new Set([...JSON.stringify(shell).matchAll(/"(bot:alone:[^"]+)"/g)].map(([, id]) => id))];
+  };
+  check((await lonely()).length === 0, "a wake leaves no thread behind");
 
   const checks = testsOf(home);
   checks("SUCCESS");
@@ -816,10 +817,15 @@ async function measureWake({ ask, home, out, seen }) {
   const from = seen.length;
   await news("slow");
   await until("the slow wake", () => seen.slice(from).find((entry) => lone(entry) && entry.firstWord !== undefined), 30_000);
+  const [alone, ...others] = await lonely();
+  check(alone !== undefined && others.length === 0, "each wake has a thread of its own while it works");
+  const refused = await send(alone, 1, "Write to them.").then(() => undefined, (error) => error.message);
+  check(refused?.includes("Only the user and their Bot"), `where no client writes: ${refused?.slice(0, 200)}`);
   const paused = performance.now();
   const stopped = await wake("the wake that a pause ends", () => ask("bot.setPaused", { paused: true }));
   check(stopped.entry.outcome === "failed", `a pause ends a wake in ${Math.round(performance.now() - paused)} ms: ${stopped.entry.detail}`);
   await sleep(1500);
+  check((await lonely()).length === 0, "and none is left of the one that was cut");
   const after = seen.length;
   await ask("bot.setPaused", { paused: false });
   await sleep(2500);

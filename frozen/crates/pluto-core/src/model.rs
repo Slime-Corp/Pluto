@@ -20,6 +20,7 @@ mod open_thread;
 pub mod threads;
 mod waits;
 use crate::listing::{Held, Origin};
+use crate::spaces::is_bots_wake;
 use crate::thread_groups::ThreadGroup;
 pub use older_threads::OlderSettled;
 pub use open_thread::OpenThread;
@@ -1539,6 +1540,7 @@ impl State {
                     .as_array()
                     .into_iter()
                     .flatten()
+                    .filter(|thread| !is_bots_wake(shell_id(thread)))
                     .map(Thread::from_shell)
                     .collect::<Result<Vec<_>, _>>()?;
                 self.projects = projects;
@@ -1566,8 +1568,9 @@ impl State {
                 upsert(&mut self.projects, project, |p| &p.id);
             }
             Some("project.removed") => self.projects.retain(|p| p.id != item["projectId"]),
+            Some("thread.updated") if is_bots_wake(shell_id(&item["thread"])) => {}
             Some("thread.updated") => {
-                let id = item["thread"]["id"].as_str().unwrap_or_default();
+                let id = shell_id(&item["thread"]);
                 if item["location"] == "active" {
                     let thread = Arc::new(Thread::from_shell(&item["thread"])?);
                     self.thread_changes(id, Some(&thread), sequence);
@@ -1619,6 +1622,11 @@ impl State {
             }
         }
     }
+}
+
+/// The id of a thread as the server lists it.
+fn shell_id(thread: &Value) -> &str {
+    thread["id"].as_str().unwrap_or_default()
 }
 
 /// `retainRepositoryIdentity`: enrichment is asynchronous, so a project
@@ -2397,6 +2405,23 @@ mod tests {
         let run = thread.latest_run.unwrap();
         assert_eq!(run.status, "completed");
         assert_eq!(run.completed_at.as_deref(), Some(AT));
+    }
+
+    #[test]
+    fn a_wake_of_the_bot_is_no_thread_of_the_clients() {
+        let mut state = State::default();
+        let wake = || shell_thread("bot:alone:1", json!({"status":"running"}));
+        // Another one that the Bot started, which is the owner's as any other.
+        let started = shell_thread("bot:1", json!({}));
+        let shell = json!({"kind":"snapshot","snapshot":{"snapshotSequence":1,"projects":[],
+            "threads":[wake(), started],"archivedThreads":[]}});
+        state.shell(&shell).unwrap();
+        let changed = json!({"kind":"thread.updated","sequence":2,"location":"active",
+            "thread":wake()});
+        state.shell(&changed).unwrap();
+        let ids = state.threads.iter().map(|thread| thread.id.as_str());
+        assert_eq!(ids.collect::<Vec<_>>(), ["bot:1"]);
+        assert_eq!(state.shell_sequence, Some(2));
     }
 
     #[test]

@@ -572,9 +572,9 @@ reads one thread, then writes a message.
 
 | What | Claude Code | Codex | OpenCode 2 |
 |---|---:|---:|---:|
-| Bytes of its first request to the model | 14,167 | 18,247 | 14,066 |
+| Bytes of its first request to the model | 14,167 | 18,203 | 14,066 |
 | Tokens of the whole wake, sent | 12.4K | 15.6K | 12.4K |
-| From a pause to its end | 302 to 332 ms | the same | the same |
+| From a pause to its end, its thread removed | 543 ms | 972 ms | 579 ms |
 
 How, for the first table: the first three by the trial, from the server's times and a stand-in for `notify-send`; the
 frames of five minutes by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for

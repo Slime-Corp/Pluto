@@ -23,10 +23,10 @@ conversation*, in its `PLUTO.md`. The rest about the Bot: [what it may do](the-b
   What it wants to remember, correct or forget is one of its acts: done at once, or left for a yes.
 - **A pause stops it too** (owner): the answer under way ends, a message is refused before it is written and goes back to where it
   was typed, and no turn starts, whoever wanted it. A server that cannot tell how the Bot stands starts none.
-- **Its folder is the Bot's page's alone.** No list, search, picker nor palette of a client shows `bot-space`, its thread or those of its wakes, and
-  a new thread never starts there: a second conversation would be one that the owner does not find again. It has neither versions,
-  side chats, research nor images. Neither the recent threads nor the keys that go from one to the next lead to it, and the
-  chats' search does not find it.
+- **Its folder is the Bot's page's alone.** No list, search, picker nor palette of a client shows `bot-space`, its
+  thread or those of its wakes, and a new thread never starts there: a second conversation would be one that the owner
+  does not find again. It has neither versions, side chats, research nor images. Neither the recent threads nor the keys
+  that go from one to the next lead to it, and the chats' search does not find it.
 - **No other agent acts there.** The words of the owner's messages say what the Bot does by itself. So the server refuses what
   another thread's agent or a workflow would write, edit or stop there, or change of its project, and, from anyone, a copy, a
   merge, a guest, a pull request to follow or the archive. Checked by the server's tests, through T3's own orchestrator, and by `--talk`.

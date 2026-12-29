@@ -45,8 +45,8 @@ trust is lost by stale messages, and by a stop that does not stop.
   phone.
 - **Rests on** [the memory](rules/memory.md) and [PH3](mobile.md), both built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
 - **How.** [When it writes first](rules/the-bot-writes-first.md), in the rules. Besides:
-  - **Wakes have a thread of their own**, hidden, on the model chosen for them; it is also the journal. The conversation
-    receives the result, or nothing.
+  - **Wakes have a thread of their own**, hidden, on the model chosen for them, which goes with them: what woke it, what it read and
+    what it cost stay under its message and in the journal. The conversation receives the result, or nothing.
 - **Estimated, not measured.** 2 to 4 US cents for a watch's wake on a cheap key.
 
 ### Its steps
@@ -71,8 +71,9 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
    - without a model, or with one that can only read, nothing is written and no model is called; the page says why;
    - at each level, what a followed thing tells wakes it once, on the chosen model; an idea comes twice a day at most on
      *It may suggest*, five wakes a day on *Free*, none in the quiet hours nor when nothing happened in the threads;
-   - a wake has a thread that no client nor chat shows, and starts from nothing of the one before; each counts for the
-     limit, is on the disk before its call, and ends with a pause, a stop of the server or after five minutes;
+   - a wake has a thread that no client nor chat shows, which goes with it, and starts from nothing of the one before;
+     each counts for the limit, is on the disk before its call, and ends with a pause, a stop of the server or after
+     five minutes;
    - what it writes is a message of the conversation, or nothing; no agent, workflow nor client can write one in its name;
    - at each level its rights are the same; what a page woke or told asks for all, in the wake, then in the conversation;
    - the desktop shows under such a message what woke it, what it read and what it cost; "Fewer like this" is told to the

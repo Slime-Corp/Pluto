@@ -325,7 +325,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   alone: how a real one follows its instructions is not known.
 - What the Bot writes first ([step 5 of BT2](bot.md#its-steps)): how a real model chooses between a message and silence is not
   known. Its cost in dollars is missing where the agent gives none and the prices could not be fetched: the tokens are said. An
-  idea told "Fewer like this" cannot be taken back.
+  idea told "Fewer like this" cannot be taken back. Why it wrote is kept for the last hundred messages: an older one looks like an
+  answer. An answer over ten minutes no longer holds its message back, which then comes in the middle of it.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),

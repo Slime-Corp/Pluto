@@ -50,7 +50,11 @@ impl App {
             return None;
         }
         // What it wrote there is read there.
-        if focused && self.bot_conversation_in_sight() {
+        let is_new_there = |notice: &Notice| notice.message.is_some() && !notice.read;
+        if state.notices.iter().any(is_new_there)
+            && focused
+            && self.bot_conversation_in_sight()
+        {
             let read = |notice: &mut Notice| notice.read |= notice.message.is_some();
             Arc::make_mut(&mut state).notices.iter_mut().for_each(read);
         }
