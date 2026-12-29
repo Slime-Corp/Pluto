@@ -23,11 +23,12 @@ agent is given*. What the chats remember has [its page](memory.md); their images
   keeps every chat heavy.
 - **What an agent cannot do is written down and said in the chat** (owner). What falls short today is in the
   [debt](../debt.md#the-server).
-- **Claude and Codex search with their own tools, live; the others with Brave's search and the owner's key** (owner). Without
-  a key, the chat says that it cannot search. Refused: Exa or Tavily, a new account for results that a test did not
-  tell apart; search on the Claude plan, which spends its quota and sends a local model's questions to Anthropic;
-  SearXNG, whose results the owner finds poor. Look at it again if Brave's results disappoint, or if its free
-  allowance of 5 dollars a month ends.
+- **Claude, Codex and OpenCode search with their own tools, live, without a key; the others with Brave's search and the
+  owner's key** (owner, 2026-12-29). The key never comes before an agent's own search; an agent with neither says that it
+  cannot search. OpenCode picks the service that receives the words searched (Exa, Parallel or Firecrawl), a local
+  model's too, and asks once whether it may. Refused: Exa alone, through Pluto's own tool, which would hold the choice of
+  the service; search on the Claude plan, which spends its quota and sends a local model's questions to Anthropic;
+  SearXNG, whose results the owner finds poor. Look at it again if one of these services asks for a key.
 - **One agent is kept ready, that of the last chat used, for 15 minutes after the owner's last action** (owner). The
   desktop says `chats.keepReady` when a chat opens, when its agent changes and when the owner starts to write; the phone,
   when a chat that exists opens. Nothing repeats it.

@@ -48,8 +48,8 @@ impl App {
                 ..row(
                     KEY_ROW,
                     "Brave Search key",
-                    "Lets chats search the web with an agent that cannot search by itself, such \
-                     as OpenCode. Claude and Codex use their own search.",
+                    "Lets chats search the web with an agent that cannot search by itself. \
+                     Claude, Codex and OpenCode use their own search, without a key.",
                     search,
                 )
             },
