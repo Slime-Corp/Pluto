@@ -14,6 +14,8 @@ pub struct Settings {
     pub quiet: Option<Quiet>,
     /// None: no model is ever called.
     pub wakes: Option<Wakes>,
+    /// The projects where it writes to threads and starts some without asking, by their ids.
+    pub entrusted: Vec<String>,
 }
 
 /// What to change of them: what is `None` stays as it is, `Some(None)` turns it off.
@@ -21,6 +23,8 @@ pub struct Settings {
 pub struct Change {
     pub quiet: Option<Option<Quiet>>,
     pub wakes: Option<Option<Wakes>>,
+    /// All of them, in place of those before.
+    pub entrusted: Option<Vec<String>>,
 }
 
 impl Change {
@@ -36,6 +40,9 @@ impl Change {
         }
         if let Some(wakes) = &self.wakes {
             change["wakes"] = wakes.as_ref().map_or(Value::Null, Wakes::written);
+        }
+        if let Some(entrusted) = &self.entrusted {
+            change["entrusted"] = json!(entrusted);
         }
         change
     }
@@ -61,9 +68,11 @@ impl Settings {
     /// `None` when the server says nothing of them: it knows none.
     pub(super) fn read(value: &Value) -> Option<Self> {
         value.as_object()?;
+        let entrusted = value["entrusted"].as_array().into_iter().flatten();
         Some(Self {
             quiet: Quiet::read(&value["quiet"]),
             wakes: Wakes::read(&value["wakes"]),
+            entrusted: entrusted.filter_map(filled).collect(),
         })
     }
 }
@@ -147,13 +156,31 @@ mod tests {
         );
 
         let set = |quiet| {
-            let wakes = None;
-            Call::ChangeSettings(Change { quiet, wakes })
+            Call::ChangeSettings(Change {
+                quiet,
+                ..Change::default()
+            })
         };
         let call = set(Some(Some(night)));
         assert_eq!(call.method(), "bot.changeSettings");
         assert_eq!(call.payload(), json!({ "quiet": quiet }));
         assert_eq!(set(Some(None)).payload(), json!({"quiet": null}));
+    }
+
+    #[test]
+    fn the_entrusted_projects_are_sent_whole() {
+        let state = State::read(&json!({"settings": {"entrusted": ["p1", 3, "", "p2"]}}));
+        let read = state.and_then(|state| state.settings).expect("settings");
+        assert_eq!(read.entrusted, ["p1", "p2"]);
+        for entrusted in [vec!["p2".to_owned()], Vec::new()] {
+            let payload = json!({ "entrusted": entrusted });
+            let change = Change {
+                entrusted: Some(entrusted),
+                ..Change::default()
+            };
+            assert!(!change.is_none());
+            assert_eq!(Call::ChangeSettings(change).payload(), payload);
+        }
     }
 
     #[test]

@@ -1,0 +1,40 @@
+# What the Bot does by itself, and what it asks
+
+Concerns: `frozen/crates/pluto-core/src/bot/asks.rs`, `frozen/crates/pluto-core/src/bot/notebook.rs`,
+`frozen/src/ui/bot/asks.rs`, `frozen/src/ui/bot/notebook.rs`, `scripts/chat-agents.mjs`
+
+The agent that speaks for the Bot has tools of its own. How the server holds them is in `pluto-server`: *Its agent and
+its rights*, in its `PLUTO.md`. The rest about the Bot: [what it may do, and when it speaks](the-bot.md).
+
+## The rights
+
+- **The server holds them, not the model.** It answers each call from what it knows by itself: where the agent works, what
+  that conversation read, which projects are entrusted. Refused: to write the rights in the model's instructions, which a
+  page can talk it out of. Checked by the server's tests, and by the real programs with `scripts/chat-agents.mjs --rights`.
+- **It reads the code threads** (owner), but for those of a project that is private for the chats, and of temporary chats.
+- **To write to a thread or to start one asks, but in the projects entrusted to it** (owner), one by one, in its settings.
+- **Even there it asks** for a thread that works in Auto or in Full access, for a message that begins as a command, and
+  past 20 in 24 hours. So it never pays, publishes nor changes an account unasked. A thread that edits files can still remove
+  one of its project's: that is what entrusting a project gives.
+- **A text from outside takes its freedom away.** Once its conversation read a page, or a thread that read one, all that it
+  changes asks, a reminder and a note included: their words come back in a conversation that read nothing.
+- **It follows by itself only an address that the owner wrote there**: any other can carry away what it knows.
+- **An agent that has tools of its own beside the server's is given none**: Claude Code, Codex and OpenCode 2 alone can be
+  kept to the Bot's.
+
+## The yes
+
+- **What waits is stored by the server and sent exactly as shown** (owner). A character that does not show is taken out
+  before it is stored, so that nothing is agreed to unseen; the client names any that is left, and offers no yes to an ask
+  that it cannot show whole.
+- **A yes is done once.** What was cut is looked for before it is asked again; where nothing tells, the ask says so.
+- **What just came takes no press for a moment**, as the agents' requests ([ADR-0125](../adr/0125-how-a-request-is-answered-and-where-it-shows.md)).
+- **A pause refuses a yes** and every tool. A no is always taken.
+
+## The notebook
+
+- **It is one file, which the owner reads and corrects** (owner), in Pluto or in any editor: 8,000 characters, since the Bot
+  reads it whole each time.
+- **Nobody's words are lost.** A correction names the text that it replaces and is refused when that has changed; the last
+  twenty texts of the owner's and the last twenty of the Bot's are kept beside the file.
+- **What it holds of the owner is not the memory**, which the chats share: [the memory](memory.md) has its own rules.

@@ -434,7 +434,7 @@ pub(in crate::ui) fn labeled(
 }
 
 /// Several lines to type, that scroll once they are higher than `height`.
-pub(super) fn text_area(
+pub(in crate::ui) fn text_area(
     ui: &mut Ui,
     id: Id,
     called: &str,
@@ -474,7 +474,7 @@ pub(super) fn text_area(
 }
 
 /// A text to read and copy from, as it is, that scrolls once it is long.
-pub(super) fn read_only(ui: &mut Ui, id: Id, title: &str, text: &str) {
+pub(in crate::ui) fn read_only(ui: &mut Ui, id: Id, title: &str, text: &str) {
     label(ui, title, "");
     let (width, mono) = (ui.available_width(), theme::mono(12.0));
     let mut lay_out = |ui: &Ui, text: &dyn TextBuffer, _: f32| -> Arc<egui::Galley> {

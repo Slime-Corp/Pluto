@@ -93,3 +93,30 @@ fn what_waits_is_said_on_the_page() {
         client.picture("settings");
     }
 }
+
+#[test]
+fn projects_are_entrusted_one_by_one() {
+    let mut state = with(json!({}));
+    state["asks"] = json!([]);
+    let mut client = settings(WIDE, state.clone());
+    assert!(client.shows("Projects entrusted to it"));
+    client.click("uwui");
+    client.picture("entrusted");
+    client.click("Save");
+    let (key, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"entrusted": ["p"]}));
+    client.answer(&key, Ok(Value::Null));
+    state["settings"]["entrusted"] = json!(["p"]);
+    client.answer(STREAM, Ok(state));
+    open(&mut client);
+    client.click("uwui");
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeSettings");
+    assert_eq!(input, json!({"entrusted": []}));
+}
+
+#[test]
+fn a_bot_that_does_nothing_by_itself_is_entrusted_with_nothing() {
+    let client = settings(WIDE, with(json!({})));
+    assert!(!client.shows("Projects entrusted to it"));
+}

@@ -60,15 +60,23 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
    beside it; a limit of readings for a day; a wake written before its call and ended by a pause. Its first use: a page,
    a release or tests that changed are summed up by one call without tools, and the journal says what it cost. How:
    [what wakes a model](rules/the-bot.md#what-wakes-a-model).
-3. **The notebook and the rights: under way.** The notebook, a file that the owner reads and corrects; the projects entrusted to it;
+3. **The notebook and the rights: done.** The notebook, a file that the owner reads and corrects; the projects entrusted to it;
    what needs a yes, stored by the server and sent exactly as shown; the Bot's tools for its follows, its notebook and the
-   threads. *Done when* a tool called outside of its rights is refused by the server, whatever the model says.
-4. **The conversation.** One history, short sessions behind it; a page, a thread or a reminder asked for in words. CH3,
+   threads. A tool called outside of its rights is refused by the server, whatever the model says. How:
+   [what it does by itself, and what it asks](rules/the-bots-rights.md).
+4. **The conversation: under way.** One history, short sessions behind it; a page, a thread or a reminder asked for in words. CH3,
    which it waited for, is built: the memory is read by `memory.instructions({ instanceId })`, outside of any chat, and
    written by `memory.change` alone, with an origin of the Bot's to add to `MemoryOrigin` and to `pluto-core`'s. Its text
    speaks of a chat's `memory_*` tools: a parameter is to say otherwise when the Bot has none. `memory.receives(instanceId)`
    says whether a model may be given the memory at all. A line written after a page was read may have been dictated by that
    page: a chat's guard is `ChatGuard.ts`, the Bot needs the same.
+   - The rights are held for any agent that works in the server's folder `bot-space`, which no client creates yet, nor
+     hides from the lists of projects. Its instructions there are still a chat's: it needs its own.
+   - Since a short session forgets, what a page said must not come back as the owner's words. The guard looks at the
+     thread: a message that the server writes there must be known as such (`createdBy` is not `user`), and a session that
+     starts from the last messages must keep what they had read.
+   - A pause must also stop the turn under way in its conversation: today it refuses its tools.
+   - `pluto-core` gives the `bot_*` tools no words of their own yet (`tool_presentation::TOOLS`).
 5. **It writes first.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
    under an idea.
 6. **Its face**: its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.

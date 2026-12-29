@@ -6,7 +6,8 @@
 //! in between, and nothing of the Bot is there on a server that has none (`CAPABILITY`).
 //!
 //! `page` draws the header and what the Bot said, `lists` what it follows and its journal, `form`
-//! the dialog that has it follow something, `settings` that of its settings, and `alerts` says what the desktop is told.
+//! the dialog that has it follow something, `settings` that of its settings, `notebook` that of its
+//! notebook, `asks` what waits for the owner's yes, and `alerts` says what the desktop is told.
 //! `pluto_core::bot` reads the state and holds the rules.
 //!
 //! When the connection drops, what is known stays, and what would ask the server something waits
@@ -21,8 +22,10 @@
 //! run does not tell it again.
 
 mod alerts;
+mod asks;
 mod form;
 mod lists;
+mod notebook;
 mod page;
 mod parts;
 mod settings;
@@ -45,6 +48,7 @@ use crate::ui::context_menu::Item;
 use crate::ui::toasts::{self, Kind, Toast};
 use crate::ui::widgets::draw_again_in;
 use form::Form;
+use notebook::Notebook;
 use settings::Settings;
 
 const PREFIX: &str = "bot:";
@@ -88,6 +92,7 @@ pub(crate) struct Bot {
     menu: Option<(String, crate::ui::forge::Menu, Id)>,
     form: Option<Form>,
     settings: Option<Settings>,
+    notebook: Option<Notebook>,
     calls: BTreeMap<u64, Sent>,
     /// How many requests were sent, for each to have a number of its own.
     sent: u64,
@@ -390,6 +395,11 @@ impl App {
             }
             return;
         }
+        let notebook = self.bot.notebook.as_ref();
+        if notebook.is_some_and(|notebook| notebook.waits_for(number)) {
+            self.bot_notebook_answered(number, result);
+            return;
+        }
         let named = match &about {
             Some(follow) => format!(": {}", follow.title),
             None => self.name_to_follow(&call),
@@ -412,6 +422,11 @@ impl App {
             Call::SetPaused(false) => "Could not resume the Bot".into(),
             // The next connection marks them again.
             Call::MarkRead(_) | Call::MarkOneRead(_) => return,
+            Call::Answer { yes: true, .. } => "The Bot could not do it".into(),
+            Call::Answer { yes: false, .. } => "Could not refuse it".into(),
+            // Its dialog was closed.
+            Call::Notebook => return,
+            Call::WriteNotebook { .. } => "Could not save the Bot's notebook".into(),
         };
         self.toasts
             .add(Toast::new(Kind::Error, title).description(error.clone()));
