@@ -1,5 +1,5 @@
 //! Local plugins on the server (`docs/rules/local-plugins.md`): host programs driven beside
-//! Pluto's built-in tools (Blender first). Built-in modules only, probed on demand, never polled.
+//! Pluto's built-in tools (Blender, OnlyOffice). Built-in modules only, probed on demand, never polled.
 
 use serde_json::{Value, json};
 
@@ -15,6 +15,8 @@ pub const CLOSE_LIVE: &str = "localPlugins.closeLive";
 
 /// Blender's id, as a plugin and as the engine of a design.
 pub const BLENDER: &str = "blender";
+/// The plugin that draws the pages of Office files, whose only setting is its path.
+pub const ONLYOFFICE: &str = "onlyoffice";
 
 /// Whether the design that `profile` (`.pluto/design.json`) describes is made with Blender: only
 /// such a one opens in it.
@@ -330,13 +332,18 @@ impl State {
         })
     }
 
+    pub fn plugin(&self, id: &str) -> Option<&Plugin> {
+        self.plugins.iter().find(|p| p.id == id)
+    }
+
     pub fn blender(&self) -> Option<&Plugin> {
-        self.plugins.iter().find(|p| p.id == BLENDER)
+        self.plugin(BLENDER)
     }
 
     /// The plugins that this client has no page for: a later server's.
     pub fn others(&self) -> impl Iterator<Item = &Plugin> {
-        self.plugins.iter().filter(|p| p.id != BLENDER)
+        let has_page = |p: &&Plugin| p.id == BLENDER || p.id == ONLYOFFICE;
+        self.plugins.iter().filter(move |p| !has_page(p))
     }
 
     pub fn blender_available(&self) -> bool {
@@ -511,13 +518,18 @@ mod tests {
     fn rejects_invalid_root_and_tolerates_unknown_plugins() {
         assert_eq!(State::read(&json!({})), None);
         let state = State::read(&json!({
-            "plugins": [{"id": "slime", "name": "SlimeEngine", "enabled": false, "probe": {}, "settings": {}, "defaults": []}],
+            "plugins": [
+                {"id": "onlyoffice", "name": "OnlyOffice", "enabled": true, "defaults": [],
+                    "probe": {"status": "available"}, "settings": {"binaryPath": "/opt/office"}},
+                {"id": "slime", "name": "SlimeEngine", "enabled": false, "probe": {}, "settings": {}, "defaults": []}],
             "liveSessions": []
         }))
         .expect("tolerant state");
         assert!(!state.blender_available());
         let others: Vec<_> = state.others().map(|p| p.name.as_str()).collect();
         assert_eq!(others, ["SlimeEngine"]);
+        let office = state.plugin(ONLYOFFICE).expect("OnlyOffice");
+        assert_eq!(office.settings.binary_path, "/opt/office");
     }
 
     fn blender(status: &str, gpu: bool, backend: &str) -> Plugin {

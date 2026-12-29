@@ -401,7 +401,8 @@ impl App {
 
 fn icon_of(file_type: &FileType) -> &'static str {
     match file_type {
-        FileType::Page => "file-text",
+        FileType::Page | FileType::Document => "file-text",
+        FileType::Slides => "layers",
         FileType::Sheet => "table-2",
         FileType::Object => "box",
         FileType::Video => "play",

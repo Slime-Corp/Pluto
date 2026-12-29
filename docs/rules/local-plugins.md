@@ -6,8 +6,8 @@ Concerns: `frozen/crates/pluto-core/src/local_plugins.rs`, `frozen/crates/pluto-
 `frozen/src/ui/library.rs`, `frozen/src/ui/settings.rs`,
 `android/app/src/main/kotlin/app/pluto/mobile/ui/Plugins.kt`, `docs/library.md`
 
-Programs of the server's computer that `pluto-server` drives: Blender first, then SlimeEngine and others that the owner
-uses. How the server does it, its limits and its tests are in its `PLUTO.md`, *Local plugins*.
+Programs of the server's computer that `pluto-server` drives: Blender and OnlyOffice first, then SlimeEngine and others that
+the owner uses. How the server does it, its limits and its tests are in its `PLUTO.md`, *Local plugins*.
 
 - **One small foundation on the server** (owner). Its plugins are built in and show under Settings → Plugins; nothing loads
   another's code ([ADR-0074](../adr/0074-what-pluto-loads-and-the-trust-gate.md)). Refused: an open marketplace, and a
@@ -42,17 +42,11 @@ uses. How the server does it, its limits and its tests are in its `PLUTO.md`, *L
   or turned off, the design refuses: no other engine takes its place unasked. The phone shows the plugins, changes
   nothing of them, and offers the same choice.
 - **A 3D render is under 3D, not under Image.** Blender computes it: it names no model, unlike [the images that agents draw](the-librarys-images.md).
+- **OnlyOffice only shows** what Python made: [its rules](office-files.md).
 - **Blender's videos** follow this page, and [that of sounds and videos](sounds-and-videos.md).
 
 ## Not built yet
 
-- **Office files and a local OnlyOffice plugin** (owner, LB8). `make_file` builds `.docx` (`python-docx`) and `.pptx`
-  (`python-pptx`) as uses of Document and Slides (their HTML/PDF pages stay the default). Where the host has
-  OnlyOffice (never bundled in `pluto-server`), a local plugin runs its converter, `x2t`, inside `bwrap --unshare-all`
-  with **no network** (external links in Office files must send no request), then `pdftoppm`, so the agent sees every
-  page, slide and chart and the Library keeps a real thumbnail. It needs the font list that OnlyOffice writes when first
-  opened, and asks for that. Without them, files still build with structural checks and a note that layout was not
-  rendered. No live editing. Refused: LibreOffice, [compared](../library.md#lb8--office-files-docx-pptx-and-local-onlyoffice-plugin).
 - **Typst PDF plugin on the LB6 foundation** (owner, after LB6). Where the host has `typst` installed (never bundled in
   `pluto-server`), a local plugin runs `typst compile` inside `bwrap --unshare-all` with **no network**,
   `--root <run-dir>` and no `@preview` auto-download so Deep Research (CH5) and Library Documents produce clean PDFs

@@ -27,6 +27,9 @@ fn state() -> Value {
                         {"id": "blender", "name": "Blender"}]},
                 {"useId": "three:a-render", "label": "A 3D render", "selected": "blender",
                     "engines": [{"id": "blender", "name": "Blender"}]}]},
+        {"id": "onlyoffice", "name": "OnlyOffice", "enabled": true,
+            "probe": {"status": "available", "version": "10.4.0.12"},
+            "settings": {"binaryPath": ""}, "defaults": []},
         {"id": "slime", "name": "SlimeEngine", "enabled": false,
             "probe": {"status": "unavailable", "reason": "It is not installed."}}],
         "liveSessions": []})
@@ -49,7 +52,7 @@ fn what_the_computer_has_is_shown_and_what_really_renders() {
     assert_eq!(core.plugins().plugins, None);
     server.replies(&core, LIVE, Ok(state()));
     let rows = core.plugins().plugins.expect("the plugins");
-    let [blender, slime] = &rows[..] else {
+    let [blender, office, slime] = &rows[..] else {
         panic!("{rows:?}")
     };
     assert_eq!(blender.status, "Available · Blender 5.3.1");
@@ -62,6 +65,11 @@ fn what_the_computer_has_is_shown_and_what_really_renders() {
         .map(|of| (&*of.label, &*of.selected));
     let uses: Vec<_> = uses.collect();
     assert_eq!(uses, [("3D for a game (.glb)", "Blender")]);
+    assert_eq!(office.status, "Available · OnlyOffice 10.4.0.12");
+    assert_eq!(
+        (office.renders_with.as_deref(), office.notes.len()),
+        (None, 0)
+    );
     // A later server's.
     assert_eq!((&*slime.name, slime.enabled), ("SlimeEngine", false));
     assert_eq!(slime.renders_with, None);

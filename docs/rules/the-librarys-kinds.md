@@ -28,13 +28,10 @@ its own repository, whose `PLUTO.md` lists it.
   check that reads it ([LB4](../library.md#lb4--files-that-serve-elsewhere)).
 - **Games have no kind of their own** (owner): a game scene and a game's interface go to a
   [plugin for SlimeEngine](../ideas.md), where an agent works in the engine itself.
+- **A document can also be a Word file, and slides a PowerPoint** (owner). They come last in the sentence, on whichever sheet
+  the kind was moved to: a page of the web, given as a PDF, stays what they start with.
 - **An inline engine choice appears in the sheet's sentence** when a use has more than one available engine (such as
   Blender beside three.js or manifold3d), pre-filled from Settings → Plugins and snapshotted in the design's profile
   ([local plugins](local-plugins.md)).
 - **Against a server without the Library**, the desktop makes a design as before, in its own steps, and the phone shows no
   Library. That way leaves with the desktop client on egui.
-
-## Not built yet
-
-- **Word (`.docx`) and PowerPoint (`.pptx`) uses** under Document and Slides (owner, LB8), beside their default web/PDF
-  sheets.
