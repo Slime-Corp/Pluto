@@ -39,6 +39,9 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
   None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
   switch it.
+- **Next, once these are done** (owner, 2026-12-29): what is under the screens of
+  [what the drawings add](plan/c8-what-the-drawings-add.md) (profiles, the Dashboard's figures, several models in a chat,
+  chats locked, tasks started by an event), on the server and in `pluto-core`, still before uwui.
 - **Refused by the owner that day**: also building the large screens that wait for uwui
   ([the list](chat.md#what-waits)); the computer alone, without the phone.
 
