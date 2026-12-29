@@ -374,6 +374,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)): the risk is the owner's accounts. Kept by the
   owner's decision of 2026-11-18; the Rust server ports neither
   ([ADR-0022](adr/0022-the-triage-row-by-row.md)).
+- With the MCP gateway on, a tool server ticked for chats but switched off for the other threads is refused to the chats:
+  the gateway admits only what the other threads have (`gatewayStillAllows`, in `apps/server/src/mcp/mcpGatewayPolicy.ts`),
+  where the chats' list takes it whatever that switch (`chatAgentTools`). Read in the code on 2026-12-29, not run. Until it
+  is fixed, leave such a server on.
 - The fork listens on every address, and the ACP and Pi children receive their tokens in
   their environment, readable by the owner's other processes.
 - The fork checks the providers' CLIs every 5 minutes, even at rest, and the egui client can no

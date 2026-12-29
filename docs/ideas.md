@@ -100,3 +100,18 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
 - **The agents' skills listed, and hidden one by one.** T3 v0.1.17 holds the setting
   (`disabledSkills`) and the call that lists them, without a screen for either. Settings → Tools is
   where it would go.
+- **Connectors and local plugins set aside on 2026-12-29**, to revisit after [CH6 to CH8](chat-beyond.md):
+  - **Payment connectors (Stripe and SumUp)**: read-only by default via their official MCP servers / OAuth read scopes
+    (revenue, subscriptions, transactions, receipts, failed payments for Chat and Bot), with **no autonomous financial
+    actions** (refunds, payouts, billing or subscription changes blocked or requiring explicit approval).
+  - **RenderDoc (Vulkan debugging)**: optional lightweight helper (beside the future SlimeEngine plugin, or as a small
+    local plugin for SlimeEngine, uwui and Yuna) capturing `.rdc` frames via `renderdoccmd` and inspecting passes,
+    pipelines and exported render targets headlessly via the `renderdoc` Python API.
+  - **DAW plugins (REAPER, Ardour, future Windows FL Studio)**: on the LB6 local-plugin foundation once the owner uses
+    one (REAPER `.rpp` + ReaScript for MIDI/arrangement power; Ardour GPLv2 `arlua`/`ardour-export` for free headless
+    Linux; FL Studio on Windows limited to Piano Roll scripts, MIDI/stems and `FL64.exe /R` renders).
+  - **A list of ready-made OAuth connectors** (Google Drive, Notion, Slack, Stripe, SumUp): the sign-in exists, in T3's
+    MCP gateway and the desktop's Settings → Tools; missing are the list with its one-press "Connect", and the phone's
+    screen. After CH8, since `ChatGuard` must first cover what such a server brings in.
+  - **Other deferred connectors & plugins**: Discord (official bot/server API or export only, never user-token
+    scraping); Inkscape (vector/print); FreeCAD and KiCad.
