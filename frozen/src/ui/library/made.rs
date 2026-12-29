@@ -12,6 +12,7 @@ mod tests;
 mod views;
 
 use std::collections::{BTreeMap, HashSet};
+use std::sync::Arc;
 
 use chrono::Utc;
 use eframe::egui::{
@@ -352,23 +353,28 @@ impl App {
         response.clicked()
     }
 
-    /// Its picture, asked for the first time that it shows, or else the icon of what it is.
+    /// Its picture, or else the icon of what it is.
     fn made_picture(&mut self, ui: &Ui, rect: Rect, one: &Made, radius: CornerRadius) {
-        if let Some(picture) = &one.picture {
-            let key = format!("made:{}:{}:{picture}", self.connect.server, one.id);
-            match attachments::media_state(&key) {
-                Some(MediaState::Ready(image)) => {
-                    attachments::paint_cover(ui, rect, &key, &image, radius);
-                    return;
-                }
-                Some(MediaState::Failed) => _ = self.library.made.failed.insert(key),
-                Some(_) => {}
-                None => self.ask_made_picture(key, &one.id),
-            }
+        if let Some((key, image)) = self.picture_of_made(one) {
+            attachments::paint_cover(ui, rect, &key, &image, radius);
+            return;
         }
         let place = Rect::from_center_size(rect.center(), Vec2::splat(24.0));
         let muted = theme::alpha(theme::muted_foreground(), 0.6);
         theme::paint_icon(ui, icon_of(&one.file_type), place, 24.0, muted);
+    }
+
+    /// Its picture and the name that it is kept under, asked for the first time that it shows.
+    fn picture_of_made(&mut self, one: &Made) -> Option<(String, Arc<image::RgbaImage>)> {
+        let picture = one.picture.as_ref()?;
+        let key = format!("made:{}:{}:{picture}", self.connect.server, one.id);
+        match attachments::media_state(&key) {
+            Some(MediaState::Ready(image)) => return Some((key, image)),
+            Some(MediaState::Failed) => _ = self.library.made.failed.insert(key),
+            Some(_) => {}
+            None => self.ask_made_picture(key, &one.id),
+        }
+        None
     }
 
     fn ask_made_picture(&mut self, key: String, id: &str) {

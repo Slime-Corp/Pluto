@@ -15,7 +15,8 @@ fn made(id: &str) -> Value {
 fn whole(id: &str) -> Value {
     json!({
         "made": made(id),
-        "files": [{"name": "index.html", "type": "page", "exports": ["html", "pdf"]},
+        "files": [{"name": "index.html", "type": "page", "exports": ["html", "pdf"],
+                "drawnBy": "Drawn by a model", "check": {"ok": true, "notes": ["2 parts."]}},
             {"name": "notes.html", "type": "page", "exports": ["html"]}],
         "exports": ["zip"],
     })
@@ -176,12 +177,23 @@ fn one_opens_with_its_files_its_versions_and_what_it_is_saved_as() {
     assert_eq!(view.older.as_deref(), Some("3 older ones are not listed."));
     assert!(view.versions[0].chosen && !view.can_restore);
     assert_eq!(view.saves, ["One HTML file", "PDF", "All its files (ZIP)"]);
+    let about = [
+        "Checked: nothing wrong was found.",
+        "2 parts.",
+        "Drawn by a model",
+    ];
+    assert_eq!(view.about, about);
+    assert!(!view.is_wrong && view.row.picture.is_some());
     core.choose_made_file(1);
-    assert_eq!(
-        core.made_open().unwrap().saves,
-        ["One HTML file", "All its files (ZIP)"]
-    );
+    let second = core.made_open().unwrap();
+    assert_eq!(second.saves, ["One HTML file", "All its files (ZIP)"]);
+    assert_eq!(second.about, [""; 0]);
+    assert_eq!(second.row.picture, None, "it is of the first file");
+    core.choose_made_file(0);
     core.choose_made_version(2);
+    // Its files are still those of now.
+    let view = core.made_open().unwrap();
+    assert_eq!((view.about.len(), view.row.picture), (0, None));
     let payloads = answers(&core, &server);
     assert!(
         payloads.contains(&json!({"id": "design:p", "version": "a"})),
@@ -189,6 +201,27 @@ fn one_opens_with_its_files_its_versions_and_what_it_is_saved_as() {
     );
     let view = core.made_open().unwrap();
     assert!(view.versions[2].chosen && view.can_restore);
+    // The check is of what is there now.
+    assert_eq!(view.about, ["Drawn by a model"]);
+    core.choose_made_version(0);
+    let picture = || core.made_open().unwrap().row.picture;
+    assert_eq!(picture(), None, "the first file now is not known yet");
+    answers(&core, &server);
+    assert!(picture().is_some());
+}
+
+#[test]
+fn a_fault_that_the_check_found_is_marked() {
+    let core = core();
+    let server = opened(&core, "nowhere", "");
+    let mut faulty = whole("design:p");
+    faulty["files"][0]["check"] = json!({"ok": false, "notes": ["C4 divides by zero."]});
+    core.read_made_again();
+    let requests = server.requests();
+    let get = (requests.iter()).find(|(_, method, _)| *method == "libraryMade.get");
+    server.replies(&core, &get.expect("it is read again").0, Ok(faulty));
+    let view = core.made_open().unwrap();
+    assert!(view.is_wrong, "{:?}", view.about);
 }
 
 #[test]
