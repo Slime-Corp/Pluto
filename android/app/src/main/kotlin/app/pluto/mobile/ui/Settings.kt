@@ -116,6 +116,9 @@ fun SettingsPage() {
         NotificationsGroup()
         GroupLabel("Server")
         Group {
+            if (core.hasLocalPlugins()) {
+                SetRow("wrench", "Plugins", "Read-only") { nav.openPage(Page.Plugins) }
+            }
             SetRow("link-2", "Address", view.host)
             SetRow(
                 "key-round",

@@ -35,10 +35,10 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
     notebook, its rights and its conversation are done; then it writes first (now). PH3, alerts that arrive on the phone,
     is built and waits for [a week on the owner's](mobile.md#checked-by-hand).
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
-    (done), then LB5, looks, directions and "Build it" (done); and LB2, the versions, the export, the list of what was made and the comments on it (done);
-    LB4, the spreadsheets, 3D objects and videos (done), then LB6 (local plugins and Blender 3D/print/render/live
-    window, now), LB7 (Blender 3D video and audio, plus Audio kind) and LB8 (Office `.docx`/`.pptx` and local OnlyOffice
-    plugin), framed on 2026-12-29 ([rules](rules/local-plugins.md)).
+    (done), then LB5, looks, directions and "Build it" (done); and LB2, the versions, the export, the list of what was
+    made and the comments on it (done); LB4, the spreadsheets, 3D objects and videos (done), LB6, local plugins and
+    Blender for 3D objects, prints, renders and a window (done, [rules](rules/local-plugins.md)), then LB7 (Blender 3D
+    video and audio, plus Audio kind) and LB8 (Office `.docx`/`.pptx` and local OnlyOffice plugin), framed on 2026-12-29.
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
   None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
@@ -53,12 +53,20 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 ## The chat beyond CH5
 
 **CH6 through CH8 and a Typst LB6 plugin follow CH5 before uwui**, on desktop and phone together (owner, 2026-12-29),
-[framed, none built](chat-beyond.md#milestones-after-ch5): clean-up, guided setup, honest usage, always-on web search
-with offline switch and `Deep research` rename (CH6); sandboxed Poppler/Tesseract OCR, audio/video STT, Snowball FR/EN
+[framed, none built](chat-beyond.md#milestones-after-ch5): clean-up, guided setup, optional honest usage, always-on web search and
+the `Deep research` rename (CH6); sandboxed Poppler/Tesseract OCR, audio/video STT, Snowball FR/EN
 FTS5 in a separate Pluto DB and a 1-at-a-time Heavy-Job Coordinator (CH7); bidirectional `ChatGuard` and standalone
 read-only MCP connectors for Obsidian, Zotero, RSS/Atom and read-only GitHub (CH8), under [its rules](rules/chat-beyond.md).
 A one-day voice trial runs separately; rich Canvas editing, duplex voice and bulk history import stay deferred;
 multi-model compare and true at-rest encrypted locked chats stay unified in [C8](plan/c8-what-the-drawings-add.md).
+
+## The Bot beyond BT2
+
+**BT3 through BT10 follow BT2 before uwui**, on desktop and phone together (owner, 2026-12-29).
+[Framed, none built](bot-missions.md#milestones-after-bt2). First a question about one source, then several
+sources and chosen files, then discovery and reports. The project watch is one test of BT5. Calendar, mail,
+approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
+BT3 is cut into [eight sessions](bot-missions.md#bt3-in-sessions), which open once BT2's seventh step is done.
 
 ## Open milestones
 

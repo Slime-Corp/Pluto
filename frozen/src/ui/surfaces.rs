@@ -187,7 +187,7 @@ impl App {
             DIFF => self.workspace_is_repo() || self.reaches_repositories(),
             PULL_REQUEST => self.has_branch_pull_request(),
             "Subagents" => self.subagents_available(),
-            "Design" => !self.thread_pages().is_empty(),
+            "Design" => !self.thread_pages().is_empty() || self.design_window().is_some(),
             _ => true,
         }
     }

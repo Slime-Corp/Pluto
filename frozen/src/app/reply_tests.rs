@@ -17,6 +17,7 @@ mod announcements;
 mod chats;
 mod command_outputs;
 mod deleted_threads;
+mod designs_in_blender;
 mod desk;
 mod drawn_images;
 mod effort_choice;

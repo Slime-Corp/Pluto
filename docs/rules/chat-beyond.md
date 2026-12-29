@@ -17,14 +17,15 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is 
   and never impersonates T3. The 10 ms chat delay budget covers Pluto's client only, while T3's server and harnesses
   stay measured without a budget ([following T3 Code](following-t3-code.md)). Refused: a custom direct-HTTP driver in
   Pluto's layer, which duplicates OpenCode and widens monthly T3 updates.
-- **Web search is always on by default; an explicit offline switch turns it off** (owner, CH6). Remove the `+` menu
-  web-search toggle from the uwui mockups, rename `Research` to `Deep research`, keep a per-chat Offline / No web
-  search mode for sensitive local files, and allow non-Brave search backends with a monthly query counter and warning.
+- **Web search is always on, with no switch for it** (owner, CH6). Remove the `+` menu web-search toggle from the uwui
+  mockups, rename `Research` to `Deep research`, and allow non-Brave search backends with a monthly query counter and
+  warning. Refused: a per-chat Offline / No web search mode, which the owner finds useless.
 - **Isolate each chat's workspace** (owner, CH6). Each thread gets its own folder (`chats/<thread-id>/`) so `code_run`
   and file reads cannot inspect another chat's documents or locked files.
-- **Honest observable usage only** (owner, CH6). Show per-turn tokens and cost where known and say *unknown* otherwise,
-  with confirmation before heavy runs such as Deep Research. Remove or gate ToS-violating credential probes and never
-  read another program's credentials.
+- **A chat's usage is shown only to who asks for it, and honestly** (owner, CH6). A setting, off by default since most
+  people do not want to see it, shows per-turn tokens and cost where known and *unknown* otherwise. A second setting,
+  on by default, asks for confirmation before heavy runs such as Deep Research. Remove or gate ToS-violating
+  credential probes and never read another program's credentials.
 - **Rich Canvas editing waits for uwui; Typst and LB2 comments ship now** (owner, LB6/uwui). Selection-targeted inline
   diffs wait for uwui rather than being built twice in egui; Typst ships as a sandboxed [local plugin](local-plugins.md)
   and LB2 comments cover interactive HTML pages.
