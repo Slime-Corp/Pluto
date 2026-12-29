@@ -48,9 +48,10 @@ thin ([following T3 Code](rules/following-t3-code.md)).
     clients and mockups; make the non-native search backend pluggable beyond `chatTools.braveApiKey` with a local
     monthly query counter and warning before overage.
   - **Guided setup and honest usage**: a first-run / health check showing installed CLIs, sign-in state, keys and a
-    testable check; per-turn token/cost display, **optional and off by default** (owner, 2026-12-29), saying *unknown*
-    when the provider hides it; confirmation before heavy actions such as Deep Research, whatever that
-    setting; small reusable prompt templates (including a guided-learning preset); per-thread isolated chat workspaces (`chats/<thread-id>/`) so `code_run` cannot read another chat's files.
+    testable check; two settings (owner, 2026-12-29): per-turn token/cost display, **off by default**, saying
+    *unknown* when the provider hides it, and confirmation before heavy actions such as Deep Research, **on by
+    default**; small reusable prompt templates (including a guided-learning preset); per-thread isolated chat workspaces (`chats/<thread-id>/`)
+    so `code_run` cannot read another chat's files.
 - **T3 footprint & kill condition.** Uses T3's existing provider settings and events; drops any piece T3 ships itself.
 - **Done when.** `scripts/chat-agents.mjs` passes under 5,000 tokens with zero `AGENTS.md` leak; client-side delay is
   measured ≤ 10 ms; a clean-profile setup run completes without shell edits.
