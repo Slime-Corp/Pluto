@@ -177,12 +177,17 @@ pub(crate) fn unread_card(
     (card.bottom(), clicked)
 }
 
-/// The dialog that a memory is written in.
+/// The field of a memory.
+pub(crate) const SHORT: f32 = 140.0;
+
+/// The dialog that a memory is written in, or anything as long.
 pub(crate) struct TextDialog<'a> {
     pub(crate) title: &'a str,
     /// In the empty field.
     pub(crate) hint: &'a str,
     pub(crate) save: &'a str,
+    /// How tall the field is, where the window has the room.
+    pub(crate) tall: f32,
     /// It offers to forget what is written.
     pub(crate) forget: bool,
     /// Under the field: a refusal, or what it waits for.
@@ -215,7 +220,8 @@ pub(crate) fn text_dialog(
         .note
         .map(|note| widgets::galley(ui, note, small, color, 16.0, width - 50.0));
     let noted = note.as_ref().map_or(0.0, |note| note.size().y + 8.0);
-    let dialog = Rect::from_center_size(screen.center(), Vec2::new(width, 290.0 + noted));
+    let tall = shown.tall.min(screen.height() - 200.0 - noted).max(SHORT);
+    let dialog = Rect::from_center_size(screen.center(), Vec2::new(width, tall + 150.0 + noted));
     egui::Area::new(ui.id().with("memory-edit-dialog"))
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
@@ -239,7 +245,7 @@ pub(crate) fn text_dialog(
             widgets::text(ui, title, shown.title, bold, theme::foreground(), 20.0);
             let field = Rect::from_min_size(
                 Pos2::new(left, dialog.top() + 64.0),
-                Vec2::new(width - 50.0, 140.0),
+                Vec2::new(width - 50.0, tall),
             );
             let response = long_input(ui, field, shown, text);
             if focus {
@@ -941,6 +947,7 @@ impl App {
             },
             hint: "What to remember",
             save: "Save",
+            tall: SHORT,
             forget: !edit.new,
             note: None,
             waits: false,

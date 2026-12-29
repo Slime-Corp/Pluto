@@ -237,6 +237,9 @@ private fun Timeline(id: String, view: ThreadView, ready: Boolean, modifier: Mod
             view.subagent?.let { child ->
                 item(key = "subagent") { SubagentCard(child) }
             }
+            view.research?.let { research ->
+                item(key = "research") { ResearchCardView(id, research, view.online) }
+            }
             if (view.waits.isNotEmpty()) {
                 item(key = "waits") { WaitCard(view.waits) }
             }
@@ -342,6 +345,7 @@ private fun Timeline(id: String, view: ThreadView, ready: Boolean, modifier: Mod
 // The key of the timeline's last row, the first of its reversed list.
 private fun newestKey(view: ThreadView): String? =
     view.subagent?.let { "subagent" }
+        ?: view.research?.let { "research" }
         ?: view.waits.firstOrNull()?.let { "waits" }
         ?: view.requests.lastOrNull()?.let { "r:${it.id}" }
         ?: view.secrets.lastOrNull()?.let { "s:${it.id}" }
@@ -355,7 +359,7 @@ internal fun placeOf(key: String, view: ThreadView): Int? {
     val fromEnd = view.items.asReversed().indexOfFirst { itemKey(it) == key }
     if (fromEnd < 0) return null
     val cards = view.requests.size + view.secrets.size + view.questions.size + view.approvals.size
-    val single = listOf(view.subagent != null, view.waits.isNotEmpty()).count { it }
+    val single = listOf(view.subagent != null, view.research != null, view.waits.isNotEmpty()).count { it }
     return single + cards + view.sending.size + fromEnd
 }
 

@@ -17,16 +17,25 @@ const RESEARCH_REQUEST: &str = "Deep research requested: treat the user's messag
 4. Keep going until the key questions are answered or new searches stop adding anything.
 5. Write a structured report in the user's language: a short summary of the findings first, then sections with headings, tables where they help compare, and a last section on open questions and limits. Cite every factual claim inline with Markdown links to the pages you used, and end with the list of sources. When a chart makes the findings clearer and html_render is available, publish one.";
 
+/// The same where the server keeps the researches (`research`): the owner corrects the plan first, and
+/// the server tells the agent how to carry it out once they start it.
+const PLAN_REQUEST: &str = "Deep research requested. Do not answer the user's message yet: make the plan of a research, which they correct in Pluto before it starts.
+1. If the message is ambiguous in a way that would change the research, ask up to three short questions and stop there.
+2. Otherwise, only if you need it to make the plan, search the web once or twice.
+3. Call research_plan with a short title and three to eight steps, each a question to answer, all in the user's language.
+4. Then say in one short sentence that the plan is ready, and stop. If there is no such tool or it refuses, carry the research out yourself at once: a report in the chat that cites the page of each claim.";
+
 /// The text and context records of a research message: `text` led by the
-/// research chip, and `records` with its record.
-pub fn research_message(text: &str, records: &[Value]) -> (String, Vec<Value>) {
+/// research chip, and `records` with its record. `planned`: the server has
+/// [`crate::research::CAPABILITY`].
+pub fn research_message(text: &str, records: &[Value], planned: bool) -> (String, Vec<Value>) {
     let id = format!("research_{}", uuid::Uuid::new_v4().simple());
     let record = json!({
         "version": 1,
         "contextId": id,
         "kind": "research",
         "label": RESEARCH_LABEL,
-        "payload": {"request": RESEARCH_REQUEST},
+        "payload": {"request": if planned { PLAN_REQUEST } else { RESEARCH_REQUEST }},
     });
     let chip = format_reference("research", &id, RESEARCH_LABEL);
     let mut records = records.to_vec();

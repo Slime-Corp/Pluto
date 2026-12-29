@@ -177,6 +177,7 @@ pub struct Session {
     pub chat_spaces: crate::chat_spaces::ChatSpaces,
     /// What the open chat's answers did.
     pub answer_traces: crate::answer_traces::AnswerTraces,
+    pub research: crate::research::Researches,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -254,6 +255,7 @@ impl Session {
             design: Default::default(),
             chat_spaces: Default::default(),
             answer_traces: Default::default(),
+            research: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             alerts: crate::alerts::PhoneAlerts::load(None),
@@ -650,6 +652,7 @@ impl Session {
         crate::library_made::lost(self);
         crate::library_design::lost(self);
         crate::answer_traces::lost(self);
+        crate::research::lost(self);
         crate::chat_spaces::lost(self);
         // An image that the server had not given is asked for again by the screen that shows it. One
         // from elsewhere is still on its way.
@@ -743,6 +746,7 @@ impl Session {
                     crate::plugins::connected(self);
                     crate::remembered::connected(self);
                     crate::library_made::connected(self);
+                    crate::research::follow(self);
                     self.open_last_place();
                     crate::alerts::connected(self);
                     if back {
@@ -761,6 +765,7 @@ impl Session {
                     Ok(()) => {
                         self.listed = true;
                         crate::chat_spaces::listed(self);
+                        crate::research::follow(self);
                     }
                     Err(error) => self.show_toast(error),
                 }
@@ -1332,6 +1337,7 @@ impl Session {
         }
         self.sweep_temporary();
         self.seek_absent();
+        crate::research::follow(self);
     }
 
     /// The agent of the chat `id`, for the server to keep ready while the chat is in use; none for a
@@ -1407,6 +1413,7 @@ impl Session {
         if self.older_answered(&key, &result)
             || crate::memory::answered(self, &key, &result)
             || crate::remembered::answered(self, &key, &result)
+            || crate::research::answered(self, &key, &result)
             || crate::library::answered(self, &key, &result)
             || crate::plugins::answered(self, &key, &result)
             || crate::chat_spaces::answered(self, &key, &result)

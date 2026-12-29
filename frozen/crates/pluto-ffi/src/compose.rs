@@ -275,7 +275,11 @@ pub fn send(app: &mut App, target: &Target, text: &str) -> Result<Option<String>
                 model_json = image_model(session).ok_or("Images need a ready Codex provider.")?;
                 pluto_core::chat_requests::image_message(text, &[])
             } else if chat && drafts.research && !drafts.temporary {
-                pluto_core::chat_requests::research_message(text, &[])
+                pluto_core::chat_requests::research_message(
+                    text,
+                    &[],
+                    crate::research::is_kept(session),
+                )
             } else {
                 (text.to_owned(), Vec::new())
             };

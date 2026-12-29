@@ -20,7 +20,7 @@ use serde_json::Value;
 
 use crate::app::App;
 use crate::ui::followed::Followed;
-use crate::ui::memory_settings::{Pressed, TextDialog, text_dialog};
+use crate::ui::memory_settings::{Pressed, SHORT, TextDialog, text_dialog};
 use crate::ui::toasts::{self, Kind, Toast};
 
 const PREFIX: &str = "memory:";
@@ -329,6 +329,7 @@ impl App {
             title,
             hint,
             save,
+            tall: SHORT,
             forget: matches!(form.fills, Fills::Memory(Writes::Correction { .. })),
             note: match (&form.refusal, form.waits) {
                 (_, Some(_)) => Some("Asking the server\u{2026}"),

@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import app.pluto.core.AnswerLine
+import app.pluto.core.AnswerOpens
 import app.pluto.core.AnswerSource
 import app.pluto.core.AnswerStep
 import app.pluto.mobile.LocalModel
@@ -57,15 +58,22 @@ fun AnswerTraceSheet(thread: String, run: String) {
 @Composable
 private fun Step(thread: String, step: AnswerStep) {
     val model = LocalModel.current
-    val cache = LocalContext.current.cacheDir
-    val chat = step.chat
-    val file = step.file
+    val context = LocalContext.current
+    val cache = context.cacheDir
     val memory = step.memory
-    val open: (() -> Unit)? = when {
-        chat != null -> ({ model.nav.openPage(Page.Thread(chat)) })
-        file != null -> ({ model.core.saveAnswerFile(thread, file, File(cache, "answers").path) })
-        memory != null -> ({ model.nav.openSheet(Sheet.RememberedMenu(memory)) })
-        else -> null
+    val open: (() -> Unit)? = when (val opens = step.opens) {
+        is AnswerOpens.Chat -> ({ model.nav.openPage(Page.Thread(opens.id)) })
+        is AnswerOpens.File -> ({ model.core.saveAnswerFile(thread, opens.path, File(cache, "answers").path) })
+        is AnswerOpens.Made -> ({
+            model.core.openMadePage(opens.id, savedFrom(context).path)
+            model.nav.openPage(Page.Made)
+        })
+        is AnswerOpens.Pages -> ({ model.nav.openSheet(Sheet.Research(opens.research, pages = true)) })
+        is AnswerOpens.LookAgain -> ({
+            model.core.lookForQuotesAgain(opens.research)
+            model.nav.back()
+        })
+        null -> memory?.let { { model.nav.openSheet(Sheet.RememberedMenu(it)) } }
     }
     SFact(step.word, step.text, open) {
         step.undo?.let { change ->

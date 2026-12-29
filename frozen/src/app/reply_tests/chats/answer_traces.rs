@@ -68,7 +68,7 @@ fn traced() -> Desk {
     desk
 }
 
-fn press_text(desk: &mut Desk, words: &str) {
+pub(super) fn press_text(desk: &mut Desk, words: &str) {
     let texts = desk.texts();
     let text = texts.iter().find(|(text, _)| text == words);
     let at = text.unwrap_or_else(|| panic!("{words:?} is not shown: {texts:?}"));

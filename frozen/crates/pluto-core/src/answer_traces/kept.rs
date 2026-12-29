@@ -7,31 +7,45 @@ use std::sync::Arc;
 use super::{Runs, Trace};
 use crate::memory::State;
 use crate::model::{Detail, TurnItem};
+use crate::research::Research;
+
+/// What the traces come from besides the thread, each as the server last told it: none where the chat
+/// has no part in it.
+#[derive(Clone, Default)]
+pub struct Known {
+    pub memory: Option<Arc<State>>,
+    pub researches: Option<Arc<Vec<Research>>>,
+}
+
+fn is_same<T>(one: &Option<Arc<T>>, other: &Option<Arc<T>>) -> bool {
+    match (one, other) {
+        (Some(one), Some(other)) => Arc::ptr_eq(one, other),
+        (one, other) => one.is_none() && other.is_none(),
+    }
+}
 
 #[derive(Default)]
 pub struct Traces {
     thread: Option<String>,
-    memory: Option<Arc<State>>,
+    known: Known,
     runs: Runs,
     /// What each run did, with the items that say it: an item that changes is another one.
     told: HashMap<String, (Vec<Arc<TurnItem>>, Arc<Trace>)>,
 }
 
 impl Traces {
-    /// Whether these are the traces of `thread`, as `memory` has them.
-    pub fn follows(&self, thread: &str, memory: Option<&Arc<State>>) -> bool {
-        let same_memory = match (&self.memory, memory) {
-            (Some(from), Some(memory)) => Arc::ptr_eq(from, memory),
-            (from, memory) => from.is_none() && memory.is_none(),
-        };
-        same_memory && self.thread.as_deref() == Some(thread)
+    /// Whether these are the traces of `thread`, as `known` has them.
+    pub fn follows(&self, thread: &str, known: &Known) -> bool {
+        is_same(&self.known.memory, &known.memory)
+            && is_same(&self.known.researches, &known.researches)
+            && self.thread.as_deref() == Some(thread)
     }
 
-    /// Takes the thread and the memory as they are now.
-    pub fn follow(&mut self, detail: &Detail, memory: Option<&Arc<State>>) {
-        if !self.follows(detail.id(), memory) {
+    /// Takes the thread, the memory and the researches as they are now.
+    pub fn follow(&mut self, detail: &Detail, known: &Known) {
+        if !self.follows(detail.id(), known) {
             self.thread = Some(detail.id().to_owned());
-            self.memory = memory.cloned();
+            self.known = known.clone();
             self.told.clear();
         }
         self.runs = Runs::of(detail);
@@ -52,9 +66,15 @@ impl Traces {
         {
             return trace.clone();
         }
-        let trace = Arc::new(self.runs.trace(run, self.memory.as_deref(), title));
+        let trace = Arc::new(self.told_now(run, title));
         let told = (items.clone(), trace.clone());
         self.told.insert(run.to_owned(), told);
         trace
+    }
+
+    fn told_now(&self, run: &str, title: impl Fn(&str) -> Option<String>) -> Trace {
+        let Known { memory, researches } = &self.known;
+        let researches = researches.as_ref().map_or(&[][..], |all| all);
+        self.runs.trace(run, memory.as_deref(), researches, title)
     }
 }
