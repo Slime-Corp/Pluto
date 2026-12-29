@@ -23,6 +23,8 @@ One memory of the owner, whatever the model they talk to. The code is the server
   --memory=200` counts it and tries the correction, with the real programs.
 - **The owner's memory is known in every project, a project's own in that project alone** (owner). A temporary chat is told
   nothing and leaves nothing.
+- **The Bot reads and changes it too** (owner), and what it kept says so. [Its conversation](the-bots-conversation.md) is not read
+  once it goes quiet: it notes by its tool, or not at all.
 - **One switch for each agent** (owner): off, its chats are told nothing, are not read, and cannot search the memory or the other threads.
   Refused: no agent until it is allowed, which leaves most models strangers; each agent knowing only what was said with
   it, which is no longer one memory.

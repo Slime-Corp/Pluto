@@ -221,13 +221,13 @@ impl App {
     }
 
     /// The projects a picker offers, as the server lists them: archived ones
-    /// left out, pinned ones first (`pickableProjectGroups`).
+    /// left out, and the Bot's own, pinned ones first (`pickableProjectGroups`).
     pub(crate) fn pickable_projects(&self) -> Vec<&Project> {
         let mut projects: Vec<&Project> = self
             .state
             .projects
             .iter()
-            .filter(|p| p.archived_at.is_none())
+            .filter(|p| p.archived_at.is_none() && !self.is_bot_space(p))
             .collect();
         projects.sort_by_key(|p| p.pinned_at.is_none());
         projects

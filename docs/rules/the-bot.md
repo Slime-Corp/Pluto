@@ -17,7 +17,7 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 - **It never answers another agent's request** (owner).
 - **Pause is the server's** (owner): it ends the work under way and holds even when the disk refuses to write it.
 - **An agent reaches none of its requests**: they need `access:write`, which the owner's clients alone hold. The Bot's own
-  agent has tools instead, with [rights of their own](the-bots-rights.md).
+  agent has tools instead, with [rights of their own](the-bots-rights.md), in [its conversation](the-bots-conversation.md).
 
 ## What wakes a model
 
@@ -57,8 +57,7 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 
 ## Not built yet
 
-Each comes with a [step of BT2](../bot.md#its-steps).
+It comes with a [step of BT2](../bot.md#its-steps).
 
-- **Its conversation** (step 4). Until then no client creates the Bot's space, so no agent has its tools.
 - **It writes first as much as the owner lets it** (owner; step 5): what was entrusted to it; suggestions, one or two a
   day; free, which gives more wakes and never more rights.

@@ -1,4 +1,4 @@
-//! What the Bot asks the owner's yes for: a message, a thread, something to follow, a note. The
+//! What the Bot asks the owner's yes for: a message, a thread, something to follow, a note, a memory. The
 //! server keeps each as it will be done, and does that one alone. So all of it is shown, whole:
 //! nothing is cut, and what would not show, or would push the rest out of sight, is named. What
 //! this version cannot show whole cannot be agreed to from here, only refused.
@@ -288,6 +288,36 @@ impl Ask {
                     None => "Write in its notebook".into(),
                 }
             }
+            "remember" => {
+                let old = act.has("memoryId").then(|| {
+                    act.words("memoryId");
+                    act.whole &= act.take("version").is_u64();
+                    act.words("old")
+                });
+                let text = act.words("text");
+                let title = match (&old, text.is_empty()) {
+                    (Some(old), true) => {
+                        act.say("Forgets", old);
+                        "Forget something about you"
+                    }
+                    (Some(old), false) => {
+                        act.say("In place of", old);
+                        "Correct what it remembers"
+                    }
+                    (None, _) => "Remember something about you",
+                };
+                if !text.is_empty() {
+                    act.say("Remembers", &text);
+                }
+                if act.has("subject") {
+                    act.show("Subject", "subject");
+                }
+                if act.has("guessed") {
+                    act.whole &= act.take("guessed") == true;
+                    act.say("How it knows", "It guessed it: you did not say it");
+                }
+                title.into()
+            }
             word => {
                 act.whole = false;
                 unknown(&one_line(word)).to_owned()
@@ -473,6 +503,43 @@ mod tests {
             [("In place of", "Tea"), ("Writes", "Coffee")]
         );
         assert_eq!(parts(&asks[3]), [("Takes out", "Tea")]);
+    }
+
+    #[test]
+    fn a_memory_is_shown_with_what_it_replaces() {
+        let new = read(
+            json!({"type": "remember", "text": "Drinks tea", "subject": "Taste",
+            "guessed": true}),
+        );
+        assert_eq!(new.name(), "Remember something about you: Drinks tea");
+        let expected = [
+            ("Remembers", "Drinks tea"),
+            ("Subject", "Taste"),
+            ("How it knows", "It guessed it: you did not say it"),
+        ];
+        assert_eq!((new.whole, parts(&new)), (true, expected.to_vec()));
+        let change = |text: &str| {
+            json!({"type": "remember", "memoryId": "m", "version": 2, "old": "Lives in Lyon",
+                "text": text})
+        };
+        let corrected = read(change("Lives in Paris"));
+        let expected = [
+            ("In place of", "Lives in Lyon"),
+            ("Remembers", "Lives in Paris"),
+        ];
+        assert_eq!(
+            (corrected.whole, parts(&corrected)),
+            (true, expected.to_vec())
+        );
+        let forgotten = read(change(""));
+        assert_eq!(
+            forgotten.name(),
+            "Forget something about you: Lives in Lyon"
+        );
+        // Which memory would go is not said.
+        let mut unsaid = change("");
+        unsaid.as_object_mut().expect("an act").remove("old");
+        assert!(forgotten.whole && !read(unsaid).whole);
     }
 
     /// Nobody says yes to what they were not shown.

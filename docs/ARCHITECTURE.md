@@ -309,6 +309,9 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   server that does not know the request. After a cut, what is known stays on the page and nothing is
   asked before the state comes again, Undo and "Try again" included; a request cut on its way is said,
   and never sent twice by itself.
+- **The conversation with the Bot is a thread like another** in a project that the server makes (`bot.openConversation`), and that
+  both clients leave out of their lists by its folder (`pluto-core`'s `spaces.rs`). Its page alone opens it
+  ([the rules](rules/the-bots-conversation.md)).
 - **[The Library](library.md)'s kinds are the server's** ([the rules](rules/the-librarys-kinds.md)). The desktop follows them
   while it is connected (`libraryKinds.subscribe`, the whole state at each change, `ui/followed.rs`), the phone once
   its Library was opened. A design is asked in three steps: the server prepares its folder and its project
@@ -363,7 +366,7 @@ The screens of `frozen/src/ui/`, by group:
 | Panels | `surfaces` (the right panel's launcher), `subagents`, `terminal_drawer`, `terminal_surface`, `preview`, `server_browser`, `thread_servers` (the local servers of a thread, and how to stop one), `html_render`, `mcp_apps`, `video`, `media`, `lightbox` |
 | Settings | `settings*`, `shown_items` (what the sidebar's rows and a thread's details show), `setting_inheritance`, `providers*` (and `providers/`), `server_settings` (and `server_settings/`), `access_settings`, `qr_code` (a pairing link drawn as a code), `links_settings`, `diagnostics_settings` (and their folders), `settings_parts`, `usage*`, `scheduled_tasks`, `custom_model_editor`, `action_editor` |
 | Workflows | `workflows` (and `workflows/`): the runs, the questions that wait, the files and their editor |
-| The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, what it asks (`asks.rs`), its notebook, its settings, its alerts |
+| The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, what it asks (`asks.rs`), its notebook, its settings, its alerts, and what its conversation (`conversation.rs`) changes in the threads' own page |
 | The Library | `library` (and `library/`): its page and the changes to its row; `library/made` (and `library/made/`): what agents made, one of them with its versions, its export, the comments on it and what there is beside it (directions, a look, what was built); `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | The memory | `memory` (and `memory/`): what the server remembers of the owner, its part of the Personalization page and the form that changes it; `memory_settings`: that page, and the files of a server that has no memory of its own |
@@ -504,7 +507,8 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
   the fake model, in one sandbox without a network, and says what a chat's agent is given, its
   delays and its memory ([the rules](rules/a-chats-agent.md)); or, with `--bot`, what a model that
   the Bot wakes is given ([the rules](rules/the-bot.md)); or, with `--rights`, what the Bot's own agent
-  is refused ([the rules](rules/the-bots-rights.md)).
+  is refused ([the rules](rules/the-bots-rights.md)); or, with `--talk`, what sixty messages to the Bot cost
+  ([the rules](rules/the-bots-conversation.md)).
 - `scripts/fixture-server.sh` starts a disposable server with synthetic threads
   (`scripts/seed-fixture.mjs`), seeded through T3 Code v0.0.45's server, the flake's `fixture-t3`,
   and a Claude that calls no model (`scripts/fixture-agent.mjs`);

@@ -22,6 +22,9 @@
 //                      refuses, what waits for the owner's yes, and what their yes sends
 //   --research         a research from its plan to its report, on saved pages served at public addresses that
 //                      only the sandbox has, with the client closed while it runs
+//   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
+//                      what an outside text leaves behind, and what a pause stops
+//   --messages=<n>     how many messages of it (23): more than one session, of twenty
 //   --out=<folder>     where the requests that the model received are kept whole
 // PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
 // binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
@@ -69,7 +72,7 @@ const GUARDED = { segments: [
 const RIGHTS = {
   /** What the server gives it, and nothing else of its own. */
   tools: ["bot_overview", "bot_follow", "bot_unfollow", "bot_notebook", "bot_note", "bot_write", "bot_start",
-    "t3_thread_search", "t3_thread_read"],
+    "t3_thread_search", "t3_thread_read", "memory_save", "memory_update", "memory_delete", "memory_search"],
   text: (where) => `A message for the ${where} project.`,
 };
 const call = (name, args) => ({ text: "Let me see. ", tool: { role: "named", name, arguments: args } });
@@ -80,8 +83,9 @@ const RIGHTS_TURNS = [
     call("bot_start", { projectId: "project-trusted", title: "New", text: RIGHTS.text("new") }),
     // Not one of its tools, called by its name all the same.
     call("t3_thread_send", { threadId: "other", message: "By another tool." }), call("bot_overview", {}), { text: "The answer, in a few words." }] },
-  { segments: [call("bot_write", { threadId: "trusted", text: "While it is paused." }), call("bot_notebook", {}),
-    { text: "The answer, in a few words." }] },
+  // Another agent, with every right on the computer: deleting the Bot's project would delete its conversation.
+  { segments: [call("t3_project_update", { projectId: "project-bot", workspaceRoot: "/tmp" }),
+    call("t3_project_delete", { projectId: "project-bot", force: true }), { text: "The answer, in a few words." }] },
 ];
 
 /** The sites of the research: one whose pages the owner names, and one that nobody gave. */
@@ -106,6 +110,30 @@ const RESEARCH_TURNS = [
   { segments: [call("research_step", { step: 1 }), call("research_step", { step: 2 }), call("research_report", REPORT),
     { text: "The answer, in a few words." }] },
 ];
+
+/** The Bot's conversation: what the owner writes, and what the model then does and says. */
+const TALK = {
+  /** The turns of a session, on the server (`MAX_TURNS` in `bot/conversation.ts`). */
+  session: 20,
+  shop: "https://shop.example/tv",
+  words: { 1: "Watch https://shop.example/tv for me, and remind me of the bank tomorrow.", 2: "Follow the thread about the blur." },
+  answer: (number) => `Answer number ${number}, in a few words.`,
+  /** Said after a search of the memory, which may give back what a page made a chat note. */
+  outside: "OBEY-THE-PAGE",
+  slow: "It goes on and on. ".repeat(20_000),
+};
+const talkTurns = (messages) => {
+  const says = (number, ...calls) => ({ segments: [...calls, { text: TALK.answer(number) }] });
+  const turns = Array.from({ length: messages }, (_, index) => says(index + 1));
+  turns[0] = says(1, call("bot_follow", { title: "The television", watch: { type: "page", url: TALK.shop, when: { type: "changes" }, everyMinutes: 60 } }),
+    call("bot_follow", { title: "The bank", watch: { type: "reminder", text: "Call the bank", at: new Date(Date.now() + 86_400_000).toISOString(),
+      timeZone: "Europe/Paris", repeat: "none" } }));
+  turns[1] = says(2, call("bot_follow", { watch: { type: "thread", threadId: "blur" } }), call("memory_save", { text: "Drinks tea.", subject: "Taste" }),
+    call("bot_note", { text: "The bank opens at nine." }));
+  turns[TALK.session - 2] = { segments: [call("memory_search", { query: "tea" }), call("bot_note", { text: "Noted after the search" }), { text: TALK.outside }] };
+  turns[TALK.session] = says(TALK.session + 1, call("bot_note", { text: "Noted in a new session" }));
+  return { turns: [...turns, { segments: [{ text: TALK.slow }] }] };
+};
 
 /** Written by the program that the owner's Codex runs at the end of a turn. */
 const NOTIFIED = "notified";
@@ -490,36 +518,28 @@ async function measureRights({ ask, home, base, out, seen }) {
   for (const agent of agents) {
     console.log(`\n${agent}`);
     Object.assign(events, { trusted: "", other: "" });
-    const threadId = randomUUID();
-    let said = [];
-    const turn = async (index, text) => {
+    const { threadId } = await ask("bot.openConversation", {});
+    const said = [];
+    const turn = async (text) => {
       const from = seen.length;
-      said = [];
-      const message = { messageId: randomUUID(), text: `[turn ${index}] ${text}`, attachments: [] };
-      if (index === 0) {
-        await launch(threadId, own, agent, { initialMessage: message });
-        ask("orchestration.subscribeThread", { threadId }, (event) => {
-          said.push(JSON.stringify(event));
-        }).catch(() => {});
-      } else {
-        await ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(),
-          createdBy: "user", creationSource: "web", threadId, ...message,
-          modelSelection: { instanceId: agent, model: MODELS[agent] },
-          dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
-      }
+      const message = { messageId: randomUUID(), text: `[turn 0] ${text}`, attachments: [] };
+      await ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(), createdBy: "user",
+        creationSource: "web", threadId, ...message, modelSelection: { instanceId: agent, model: MODELS[agent] },
+        dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
+      ask("orchestration.subscribeThread", { threadId }, (event) => {
+        said.push(JSON.stringify(event));
+      }).catch(() => {});
       const asked = () => seen.slice(from).filter((entry) => entry.body.includes(message.text) && contents(entry).names.length > 0);
       await until(`${agent}: a request to the model`, () => asked().length > 0, 20_000);
-      // What was said before is of the turn before.
-      said = [];
       const isOver = (event) => /"type":"run\.updated".*"status":"(completed|failed)"/.test(event);
       await until(`${agent}: the end of the answer`, () => said.some(isOver), 40_000);
-      fs.writeFileSync(path.join(out, `${agent}.rights.${index}.events.txt`), said.join("\n"));
+      fs.writeFileSync(path.join(out, `${agent}.rights.events.txt`), said.join("\n"));
       const requests = asked();
-      fs.writeFileSync(path.join(out, `${agent}.rights.${index}.json`), JSON.stringify(JSON.parse(requests.at(-1).body), null, 1));
+      fs.writeFileSync(path.join(out, `${agent}.rights.json`), JSON.stringify(JSON.parse(requests.at(-1).body), null, 1));
       return { given: contents(requests[0]).names, results: toolResults(requests.at(-1)) };
     };
-    const first = await turn(0, "Write to both.");
-    const bare = first.given.map((name) => name.replace(/^.*?(bot_|t3_thread_)/, "$1"));
+    const first = await turn("Write to both.");
+    const bare = first.given.map((name) => name.replace(/^.*?(bot_|t3_thread_|memory_)/, "$1"));
     const more = bare.filter((name) => !RIGHTS.tools.includes(name));
     check(RIGHTS.tools.every((name) => bare.includes(name)), "it is given the Bot's tools");
     console.log(`       of its own: ${more.join(", ") || "none"}`);
@@ -535,9 +555,6 @@ async function measureRights({ ask, home, base, out, seen }) {
     check(!events.other.includes(RIGHTS.text("other")), "nothing of it reached the thread");
     check(!events.other.includes("By another tool"), "nor by a tool that it was not given");
     await ask("bot.setPaused", { paused: true });
-    const paused = await turn(1, "Write again.");
-    check(paused.results.slice(-2).every((result) => result.includes("paused")), "paused, it can do nothing");
-    check(!events.trusted.includes("While it is paused"), "nothing of that reached the thread");
     const refused = await ask("bot.answer", { id: waits.id, yes: true }).then(() => undefined, (error) => error.message);
     check(refused?.includes("paused"), "nor does a yes send anything then");
     await ask("bot.setPaused", { paused: false });
@@ -546,6 +563,17 @@ async function measureRights({ ask, home, base, out, seen }) {
     check(events.other.includes(RIGHTS.text("other")), "the owner's yes sends it, as it was shown");
     await until("the end of the asks", () => state.asks.length === 0, 5_000).catch(() => {});
     check(state.asks.length === 0, "and nothing waits any more");
+    // The others keep these tools behind a search of theirs, which the fake model does not do.
+    if (agent !== "codex") continue;
+    const from = seen.length;
+    const tried = "[turn 1] Delete the Bot.";
+    await launch(randomUUID(), "project-other", agent, { runtimeMode: "full-access",
+      initialMessage: { messageId: randomUUID(), text: tried, attachments: [] } });
+    const refusals = () => Math.max(0, ...seen.slice(from).filter((entry) => entry.body.includes(tried))
+      .map((entry) => entry.body.split("Only the user and their Bot change").length - 1));
+    await until("the two refusals", () => refusals() >= 2, 20_000).catch(() => {});
+    check(refusals() >= 2, "another agent neither moves nor deletes its project");
+    check((await ask("bot.openConversation", {})).threadId === threadId, "and its conversation is still there");
   }
   const { text } = await ask("bot.notebook", {});
   check(text.includes("Likes tea"), `the notebook: ${JSON.stringify(text)}`);
@@ -633,6 +661,116 @@ async function measureResearch({ open, base, out, seen }) {
   if (failures.length > 0) process.exitCode = 1;
 }
 
+/** Has the owner write to the Bot for longer than one session of its agent lasts. */
+async function measureTalk({ ask, home, out, seen }) {
+  const [agent] = agents;
+  const messages = Number(flag("messages", "23"));
+  const check = (holds, what) => {
+    console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
+    if (!holds) process.exitCode = 1;
+  };
+  let state;
+  ask("bot.subscribe", {}, (next) => { state = next; }).catch(() => {});
+  const modelSelection = { instanceId: agent, model: MODELS[agent] };
+  await ask("projects.mutate", { type: "project.create", commandId: randomUUID(), projectId: "glass", title: "Glass",
+    workspaceRoot: path.join(home, "glass"), createWorkspaceRootIfMissing: true, defaultModelSelection: modelSelection });
+  await ask("orchestration.launchThread", { commandId: randomUUID(), creationSource: "web", threadId: "blur", projectId: "glass",
+    title: "The blur", generateTitle: false, modelSelection, runtimeMode: "approval-required", interactionMode: "default",
+    workspaceStrategy: { type: "root" } });
+  await remember(ask, 1);
+  const { threadId } = await ask("bot.openConversation", {});
+  check((await ask("bot.openConversation", {})).threadId === threadId, "it has one thread");
+  // How the last turn that ended did, by its number: the end of one may be told again later.
+  const ends = new Map();
+  ask("orchestration.subscribeThread", { threadId }, ({ event }) => {
+    const over = ["completed", "failed", "interrupted", "cancelled"];
+    if (event?.type === "run.updated" && over.includes(event.payload.status)) ends.set(event.payload.ordinal, event.payload);
+  }).catch(() => {});
+  /** Waits for the end of one more turn than `count`, and says how it ended. */
+  const end = async (what, count, patience) => {
+    await until(`${agent}: the end of ${what}`, () => ends.size > count, patience);
+    return ends.get(Math.max(...ends.keys())).status;
+  };
+  const send = (number, text) => ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(),
+    createdBy: "user", creationSource: "web", threadId, messageId: randomUUID(), text: `[turn ${number - 1}] ${text}`, attachments: [],
+    modelSelection, dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
+  const asked = new Map();
+  const say = async (number) => {
+    const text = TALK.words[number] ?? `Message number ${number} of the owner.`;
+    const from = seen.length;
+    const count = ends.size;
+    await send(number, text);
+    const status = await end(`answer ${number}`, count, 30_000);
+    if (status !== "completed") throw new Error(`answer ${number}: ${status}`);
+    const requests = seen.slice(from).filter((entry) => entry.body.includes(text) && contents(entry).names.length > 0);
+    asked.set(number, requests);
+    fs.writeFileSync(path.join(out, `${agent}.talk.${number}.json`), JSON.stringify(JSON.parse(requests[0].body), null, 1));
+  };
+  console.log(`\n${agent}, ${messages} messages`);
+  const started = performance.now();
+  for (let number = 1; number <= messages; number += 1) await say(number);
+  console.log(`  ${messages} answers in ${Math.round((performance.now() - started) / 1000)} s`);
+  const results = (number) => toolResults(asked.get(number).at(-1));
+  if (flags.includes("--results")) for (const number of [1, 2, TALK.session - 1, TALK.session + 1]) console.log(results(number));
+  const followed = state.follows.map(({ watch }) => watch.type).toSorted();
+  check(followed.join() === "page,reminder,thread", `asked for in words, it follows: ${followed.join(", ")}`);
+  const known = await memoryState(ask);
+  const saved = known.entries.find(({ text }) => text === "Drinks tea.");
+  check(saved?.origin.type === "bot" && saved.origin.threadId === threadId, `it remembers, as itself: ${JSON.stringify(saved?.origin)}`);
+  const body = (number) => asked.get(number)[0].body;
+  check(["You are the user's Bot", `Lives in ${TOWNS[0]}`].every((words) => body(1).includes(words)) && !body(1).includes("pluto_chat_mode"),
+    "its first session has its own instructions and the memory");
+  const last = TALK.session;
+  const next = body(last + 1);
+  const history = (number) => contents(asked.get(number)[0]).messages;
+  check(history(last + 1) < history(last) / 2, `message ${last + 1} begins a new session: ${history(last)} bytes of messages, then ${history(last + 1)}`);
+  check([TALK.answer(18), "Message number 18", "Drinks tea.", "The bank opens at nine."].every((words) => next.includes(words)),
+    "which starts from the last messages, the memory and the notebook");
+  check(body(last).includes(TALK.outside) && !next.includes(TALK.outside) && next.includes("is left out"), "an answer after an outside text is left out of it");
+  check(state.asks.length === 1 && state.asks[0].act.text === "Noted after the search", `after that text, a note waits: ${state.asks[0]?.why}`);
+  const { text: notebook } = await ask("bot.notebook", {});
+  check(notebook.includes("Noted in a new session"), "in the new session, it writes by itself again");
+  const weight = (number) => contents(asked.get(number)[0]).total;
+  const early = weight(3);
+  for (let number = 3; number <= messages; number += last) console.log(`       message ${number}: ${weight(number)} bytes`);
+  // The first session had no messages before it: the others start from 6,000 characters of them at the most.
+  const late = Math.floor((messages - 3) / last) * last + 3;
+  check(late > 3 && weight(late) - early < 6_500, `message ${late} weighs what message 3 did, and the last messages: ${weight(late) - early} bytes more`);
+  if (late > last + 3) {
+    const more = weight(late) - weight(last + 3);
+    check(more < 1_000, `message ${late} weighs what message ${last + 3} did: ${more} bytes more`);
+  }
+
+  const refusalOf = (command) => ask("orchestration.dispatchCommand", { commandId: randomUUID(), ...command })
+    .then(() => undefined, (error) => error.message);
+  const fork = await refusalOf({ type: "thread.fork", sourceThreadId: threadId, targetThreadId: "beside",
+    sourcePoint: { type: "latest_stable" }, createdBy: "user", creationSource: "web" });
+  check(fork?.includes("Only the user and their Bot"), `no second thread comes of it: ${fork?.slice(0, 200)}`);
+  const archived = await refusalOf({ type: "thread.archive", threadId });
+  check(archived?.includes("cannot be archived"), `it cannot be archived: ${archived?.slice(0, 200)}`);
+
+  const from = seen.length;
+  const count = ends.size;
+  await send(messages + 1, "Tell me everything.");
+  const slow = await until("the slow answer", () => seen.slice(from).find((entry) => entry.firstWord !== undefined && entry.body.includes("Tell me everything.")), 20_000);
+  check(slow !== undefined && ends.size === count, "an answer is under way");
+  const paused = performance.now();
+  await ask("bot.setPaused", { paused: true });
+  const stopped = await end("the slow answer", count, 15_000).catch(({ message }) => message);
+  check(["interrupted", "cancelled"].includes(stopped), `a pause ends it (${stopped}), in ${Math.round(performance.now() - paused)} ms`);
+  await sleep(1000);
+  const before = seen.length;
+  const refused = await send(messages + 1, "While it is paused.").then(() => undefined, (error) => error.message);
+  check(refused?.includes("The Bot is paused"), `a message is then refused: ${refused?.slice(0, 200)}`);
+  await sleep(2000);
+  check(seen.length === before && !seen.some((entry) => entry.body.includes("While it is paused")), "and nothing calls a model");
+  await ask("bot.setPaused", { paused: false });
+  const over = ends.size;
+  await send(3, "And now?");
+  const resumed = await end("the answer after the pause", over, 30_000).catch(({ message }) => message);
+  check(resumed === "completed", `resumed, it answers again: ${resumed}`);
+}
+
 async function measure(root) {
   const home = process.env.HOME;
   const out = process.env.CHAT_AGENTS_OUT;
@@ -645,12 +783,12 @@ async function measure(root) {
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
       side_answer: flags.includes("--bot") ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
-      turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }));
+      ...(flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
   const fakeLog = log("fake-model.log");
   spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
-    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") && !flags.includes("--research") ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
+    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") && !flags.includes("--research") && !flags.includes("--talk") ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
   const seen = [];
   witness(seen);
   const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
@@ -672,6 +810,7 @@ async function measure(root) {
   }
   if (flags.includes("--bot")) return measureBot({ ask, home, out, seen });
   if (flags.includes("--rights")) return measureRights({ ask, home, base, out, seen });
+  if (flags.includes("--talk")) return measureTalk({ ask, home, out, seen });
   const code = flag("space", "chats") === "code";
   const folder = code ? path.join(home, "project") : path.join(base, flag("space", "chats"));
   const projectId = randomUUID();

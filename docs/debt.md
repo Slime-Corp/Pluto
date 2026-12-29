@@ -136,10 +136,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ([its memory](measurements.md#the-servers-browser-on-the-graphics-card)): T3 stops only the agents'
   one, after five minutes. Stopping it would sign the owner out of the sites whose log-in lasts as
   long as the browser.
-- A site over plain `http` opens in neither browser, `localhost` apart: Chromium 159 refuses it, with
-  `ERR_BLOCKED_BY_CLIENT` and no way on. Its own notice, with a button to go on, would show if its
-  automatic HTTPS were turned off and the client drew the page of that error. The machine's own
-  Chromium policies apply to both browsers, and refuse more.
+- The machine's own Chromium policies apply to both browsers. One that asks for HTTPS has them ask
+  before every site over plain `http`, a device of the home's network included; without it, they ask
+  before public sites only, and in some profiles only: Chromium 157 draws lots in each new one.
+- An address typed without its scheme is asked by `https`, except on this machine and at an address
+  of the home's network: a device named by a word, such as `nas`, needs its `http://` when it has no
+  certificate.
 - The server's browser, rare and not repaired: an animated tab may stay on its first picture when it
   opens in a new browser (5 times in 424), until the page is reloaded; a tab that opens while the
   profile is cleared may stay on "Loading". Both are in T3's code too.
@@ -316,6 +318,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   summary. A reading cut before its news were told is asked again at the next look, and counts twice. The clock of the
   computer put ahead by a day then back lets the limit be passed once, and a wake dated ahead counts until the server
   starts again. No reading was made by a real model: only by the fake one.
+- The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in
+  a memory of its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. A project that its conversation once looked into and that becomes private hides from
+  the chats all that the Bot remembered since. A message that an agent sends there starts no new session, whatever its length.
+  When every session of a day read a page, the next one starts from the questions without their answers. Tried with the fake model
+  alone: how a real one follows its instructions is not known.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
@@ -445,11 +452,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   neither the fake model nor `pluto-measure`, and checks `frozen/src/` for no change; Zed's and T3
   Code's retries could double a slow prompt; `summary.sh` prints large numbers as `1.343e+04`; a
   store path is parsed three ways (`run.sh`'s `store_name`, `pluto.sh`'s `package_of`, `t3code.sh`).
-  None changed a figure of M1.6b1. The branch `m16b2b` carries more of it, unreviewed.
+  None changed a figure of M1.6b1.
 - The rivals' bench counts frames but cannot judge them on time, and has no energy yet
   ([ADR-0026](adr/0026-the-rivals-measured-how.md)).
 - The rivals' figures of M1.6a and M1.6b1 are provisional, taken while other sessions loaded the
   machine ([`measurements.md`](measurements.md#the-rivals-bench-m16b1-provisional)).
+- The rivals' bench sets its subjects up in a headless sway, by points of the screen and fixed waits
+  (`scripts/rivals/subjects/`, through `crates/pluto-input`). In Yuna, `yuna msg call` could replace
+  these there: an element aimed at by its name, a capture taken once still. The timed part keeps its method.
 
 ## Windows and macOS
 

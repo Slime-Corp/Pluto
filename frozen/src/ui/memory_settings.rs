@@ -350,13 +350,14 @@ impl App {
     }
 
     /// Writes the texts that were `edited` in every chat space, and in those
-    /// that refused the last ones what they lack.
+    /// that refused the last ones what they lack. The Bot reads those of the
+    /// chat space.
     fn give_instructions(&mut self, edited: [Option<String>; 2]) {
         let roots: Vec<String> = self
             .state
             .projects
             .iter()
-            .filter(|p| self.is_chats(p))
+            .filter(|p| self.is_chats(p) && !self.is_bot_space(p))
             .map(|p| p.workspace_root.clone())
             .collect();
         for (root, change) in self.memory.lagging.changes(roots, edited) {

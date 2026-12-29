@@ -308,8 +308,8 @@ impl Session {
         projects
     }
 
-    /// The threads a space lists, the latest first; temporary chats and
-    /// subagents are listed nowhere. Side chats and workflow steps are,
+    /// The threads a space lists, the latest first; temporary chats, the
+    /// Bot's conversation and subagents are listed nowhere. Side chats and workflow steps are,
     /// unlike on the desktop (`Thread::is_listed`): the phone has no other
     /// place for them.
     ///
@@ -322,7 +322,7 @@ impl Session {
             .filter(|t| t.archived_at.is_none() && !t.is_subagent())
             .filter(|t| {
                 let space = self.space(t);
-                space != Space::Temporary && space.is_chat() == chat
+                space.is_listed() && space.is_chat() == chat
             })
             .cloned()
             .collect();
@@ -1644,7 +1644,8 @@ mod tests {
         let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 1,
             "projects": [{"id": "p", "title": "Demo", "workspaceRoot": "/fixture/demo"},
                 {"id": "temporary", "title": "Temporary chats",
-                    "workspaceRoot": "/x/temporary-chats"}],
+                    "workspaceRoot": "/x/temporary-chats"},
+                {"id": "bot", "title": "Bot", "workspaceRoot": "/x/bot-space"}],
             "threads": threads}});
         session.state.shell(&shell).unwrap();
         session
@@ -1694,6 +1695,22 @@ mod tests {
         let asking = |parent: &str| session.pending_subagent(parent).map(|t| t.id.clone());
         assert_eq!(asking("main").as_deref(), Some("side"));
         assert_eq!(asking("fork"), None);
+    }
+
+    #[test]
+    fn the_bots_conversation_is_in_no_list() {
+        let session = session_with(json!([
+            a_thread("bot", "bot", json!({})),
+            a_thread("main", "p", json!({}))
+        ]));
+        let listed = |chat: bool| -> Vec<String> {
+            session.listed(chat).iter().map(|t| t.id.clone()).collect()
+        };
+        assert_eq!(listed(false), ["main"]);
+        assert_eq!(listed(true), Vec::<String>::new());
+        let projects = session.code_projects();
+        let projects: Vec<&str> = projects.iter().map(|p| &*p.id).collect();
+        assert_eq!(projects, ["p"]);
     }
 
     #[test]

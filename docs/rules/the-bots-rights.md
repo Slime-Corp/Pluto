@@ -20,9 +20,9 @@ its rights*, in its `PLUTO.md`. The rest about the Bot: [what it may do, and whe
 - **There it writes to a thread in any mode, Full access included** (owner), whose agent may then publish or delete by
   itself. Refused by the owner: a yes for those threads alone. A thread that the Bot starts edits the project's files at
   most, and asks before it reaches further.
-- **A text from outside takes its freedom away.** Once its conversation read a page, a webhook's text, or a thread that
-  read one, all that it changes asks, a reminder and a note included: their words come back in a conversation that read
-  nothing.
+- **A text from outside takes its freedom away.** Once [its session](the-bots-conversation.md) read a page, a webhook's text, or
+  a thread that read one, or searched the memory, where a chat may have noted a page's words, all that it changes asks, a
+  reminder, a note and a memory included: their words come back in a session that read nothing.
 - **It follows by itself only an address that the owner wrote there**: any other can carry away what it knows.
 - **An agent that has tools of its own beside the server's is given none**: Claude Code, Codex and OpenCode 2 alone can
   be kept to the Bot's.
