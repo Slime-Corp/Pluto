@@ -44,7 +44,7 @@ trust is lost by stale messages, and by a stop that does not stop.
   "Fewer like this" under an idea; a page, a thread or a reminder asked for in the conversation, and a page shared from the
   phone.
 - **Rests on** [the memory](rules/memory.md) and [PH3](mobile.md), both built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
-- **How.** [When it writes first](rules/the-bot.md#when-it-writes-first), in the rules. Besides:
+- **How.** [When it writes first](rules/the-bot-writes-first.md), in the rules. Besides:
   - **Wakes have a thread of their own**, hidden, on the model chosen for them; it is also the journal. The conversation
     receives the result, or nothing.
 - **Estimated, not measured.** 2 to 4 US cents for a watch's wake on a cheap key.

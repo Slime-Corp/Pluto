@@ -4,7 +4,7 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 `frozen/src/ui/bot`
 
 The Bot runs on the server; how is in `pluto-server`: the section *The Bot* of its `PLUTO.md`. What it is for and what
-comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-the-bot-in-two-steps.md).
+comes next: [The Bot](../bot.md); [when it writes first](the-bot-writes-first.md). These rules come from [ADR-0126](../adr/0126-the-bot-in-two-steps.md).
 
 ## What it does
 
@@ -50,21 +50,6 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 - **They are the Bot's alone.** The alerts of the agents that wait, on the phone and on the desktop, have their own rules
   ([the phone's](phone-alerts.md)).
 - **They follow the wall of the time zone in which they were chosen**, changes of time included, as a reminder does.
-
-## When it writes first
-
-- **As much as the owner lets it** (owner): about what was entrusted to it; with suggestions, twice a day at most; free, which
-  gives more wakes and never more rights. The choice belongs to that of a model, so there is none without one, and a
-  model chosen before for summaries alone wakes nothing more until the owner says so.
-- **News wake it once they are told**, all together. A reminder, a failure to look and what waits for a yes wake nothing: they are
-  already said in full. The news of a pause wake nothing either.
-- **An idea is looked for at fixed hours of the day, and only when a thread did something since the last time.** An hour that
-  passed in the quiet hours, a sleep or a stop is not made up for. Refused: a wake at each event of a thread, which the owner's
-  own work would set off all day.
-- **It works out of sight, and starts from nothing of the wake before.** The conversation receives one message, or nothing: silence
-  is an answer. Refused: to wake it in the conversation, whose session the owner's next message would then pay for.
-- **The owner sees why**: what woke it, what it read and what it cost, under each such message, from what the server saw and not from
-  what the model says. "Fewer like this" is told to the next wakes; it is not a setting, and nothing takes it back.
 
 ## What is kept
 
