@@ -317,14 +317,14 @@ pub(in crate::ui) fn label(ui: &mut Ui, text: &str, hint: &str) {
 }
 
 /// Wrapped small print.
-pub(super) fn note(ui: &mut Ui, text: &str, size: f32, color: Color32) {
+pub(in crate::ui) fn note(ui: &mut Ui, text: &str, size: f32, color: Color32) {
     let (at, width) = (ui.cursor().min, ui.available_width());
     let height = wrapped(ui, at, text, size, color, width);
     line(ui, height);
 }
 
 /// What to know before going on, with a sign before it.
-pub(super) fn warning(ui: &mut Ui, text: &str) {
+pub(in crate::ui) fn warning(ui: &mut Ui, text: &str) {
     let color = theme::warning_foreground();
     let (at, width) = (ui.cursor().min, ui.available_width());
     let sign = Rect::from_min_size(at, Vec2::splat(16.0));

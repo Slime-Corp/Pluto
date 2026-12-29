@@ -2,6 +2,7 @@
 //! quiet hours keep is said on the page.
 
 use pluto_core::bot::settings::Quiet;
+use pluto_core::bot::wakes::READERS;
 use serde_json::{Value, json};
 
 use super::{NARROW, STREAM, WIDE, ago, asked, opened, stays_inside, told};
@@ -24,8 +25,14 @@ fn hours(place: usize) -> Value {
 
 fn settings(size: eframe::egui::Vec2, state: Value) -> Client {
     let mut client = opened(size, state);
-    client.click_named(SETTINGS);
+    open(&mut client);
     client
+}
+
+/// Opens the settings; the models that they ask for are in `wakes`.
+fn open(client: &mut Client) {
+    client.click_named(SETTINGS);
+    asked(client, READERS);
 }
 
 #[test]
@@ -39,7 +46,7 @@ fn quiet_hours_are_chosen_then_turned_off() {
     assert!(!client.shows("Quiet hours"));
 
     client.answer(STREAM, Ok(with(json!({"quiet": hours(0)}))));
-    client.click_named(SETTINGS);
+    open(&mut client);
     client.click_named("Never");
     client.click("Save");
     let (_, input) = asked(&mut client, "bot.changeSettings");
@@ -81,7 +88,7 @@ fn what_waits_is_said_on_the_page() {
     for size in [WIDE, NARROW] {
         let mut client = opened(size, state.clone());
         assert!(client.mentions("2 things wait until"));
-        client.click_named(SETTINGS);
+        open(&mut client);
         stays_inside(&client, SETTINGS);
         client.picture("settings");
     }

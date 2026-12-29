@@ -386,7 +386,7 @@ The screens of `frozen/src/ui/`, by group:
 | `pasted_secrets.rs` | Finds the keys in a pasted text, and writes and reads the references to their files |
 | `spaces.rs` | The split between code projects and the chat space |
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
-| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); its quiet hours (`settings.rs`); what is still to tell the desktop (`teller.rs`) |
+| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); its quiet hours (`settings.rs`); the model that reads for it (`wakes.rs`); what is still to tell the desktop (`teller.rs`) |
 | `memory.rs` (and `memory/`) | What the chats remember of the owner as the server says it, and what is asked of it: what the form writes (`written.rs`), what another assistant said (`brought.rs`), the files it is taken away in (`taken.rs`) |
 | `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); who draws an image (`drawers.rs`); a kind of the owner's own (`draft.rs`) |
 | `library_drawn.rs` | What came of an image: its file, who drew it, or why there is none |
@@ -500,7 +500,8 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
   sessions ([the crate's README](../crates/pluto-recording/README.md)).
 - `scripts/chat-agents.mjs` runs the real Claude Code, Codex and OpenCode behind the server and on
   the fake model, in one sandbox without a network, and says what a chat's agent is given, its
-  delays and its memory ([the rules](rules/a-chats-agent.md)).
+  delays and its memory ([the rules](rules/a-chats-agent.md)); or, with `--bot`, what a model that
+  the Bot wakes is given ([the rules](rules/the-bot.md)).
 - `scripts/fixture-server.sh` starts a disposable server with synthetic threads
   (`scripts/seed-fixture.mjs`), seeded through T3 Code v0.0.45's server, the flake's `fixture-t3`,
   and a Claude that calls no model (`scripts/fixture-agent.mjs`);

@@ -33,3 +33,10 @@ its own repository, whose `PLUTO.md` lists it.
   ([local plugins](local-plugins.md)).
 - **Against a server without the Library**, the desktop makes a design as before, in its own steps, and the phone shows no
   Library. That way leaves with the desktop client on egui.
+
+## Not built yet
+
+- **Audio**, the sixteenth kind (owner, LB7): standalone UI sounds, voice-overs and audio editing or mixing, ready for a
+  future DAW or local audio plugin.
+- **Word (`.docx`) and PowerPoint (`.pptx`) uses** under Document and Slides (owner, LB8), beside their default web/PDF
+  sheets.
