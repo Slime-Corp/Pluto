@@ -534,8 +534,8 @@ receives when it does not load its tools on demand, as Claude Code does.
 
 | What | Figure |
 |---|---|
-| The server's test with the real Blender: what it can do tried in the sandbox, a `.3mf` of several materials, instances and text, a `.glb`, a `.png` of 320 × 180, the `.blend` guard and the refusals | 33 s, other work beside |
-| The same for the window, in `agent-headless --gpu`: open, look, take a picture, edit, save, refuse, close with a copy, open again | 13 s, and the 45 s of an endless edit that is stopped |
+| The server's test with the real Blender: what it can do tried in the sandbox, a `.3mf` of several materials, instances and text, a `.glb`, a `.png` of 320 × 180, the `.blend` guard and the refusals | 23 to 33 s, other work beside |
+| The same for the window, in `agent-headless --gpu`: open, look, take a picture, edit, save, refuse, close with a copy, open again | 9 to 13 s, and the 45 s of an endless edit that is stopped |
 | EEVEE 1080p in `bwrap` with `renderD*` alone (framing probes) | 3.6–5.1 s first frame, 0.34–1.2 s next (~1 GiB RAM) |
 | Added to the server's package | Pillow for the checks, and six small Python files; Blender is the computer's own |
 | What the tool `blender_live` and the words on Blender in `make_file` add to the list of tools that an agent receives | 949 bytes, from 69,809 to 70,758 |
