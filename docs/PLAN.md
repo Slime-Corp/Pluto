@@ -31,15 +31,17 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 - **Five sessions at once**, each on its own list, one milestone after the other, designed in its own document:
   - **The chat**: CH4, an answer that shows what it did (now), then CH5 ([The chat](chat.md#milestones)),
     which reuses the Library's versions and export (LB2).
-  - **The Bot**: BT2 (now; [The Bot](bot.md)), whose conversation and memory use CH3's. PH3, alerts that
-    arrive on the phone, is built and waits for [a week on the owner's](mobile.md#checked-by-hand).
+  - **The Bot**: BT2, in [seven steps](bot.md#its-steps): the ground is done, the gate of its wakes is under way; its
+    conversation and its memory use CH3's. PH3, alerts that arrive on the phone, is built and waits for
+    [a week on the owner's](mobile.md#checked-by-hand).
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
-    (now), then LB5; and LB2, the versions, the export and the list of what was made (now); LB4, the
-    spreadsheets, 3D objects and videos, is done.
+    (now), then LB5; and LB2, the versions, the export and the list of what was made (done), then the comments (now);
+    LB4, the spreadsheets, 3D objects and videos, is done.
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
   None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
-  switch it.
+  switch it. A new library in the core or in a client waits for the owner's word
+  ([what Pluto writes itself](rules/independence.md)).
 - **Next, once these are done** (owner, 2026-12-29): what is under the screens of
   [what the drawings add](plan/c8-what-the-drawings-add.md) (profiles, the Dashboard's figures, several models in a chat,
   chats locked, tasks started by an event), on the server and in `pluto-core`, still before uwui.

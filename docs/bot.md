@@ -2,8 +2,8 @@
 
 One agent that never closes: it follows the owner's threads, watches things for them, reminds, and later talks with
 them. **BT1 is built**: on the server in `apps/server/src/bot/` (its `PLUTO.md`, *The Bot*), in the desktop client in
-`frozen/src/ui/bot/` and `pluto-core`'s `bot.rs`. BT2 is not. Why: [ADR-0126](adr/0126-the-bot-in-two-steps.md). There is one
-for each [profile](adr/0123-a-profile-is-a-server-of-its-own.md).
+`frozen/src/ui/bot/` and `pluto-core`'s `bot.rs`. BT2 is under way: [its steps](#its-steps). What a change must respect:
+[the rules](rules/the-bot.md). There is one Bot for each [profile](adr/0123-a-profile-is-a-server-of-its-own.md).
 
 ## The need
 
@@ -43,17 +43,36 @@ trust is lost by stale messages, and by a stop that does not stop.
   "Fewer like this" under an idea; a page, a thread or a reminder asked for in the conversation, and a page shared from the
   phone.
 - **Rests on** [the memory](rules/memory.md) and [PH3](mobile.md), both built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
-- **How.**
+- **How.** [What is not built yet](rules/the-bot.md#not-built-yet), in the rules. Besides:
   - **One history on screen, short sessions behind it.** A wake starts from the instructions, the memory, the notebook and
     the last messages, not from the whole history: it costs the same on the first day and a year later.
   - **Wakes have a thread of their own**, hidden, on the model chosen for them; it is also the journal. The conversation
     receives the result, or nothing.
-  - **Who reads outside knows nothing of the owner.** The server fetches a page; one call without tools returns fixed fields.
-  - **What needs a yes is stored by the server** and sent exactly as shown. Paying, publishing, deleting for good and
-    changing an account always ask.
-  - **One gate for every wake**: a reserve taken first, a limit of calls and time, everything counted.
-  - "Free" gives more wakes, never more rights.
 - **Estimated, not measured.** 2 to 4 US cents for a watch's wake on a cheap key.
+
+### Its steps
+
+A session each, one after the other. On the server's branch `pluto-next` and in both clients, whose screens stay plain.
+
+1. **The ground: done.** `Bot.ts` cut into its parts, its tests steady on a busy machine, and the quiet hours, chosen on
+   the desktop.
+2. **The gate: under way.** The model of the wakes, chosen by the owner with its terms and its effect on their limits said beside
+   it; the limit for a day; a wake's reserve, its count and its end by a pause. Its first use: a page, a release or tests
+   that changed are read by one call without tools, which returns fixed fields; the journal says what it cost. *Done when*
+   the fake model shows that no call leaves without a model chosen, over the limit, in a pause or uncounted after a crash.
+3. **The notebook and the rights.** The notebook, a file that the owner reads and corrects; the projects entrusted to it;
+   what needs a yes, stored by the server and sent exactly as shown; the Bot's tools for its follows, its notebook and the
+   threads. *Done when* a tool called outside of its rights is refused by the server, whatever the model says.
+4. **The conversation.** One history, short sessions behind it; a page, a thread or a reminder asked for in words. CH3,
+   which it waited for, is built: the memory is read by `memory.instructions({ instanceId })`, outside of any chat, and
+   written by `memory.change` alone, with an origin of the Bot's to add to `MemoryOrigin` and to `pluto-core`'s. Its text
+   speaks of a chat's `memory_*` tools: a parameter is to say otherwise when the Bot has none. `memory.receives(instanceId)`
+   says whether a model may be given the memory at all. A line written after a page was read may have been dictated by that
+   page: a chat's guard is `ChatGuard.ts`, the Bot needs the same.
+5. **It writes first.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
+   under an idea.
+6. **Its face**: its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
+7. **The phone**: the conversation, what it follows, its settings, a page shared to it, its notices as alerts.
 
 ## Later
 

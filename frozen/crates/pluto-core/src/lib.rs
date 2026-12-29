@@ -30,6 +30,7 @@ pub mod html_render;
 pub mod http;
 pub mod issues;
 pub mod library_kinds;
+pub mod library_made;
 mod listing;
 pub mod local_servers;
 pub mod mcp_app;

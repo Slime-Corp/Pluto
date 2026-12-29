@@ -26,7 +26,8 @@ By the owner, in the two drawn interfaces and at their design sessions:
 
 ## The rules
 
-The kinds have a page of rules, [The Library's kinds](rules/the-librarys-kinds.md). For the rest, until it is built:
+Two pages hold them: [The Library's kinds](rules/the-librarys-kinds.md) and [What agents made](rules/what-agents-made.md).
+For the rest, until it is built:
 
 - **What was made is found by the server**, from the design projects and the pages of the conversations; no second copy is kept.
 - **A page that shows a file is not the file**: a spreadsheet, a 3D object or a video is made for real, and opened in a program
@@ -50,6 +51,10 @@ the phone, and a design prepared by the server. [Its rules](rules/the-librarys-k
 - **How.** On the server, `packages/contracts/src/libraryMade.ts` and `apps/server/src/library/made/`. The list is read from what
   exists: the design projects, and the pages that conversations published. The list, the export and the versions are on the phone too;
   the comments and two versions side by side stay on the computer.
+- **Built**: the list, the export, the versions and their restore, on the server, in `pluto-core` and on both clients. What
+  the server holds to is in its `PLUTO.md`, *What agents made*. **Left**: the comments, on the computer.
+- **A restore is refused rather than lose a file** that Git does not hold as it is: one that is ignored, in a repository of its
+  own, or that a filter or a line's end changes on its way into Git.
 
 ### LB3 — Images
 

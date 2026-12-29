@@ -152,7 +152,7 @@ Pluto takes contributions under the [Developer Certificate of Origin](https://de
   `Signed-off-by: Your Name <your e-mail>`, the e-mail being the commit's author's. By it you
   certify that you wrote the change, or have the right to submit it, under the project's license.
   `git rebase --signoff main` signs off commits already made. CI checks every commit of a pull
-  request.
+  request that comes from a fork.
 - **A known identity suffices**: a pseudonym you are known by is accepted.
 - **Only a person signs off.** A change written with a coding agent is signed off by the person who
   submits it, who has read it and answers for it.

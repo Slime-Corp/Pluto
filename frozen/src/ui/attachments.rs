@@ -137,6 +137,15 @@ pub(crate) fn mark_loading(key: &str) {
     }
 }
 
+/// Forgets that an image was asked for or did not come: what shows it asks for it again.
+pub(crate) fn ask_again(key: &str) {
+    if let Ok(mut cache) = cache().lock()
+        && matches!(cache.get(key), Some(Loaded::Pending | Loaded::Missing))
+    {
+        cache.remove(key);
+    }
+}
+
 pub(crate) fn loaded_url(key: &str) -> Option<String> {
     origins().lock().ok()?.urls.get(key).cloned()
 }

@@ -359,8 +359,8 @@ The screens of `frozen/src/ui/`, by group:
 | Panels | `surfaces` (the right panel's launcher), `subagents`, `terminal_drawer`, `terminal_surface`, `preview`, `server_browser`, `thread_servers` (the local servers of a thread, and how to stop one), `html_render`, `mcp_apps`, `video`, `media`, `lightbox` |
 | Settings | `settings*`, `shown_items` (what the sidebar's rows and a thread's details show), `setting_inheritance`, `providers*` (and `providers/`), `server_settings` (and `server_settings/`), `access_settings`, `qr_code` (a pairing link drawn as a code), `links_settings`, `diagnostics_settings` (and their folders), `settings_parts`, `usage*`, `scheduled_tasks`, `custom_model_editor`, `action_editor` |
 | Workflows | `workflows` (and `workflows/`): the runs, the questions that wait, the files and their editor |
-| The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, its alerts |
-| The Library | `library` (and `library/`): its page and the changes to its row; `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
+| The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, its settings, its alerts |
+| The Library | `library` (and `library/`): its page and the changes to its row; `library/made` (and `library/made/`): what agents made, one of them with its versions and its export; `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | The memory | `memory` (and `memory/`): what the server remembers of the owner, its part of the Personalization page and the form that changes it; `memory_settings`: that page, and the files of a server that has no memory of its own |
 | Reading aloud | `read_aloud` (and `read_aloud/`): the reading, its player and its bar; `markdown/read_aloud`: the word marked in the text; `voice_settings/page/read_aloud`: its settings |
@@ -385,9 +385,10 @@ The screens of `frozen/src/ui/`, by group:
 | `pasted_secrets.rs` | Finds the keys in a pasted text, and writes and reads the references to their files |
 | `spaces.rs` | The split between code projects and the chat space |
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
-| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); what is still to tell the desktop (`teller.rs`) |
+| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); its quiet hours (`settings.rs`); what is still to tell the desktop (`teller.rs`) |
 | `memory.rs` (and `memory/`) | What the chats remember of the owner as the server says it, and what is asked of it: what the form writes (`written.rs`), what another assistant said (`brought.rs`), the files it is taken away in (`taken.rs`) |
 | `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); a kind of the owner's own (`draft.rs`) |
+| `library_made.rs` (and `library_made/`) | What agents made, its files and versions as the server says them, and what is asked of it; the list as it is searched and scrolled (`shelf.rs`) |
 | `time_zone.rs` | The name of the time zone that this computer's hours are read in |
 | `local_servers.rs` | Which of the machine's local servers belong to a thread |
 | `repositories.rs` | A project's repositories and a thread's: what the server says of them, what may be shown, chosen and added |
@@ -463,7 +464,7 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
 - `scripts/check.sh` runs every automated check, over both workspaces in turn; CI runs it on every
   push and pull request, runs `--apk` when what the Android app is built from changes, and
   weekly, builds and tests the root workspace's portable crates on Windows and macOS, and checks
-  a pull request's sign-off (`scripts/sign-off.py`) ([ADR-0056](adr/0056-the-checks-and-ci.md)).
+  the sign-off of a contributor's pull request (`scripts/sign-off.py`) ([ADR-0056](adr/0056-the-checks-and-ci.md)).
 - Tests: in the modules of each crate, and `frozen/tests/ui.rs`, which drives the desktop's
   screens with `egui_kittest` without rendering them, so without a GPU. The Android app has
   Kotlin unit tests (`android/app/src/test/`), which `scripts/check.sh --apk` runs. The

@@ -94,6 +94,9 @@ impl Net {
     }
 }
 
+/// What the key of an image that the phone downloads by itself starts with.
+pub const ELSEWHERE: &str = "direct:";
+
 /// An image the server serves, by key (`favicon:{project}`,
 /// `attachment:{id}`).
 #[derive(Clone)]
@@ -163,6 +166,8 @@ pub struct Session {
     tasks_streaming: bool,
     /// The kinds of things to draw, and the design being asked for (`library.rs`).
     pub library: crate::library::Library,
+    /// What agents made (`library_made.rs`).
+    pub made: crate::library_made::Things,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -231,6 +236,7 @@ impl Session {
             tasks: None,
             tasks_streaming: false,
             library: Default::default(),
+            made: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             alerts: crate::alerts::PhoneAlerts::load(None),
@@ -614,6 +620,12 @@ impl Session {
         crate::remembered::lost(self);
         crate::alerts::lost(self);
         crate::library::lost(self);
+        crate::library_made::lost(self);
+        // An image that the server had not given is asked for again by the screen that shows it. One
+        // from elsewhere is still on its way.
+        self.assets.retain(|key, asset| {
+            key.starts_with(ELSEWHERE) || !matches!(asset, Asset::Pending | Asset::Failed(_))
+        });
         for key in std::mem::take(&mut self.pending) {
             if ChatFiles::asked(&key) {
                 continue;
@@ -699,6 +711,7 @@ impl Session {
                     }
                     crate::library::connected(self);
                     crate::remembered::connected(self);
+                    crate::library_made::connected(self);
                     self.open_last_place();
                     crate::alerts::connected(self);
                     if back {
@@ -784,6 +797,14 @@ impl Session {
             Event::Failed(Route::Rpc(key), message) if key.starts_with("file-upload:") => {
                 self.pending.remove(&key);
                 self.upload_target(hub, &key, Err(message));
+            }
+            Event::Data(Route::Rpc(key), value) if key.starts_with(crate::library_made::PREFIX) => {
+                crate::library_made::answered(self, hub, &key, &Ok(value));
+            }
+            Event::Failed(Route::Rpc(key), message)
+                if key.starts_with(crate::library_made::PREFIX) =>
+            {
+                crate::library_made::answered(self, hub, &key, &Err(message));
             }
             Event::Data(Route::Rpc(key), value) if crate::alerts::asked(&key) => {
                 self.pending.remove(&key);
@@ -938,6 +959,16 @@ impl Session {
 
     /// An image the server serves (`assets.createUrl`), asked for once.
     fn asset(&mut self, key: &str, resource: Value) -> Option<Arc<Vec<u8>>> {
+        self.served(key, "assets.createUrl", json!({"resource": resource}))
+    }
+
+    /// An image whose address the server gives when it is asked `method`, once.
+    pub fn served(
+        &mut self,
+        key: &str,
+        method: &'static str,
+        payload: Value,
+    ) -> Option<Arc<Vec<u8>>> {
         match self.assets.get(key) {
             Some(Asset::Ready(bytes)) => return Some(bytes.clone()),
             Some(Asset::Failed(at)) if at.elapsed() >= ASSET_RETRY => {}
@@ -950,8 +981,8 @@ impl Session {
         self.assets.insert(key.to_owned(), Asset::Pending);
         self.send(Action::Request {
             key: format!("asset:{key}"),
-            method: "assets.createUrl",
-            payload: json!({"resource": resource}),
+            method,
+            payload,
         });
         None
     }

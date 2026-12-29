@@ -20,7 +20,7 @@ ignore = [
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, merged into zbus 6; only AccessKit's adapter on Linux uses it, through zbus 5" },
     { id = "RUSTSEC-2026-0724", reason = "zbus 5: a program of the same session can cut the client off from D-Bus; corrected in zbus 6.9 alone, and only AccessKit's adapter on Linux uses it, through zbus 5 (AccessKit/accesskit#881)" },
     { id = "RUSTSEC-2026-0374", reason = "basic-toml, archived; only uniffi 0.32's code generator reads TOML with it, at build time, through askama; no uniffi release drops it" },
-    { id = "RUSTSEC-2026-0543", reason = "chrono, unmaintained since 2026-11-17 with no maintained release; only the frozen egui client, pluto-core and pluto-ffi use it, and they leave at Stage 5; the new foundation takes jiff (ADR-0054)" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono, unmaintained since 2026-11-17 with no maintained release; only the frozen egui client, pluto-core and pluto-ffi use it, until C1 puts Pluto's own dates in its place (docs/rules/independence.md)" },
 ]
 
 # The permissive licenses of the dependencies today, all compatible with MIT OR Apache-2.0.
