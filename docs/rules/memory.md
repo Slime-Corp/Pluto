@@ -1,7 +1,7 @@
 # What the chats remember
 
 Concerns: `frozen/crates/pluto-core/src/memory.rs`, `frozen/crates/pluto-core/src/memory`,
-`frozen/crates/pluto-core/src/chat_files.rs`, `frozen/crates/pluto-ffi/src/remembered.rs`, `frozen/crates/pluto-ffi/src/memory.rs`,
+`frozen/crates/pluto-core/src/chat_files.rs`, `frozen/crates/pluto-core/src/media.rs`, `frozen/crates/pluto-ffi/src/remembered.rs`, `frozen/crates/pluto-ffi/src/memory.rs`,
 `frozen/src/ui/memory.rs`, `frozen/src/ui/memory`, `frozen/src/ui/memory_settings.rs`,
 `android/app/src/main/kotlin/app/pluto/mobile/ui/Remembered.kt`, `scripts/chat-agents.mjs`
 
@@ -26,15 +26,17 @@ One memory of the owner, whatever the model they talk to. The code is the server
   Refused: no agent until it is allowed, which leaves most models strangers; each agent knowing only what was said with
   it, which is no longer one memory.
 - **Nothing leaves a private project** (owner): neither its name, its threads, its memories, nor what a chat remembered
-  after it looked there.
+  after it, or one whose history it holds, looked there.
 - **A finished chat is read by its own provider, a local model's by that model alone** (owner). What it costs is shown. Refused: one
   model that reads them all, which would send a local chat to a company.
 - **Health, beliefs and money are not noted unless the owner turns it on** (owner). The reading of finished chats drops them; an
   agent that saves during a chat is told not to.
 - **A page from the web cannot have a chat look into the owner's things by itself.** Once a chat has text from outside, a search of the
   memory or of other threads asks the owner first, and so does opening an address that nobody gave it. An agent that cannot ask is refused.
-  Only an answer that a person chose counts: a program may accept an empty form by itself. Tried with the real programs, at each new version of one, by
+  Only an answer that a person chose counts, for that one address: a program may accept an empty form by itself. Tried with the real programs, at each new version of one, by
   `scripts/chat-agents.mjs --memory=5 --guard`.
+- **An answer's image loads by itself only at an address that a source gave whole**; any other waits for a click. The agent writes
+  that address, which could carry what it knows to a site that it read. Checked in `frozen/crates/pluto-core/src/media.rs`.
 - **What another assistant says of the owner is pasted, then kept or refused line by line** (owner). Pluto never signs in there to
   fetch it.
 - **It is the owner's whole** (owner): read, corrected, said in a sentence, exported as a Markdown file for each subject and each project.

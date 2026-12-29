@@ -256,8 +256,8 @@ pub(crate) fn is_image_path(path: &str) -> bool {
 }
 
 impl App {
-    /// The hosts of the sources of a run's answer (ADR-0022,
-    /// `pluto_core::media::source_hosts`), read again for every run in one
+    /// The sources of a run's answer (ADR-0022,
+    /// `pluto_core::media::sources`), read again for every run in one
     /// pass when the state changes; empty for an answer outside a run.
     pub(crate) fn answer_sources(&mut self, run_id: Option<&str>) -> Arc<HashSet<String>> {
         let Some(run_id) = run_id else {
@@ -268,7 +268,7 @@ impl App {
         let revision = self.rows_revision();
         if (self.answer_sources.0, &self.answer_sources.1) != (revision, &thread) {
             let runs = detail.map_or_else(HashMap::new, |detail| {
-                pluto_core::media::source_hosts_by_run(
+                pluto_core::media::sources_by_run(
                     detail.turn_items.iter().map(|item| item.as_ref()),
                 )
             });

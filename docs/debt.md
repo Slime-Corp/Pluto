@@ -36,11 +36,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   in the client, `ui::voice`'s `the_shortcut_is_the_active_threads` and `side_by_side`'s
   `two_answers_that_grow_together_take_turns` failed once each under many builds. Their bounds
   are not loosened: each needs a clock of its own, or a measure that a slow machine cannot bend.
-- The egui client and the Android app keep ADR-0022's rule for an answer's images and icons (any
-  URL from the hosts of the turn's searches, fetches and MCP tools), where
-  [ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md) now loads by itself only an exact URL
-  from content the model did not shape. The uwui client applies
-  the new rule from its first screen; until then a model can still carry data out in an image's path.
+- The egui client and the Android app keep ADR-0022's rule for an answer's icons (from the hosts of the turn's
+  searches, fetches and MCP tools), where [ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md) wants the exact URL.
+  An icon's path is not the model's to write; its choice among those hosts is. An image loads by itself only at a page's
+  own address, since the clients do not receive the text that was read: one that a page shows waits for a click. The
+  uwui client applies the whole rule from its first screen.
 - `pluto_core::durable::write`, which the clients use today, flushes a folder's entry by opening
   the folder, which works on Linux and Android alone; M2.0's durable write is designed for
   Windows and macOS too.
