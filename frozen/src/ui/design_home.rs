@@ -16,16 +16,31 @@
 //! thread (its menu's "New design session") works the same way in
 //! `design/<name>` of that thread's directory, in its project, and its brief
 //! points the agent at the thread, which can then implement the design.
+//!
+//! A server that keeps the Library (`crate::ui::library`) does all of this in one request, and says
+//! which kinds there are: `sheet` is the page's part for it. The six kinds and the steps here are
+//! for the others.
+
+mod sent;
+mod sheet;
 
 use std::sync::mpsc::Receiver;
 
-use eframe::egui::{self, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
+use eframe::egui::{
+    self, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, WidgetType,
+};
+use pluto_core::library_kinds::sheet::Sheet;
 use serde_json::{Value, json};
 
 use crate::app::{App, Page};
 use crate::model::ModelSelection;
 use crate::theme::{self, Weight, font};
+use crate::ui::drafts::ComposerDraft;
+use crate::ui::settings_parts::wrapped;
 use crate::ui::widgets;
+pub(crate) use sent::DRAFT;
+use sent::Launched;
+use sheet::{Choosing, Opened, Preparing};
 
 const WIDTH: f32 = 720.0;
 const MODEL_MENU: &str = "design-home-model";
@@ -82,15 +97,33 @@ pub(crate) struct DesignHome {
     error: Option<String>,
     /// The thread the session was opened from.
     source: Option<Source>,
+    /// The designs whose thread the server was asked to start.
+    launched: Vec<Launched>,
+    /// What is chosen on a server that keeps the Library, its open menu, and the design that it
+    /// makes ready.
+    sheet: Sheet,
+    menu: Option<Opened>,
+    preparing: Option<Preparing>,
 }
 
 /// The thread a design session was opened from.
+#[derive(Clone)]
 struct Source {
     thread_id: String,
     title: String,
     project_id: String,
     /// The thread's directory, which gets the `design/` folder.
     root: String,
+}
+
+impl Source {
+    /// What the design's agent is told of the thread, before the brief.
+    fn introduction(&self) -> String {
+        format!(
+            "This design session was started from the thread \"{}\" (thread id {}), which works in {}. Read that thread with t3_thread_read to learn what is being built and what was decided, then design. Keep the design's files in this folder: that thread will implement them from here.",
+            self.title, self.thread_id, self.root
+        )
+    }
 }
 
 /// A design being created, waiting on `stage`.
@@ -103,12 +136,13 @@ struct Creating {
     within: Option<(String, String)>,
     title: String,
     brief: String,
+    /// The brief as it was typed, and the references.
+    held: ComposerDraft,
     model: Value,
     stage: Stage,
     /// Initialize Git once the profile is written.
     init_git: bool,
-    /// The references: images to persist, and uploaded files.
-    uploads: Vec<Value>,
+    /// The references that are uploaded.
     files: Vec<Value>,
 }
 
@@ -137,11 +171,24 @@ fn slug(brief: &str) -> String {
     }
 }
 
+/// The thread's title until its agent gives it one.
+fn title_of(brief: &str) -> String {
+    let first = brief.lines().next().unwrap_or("Design");
+    first.chars().take(60).collect()
+}
+
 /// `~/` expanded against this machine's home; the server runs here.
 fn expand_home(path: &str) -> String {
     match (path.strip_prefix("~/"), std::env::var("HOME")) {
         (Some(rest), Ok(home)) => format!("{}/{rest}", home.trim_end_matches('/')),
         _ => path.to_owned(),
+    }
+}
+
+impl DesignHome {
+    /// A design is made ready: until it has its thread, another waits.
+    fn is_busy(&self) -> bool {
+        self.creating.is_some() || self.preparing.is_some()
     }
 }
 
@@ -159,16 +206,23 @@ impl App {
         let Some(root) = root else {
             return;
         };
-        self.design_home = DesignHome {
-            source: Some(Source {
-                thread_id: thread.id.clone(),
-                title: thread.title.clone(),
-                project_id: thread.project_id.clone(),
-                root: root.trim_end_matches('/').to_owned(),
-            }),
-            ..DesignHome::default()
-        };
         self.open_design_home();
+        self.take_back_design();
+        if self.design_home.is_busy() {
+            let why = "Another design is being created. Ask again once its thread is there.";
+            self.notify(crate::ui::toasts::Kind::Warning, why);
+            return;
+        }
+        // What was typed for another design, or was refused, stays to be sent or erased.
+        let home = &mut self.design_home;
+        home.source = Some(Source {
+            thread_id: thread.id.clone(),
+            title: thread.title.clone(),
+            project_id: thread.project_id.clone(),
+            root: root.trim_end_matches('/').to_owned(),
+        });
+        home.folder.clear();
+        home.folder_edited = false;
     }
 
     pub(crate) fn open_design_home(&mut self) {
@@ -179,7 +233,16 @@ impl App {
     /// The New design screen in the main area.
     pub(crate) fn design_home_page(&mut self, ui: &mut Ui, area: Rect) {
         ui.painter().rect_filled(area, 0.0, theme::background());
+        self.take_back_design();
+        self.begin_sheet(ui);
         self.take_incoming_images();
+        // `None` on a server without the Library: the page is then made of the six kinds here.
+        let in_library = self.has_library();
+        let asked = self.sheet_kind().filter(|_| in_library);
+        let looks = match asked {
+            Some(_) => self.library_looks(),
+            None => Vec::new(),
+        };
         if let Some(picked) = &self.design_home.picking
             && let Ok(picked) = picked.try_recv()
         {
@@ -189,7 +252,10 @@ impl App {
                 self.design_home.folder_edited = true;
             }
         }
-        if !self.design_home.folder_edited {
+        if in_library && !self.design_home.folder_edited {
+            // The server names it.
+            self.design_home.folder.clear();
+        } else if !self.design_home.folder_edited {
             let name = slug(&self.design_home.brief);
             self.design_home.folder = match &self.design_home.source {
                 Some(source) => format!("{}/design/{name}", source.root),
@@ -199,10 +265,19 @@ impl App {
         let width = WIDTH.min(area.width() - 48.0);
         let left = (area.center().x - width / 2.0).round();
         let mut y = (area.top() + area.height() * 0.14).max(area.top() + 48.0);
-        let kind = KINDS[self.design_home.kind];
 
-        // "Let's create" and the kind.
-        let title = format!("Let's create a {}", kind.1.to_lowercase());
+        // The sentence to complete, or "Let's create" and the kind.
+        let title = match &asked {
+            Some(kind) => {
+                y = self.sheet_sentence(ui, area, y, kind, &looks) - 36.0;
+                String::new()
+            }
+            None if in_library => self.library_absence().0,
+            None => {
+                let kind = KINDS[self.design_home.kind].1.to_lowercase();
+                format!("Let's create a {kind}")
+            }
+        };
         let title_font = font(28.0, Weight::SemiBold);
         let title_width = widgets::text_width(ui, &title, title_font.clone());
         widgets::text_in(
@@ -252,14 +327,22 @@ impl App {
             card.min + Vec2::new(16.0, 14.0),
             Pos2::new(card.right() - 16.0, card.bottom() - 56.0 - strip),
         );
-        let placeholder = EXAMPLES
-            .iter()
-            .find(|e| e.2 == self.design_home.kind)
-            .map_or("Describe what to design…", |e| e.1);
+        let busy = self.design_home.is_busy();
+        let placeholder = match &asked {
+            Some(kind) if kind.hint.is_empty() => "What is it for?".to_owned(),
+            Some(kind) => format!("{}…", kind.hint),
+            None => EXAMPLES
+                .iter()
+                .find(|e| e.2 == self.design_home.kind)
+                .map_or("Describe what to design…", |e| e.1)
+                .to_owned(),
+        };
         let response = ui.put(
             editor,
             egui::TextEdit::multiline(&mut self.design_home.brief)
                 .id_salt("design-home-brief")
+                // The page is emptied once the design has its thread.
+                .interactive(!busy)
                 .frame(egui::Frame::NONE)
                 .font(font(15.0, Weight::Regular))
                 .text_color(theme::foreground())
@@ -270,7 +353,7 @@ impl App {
                 )
                 .desired_width(editor.width()),
         );
-        if self.design_home.brief.is_empty() && !response.has_focus() {
+        if self.design_home.brief.is_empty() && !busy && !response.has_focus() {
             response.request_focus();
         }
         // The references below the brief, as in the composer.
@@ -308,7 +391,16 @@ impl App {
         let (model_label, model_icon) = self.model_label(&selection);
         let label_width = widgets::text_width(ui, &model_label, font(13.0, Weight::Medium));
         // The kind of deliverable: one chip and its menu (OpenDesign's mode chip).
-        let (_, kind_label, kind_icon) = KINDS[self.design_home.kind];
+        let (kind_label, kind_icon) = match &asked {
+            Some(kind) => (
+                kind.name.as_str(),
+                crate::ui::library::shape_icon(&kind.shape),
+            ),
+            None => (
+                KINDS[self.design_home.kind].1,
+                KINDS[self.design_home.kind].2,
+            ),
+        };
         let kind_width = widgets::text_width(ui, kind_label, font(13.0, Weight::Medium));
         let chip = Rect::from_min_size(
             Pos2::new(card.left() + 12.0, row_y),
@@ -356,7 +448,9 @@ impl App {
             12.0,
             theme::muted_foreground(),
         );
-        if chip_response.clicked() {
+        if chip_response.clicked() && in_library {
+            self.toggle_sheet_menu(Choosing::Kind, chip, chip_response.id);
+        } else if chip_response.clicked() {
             self.open_menu = if self.open_menu.as_deref() == Some(KIND_MENU) {
                 None
             } else {
@@ -406,9 +500,11 @@ impl App {
             Pos2::new(card.right() - 12.0 - 32.0, row_y - 1.0),
             Vec2::splat(32.0),
         );
-        let ready = !self.design_home.brief.trim().is_empty()
-            && !self.design_home.folder.trim().is_empty()
-            && self.design_home.creating.is_none();
+        let has_place = match in_library {
+            true => asked.is_some() && self.library_listens(),
+            false => !self.design_home.folder.trim().is_empty(),
+        };
+        let ready = !self.design_home.brief.trim().is_empty() && has_place && !busy;
         let create_response = ui.interact(
             create,
             ui.id().with("design-create"),
@@ -418,6 +514,8 @@ impl App {
                 Sense::hover()
             },
         );
+        create_response
+            .widget_info(|| WidgetInfo::labeled(WidgetType::Button, ready, "Create the design"));
         ui.painter().circle_filled(
             create.center(),
             16.0,
@@ -429,11 +527,7 @@ impl App {
         );
         theme::paint_icon(
             ui,
-            if self.design_home.creating.is_some() {
-                "loader-circle"
-            } else {
-                "arrow-up"
-            },
+            if busy { "loader-circle" } else { "arrow-up" },
             create,
             16.0,
             theme::primary_foreground(),
@@ -603,73 +697,33 @@ impl App {
         self.runtime_menu(ui, runtime_button, true);
         let submit = ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter));
         if ready && (create_response.clicked() || submit) {
-            self.create_design(&selection);
+            match &asked {
+                Some(kind) => self.prepare_design(&selection, kind),
+                None => self.create_design(&selection),
+            }
         }
         y = card.bottom() + 12.0;
+        if let Some(kind) = &asked {
+            if !kind.rule.is_empty() {
+                let at = Pos2::new(left + 12.0, y);
+                let muted = theme::muted_foreground();
+                y += wrapped(ui, at, &kind.rule, 13.0, muted, width - 24.0) + 8.0;
+            }
+            self.sheet_menu(ui, kind, &looks);
+        }
 
-        // The folder.
-        let folder_row =
-            Rect::from_min_size(Pos2::new(left + 12.0, y), Vec2::new(width - 24.0, 28.0));
-        theme::paint_icon(
-            ui,
-            "folder",
-            Rect::from_min_size(
-                Pos2::new(folder_row.left(), folder_row.center().y - 8.0),
-                Vec2::splat(16.0),
-            ),
-            16.0,
-            theme::muted_foreground(),
-        );
-        let browse_width = 88.0;
-        let field = Rect::from_min_max(
-            Pos2::new(folder_row.left() + 24.0, folder_row.top() + 4.0),
-            Pos2::new(folder_row.right() - browse_width - 8.0, folder_row.bottom()),
-        );
-        let before = self.design_home.folder.clone();
-        ui.put(
-            field,
-            egui::TextEdit::singleline(&mut self.design_home.folder)
-                .id_salt("design-home-folder")
-                .frame(egui::Frame::NONE)
-                .font(font(13.0, Weight::Regular))
-                .text_color(theme::muted_foreground())
-                .desired_width(field.width()),
-        );
-        if self.design_home.folder != before {
-            self.design_home.folder_edited = true;
+        // The folder. The one beside a thread is named by the server that keeps the Library.
+        if !in_library || self.design_home.source.is_none() {
+            y = self.design_folder_row(ui, left, y, width);
         }
-        if self.server_is_local() {
-            let browse = Rect::from_min_size(
-                Pos2::new(folder_row.right() - browse_width, folder_row.top()),
-                Vec2::new(browse_width, 28.0),
-            );
-            let response = ui.interact(browse, ui.id().with("design-browse"), Sense::click());
-            if response.hovered() {
-                ui.painter()
-                    .rect_filled(browse, CornerRadius::same(8), theme::accent());
-            }
-            widgets::text_in(
-                ui,
-                browse.shrink2(Vec2::new(10.0, 0.0)),
-                "Browse…",
-                font(13.0, Weight::Medium),
-                theme::muted_foreground(),
-            );
-            if response.clicked() && self.design_home.picking.is_none() {
-                self.design_home.picking = Some(pick_folder(ui.ctx()));
-            }
-        }
-        y = folder_row.bottom() + 8.0;
         if let Some(error) = &self.design_home.error {
-            widgets::text_in(
-                ui,
-                Rect::from_min_size(Pos2::new(left + 12.0, y), Vec2::new(width - 24.0, 20.0)),
-                error,
-                font(13.0, Weight::Regular),
-                theme::error_foreground(),
-            );
+            let at = Pos2::new(left + 12.0, y);
+            y += wrapped(ui, at, error, 13.0, theme::error_foreground(), width - 24.0) - 20.0;
         }
         y += 32.0;
+        if in_library {
+            return;
+        }
 
         // Example briefs.
         for (index, (title, brief, kind)) in EXAMPLES.iter().enumerate() {
@@ -722,6 +776,69 @@ impl App {
         }
     }
 
+    /// The folder that the design works in. Returns where what follows it starts.
+    fn design_folder_row(&mut self, ui: &mut Ui, left: f32, y: f32, width: f32) -> f32 {
+        let folder_row =
+            Rect::from_min_size(Pos2::new(left + 12.0, y), Vec2::new(width - 24.0, 28.0));
+        theme::paint_icon(
+            ui,
+            "folder",
+            Rect::from_min_size(
+                Pos2::new(folder_row.left(), folder_row.center().y - 8.0),
+                Vec2::splat(16.0),
+            ),
+            16.0,
+            theme::muted_foreground(),
+        );
+        let browse_width = 88.0;
+        let field = Rect::from_min_max(
+            Pos2::new(folder_row.left() + 24.0, folder_row.top() + 4.0),
+            Pos2::new(folder_row.right() - browse_width - 8.0, folder_row.bottom()),
+        );
+        let before = self.design_home.folder.clone();
+        let busy = self.design_home.is_busy();
+        let typed = ui.put(
+            field,
+            egui::TextEdit::singleline(&mut self.design_home.folder)
+                .id_salt("design-home-folder")
+                .interactive(!busy)
+                .frame(egui::Frame::NONE)
+                .font(font(13.0, Weight::Regular))
+                .text_color(theme::muted_foreground())
+                // What stands for none, on a server that names it.
+                .hint_text("A new folder in Designs")
+                .desired_width(field.width()),
+        );
+        let called = "The design's folder";
+        ui.ctx()
+            .accesskit_node_builder(typed.id, |node| node.set_label(called));
+        if self.design_home.folder != before {
+            self.design_home.folder_edited = true;
+        }
+        if self.server_is_local() {
+            let browse = Rect::from_min_size(
+                Pos2::new(folder_row.right() - browse_width, folder_row.top()),
+                Vec2::new(browse_width, 28.0),
+            );
+            let response = ui.interact(browse, ui.id().with("design-browse"), Sense::click());
+            if response.hovered() {
+                ui.painter()
+                    .rect_filled(browse, CornerRadius::same(8), theme::accent());
+            }
+            widgets::text_in(
+                ui,
+                browse.shrink2(Vec2::new(10.0, 0.0)),
+                "Browse…",
+                font(13.0, Weight::Medium),
+                theme::muted_foreground(),
+            );
+            if response.clicked() && self.design_home.picking.is_none() {
+                self.design_home.picking = Some(pick_folder(ui.ctx()));
+            }
+        }
+        folder_row.bottom() + 8.0
+    }
+
     /// Starts creating the design: the project first, unless the folder
     /// already is one.
     fn create_design(&mut self, selection: &ModelSelection) {
@@ -737,19 +854,11 @@ impl App {
                 return;
             }
         };
-        let uploads = crate::ui::attachments::upload_payload(&self.composer_images);
-        self.composer_images.clear();
-        self.composer_files.clear();
+        let held = self.held_design();
         let home = &mut self.design_home;
         let cwd = expand_home(home.folder.trim().trim_end_matches('/'));
         let brief = home.brief.trim().to_owned();
-        let title: String = brief
-            .lines()
-            .next()
-            .unwrap_or("Design")
-            .chars()
-            .take(60)
-            .collect();
+        let title = title_of(&brief);
         let mut model = json!({"instanceId": selection.instance_id, "model": selection.model});
         if let Some(options) = &selection.options {
             model["options"] = options.clone();
@@ -777,10 +886,7 @@ impl App {
                 (
                     source.project_id.clone(),
                     source.root.clone(),
-                    format!(
-                        "This design session was started from the thread \"{}\" (thread id {}), which works in {}. Read that thread with t3_thread_read to learn what is being built and what was decided, then design. Keep the design's files in this folder: that thread will implement them from here.",
-                        source.title, source.thread_id, source.root
-                    ),
+                    source.introduction(),
                 )
             });
         let brief = match &linked {
@@ -832,7 +938,7 @@ impl App {
             model: model.clone(),
             stage,
             init_git,
-            uploads: uploads.clone(),
+            held: held.clone(),
             files: files.clone(),
         };
         match existing {
@@ -897,6 +1003,9 @@ impl App {
 
     /// The creation steps' answers; true when `key` was one of them.
     pub(crate) fn design_home_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
+        if self.design_prepared(key, result) {
+            return true;
+        }
         let Some(creating) = &self.design_home.creating else {
             return false;
         };
@@ -912,8 +1021,10 @@ impl App {
         if creating.stage != Stage::Git
             && let Err(error) = result
         {
-            self.design_home.creating = None;
-            self.design_home.error = Some(format!("Could not create the design: {error}"));
+            if let Some(creating) = self.design_home.creating.take() {
+                let why = format!("Could not create the design: {error}");
+                self.give_design_back(creating.held, why);
+            }
             return true;
         }
         if matches!(creating.stage, Stage::Project(_)) {
@@ -960,14 +1071,11 @@ impl App {
             before: Vec::new(),
             message: input,
             launch: true,
-            uploads: creating.uploads,
+            uploads: crate::ui::attachments::upload_payload(&creating.held.images),
             redirect: None,
         };
         send.set_attachments(Value::Array(creating.files));
-        self.start_turn(send);
-        self.mark_design_project(&creating.cwd);
-        self.design_home = DesignHome::default();
-        self.select_thread(Some(thread_id));
+        self.launch_design(send, creating.held, &creating.cwd);
         true
     }
 }

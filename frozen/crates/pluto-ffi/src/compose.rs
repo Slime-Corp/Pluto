@@ -12,11 +12,12 @@ use crate::App;
 use crate::catalog;
 use crate::session::Session;
 
-/// A composer: the Chat or Code draft, or a thread.
+/// A composer: the Chat or Code draft, a design to ask for (`library.rs`), or a thread.
 #[derive(Clone, Debug, PartialEq, uniffi::Enum)]
 pub enum Target {
     Chat,
     Code,
+    Design,
     Thread { id: String },
 }
 
@@ -25,6 +26,7 @@ impl Target {
         match self {
             Target::Chat => "chat".into(),
             Target::Code => "code".into(),
+            Target::Design => "design".into(),
             Target::Thread { id } => id.clone(),
         }
     }
@@ -107,6 +109,7 @@ pub fn model(
         Target::Chat => chat_project(session, drafts.temporary)
             .or_else(|| chat_project(session, false))
             .map(|p| project_default(session, p)),
+        Target::Design => None,
         _ => code_project(session, project).map(|p| project_default(session, p)),
     };
     default
@@ -143,7 +146,12 @@ pub fn access(
         return thread.runtime_mode.clone();
     }
     let settings = session.settings();
-    code_project(session, project)
+    // A design's project is made for it: only the server's own setting speaks of it.
+    let project = match target {
+        Target::Design => None,
+        _ => code_project(session, project),
+    };
+    project
         .and_then(|p| settings["projectSettingsOverrides"][&p.id]["defaultRuntimeMode"].as_str())
         .or(settings["defaultRuntimeMode"].as_str())
         .unwrap_or("full-access")
@@ -251,6 +259,12 @@ pub fn send(app: &mut App, target: &Target, text: &str) -> Result<Option<String>
             if !session.send_message(message, target.key(), text.to_owned()) {
                 return Err(String::new());
             }
+            Ok(None)
+        }
+        Target::Design => {
+            let model = catalog::wire(&selection);
+            let asked = crate::library::Asked::new(text, seed, model, access, interaction);
+            crate::library::ask(session, asked)?;
             Ok(None)
         }
         Target::Chat | Target::Code => {

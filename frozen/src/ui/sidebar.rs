@@ -650,7 +650,7 @@ impl App {
         if Self::sidebar_new_row(ui, rect, "New thread") {
             self.start_draft(None);
         }
-        let below = self.sidebar_bot_row(ui, rect);
+        let below = self.sidebar_page_rows(ui, rect);
         let (scope_top, list_top) = (SCOPE_TOP + below, LIST_TOP + below);
 
         // Project scope: the scoped project (or "All projects") and its menu,
@@ -766,9 +766,32 @@ impl App {
         row.show(ui, rect, NEW_TOP)
     }
 
-    /// The Bot's row under the New row, on a server that has one, shared by both modes: how it
-    /// stands, or how much is new. Returns its height, 0 without it.
-    pub(crate) fn sidebar_bot_row(&mut self, ui: &mut Ui, rect: Rect) -> f32 {
+    /// The rows under the New row, shared by both modes: the Bot and the Library, on a server that
+    /// has them. Returns their height.
+    pub(crate) fn sidebar_page_rows(&mut self, ui: &mut Ui, rect: Rect) -> f32 {
+        let bot = self.sidebar_bot_row(ui, rect, NEW_TOP + ROW);
+        bot + self.sidebar_library_row(ui, rect, NEW_TOP + ROW + bot)
+    }
+
+    fn sidebar_library_row(&mut self, ui: &mut Ui, rect: Rect, top: f32) -> f32 {
+        if !self.has_library() {
+            return 0.0;
+        }
+        let row = TopRow {
+            id: "sidebar-library",
+            icon: "panels-top-left",
+            label: "Library",
+            aside: None,
+            open: self.page == Some(crate::app::Page::Library),
+        };
+        if row.show(ui, rect, top) {
+            self.open_library();
+        }
+        ROW
+    }
+
+    /// The Bot's row: how it stands, or how much is new. Returns its height, 0 without it.
+    fn sidebar_bot_row(&mut self, ui: &mut Ui, rect: Rect, top: f32) -> f32 {
         if !self.has_bot() {
             return 0.0;
         }
@@ -780,7 +803,7 @@ impl App {
             aside: badge.as_deref(),
             open: self.page == Some(crate::app::Page::Bot),
         };
-        if row.show(ui, rect, NEW_TOP + ROW) {
+        if row.show(ui, rect, top) {
             self.open_bot();
         }
         ROW

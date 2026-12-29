@@ -250,8 +250,8 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   (`ui/sidebar_keys.rs`), so that it stays the same line when the list moves; it takes the arrows only
   while it has the focus and nothing is open over it.
 - **One page at a time in the workspace.** `App::page` says which page stands in place of the open
-  thread: usage, pull requests, a new design, the workflows or the Bot. While one does, `is_out_of_sight`
-  (`ui/shortcuts.rs`) stops every shortcut that acts on the thread it hides.
+  thread: usage, pull requests, the Library, a new design, the workflows or the Bot. While one does,
+  `is_out_of_sight` (`ui/shortcuts.rs`) stops every shortcut that acts on the thread it hides.
 - **A pull request in the right panel.** Every read goes through the server, which asks the forge
   with its own sign-in: the client holds no forge's token. `pluto-core`'s `pull_requests/cache.rs`
   keeps what was read, bounded, and the server's signal that it changed is what reads it again, while
@@ -309,6 +309,12 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   server that does not know the request. After a cut, what is known stays on the page and nothing is
   asked before the state comes again, Undo and "Try again" included; a request cut on its way is said,
   and never sent twice by itself.
+- **[The Library](library.md)'s kinds are the server's** ([the rules](rules/the-librarys-kinds.md)). The desktop follows them
+  while it is connected (`libraryKinds.subscribe`, the whole state at each change, `ui/followed.rs`), the phone once
+  its Library was opened. A design is asked in three steps: the server prepares its folder and its project
+  (`libraryKinds.prepare`), what is attached is uploaded, then the thread starts as any other, in that folder. The server
+  reads the folder's `.pluto/design.json` when the session starts, and gives the agent the kind, its rule, the size and
+  the look.
 - **An hour kept on the server goes with the name of its time zone** (a reminder of the Bot, the days
   of the usage page). `chrono` reads the hours, by `TZ` first; `pluto-core`'s `time_zone.rs` finds the
   name of that zone where `chrono` looks: in `TZ`, else in the system's setting. A `TZ` that names no
@@ -354,6 +360,7 @@ The screens of `frozen/src/ui/`, by group:
 | Settings | `settings*`, `shown_items` (what the sidebar's rows and a thread's details show), `setting_inheritance`, `providers*` (and `providers/`), `server_settings` (and `server_settings/`), `access_settings`, `qr_code` (a pairing link drawn as a code), `links_settings`, `diagnostics_settings` (and their folders), `settings_parts`, `memory_settings`, `usage*`, `scheduled_tasks`, `custom_model_editor`, `action_editor` |
 | Workflows | `workflows` (and `workflows/`): the runs, the questions that wait, the files and their editor |
 | The Bot | `bot` (and `bot/`): its page, what it follows and its journal, the form that has it follow something, its alerts |
+| The Library | `library` (and `library/`): its page and the changes to its row; `design_home` (and `design_home/`): the sheet that asks for a design; `followed`: a state that the server tells whole, kept through a cut |
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | Reading aloud | `read_aloud` (and `read_aloud/`): the reading, its player and its bar; `markdown/read_aloud`: the word marked in the text; `voice_settings/page/read_aloud`: its settings |
 | Chats | `chat_mode`, `chat_files` (the space's files read and changed), `chat_projects`, `chat_research`, `chat_image`, `chat_versions` |
@@ -378,6 +385,7 @@ The screens of `frozen/src/ui/`, by group:
 | `spaces.rs` | The split between code projects and the chat space |
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
 | `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); what is still to tell the desktop (`teller.rs`) |
+| `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); a kind of the owner's own (`draft.rs`) |
 | `time_zone.rs` | The name of the time zone that this computer's hours are read in |
 | `local_servers.rs` | Which of the machine's local servers belong to a thread |
 | `repositories.rs` | A project's repositories and a thread's: what the server says of them, what may be shown, chosen and added |

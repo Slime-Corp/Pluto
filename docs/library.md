@@ -26,10 +26,8 @@ By the owner, in the two drawn interfaces and at their design sessions:
 
 ## The rules
 
-- **The kinds are kept on the server**, the row and the owner's own, so that the desktop and the phone show the same. A client
-  names no kind itself: it draws those that it receives.
-- **A kind that a client does not know is shown** with its name and the shape of its sheet, never hidden.
-- **Nothing made is lost by a change to the row**: each thing made keeps the name and the rules of its kind as they were.
+The kinds have a page of rules, [The Library's kinds](rules/the-librarys-kinds.md). For the rest, until it is built:
+
 - **What was made is found by the server**, from the design projects and the pages of the conversations; no second copy is kept.
 - **A page that shows a file is not the file**: a spreadsheet, a 3D object or a video is made for real, and opened in a program
   that reads it before the kind is said to work.
@@ -40,19 +38,9 @@ Three sessions at once, each on worktrees of its own of both repositories: LB1, 
 
 ### LB1 — The kinds and the sheet
 
-- **Delivers.** The kinds with their rules in the server's charter, where six are today; the row and the owner's own
-  kinds, kept by the server; the sheet's choices (size or use, look) given to the agent; a plain page on the desktop and on the
-  phone that shows the row, completes the sentence and starts the work. The uses that need another file wait for LB4 and are
-  not offered until then.
-- **How.** On the server, `packages/contracts/src/libraryKinds.ts` and `apps/server/src/library/kinds/`, joined as the Bot is.
-  It gives the row, takes a change to it (add, change, move, take off), and prepares a design: its folder under Designs, its
-  project, its Git repository and its `.pluto/design.json`. The desktop does those four steps itself today, and the phone cannot.
-  The client then starts the thread as any other, with its attachments. The profile stays at version 1 with fields more
-  (the kind's name and rules, the size, the look), so that an older server still reads it; `landing` and `deck`, the names of
-  today, stay read as website and slides.
-- **Fourteen of the fifteen kinds show**: image comes with LB3.
-- **Done when.** A design asked from either client carries its kind, its size and its look to the agent, read in what a fake model
-  received; a kind of one's own added on one client is on the other; an older design project still opens.
+Built on 2026-12-28: fourteen kinds, the row and the owner's own kinds kept by the server, a plain page on the desktop and on
+the phone, and a design prepared by the server. [Its rules](rules/the-librarys-kinds.md); what falls short is in the
+[debt](debt.md). The phone shows a kind of the owner's own but does not make one: it is made on the desktop.
 
 ### LB2 — Versions, comments, export, the list of what was made
 

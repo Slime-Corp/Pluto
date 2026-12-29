@@ -766,7 +766,7 @@ impl App {
         if Self::sidebar_new_row(ui, rect, "New chat") {
             self.new_chat();
         }
-        let below = crate::ui::sidebar::NEW_TOP + self.sidebar_bot_row(ui, rect);
+        let below = crate::ui::sidebar::NEW_TOP + self.sidebar_page_rows(ui, rect);
         self.chat_search_row(ui, rect, below + 34.0);
 
         // The chats, newest first, by day.

@@ -1,0 +1,121 @@
+package app.pluto.mobile.ui
+
+// The Library: the kinds of things that an agent can draw, and the page that
+// one is asked for on: a sentence, the words of it that can be chosen, and
+// the composer. The server makes the design ready, then its thread opens.
+// The core (`library.rs`) decides; these draw, plainly.
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.pluto.core.DesignChoice
+import app.pluto.core.Target
+import app.pluto.mobile.LocalModel
+import app.pluto.mobile.Page
+import app.pluto.mobile.Sheet
+import app.pluto.mobile.safeBars
+
+@Composable
+fun LibraryPage() {
+    val model = LocalModel.current
+    val view = remember(model.revision) { model.core.library() }
+    PageFrame("Library") {
+        view.failure?.let {
+            PageNote("The Library could not be read. $it")
+            Btn("Try again") { model.core.watchLibrary() }
+        }
+        view.problem?.let { PageNote(it) }
+        val kinds = view.kinds
+        when {
+            kinds == null -> if (view.failure == null) LoadingNote()
+            kinds.isEmpty() -> EmptyPage("Nothing to make", "Put a kind back in the Library on the computer.")
+            else -> {
+                GroupLabel("Make something new")
+                Group {
+                    for (kind in kinds) {
+                        SetRow(kind.icon, kind.name) {
+                            model.core.openDesign(kind.id)
+                            model.nav.openPage(Page.Design)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DesignPage() {
+    val model = LocalModel.current
+    val nav = model.nav
+    val view = remember(model.revision) { model.core.design() }
+    // Going back from the thread comes here, to ask for something else.
+    LaunchedEffect(model.revision) {
+        model.core.takeDesign()?.let { nav.openPage(Page.Thread(it)) }
+    }
+    Column(Modifier.fillMaxSize().background(P.canvas).safeBars().imePadding()) {
+        PageHead(view?.name.orEmpty())
+        if (view == null) {
+            LoadingNote()
+            return@Column
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Icon(view.icon, P.muted2, size = 32.dp)
+                T(view.sentence, 22f, weight = FontWeight.Medium, line = 1.3f, track = -.015f, align = TextAlign.Center)
+            }
+        }
+        if (view.busy) {
+            LoadingNote("Making it ready…")
+            return@Column
+        }
+        if (view.words.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (word in view.words) {
+                    val icon = if (word.choice == DesignChoice.SIZE) view.icon else "palette"
+                    Chip(icon, word.text) { nav.openSheet(Sheet.Design(word.choice)) }
+                }
+            }
+        }
+        Composer(Target.Design, view.hint.ifEmpty { "Describe it" })
+        Spacer(height = 8.dp)
+    }
+}
+
+fun designChoiceTitle(choice: DesignChoice) = if (choice == DesignChoice.SIZE) "What it is for" else "Its look"
+
+@Composable
+fun DesignChoiceSheet(choice: DesignChoice) {
+    val model = LocalModel.current
+    val options = remember(model.revision, choice) { model.core.designOptions(choice) }
+    options.forEachIndexed { place, option ->
+        Choice(option.name, option.chosen) {
+            model.core.chooseDesign(choice, place.toUInt())
+            model.nav.back()
+        }
+    }
+}

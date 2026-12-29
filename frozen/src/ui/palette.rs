@@ -594,6 +594,13 @@ impl App {
                     bot.terms = terms.map(str::to_owned).to_vec();
                     actions.push(bot);
                 }
+                if self.has_library() {
+                    let open = Action::Open(App::open_library);
+                    let mut library = Item::new("panels-top-left", "Open the Library", open);
+                    let terms = ["open the library", "designs", "kinds", "make something new"];
+                    library.terms = terms.map(str::to_owned).to_vec();
+                    actions.push(library);
+                }
                 if self.has_workflows() {
                     let open = Action::Open(App::open_workflows);
                     let mut workflows = Item::new("workflow", "Open workflows", open);
@@ -1957,6 +1964,7 @@ mod tests {
         app.state.shell(&shell).expect("the shell loads");
         app.state.config["settings"]["workflowsEnabled"] = json!(true);
         app.state.config["environment"]["capabilities"]["bot"] = json!(true);
+        app.state.config["environment"]["capabilities"]["libraryKinds"] = json!(true);
         app.select_thread(Some("a".into()));
         client.steps(3);
         client.open(0);
@@ -1980,6 +1988,7 @@ mod tests {
             ("open issues", Page::Issues),
             ("open workflows", Page::Workflows),
             ("open the bot", Page::Bot),
+            ("open the library", Page::Library),
             ("new design", Page::Design),
             ("open usage", Page::Usage),
         ];

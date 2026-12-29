@@ -801,6 +801,20 @@ impl App {
         }
     }
 
+    /// The draft kept under `key`, which keeps it no more.
+    pub(crate) fn take_stored_draft(&mut self, key: &str) -> Option<ComposerDraft> {
+        let scope = self.draft_scope(key);
+        let draft = self.drafts.stored.remove(&scope)?;
+        self.drafts.revision += 1;
+        Some(draft)
+    }
+
+    /// The composer that the message `send_key` goes back to.
+    pub(crate) fn held_for(&self, send_key: &str) -> Option<&str> {
+        let sent = self.drafts.sent.get(send_key);
+        sent.map(|(composer, _)| composer.as_str())
+    }
+
     /// Keeps a message's draft until the server took it.
     pub(crate) fn hold_sent(
         &mut self,
