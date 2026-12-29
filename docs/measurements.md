@@ -298,6 +298,17 @@ The server's own share depends on what it did before, not on the browser. Most o
 five minutes is the browser of the owner's profile, which T3 does not stop
 ([debt](debt.md)); swapped memory is not counted.
 
+These figures are Chromium's. Brave Origin takes its place on Linux in the server's next version;
+the two compared by themselves, without the server or a client, on 2026-12-28, medians of five runs with
+other work on up to 15 % of the processor:
+
+| What | Chromium | Brave Origin |
+|---|---|---|
+| Start to the first page, a profile that lasts | 151 ms | 219 ms |
+| Animated page, frames a second | 51 | 51 |
+| Memory (PSS), a tab of a profile that lasts | 455 MB | 472 MB |
+| Memory (PSS), a private tab | 411 MB | 385 MB |
+
 ## The server on T3 v0.1.17
 
 The server's next version, `pluto-0.1.17` at `efe4a1f126`, on 2026-12-24 (Stage A),
@@ -359,6 +370,43 @@ Commands' output is 1,019 MiB of it, reasoning 392 MiB.
 
 How: `sqlite3` on the copy opened read-only and immutable; sizes from `dbstat`, text from
 `length(payload_json)`.
+
+## A chat's agent
+
+[CH2](chat.md#ch2--a-chat-of-its-own-done), on 2026-12-28, on the owner's desktop: the server of the branch `chat-ch2`, Claude Code
+2.1.358, Codex 0.180.0 and OpenCode 2.6.7, on the fake model that answers at once. Other sessions were at work, the
+load at 18 to 22 for 16 threads: the medians hold, the slowest runs say little.
+
+**What comes with a first message**, the memory apart, for a budget of 5,000 tokens, counted at four bytes each:
+
+| Agent | Before | After | Of the owner's rules, skill, tool servers and program |
+|---|---|---|---|
+| Claude Code | 19,955 tokens, 96 tools | 3,877 tokens, 12 tools | nothing |
+| Codex | 29,202 tokens, 108 tools | 3,622 tokens, 14 tools | nothing |
+| OpenCode | 8,135 tokens, its tools behind one | 2,979 tokens, 10 tools | nothing |
+
+**From sending to the first word shown**, medians in milliseconds, eleven chats of two messages for each agent, the chats
+opened a few seconds before as the client does:
+
+| Agent | The first of all | A new chat (10) | The same chat (11) | Of which the server, both ways, in the same chat |
+|---|---|---|---|---|
+| Claude Code | 374 | 213 | 82 | 44 |
+| Codex | 291 | 186 | 107 | 42 |
+| OpenCode | 512 | 143 | 95 | 53 |
+
+- The model answers at once here: a real one adds its own delay, most of a second or more.
+- **The server's part** is what it takes to accept the message, about 15 ms, then to pass the first word on, about 30
+  ms. The rest is the agent's own. The roadmap allows Pluto 10 ms in all: T3's server alone takes four times that, and
+  the client's part is not measured.
+- **OpenCode unused for 40 s, before the first message**: 1,489 ms when nobody said that the chats were open, 624 ms
+  when the client did (one run each). Its server stops after half a minute without use.
+- **Memory held** while a chat is used: Claude Code 110 to 150 MB, Codex 185 to 230 MB, OpenCode's server 250 to 340 MB,
+  shared by its chats.
+- **A Claude Code process kept ready for a new chat** would bring it from 213 ms to about 100, for as much memory again.
+  It is not built.
+
+How: `scripts/chat-agents.mjs <agent> --runs=11 --ready`, 25 s for each agent; the times are taken by a client of the protocol
+beside the server, and at the fake model; the memory is the proportional share (`Pss`).
 
 ## The Bot
 

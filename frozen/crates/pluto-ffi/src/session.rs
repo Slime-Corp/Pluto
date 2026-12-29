@@ -21,6 +21,7 @@ use std::sync::{Arc, Weak, mpsc};
 use std::time::Duration;
 
 use pluto_core::chat_files::ChatFiles;
+use pluto_core::chat_tools;
 use pluto_core::model::{Project, State, Thread};
 use pluto_core::protocol::{Action, Event, Route};
 use pluto_core::server_link::{Sending, ServerLink, TOO_MANY};
@@ -158,6 +159,8 @@ pub struct Session {
     /// The scheduled tasks (`scheduledTasks.subscribe`), once listed.
     pub tasks: Option<Result<Vec<Value>, String>>,
     tasks_streaming: bool,
+    /// The kinds of things to draw, and the design being asked for (`library.rs`).
+    pub library: crate::library::Library,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -222,6 +225,7 @@ impl Session {
             usage_answers: HashMap::new(),
             tasks: None,
             tasks_streaming: false,
+            library: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             toast: None,
@@ -601,6 +605,7 @@ impl Session {
             );
         }
         crate::memory::lost(self);
+        crate::library::lost(self);
         for key in std::mem::take(&mut self.pending) {
             if ChatFiles::asked(&key) {
                 continue;
@@ -677,6 +682,7 @@ impl Session {
                             payload: json!({}),
                         });
                     }
+                    crate::library::connected(self);
                     self.open_last_place();
                     if back {
                         // "Reconnected" stays for a moment, then the bar
@@ -1139,6 +1145,11 @@ impl Session {
         }
     }
 
+    /// Whether the message `key` still waits for its receipt.
+    pub fn is_sending(&self, key: &str) -> bool {
+        self.sends.iter().any(|sent| sent.key == key)
+    }
+
     /// Drops the replies under `prefix` (a closed picker's searches).
     pub fn forget(&mut self, prefix: &str) {
         self.replies.retain(|key, _| !key.starts_with(prefix));
@@ -1189,6 +1200,11 @@ impl Session {
         self.resubscribe = if online { None } else { id };
         if online {
             self.send(selected);
+            let chat = self.selected.as_deref();
+            if let Some(agent) = chat.and_then(|id| self.chat_agent(id)) {
+                let payload = json!({"instanceId": agent});
+                self.request("chat-keep-ready", "chats.keepReady", payload);
+            }
         }
         match self.selected.clone() {
             Some(id) => self.keep_place(Some(&id)),
@@ -1196,6 +1212,15 @@ impl Session {
         }
         self.sweep_temporary();
         self.seek_absent();
+    }
+
+    /// The agent of the chat `id`, for the server to keep ready while the chat is in use; none for a
+    /// thread of code, nor on a server that does not know the request.
+    fn chat_agent(&self, id: &str) -> Option<String> {
+        chat_tools::read(self.settings())?;
+        let thread = self.thread(id)?;
+        let agent = thread.model_selection.instance_id.clone();
+        (self.space(&thread).is_chat() && !agent.is_empty()).then_some(agent)
     }
 
     /// Follows the open thread again after it failed to load.
@@ -1259,7 +1284,10 @@ impl Session {
 
     fn rpc_result(&mut self, key: String, result: Result<Value, String>) {
         self.pending.remove(&key);
-        if self.older_answered(&key, &result) || crate::memory::answered(self, &key, &result) {
+        if self.older_answered(&key, &result)
+            || crate::memory::answered(self, &key, &result)
+            || crate::library::answered(self, &key, &result)
+        {
             return;
         }
         let result = self.asks.answered(&key, result);
@@ -1278,6 +1306,7 @@ impl Session {
                 self.state.config["settings"][setting] = before;
             }
         }
+        crate::library::launched(self, &key, result.is_ok());
         if let Some(sent) = self.take_send(&key)
             && let Err(error) = &result
         {
@@ -1387,7 +1416,7 @@ pub fn last_activity(thread: &Thread) -> &str {
 }
 
 /// A message as a sentence, for the toasts that go on after it.
-fn sentence(text: &str) -> String {
+pub(crate) fn sentence(text: &str) -> String {
     let text = text.trim();
     if text.ends_with(['.', '!', '?']) {
         text.to_owned()
@@ -1498,6 +1527,21 @@ mod tests {
         let at = "2026-01-01T00:00:00.000Z";
         json!({"id": id, "projectId": project, "title": id, "createdAt": at, "updatedAt": at,
             "status": "idle", "lineage": lineage})
+    }
+
+    #[test]
+    fn a_chat_has_its_agent_kept_ready() {
+        let on_codex = |project| {
+            let mut thread = a_thread(project, project, json!({}));
+            thread["modelSelection"] = json!({"instanceId": "codex", "model": "m"});
+            thread
+        };
+        let mut session = session_with(json!([on_codex("temporary"), on_codex("p")]));
+        assert_eq!(session.chat_agent("temporary"), None, "an older server");
+        session.state.config["settings"] = json!({"chatTools": {}});
+        assert_eq!(session.chat_agent("temporary").as_deref(), Some("codex"));
+        assert_eq!(session.chat_agent("p"), None, "a thread of code");
+        assert_eq!(session.chat_agent("unknown"), None);
     }
 
     fn child_of(parent: &str, relationship: &str, side_chat: bool) -> Value {

@@ -50,8 +50,9 @@ import kotlinx.coroutines.launch
 // A sheet's title (empty: none).
 @Composable
 private fun title(sheet: Sheet): String = when (sheet) {
-    Sheet.Model -> "Model"
-    Sheet.Attach -> "Attach"
+    is Sheet.Model -> "Model"
+    is Sheet.Attach -> "Attach"
+    is Sheet.Design -> designChoiceTitle(sheet.choice)
     Sheet.Project -> "Project"
     Sheet.Workspace -> "Workspace"
     Sheet.Branch -> ""
@@ -147,9 +148,10 @@ fun SheetView(sheet: Sheet, open: Boolean) {
 @Composable
 private fun SheetBody(sheet: Sheet) {
     when (sheet) {
-        Sheet.Model -> ModelSheet()
+        is Sheet.Model -> ModelSheet(sheet.composer)
         is Sheet.ThreadMenu -> ThreadMenuSheet(sheet.id)
-        Sheet.Attach -> AttachSheet()
+        is Sheet.Attach -> AttachSheet(sheet.composer)
+        is Sheet.Design -> DesignChoiceSheet(sheet.choice)
         Sheet.Project -> ProjectSheet()
         Sheet.Workspace -> WorkspaceSheet()
         Sheet.Branch -> BranchSheet()

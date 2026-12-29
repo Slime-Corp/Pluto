@@ -22,6 +22,8 @@ before, C1 included, since the owner's client and the phone stand on the core th
 5. [C5, the client the owner works in](c5-the-client-the-owner-works-in.md): the first threshold.
 6. [C6, the rest, and egui removed](c6-the-rest-and-egui-removed.md): the second threshold.
 7. [C7, the Library drawn](c7-the-library.md), over what [is built before uwui](../library.md).
+8. [C8, what the drawings add](c8-what-the-drawings-add.md): the profiles, the Dashboard, the capsule and the rest that Pluto
+   never had.
 
 C3 and C4 share no file with C2 and may run beside it. The Android app and the web follow, as ADR-0132 says.
 

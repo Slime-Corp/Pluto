@@ -94,7 +94,8 @@ whole.
 | Images an agent can draw | Nothing | What each signed-in agent declares |
 | A profile | Nothing | A folder, a port and a start for each server |
 
-Until the layer sends a value the client shows a dash, or follows whole only the threads that wait or work.
+What Pluto has never had, the Dashboard and the profiles among it, is built at [C8](plan/c8-what-the-drawings-add.md); the rest
+comes with C5 to C7. Until the layer sends a value the client shows a dash, or follows whole only the threads that wait or work.
 
 ## What the phone takes from it
 

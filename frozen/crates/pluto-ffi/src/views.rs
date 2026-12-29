@@ -129,6 +129,8 @@ pub struct DrawerView {
     pub dot: Dot,
     pub projects: u32,
     pub tasks: Option<u32>,
+    /// The server keeps a Library.
+    pub library: bool,
     pub listed: bool,
     pub selected: Option<String>,
     /// Code: the threads that wait on the user, the others, and those settled.
@@ -1326,7 +1328,7 @@ impl Core {
                 online: s.net.online(),
                 code: match &target {
                     Target::Chat => false,
-                    Target::Code => true,
+                    Target::Code | Target::Design => true,
                     Target::Thread { .. } => thread.as_ref().is_some_and(|t| !s.space(t).is_chat()),
                 },
             }
@@ -1452,6 +1454,7 @@ impl Core {
                     .as_ref()
                     .and_then(|t| t.as_ref().ok())
                     .map(|t| t.len() as u32),
+                library: crate::library::is_kept(s),
                 listed: s.listed,
                 selected: s.selected.clone(),
                 attention: visible

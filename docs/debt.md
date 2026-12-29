@@ -106,7 +106,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   more than text to call: mermaid's renderer (`md_mermaid::render`, five seconds a diagram),
   syntect's highlighting, the preview's screencast frames (`preview::decode_frame`, from the
   client's own Chromium), the copy of a selection (`md_copy`, which needs a laid-out galley) and the
-  decoding of the server's JSON into the model (`pluto-core`'s `model`). The `terminal` target runs
+  decoding of the server's JSON into the model (`pluto-core`'s `model`), and of the Library's kinds
+  (`library_kinds.rs`), which leaves out what it cannot read. The `terminal` target runs
   some 40 inputs a second, a new Alacritty terminal each. No fuzzing runs in CI, and
   `scripts/check.sh` never builds `frozen/fuzz/`.
 - Two long answers growing at once, one in each thread on screen, while scrolling: the frame bench
@@ -302,6 +303,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   threads say: to split before BT2 adds to it. The whole state goes to the client twice at each look:
   to weigh before the phone reads it. Two sites that no longer exist, followed alone, read as a
   computer without a network.
+- The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
+  `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it. The look of
+  a project is read by the agent from its folder, and is as good as what it finds there, until LB5 reads it once.
+  A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
+  took back meanwhile (read in the code, not tried).
 - A notice left by another server keeps its "Open thread", "Open in editor" and the buttons on
   permissions, which lead nowhere on the next one: it may say what was lost, so it is not taken away.
 - Changes of the chat space's files that wait to be saved are lost when Pluto closes. The server has
@@ -339,6 +345,25 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   checks, which show whether each CLI is installed and signed in.
 - A Cursor instance already configured on the fork is hidden from the Providers page since M1.4,
   so it can no longer be turned off there, and the fork keeps checking it.
+- What a chat's agent still cannot do, or still carries ([the rules](rules/a-chats-agent.md)):
+  - a PDF is read by Claude alone. Codex gets its path and nothing that opens it, and so does a model
+    of OpenCode that takes none; the agent says so. Spreadsheets and Office documents are read by all
+    three. A PDF library beside the others of `code_run` would settle it: a dependency, which waits for
+    the owner's word;
+  - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and so
+    does an OpenCode that the server did not start itself. An app of the account that the owner set to
+    run without a question in Codex does so in its chats too;
+  - Codex summarises a chat that grew long with the owner's own prompt for it, if its settings hold one;
+  - a plugin that the owner installed in OpenCode runs in its chats too, since one OpenCode serves code
+    and chats. One apart for the chats would settle it, for 250 to 340 MB more;
+  - a chat's agent reads any thread, code included, without a question: a page that it reads could have
+    it look for something there and carry it to an address. Pages are read without a question as well.
+    [CH3](chat.md) states and tests the guard
+    ([ADR-0115](adr/0115-one-memory-its-traces-and-who-receives-it.md));
+  - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
+    its short list, and keep their own tools and rules beside them;
+  - on the phone, what chats may use cannot be set, and a new chat's agent is not asked to be ready
+    before its first message; an old chat's is.
 - Pluto's interface shows a native subagent's effort as the parent thread's, not the effort its
   definition sets, which its requests to the model carry.
 - The rivals' bench found in today's Pluto at rest after 15 threads
@@ -389,5 +414,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   run there again.
   A second test, `many_pieces_take_the_paced_time_without_drift`, failed once on CI's macOS on
   2026-12-14 (commit 43c7f31) and passed when the job ran again: the same drift, not ignored, which
-  the owner decides.
+  the owner decides. It failed again on 2026-12-29, twice in a row on one commit (609 and 627 ms for
+  500), and passed the third time.
 

@@ -70,7 +70,7 @@
 //! a line each, flushed at once. An entry's line starts with `{"request":`, a begin line's with
 //! `{"begin":`.
 
-use crate::conversation::{self, Api, Conversation, Parts};
+use crate::conversation::{self, Api, Conversation, Parts, ToolSpec};
 use crate::http::{self, ReadError, Request, Unreadable};
 use crate::json;
 use crate::script::{Position, Script};
@@ -760,13 +760,16 @@ fn model_answer(shared: &Shared, api: Api, request: &Request, entry: &mut Journa
 }
 
 /// Where a main request stands in the script, or `None` for a side request. Outside chat mode, a
-/// main request offers a tool the script can call; in chat mode, it is a chat turn, at segment 0.
+/// main request offers a tool the script can call, or one it names; in chat mode, it is a chat
+/// turn, at segment 0.
 fn main_position(config: &Config, conversation: &Conversation) -> Option<Position> {
     if config.chat {
         let turn = conversation.chat_turn?;
         return Some(Position { turn, segment: 0 });
     }
-    tools::offers_a_callable_tool(&conversation.tools).then_some(conversation.position)
+    let named = |tool: &ToolSpec| config.script.names(&tool.name);
+    (tools::offers_a_callable_tool(&conversation.tools) || conversation.tools.iter().any(named))
+        .then_some(conversation.position)
 }
 
 /// A side request's text and tool: the plain answer, or, if it asks for structured output, the

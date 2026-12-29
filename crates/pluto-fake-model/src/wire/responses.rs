@@ -12,9 +12,9 @@
 //! content that same part); for the tool, if any,
 //! `response.output_item.added` then `response.output_item.done`, both a `function_call` item
 //! (`id` `fc_<reply id>`, `call_id`, `name`, `arguments` as a string of compact JSON, empty in
-//! `added`), the arguments carried whole by `done`; `response.completed` (the response whole,
-//! `status` `completed`, its `output` every item, `usage` with `input_tokens`, `output_tokens`,
-//! `total_tokens`). Items are numbered from 0 (`output_index`) in that order.
+//! `added`, and `namespace` for a tool of one), the arguments carried whole by `done`;
+//! `response.completed` (the response whole, `status` `completed`, its `output` every item, `usage`
+//! with `input_tokens`, `output_tokens`, `total_tokens`). Items are numbered from 0 (`output_index`) in that order.
 
 use super::{Reply, WireEvent, arguments_json, has_text_part, output_tokens, pieces, sse};
 use serde_json::{Value, json};
@@ -159,14 +159,23 @@ fn call_item(reply: &Reply, status: &str, arguments: &str) -> Value {
         .tool
         .as_ref()
         .map_or(("", ""), |tool| (&tool.call_id, &tool.name));
-    json!({
+    // A tool of a namespace is `<namespace>.<name>`; no function's own name holds a dot.
+    let (namespace, name) = match name.split_once('.') {
+        Some((namespace, name)) => (Some(namespace), name),
+        None => (None, name),
+    };
+    let mut item = json!({
         "type": "function_call",
         "id": format!("fc_{}", reply.id),
         "status": status,
         "call_id": call_id,
         "name": name,
         "arguments": arguments
-    })
+    });
+    if let Some(namespace) = namespace {
+        item["namespace"] = json!(namespace);
+    }
+    item
 }
 
 fn response_object(reply: &Reply, status: &str, output: &[Value]) -> Value {

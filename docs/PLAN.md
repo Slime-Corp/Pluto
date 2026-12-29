@@ -28,17 +28,20 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 - **Why now.** uwui is not ready, and the owner wants them before it. What decides is on the server and in `pluto-core`,
   which uwui keeps. The screens are drawn plainly, since they will be drawn again.
 - **Five sessions at once**, each on its own list, one milestone after the other, designed in its own document:
-  - **The chat**: CH2, a chat of its own (now), CH3, CH4, then CH5 ([The chat](chat.md#milestones)),
+  - **The chat**: CH3, one memory that knows the owner (now), CH4, then CH5 ([The chat](chat.md#milestones)),
     which reuses the Library's versions and export (LB2).
   - **The Bot**: PH3, alerts that arrive on the phone (now; [The phone](mobile.md)), which the Bot needs; then BT2
-    ([The Bot](bot.md)), whose conversation and memory wait for CH2 and CH3.
-  - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (now), then LB3, images, and
-    LB5; and LB2, the versions, the export and the list of what was made (now); LB4, the
+    ([The Bot](bot.md)), whose conversation and memory wait for CH3.
+  - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
+    (now), then LB5; and LB2, the versions, the export and the list of what was made (now); LB4, the
     spreadsheets, 3D objects and videos (now).
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
   None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
   switch it.
+- **Next, once these are done** (owner, 2026-12-29): what is under the screens of
+  [what the drawings add](plan/c8-what-the-drawings-add.md) (profiles, the Dashboard's figures, several models in a chat,
+  chats locked, tasks started by an event), on the server and in `pluto-core`, still before uwui.
 - **Refused by the owner that day**: also building the large screens that wait for uwui
   ([the list](chat.md#what-waits)); the computer alone, without the phone.
 

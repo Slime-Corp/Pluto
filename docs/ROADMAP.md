@@ -29,8 +29,9 @@ under the tag `archive/harness-2026-12-28`.
   it, not because it exists.
 - **Nothing runs, polls or draws while there is nothing to do**, in the client.
 - **The owner's data is never lost**: a backup before each migration, atomic writes in the client.
-- **Nothing leaves the machine of Pluto's own accord**: only the agents' own traffic, and an
-  answer's safe images and link icons.
+- **Nothing leaves the machine of Pluto's own accord**: only the agents' own traffic, an
+  answer's safe images and link icons, and the lists by which the server's browser blocks ads and
+  dangerous files, asked of Brave.
 - **No real provider turn in automated checks.**
 - **Every step in daily use**: the owner works with Pluto at the end of each milestone.
 
@@ -70,7 +71,7 @@ Most are not met yet, and each gap is known debt.
 | Input to photon | at most one frame at p99 | not measured: needs the light sensor | the light sensor; the compositor's presentation times | stage C, on uwui |
 | Long sessions | after 24 hours and after 7 days with 15 threads open, the client's memory and wake-ups within 10 % of a fresh start | not measured | a long session on the fake model, accelerated | each stage's end |
 | Energy | at rest and over an hour of 15 threads streaming, at most half the best rival's | not measured | the HP's battery; the desktop's processor counters | each stage's end |
-| The chat's own delay | at most 10 ms added by Pluto from sending to the first word shown, same machine | not measured | the fake model | stage B |
+| The chat's own delay | at most 10 ms added by Pluto from sending to the first word shown, same machine | over: 42 to 53 ms in T3's server alone, the client's part not measured ([2026-12-28](measurements.md#a-chats-agent)) | the fake model | stage B |
 | The HP | the client, a server and three agents without swap | not measured ([its commands](measurements.md#the-hp)) | `/proc/meminfo`, `vmstat` | each stage's end |
 | The binary's size | the client at most 30 MB stripped | the client, 59.0 MB stripped, on 2026-11-10 | the stripped binary's size | each stage's end |
 | A thread opened | a thread visited before shows whole in the next frame; one never opened, within 50 ms from a server on the same machine, to confirm by measure | not measured | the frame bench | stage B |
@@ -173,8 +174,8 @@ but for the chat, the Bot and the Library, built meanwhile ([the plan](PLAN.md#t
 
 - It is uwui's Stage 4, begun as soon as uwui has its common base, its Stage 1: Pluto is its first program
   ([ADR-0132](adr/0132-pluto-is-uwuis-first-program.md)). The Android app follows, then the web.
-- Its milestones, C1 to C7, and why they come in that order, are in [`plan/`](plan/README.md): the core first, what
-  the owner needs to work in it next, the rest and egui's removal, then the Library drawn.
+- Its milestones, C1 to C8, and why they come in that order, are in [`plan/`](plan/README.md): the core first, what
+  the owner needs to work in it next, the rest and egui's removal, the Library drawn, then what the drawings add.
 - Built beside the egui client, on the same core and protocol. The egui client's figures are measured
   first.
 - The heavy components are Pluto's own crates on uwui: the terminal, code, differences, Markdown,
