@@ -438,6 +438,48 @@ fn a_design_refused_again_and_again_is_one_design() {
 }
 
 #[test]
+fn two_designs_on_their_way_keep_each_its_own_request() {
+    let (mut client, key) = created();
+    client.answer(&key, Ok(ready()));
+    let (first, _) = asked(&mut client, "orchestration.launchThread");
+    client.app().open_sheet("icon");
+    client.app().design_home.brief = "A mark".into();
+    client.steps(2);
+    client.click_named("Create the design");
+    let (key, second) = asked(&mut client, "libraryKinds.prepare");
+    // The first one starts while the second is prepared, which is then refused.
+    client.answer(&first, Ok(json!({})));
+    client.answer(&key, Err(NO));
+    client.click_named("Create the design");
+    let (_, again) = asked(&mut client, "libraryKinds.prepare");
+    assert_eq!(again, second);
+}
+
+#[test]
+fn a_design_that_comes_back_leaves_the_kind_and_the_place_chosen_since() {
+    let mut client = sheet("Website");
+    let thread = client.app().listed_thread("t1").cloned().expect("a thread");
+    client.app().open_linked_design(&thread);
+    client.app().design_home.brief = TYPED.into();
+    client.steps(3);
+    client.click_named("Create the design");
+    let (key, _) = asked(&mut client, "libraryKinds.prepare");
+    client.answer(&key, Ok(ready()));
+    let (key, _) = asked(&mut client, "orchestration.launchThread");
+    client.app().open_library();
+    client.answer(&key, Err("No such model"));
+    client.app().open_sheet("icon");
+    client.steps(2);
+    assert_eq!(client.app().design_home.brief, TYPED);
+    client.click_named("Create the design");
+    let (_, input) = asked(&mut client, "libraryKinds.prepare");
+    assert_eq!(
+        (&input["kindId"], &input["place"]),
+        (&json!("icon"), &Value::Null)
+    );
+}
+
+#[test]
 fn what_is_attached_comes_back_with_a_design_that_did_not_start() {
     let shot = || crate::ui::attachments::ComposerImage {
         id: "i".into(),

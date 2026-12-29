@@ -97,8 +97,8 @@ pub(crate) struct DesignHome {
     error: Option<String>,
     /// The thread the session was opened from.
     source: Option<Source>,
-    /// The design whose thread the server was asked to start.
-    launched: Option<Launched>,
+    /// The designs whose thread the server was asked to start.
+    launched: Vec<Launched>,
     /// What is chosen on a server that keeps the Library, its open menu, and the design that it
     /// makes ready.
     sheet: Sheet,
@@ -207,6 +207,7 @@ impl App {
             return;
         };
         self.open_design_home();
+        self.take_back_design();
         if self.design_home.is_busy() {
             let why = "Another design is being created. Ask again once its thread is there.";
             self.notify(crate::ui::toasts::Kind::Warning, why);

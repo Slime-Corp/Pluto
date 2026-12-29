@@ -2946,7 +2946,7 @@ impl App {
             match result {
                 Ok(_) => {
                     self.sent_done(key);
-                    self.design_started(thread);
+                    self.design_started(key);
                     self.version_taken(key);
                     if self.background_launches.remove(thread) {
                         self.started_in_background(thread);

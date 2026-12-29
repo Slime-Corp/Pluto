@@ -53,6 +53,8 @@ pub(super) struct Preparing {
 impl App {
     /// Opens the sheet of the kind `id`.
     pub(crate) fn open_sheet(&mut self, id: &str) {
+        // First what comes back: the kind and the place are those chosen now.
+        self.take_back_design();
         self.design_home.sheet.turn_to(id);
         self.design_home.source = None;
         self.open_design_home();
