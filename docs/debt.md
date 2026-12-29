@@ -347,6 +347,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   on the screen: "Open in Blender" then starts from the last file saved. The copies of a window all stay until
   they weigh 2 GiB together, and those that hold the owner's work after that too: on heavy scenes they can take many GB, and only
   a full disk stops them. On such a scene, what they changed in a text, a marker or the current frame alone is not known as theirs.
+- Videos and sounds ([LB7](library.md#lb7--blender-3d-video-and-audio)). Nobody listened to one: the checks read figures, and a voice
+  was tried with a stand-in alone, never with a service or a local model. The phone cannot ask for a voice: its app reads aloud
+  with the phone's own. The voice's characters are counted, not its price, which no service says beforehand. An agent that the owner lets run
+  any command acts as them: it could write itself the leave for a voice in the server's file, as it could use their keys. Without the graphics card's
+  leave, or with Cycles, a video of a few seconds can be over the time allowed: it is refused, and nothing carries it on from one
+  request to the next. The weighing takes a few pictures for all: a scene that grows heavy later is stopped at the limit, with nothing
+  kept. A reading cut short, or that the disk did not take, is paid for again. A sound is made
+  whole again for a change, as a video is.
 - Office files ([LB8](library.md#lb8--office-files-docx-pptx-and-local-onlyoffice-plugin)): the pictures are OnlyOffice's, not
   Microsoft Office's, with which they were not compared, and a soft shadow comes out as a hard line. Of a document over 72
   pages, only those are drawn, twelve on each of the agent's six pictures. The converter reserves so many addresses that no limit can be set on them: where systemd

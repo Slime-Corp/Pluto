@@ -406,6 +406,7 @@ fn icon_of(file_type: &FileType) -> &'static str {
         FileType::Sheet => "table-2",
         FileType::Object => "box",
         FileType::Video => "play",
+        FileType::Audio => "volume-2",
         FileType::Image => "image",
         FileType::Unknown(_) => "file",
     }

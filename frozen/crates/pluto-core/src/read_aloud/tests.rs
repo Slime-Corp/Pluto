@@ -41,3 +41,22 @@ fn read(blocks: &[Block]) -> Speech {
 fn said(speech: &Speech) -> String {
     speech.text(0..speech.len())
 }
+
+#[test]
+fn a_design_is_read_by_the_voice_of_the_server_that_reads() {
+    let setting = json!({"provider": "elevenlabs", "environmentId": "home", "model": "m",
+        "voice": "Ada", "speed": 1.5, "language": "fr"});
+    let voice = |setting: &Value| Settings::read(setting).voice_of_a_design("home");
+    assert_eq!(
+        voice(&setting),
+        Some(json!({"provider": "elevenlabs", "model": "m", "voice": "Ada", "language": "fr"}))
+    );
+    for other in [
+        json!({"provider": "system"}),
+        json!({"provider": "off"}),
+        json!({"provider": "of-a-later-client"}),
+        json!({"environmentId": "work"}),
+    ] {
+        assert_eq!(voice(&Settings::changed(&setting, &other)), None, "{other}");
+    }
+}
