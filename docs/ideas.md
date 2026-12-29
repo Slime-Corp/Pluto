@@ -101,17 +101,26 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
   (`disabledSkills`) and the call that lists them, without a screen for either. Settings → Tools is
   where it would go.
 - **Connectors and local plugins set aside on 2026-12-29**, to revisit after [CH6 to CH8](chat-beyond.md):
-  - **Payment connectors (Stripe and SumUp)**: read-only by default via their official MCP servers / OAuth read scopes
-    (revenue, subscriptions, transactions, receipts, failed payments for Chat and Bot), with **no autonomous financial
-    actions** (refunds, payouts, billing or subscription changes blocked or requiring explicit approval).
   - **RenderDoc (Vulkan debugging)**: optional lightweight helper (beside the future SlimeEngine plugin, or as a small
     local plugin for SlimeEngine, uwui and Yuna) capturing `.rdc` frames via `renderdoccmd` and inspecting passes,
     pipelines and exported render targets headlessly via the `renderdoc` Python API.
   - **DAW plugins (REAPER, Ardour, future Windows FL Studio)**: on the LB6 local-plugin foundation once the owner uses
     one (REAPER `.rpp` + ReaScript for MIDI/arrangement power; Ardour GPLv2 `arlua`/`ardour-export` for free headless
     Linux; FL Studio on Windows limited to Piano Roll scripts, MIDI/stems and `FL64.exe /R` renders).
-  - **A list of ready-made OAuth connectors** (Google Drive, Notion, Slack, Stripe, SumUp): the sign-in exists, in T3's
-    MCP gateway and the desktop's Settings → Tools; missing are the list with its one-press "Connect", and the phone's
-    screen. After CH8, since `ChatGuard` must first cover what such a server brings in.
+  - **Online services connected in one press** (Notion, Slack, Google Drive, Stripe, SumUp), set aside again by the
+    owner on 2026-12-29. If it returns, it comes after CH8, whose `ChatGuard` must first cover what they bring in; it
+    reads by default, and money never moves without the user's word on that very call. The sign-in exists, in T3's MCP
+    gateway and the desktop's Settings → Tools. Missing: the phone's screen; the browser's return, which the user pastes
+    by hand today; asking for the reading scopes alone, where T3 asks for all that a service offers. What each wants,
+    read that day in what their servers publish and their documentation, with no account connected:
+    - [Notion](https://developers.notion.com/docs/get-started-with-mcp) registers a client by itself; it has no
+      permission to read alone.
+    - [Stripe](https://docs.stripe.com/mcp) registers one by itself, lets the user choose its rights, and asks again
+      every 14 days.
+    - [Slack](https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses/) and
+      [Google Drive](https://developers.google.com/workspace/drive/api/guides/configure-mcp-server) want an app that the
+      user creates there; both have scopes that only read.
+    - [SumUp](https://developer.sumup.com/tools/ai/mcp-server/) registers none by itself: it takes a client described on
+      a public page, which T3 cannot present. Its one tool `execute` both reads and moves money.
   - **Other deferred connectors & plugins**: Discord (official bot/server API or export only, never user-token
     scraping); Inkscape (vector/print); FreeCAD and KiCad.
