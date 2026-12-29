@@ -340,10 +340,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - A Cursor instance already configured on the fork is hidden from the Providers page since M1.4,
   so it can no longer be turned off there, and the fork keeps checking it.
 - What a chat's agent still cannot do, or still carries ([the rules](rules/a-chats-agent.md)):
-  - a PDF is read by Claude alone. Codex gets its path and nothing that opens it, and so does a model
-    of OpenCode that takes none; the agent says so. Spreadsheets and Office documents are read by all
-    three. A PDF library beside the others of `code_run` would settle it: a dependency, which waits for
-    the owner's word;
+  - a scanned PDF is read by Claude alone: Codex, and a model of OpenCode that takes no PDF, read its text
+    through Python (`pypdf`), which finds none in an image and loses the columns of some tables;
   - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and so
     does an OpenCode that the server did not start itself. An app of the account that the owner set to
     run without a question in Codex does so in its chats too;
