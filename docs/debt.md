@@ -311,8 +311,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - The Bot's readings ([step 2 of BT2](bot.md#its-steps)): OpenCode 1, Antigravity, Cursor, Grok, Pi and the agents of the
   ACP registry are not offered, since nothing that they document keeps their tools away. OpenCode's free models refuse a
   session whose tools are all denied, so they are offered and fail, which counts. The log of a job over 2 MB has no
-  summary. A reading cut before its news were told is asked again at the next look, and counts twice. No reading was made
-  by a real model: only by the fake one.
+  summary. A reading cut before its news were told is asked again at the next look, and counts twice. The clock of the
+  computer put ahead by a day then back lets the limit be passed once, and a wake dated ahead counts until the server
+  starts again. No reading was made by a real model: only by the fake one.
 - A chat of Codex on one of OpenAI's own models is given eleven tools that its settings do not name (`exec`, `clock.sleep`,
   sub-agents), 6,570 tokens in all where [the rule](rules/a-chats-agent.md) says 5,000: what Codex knows of the model gives
   them, and `scripts/chat-agents.mjs` measured a model that Codex does not know. The Bot's readings are rid of them by

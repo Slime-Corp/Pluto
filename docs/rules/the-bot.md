@@ -26,7 +26,9 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 - **The limit for a day is a number of readings in any 24 hours, held by the server.** A plan bills nothing and a price is
   not always known, so the cost is shown and is not the limit. Past it the Bot still tells what changed, without a summary.
 - **The owner chooses who pays** (owner), a plan or a key. Who that is, its effect on their own limits and what the
-  provider's terms say of a program that wakes it are said beside the choice, by the server, with the date they were read.
+  provider's terms say of a program that wakes it are said beside the choice, by the server, whose `readerTerms.ts` keeps the date they were read.
+  An agent whose own settings choose another account is refused: read without them, it would answer on another bill. A
+  service on the computer or its network may pass a text on: nothing says that what it reads stays there.
 - **Who reads outside knows nothing of the owner.** The server fetches the text, and one call without a tool answers two
   fixed fields; not the follow's title, nor its address. An address in the summary is dropped: the text put it there.
 - **Only an agent that can be kept from every tool is offered**: Claude Code, Codex, OpenCode 2, and the services with a
