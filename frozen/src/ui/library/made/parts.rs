@@ -121,7 +121,7 @@ impl Beside {
         (self.is_known, self.failure) = (true, None);
         if is_first && self.body == Body::Page {
             let unkept = self.parts.look.as_ref().is_some_and(|look| !look.is_kept);
-            if !self.parts.directions.is_empty() && !self.parts.has_kept() {
+            if self.parts.awaits_choice() {
                 self.body = Body::Directions;
             } else if unkept {
                 self.body = Body::Look;
@@ -175,8 +175,11 @@ enum Pressed {
 impl App {
     /// Whether what shows can be handed to a project of code.
     pub(super) fn can_build(&self, open: &Detail) -> bool {
-        let is_look = open.beside.parts.look.is_some();
-        self.can_design() && open.views.len() == 1 && !is_look
+        let beside = &open.beside;
+        // Beside the directions, no page says which one would be built.
+        let is_open_choice = beside.body == Body::Directions && beside.parts.awaits_choice();
+        let is_one = open.views.len() == 1 && beside.parts.look.is_none();
+        self.can_design() && is_one && !is_open_choice
     }
 
     pub(super) fn ask_parts(&mut self, id: &str) {

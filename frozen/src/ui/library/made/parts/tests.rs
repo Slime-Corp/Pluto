@@ -113,6 +113,8 @@ fn three_directions_show_as_pictures_and_no_page_lives() {
 #[test]
 fn a_direction_is_kept_and_let_go() {
     let (mut client, _browser) = opened("design:keep", directions(None));
+    let can_build = |client: &Client| client.shows("Build it\u{2026}");
+    assert!(!can_build(&client), "nothing says which one");
     client.click_named("Keep it: Loud");
     let (key, input) = asked(&mut client, "libraryDesign.keepDirection");
     assert_eq!(input, json!({"id": "design:keep", "file": "loud.html"}));
@@ -126,6 +128,7 @@ fn a_direction_is_kept_and_let_go() {
     );
     client.answer(&key, Ok(directions(Some("loud.html"))));
     assert!(client.shows("Loud is kept. The others stay here."));
+    assert!(can_build(&client));
     client.click_named("Kept: Loud");
     let (key, input) = asked(&mut client, "libraryDesign.keepDirection");
     assert_eq!(input["file"], json!(null));

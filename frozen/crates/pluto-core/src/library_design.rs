@@ -300,6 +300,11 @@ impl Parts {
         self.directions.iter().any(|one| self.is_kept(one))
     }
 
+    /// Several directions, of which none is kept yet: nobody knows which one is meant.
+    pub fn awaits_choice(&self) -> bool {
+        !self.directions.is_empty() && !self.has_kept()
+    }
+
     /// The direction that starts with that file.
     pub fn direction(&self, file: &str) -> Option<&Direction> {
         self.directions.iter().find(|one| one.file == file)
@@ -535,6 +540,7 @@ mod tests {
         assert_eq!(names, ["Quiet", "Loud"]);
         assert_eq!(parts.directions[1].file_type.label(), "hologram");
         assert!(parts.has_kept() && parts.is_kept(&parts.directions[0]));
+        assert!(!parts.awaits_choice() && !Parts::default().awaits_choice());
         assert_eq!(
             parts.about_directions(),
             "Quiet is kept. The others stay here."

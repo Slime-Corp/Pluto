@@ -405,3 +405,77 @@ fn a_limit_and_the_lack_of_who_draws_are_said() {
     assert_eq!(refused.error.as_deref(), Some("Sign in to Codex to draw."));
     assert_eq!(server.requests().len(), 0);
 }
+
+/// The page of a website that takes the look of a project of code.
+fn with_a_look(core: &Core) -> Server {
+    let config = json!({"environment": {"environmentId": "home", "capabilities":
+            {"libraryKinds": true, "libraryDesign": true}},
+        "settings": {"defaultModelSelection": {"instanceId": "codex", "model": "m"},
+            "defaultRuntimeMode": "auto-accept-edits"}});
+    let server = online_with(core, config);
+    server.lists(core, json!([]));
+    core.watch_library();
+    server.replies(core, LIVE, Ok(kinds()));
+    core.open_design("website".into());
+    assert_eq!(server.requests().len(), 0, "its own look asks nothing");
+    core.choose_design(DesignChoice::Look, 1);
+    server
+}
+
+#[test]
+fn a_look_that_is_not_written_is_read_by_an_agent() {
+    let core = core();
+    let server = with_a_look(&core);
+    let requests = server.requests();
+    assert_eq!(requests.len(), 1, "{requests:?}");
+    assert_eq!(requests[0].1, "libraryDesign.look");
+    let project = requests[0].2["projectId"].clone();
+    let look = || core.design().unwrap().look;
+    assert_eq!(look(), None);
+    let bare = json!({"projectId": project, "projectName": "Shop"});
+    server.replies(&core, &requests[0].0, Ok(bare));
+    let shown = look().unwrap();
+    assert!(shown.can_read && shown.text.is_none() && !shown.busy);
+    core.read_look();
+    core.read_look();
+    let requests = server.requests();
+    assert_eq!(requests.len(), 1, "{requests:?}");
+    assert_eq!(requests[0].2["projectId"], project);
+    assert!(look().unwrap().busy);
+    let ready = json!({"projectId": "designs", "folder": "/srv/Designs/look",
+        "isProjectRoot": false, "title": "The look of Shop", "brief": "Read it."});
+    server.replies(&core, &requests[0].0, Ok(ready));
+    let requests = server.requests();
+    let (key, method, launch) = &requests[0];
+    assert_eq!(*method, "orchestration.launchThread");
+    assert_eq!(launch["initialMessage"]["text"], "Read it.");
+    assert_eq!(launch["runtimeMode"], "auto-accept-edits");
+    assert_eq!(core.take_design(), None);
+    server.replies(&core, key, Ok(json!({})));
+    let thread = key.strip_prefix("launch:").unwrap();
+    assert_eq!(core.take_design().as_deref(), Some(thread));
+}
+
+#[test]
+fn a_look_whose_thread_is_refused_gives_no_text_back() {
+    let core = core();
+    let server = with_a_look(&core);
+    let (key, _, payload) = server.requests().remove(0);
+    let bare = json!({"projectId": payload["projectId"], "projectName": "Shop"});
+    server.replies(&core, &key, Ok(bare));
+    core.read_look();
+    let (key, _, first) = server.requests().remove(0);
+    let ready = json!({"projectId": "designs", "folder": "/srv/Designs/look",
+        "isProjectRoot": false, "title": "The look of Shop", "brief": "Read it."});
+    server.replies(&core, &key, Ok(ready));
+    let (key, ..) = server.requests().remove(0);
+    server.replies(&core, &key, Err("The agent is signed out"));
+    let toast = core.read(|app| app.session.toast.clone()).unwrap().0;
+    assert_eq!(
+        toast,
+        "Could not start the thread: The agent is signed out."
+    );
+    core.read_look();
+    let (_, _, again) = server.requests().remove(0);
+    assert_eq!(first, again, "the same design");
+}

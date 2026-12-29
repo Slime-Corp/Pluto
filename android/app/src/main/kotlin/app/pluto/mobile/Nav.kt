@@ -36,6 +36,9 @@ sealed interface Page {
     data object Design : Page
     /** The one thing made that the core opened. */
     data object Made : Page
+    /** The look that it gives a project, and what was built from it beside it. */
+    data object MadeLook : Page
+    data object MadePair : Page
     /** Personalization: custom instructions and memory. */
     data object Memory : Page
     /** The alerts that reach the phone, and those that did not. */
@@ -57,6 +60,10 @@ sealed interface Sheet {
     /** What the open thing made is saved as, and the restore of its chosen version. */
     data object MadeSaves : Sheet
     data object MadeRestore : Sheet
+    /** The project that it is built in. */
+    data object MadeBuild : Sheet
+    /** What the project whose look a design takes says of it. */
+    data object DesignLook : Sheet
     data object Project : Sheet
     data object Workspace : Sheet
     data object Branch : Sheet

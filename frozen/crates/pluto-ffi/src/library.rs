@@ -3,16 +3,19 @@
 //! [`Target::Design`]: the server first makes the design's folder and its project, then the thread
 //! starts there, or draws when the kind is an image. A kind is added, changed or moved on the computer.
 
+use std::sync::Arc;
+
 use pluto_core::library_kinds::sheet::{self, Look, Offer, PREPARE, Piece, Prepared, Sheet, Word};
 use pluto_core::library_kinds::{CAPABILITY, Kind, SUBSCRIBE, State};
 use pluto_core::model_options;
 use pluto_core::protocol::Action;
 use serde_json::{Value, json};
 
-use crate::Core;
 use crate::compose::Target;
+use crate::library_design::{self, DesignLook};
 use crate::session::{Session, sentence};
 use crate::times::return_line;
+use crate::{Core, Hub};
 
 const LIVE: &str = "library-kinds:live";
 const PREPARING: &str = "library-kinds:prepare";
@@ -225,12 +228,26 @@ fn give_back(session: &mut Session, asked: Asked, error: &str) {
 /// The server took the thread `key` (`launch:…`), or refused it: the session gives back what was
 /// typed for the one it refused.
 pub fn launched(session: &mut Session, key: &str, taken: bool) {
+    if let Some(thread) = library_design::launched(session, key, taken) {
+        session.library.started = Some(thread);
+    }
     let library = &mut session.library;
     let ours = |asked: &mut Asked| asked.launch.as_deref() == Some(key);
     if library.asked.take_if(ours).is_some() && taken {
         library.sheet.started();
         library.started = key.strip_prefix("launch:").map(str::to_owned);
     }
+}
+
+/// Asks where the look of the project that the design takes it from is told, when it takes one.
+pub fn look_at(session: &mut Session, hub: &Arc<Hub>) {
+    let looks = looks(session);
+    let library = &session.library;
+    let state = library.state.as_ref();
+    let offer = state.and_then(|state| offered(state, &library.sheet, &looks));
+    let project = offer.and_then(|offer| library.sheet.look_project(offer));
+    let project = project.map(str::to_owned);
+    library_design::look_at(session, hub, project);
 }
 
 /// The connection is gone: what was asked is there to be asked again, and the server knows it for
@@ -334,6 +351,8 @@ pub struct DesignView {
     pub hint: String,
     /// The server makes it ready.
     pub busy: bool,
+    /// Where the look of the project that it takes is told; none for its own look.
+    pub look: Option<DesignLook>,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -390,9 +409,10 @@ impl Core {
 
     /// Turns the page of a design to the kind `id`.
     pub fn open_design(&self, id: String) {
-        self.update(|app, _| {
+        self.update(|app, hub| {
             app.session.library.sheet.turn_to(&id);
             app.session.library.started = None;
+            look_at(&mut app.session, hub);
         });
     }
 
@@ -436,6 +456,7 @@ impl Core {
                 notice: sheet.refusal(offer).map(str::to_owned).or_else(limit),
                 hint: kind.hint.clone(),
                 busy: library.is_busy(),
+                look: library_design::look(&app.session),
             })
         })
     }
@@ -463,13 +484,14 @@ impl Core {
 
     /// Takes the option at `place` of [`Self::design_options`].
     pub fn choose_design(&self, choice: DesignChoice, place: u32) {
-        self.update(|app, _| {
+        self.update(|app, hub| {
             let looks = looks(&app.session);
             let library = &mut app.session.library;
             let state = library.state.as_ref();
             if let Some(offer) = state.and_then(|state| offered(state, &library.sheet, &looks)) {
                 library.sheet.choose(offer, &choice.into(), place as usize);
             }
+            look_at(&mut app.session, hub);
         });
     }
 

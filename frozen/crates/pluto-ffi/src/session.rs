@@ -168,6 +168,8 @@ pub struct Session {
     pub library: crate::library::Library,
     /// What agents made (`library_made.rs`).
     pub made: crate::library_made::Things,
+    /// What the Library does of a design beside showing it (`library_design.rs`).
+    pub design: crate::library_design::Designs,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -237,6 +239,7 @@ impl Session {
             tasks_streaming: false,
             library: Default::default(),
             made: Default::default(),
+            design: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             alerts: crate::alerts::PhoneAlerts::load(None),
@@ -621,6 +624,7 @@ impl Session {
         crate::alerts::lost(self);
         crate::library::lost(self);
         crate::library_made::lost(self);
+        crate::library_design::lost(self);
         // An image that the server had not given is asked for again by the screen that shows it. One
         // from elsewhere is still on its way.
         self.assets.retain(|key, asset| {
@@ -806,6 +810,16 @@ impl Session {
             {
                 crate::library_made::answered(self, hub, &key, &Err(message));
             }
+            Event::Data(Route::Rpc(key), value)
+                if key.starts_with(crate::library_design::PREFIX) =>
+            {
+                crate::library_design::answered(self, hub, &key, &Ok(value));
+            }
+            Event::Failed(Route::Rpc(key), message)
+                if key.starts_with(crate::library_design::PREFIX) =>
+            {
+                crate::library_design::answered(self, hub, &key, &Err(message));
+            }
             Event::Data(Route::Rpc(key), value) if crate::alerts::asked(&key) => {
                 self.pending.remove(&key);
                 crate::alerts::answered(self, hub, &key, Ok(value));
@@ -987,7 +1001,8 @@ impl Session {
         None
     }
 
-    fn fetch_asset(&mut self, hub: &Arc<Hub>, key: &str, reply: &Value) {
+    /// Brings the image whose address on the server `reply` gives, to be kept under `key`.
+    pub fn fetch_asset(&mut self, hub: &Arc<Hub>, key: &str, reply: &Value) {
         // Only from the server itself: an absolute URL elsewhere is refused.
         let url = reply["relativeUrl"].as_str().and_then(|relative| {
             let base = url::Url::parse(self.link.address().trim()).ok()?;
@@ -1368,13 +1383,15 @@ impl Session {
         if let Some(sent) = self.take_send(&key)
             && let Err(error) = &result
         {
-            // The launch was refused: the draft comes back.
+            // The launch was refused: the draft comes back, when something was typed.
+            let back = match sent.text.is_empty() && sent.attachments.is_empty() {
+                true => "",
+                false => " Your text is back in the composer.",
+            };
             self.give_back(sent);
             self.leave_unmade_thread(&key);
-            self.show_toast(format!(
-                "Could not start the thread: {} Your text is back in the composer.",
-                sentence(error)
-            ));
+            let why = sentence(error);
+            self.show_toast(format!("Could not start the thread: {why}{back}"));
             self.replies.insert(key, result);
             return;
         }

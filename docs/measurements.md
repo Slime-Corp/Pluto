@@ -478,6 +478,28 @@ lake at dawn, with a word written on its side, square) at the lowest and the hig
   images in four and a half hours.
 - **What it does not prove**: one image of each, judged by one agent that looked at them.
 
+## Looks, directions and "Build it"
+
+[LB5](library.md#lb5--a-projects-look-three-directions-and-build-it), on 2026-12-29, on the owner's desktop while other sessions
+built on it (a load average of 50 to 60 on 16 threads), the server from the branch's package, the desktop client in Yuna, and an agent that is a
+script. The three directions are pages with an animation that never ends. Over 20 seconds:
+
+| On the screen | Frames drawn | Processor time of the client and its browser | Wake-ups |
+|---|---|---|---|
+| Three directions, as stills | 1 | under 10 ms | 48 |
+| One of them opened, its page alive | 318 | 39,350 ms | 63,775 |
+| The three again, the page closed | 0 | 10 ms | 205 |
+
+- **Nothing is drawn while directions are compared.** The wake-ups are those of a connection at rest, then of the
+  browser too, which stays ready with no page. The phone, in the emulator, drew nothing either in 20 seconds.
+- **The page is drawn without a graphics card**, in software, which is most of its cost here.
+
+| On the server | Time |
+|---|---|
+| The pictures of three directions, drawn the first time | 3,460 ms |
+| One of them asked again | 3 to 6 ms |
+| A design of three pages copied, to be built | 39 and 211 ms |
+
 ## The memory
 
 [CH3](chat.md#ch3--one-memory-that-knows-the-owner-done), on 2026-12-29, on the owner's desktop: the server of the branch `chat-ch3`,

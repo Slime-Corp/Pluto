@@ -316,6 +316,9 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   reads the folder's `.pluto/design.json` when the session starts, and gives the agent the kind, its rule, the size and
   the look. An image goes the same way ([its rules](rules/the-librarys-images.md)): the state says who can draw, the thread is
   started with the one chosen, and the server keeps what they drew in the folder, then says so on the thread's item.
+- **The look of a project, directions and hand-offs** ([the rules](rules/looks-and-directions.md)) are asked for one design at a
+  time (`libraryDesign.*`), when its page opens and when the Library says that it changed. "Build it" is answered by a message, which
+  the client puts in the composer of a new thread.
 - **An hour kept on the server goes with the name of its time zone** (a reminder of the Bot, the days
   of the usage page). `chrono` reads the hours, by `TZ` first; `pluto-core`'s `time_zone.rs` finds the
   name of that zone where `chrono` looks: in `TZ`, else in the system's setting. A `TZ` that names no
