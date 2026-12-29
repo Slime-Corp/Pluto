@@ -10,8 +10,8 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is 
 ## Not built yet
 
 - **General-purpose chat on the local PC and Android architecture** (owner, CH6–CH8). Every profile (developer or not)
-  is supported on Pluto's local server and phone; public hosting, Windows/macOS/iOS, localized UI and cloud connectors
-  stay out of plan and are listed plainly in [the framing](../chat-beyond.md#what-stays-out-of-a-single-user-local-build).
+  is supported on Pluto's local server and phone; public hosting, Windows/macOS/iOS, localized UI and ready-made cloud
+  connectors stay out of plan and are listed plainly in [the framing](../chat-beyond.md#what-stays-out-of-a-single-user-local-build).
 - **Keep T3's harnesses and OpenCode; re-baseline the 10 ms budget to Pluto's client** (owner, CH6). Pluto adds no
   custom direct-HTTP chat driver for models OpenCode reaches; OpenAI *Sign in with ChatGPT* is proposed upstream to T3
   and never impersonates T3. The 10 ms chat delay budget covers Pluto's client only, while T3's server and harnesses

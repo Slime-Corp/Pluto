@@ -110,6 +110,8 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
   - **DAW plugins (REAPER, Ardour, future Windows FL Studio)**: on the LB6 local-plugin foundation once the owner uses
     one (REAPER `.rpp` + ReaScript for MIDI/arrangement power; Ardour GPLv2 `arlua`/`ardour-export` for free headless
     Linux; FL Studio on Windows limited to Piano Roll scripts, MIDI/stems and `FL64.exe /R` renders).
-  - **Other deferred connectors & plugins**: Google Drive, Notion, Slack and a generic remote OAuth MCP connector
-    catalog; Discord (official bot/server API or export only, never user-token scraping); Inkscape (vector/print);
-    FreeCAD and KiCad.
+  - **A list of ready-made OAuth connectors** (Google Drive, Notion, Slack, Stripe, SumUp): the sign-in exists, in T3's
+    MCP gateway and the desktop's Settings → Tools; missing are the list with its one-press "Connect", and the phone's
+    screen. After CH8, since `ChatGuard` must first cover what such a server brings in.
+  - **Other deferred connectors & plugins**: Discord (official bot/server API or export only, never user-token
+    scraping); Inkscape (vector/print); FreeCAD and KiCad.
