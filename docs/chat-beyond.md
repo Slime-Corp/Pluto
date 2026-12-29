@@ -1,6 +1,6 @@
 # The chat beyond CH5
 
-Framing, 2026-12-29. [CH1 through CH5](chat.md#milestones) stay in place (CH1 to CH4 are done; CH5 is next).
+Framing, 2026-12-29. [CH1 through CH5](chat.md#milestones) stay in place (all done).
 
 Someone coming from ChatGPT, Claude, Grok, Gemini, Perplexity or Mistral Vibe should find a general-purpose chat
 assistant for everyday work, research, writing and files — whether or not they write code — while gaining what none

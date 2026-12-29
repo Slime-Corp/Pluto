@@ -368,7 +368,7 @@ The screens of `frozen/src/ui/`, by group:
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | The memory | `memory` (and `memory/`): what the server remembers of the owner, its part of the Personalization page and the form that changes it; `memory_settings`: that page, and the files of a server that has no memory of its own |
 | Reading aloud | `read_aloud` (and `read_aloud/`): the reading, its player and its bar; `markdown/read_aloud`: the word marked in the text; `voice_settings/page/read_aloud`: its settings |
-| Chats | `chat_mode`, `chat_files` (the space's files read and changed), `chat_projects`, `chat_research`, `chat_image`, `chat_versions` |
+| Chats | `chat_mode`, `chat_files` (the space's files read and changed), `chat_projects`, `chat_research` (what asks for one), `research` (its plan, where it is, the pages that wait), `chat_image`, `chat_versions` |
 | Shared widgets | `widgets`, `typography`, `design*`, `lucide`, `emoji`, `icon_picker`, `accent_picker`, `backdrop`, `logo` |
 
 ## The shared core, `pluto-core`

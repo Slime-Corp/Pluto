@@ -20,6 +20,8 @@ One line under a finished answer says what it used, made and kept; opened, it gi
 - **A source is a page found that the answer links to, or else one that it read.** A link to a page that no search gave is none.
   An agent whose search does not say what it found (Codex) has the links of its answer as sources, but these never let
   [an image](memory.md) load by itself.
+- **The report of [a research](research.md) is there**, under the answer of its last run, with how many quotes have their words on their
+  page, and what is left to do: a page to look at again, or to let be opened.
 - **Only the last answer of a run has it, in a chat.** A thread of code has its own tools on screen.
 - **What it changed in the memory is undone there**, by the memory's own undo ([the memory](memory.md)); a memory is corrected or
   forgotten there too, and a chat, a file or a page opened. What the reading of a finished chat kept shows under the answer that

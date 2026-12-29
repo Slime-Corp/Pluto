@@ -12,8 +12,8 @@ agent is given*. What the chats remember has [its page](memory.md); their images
   owner set it up with for their projects: no `AGENTS.md` nor `CLAUDE.md`, no skill, hook, tool server or connector. A
   chat that carries them is heavy, spends quota and answers as a developer would.
 - **It has about ten tools, the same for every agent** (owner): Python, a page in the answer, the memory, the other
-  threads, the web. One list on the server says which; any other is refused when it is called, and not only hidden, since a
-  model can call a tool by a name that a page gave it. A temporary chat has neither the memory nor the other threads, nor
+  threads, the web; and the three of [a research](research.md). One list on the server says which; any other is refused when
+  it is called, and not only hidden, since a model can call a tool by a name that a page gave it. A temporary chat has neither the memory nor the other threads, nor
   has a chat whose agent is not to know the owner. No thread but a chat has the memory.
 - **What cannot be read is given a temporary chat's tools**, until it can: a thread, which may be a chat, or a chat's own
   file, missing or damaged. An agent whose tool servers cannot be listed starts no chat, rather than one with them all.
