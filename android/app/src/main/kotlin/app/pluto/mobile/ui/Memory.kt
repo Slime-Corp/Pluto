@@ -2,8 +2,9 @@ package app.pluto.mobile.ui
 
 // Personalization (`#memory`): the custom instructions every chat gets
 // ("About you", "How chats should respond"), and what Chat remembers about
-// the user: Use memory, Learn from chats, Add a memory, Delete all
-// memories, then the saved memories with Edit and Forget. The core
+// the user. A server that keeps the memory itself has it in Remembered.kt;
+// for one that does not: Use memory, Learn from chats, Add a memory, Delete
+// all memories, then the saved memories with Edit and Forget. The core
 // (memory.rs) reads and writes the chat spaces' files, and keeps what could
 // not be saved; the instructions being typed stay here until Save.
 
@@ -55,7 +56,16 @@ fun MemoryPage() {
     // The page reads the files again each time it opens.
     LaunchedEffect(Unit) { core.personalizationLoad() }
     val view = remember(model.revision) { core.personalization() }
+    val remembered = remember(model.revision) { core.remembered() }
     PageFrame("Personalization") {
+        if (remembered != null) {
+            if (view.hasChats) {
+                InstructionsLabel()
+                Instructions(view)
+            }
+            RememberedPart(remembered)
+            return@PageFrame
+        }
         if (!view.hasChats) {
             EmptyPage(
                 "No chats yet",
@@ -63,13 +73,17 @@ fun MemoryPage() {
             )
             return@PageFrame
         }
-        T("Custom instructions", 14f, P.muted, FontWeight.Medium, Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp))
+        InstructionsLabel()
         Instructions(view)
         GroupLabel("Memory")
         Memories(view)
         PageNote("Temporary chats never read or save memories.")
     }
 }
+
+@Composable
+private fun InstructionsLabel() =
+    T("Custom instructions", 14f, P.muted, FontWeight.Medium, Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp))
 
 /// A failed read, with Retry, and Start over when the file is damaged.
 @Composable
@@ -273,7 +287,7 @@ fun MemoryEditSheet(id: String?) {
 
 /// `textarea.big`: the sheet's field.
 @Composable
-private fun BigField(value: String, onValue: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, minHeight: Dp = 110.dp) {
+fun BigField(value: String, onValue: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, minHeight: Dp = 110.dp) {
     var focused by remember { mutableStateOf(false) }
     val border by animateColorAsState(if (focused) P.accent else P.input, tween(150), label = "big")
     val shape = RoundedCornerShape(20.dp)

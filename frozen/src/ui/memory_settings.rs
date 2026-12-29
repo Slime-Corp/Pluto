@@ -177,6 +177,138 @@ pub(crate) fn unread_card(
     (card.bottom(), clicked)
 }
 
+/// The dialog that a memory is written in.
+pub(crate) struct TextDialog<'a> {
+    pub(crate) title: &'a str,
+    /// In the empty field.
+    pub(crate) hint: &'a str,
+    pub(crate) save: &'a str,
+    /// It offers to forget what is written.
+    pub(crate) forget: bool,
+    /// Under the field: a refusal, or what it waits for.
+    pub(crate) note: Option<&'a str>,
+    /// It cannot be saved now: it is on its way already.
+    pub(crate) waits: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Pressed {
+    Close,
+    Save,
+    Forget,
+}
+
+/// Draws the dialog over `screen`, and says what was pressed.
+pub(crate) fn text_dialog(
+    ui: &mut Ui,
+    screen: Rect,
+    shown: &TextDialog,
+    text: &mut String,
+    focus: bool,
+) -> Option<Pressed> {
+    use crate::ui::action_editor::{Kind, footer_button, footer_rect};
+    let mut pressed = None;
+    let width = (screen.width() - 2.0 * 16.0).min(560.0);
+    let small = font(12.0, Weight::Regular);
+    let color = theme::muted_foreground();
+    let note = shown
+        .note
+        .map(|note| widgets::galley(ui, note, small, color, 16.0, width - 50.0));
+    let noted = note.as_ref().map_or(0.0, |note| note.size().y + 8.0);
+    let dialog = Rect::from_center_size(screen.center(), Vec2::new(width, 290.0 + noted));
+    egui::Area::new(ui.id().with("memory-edit-dialog"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(screen.min)
+        .show(ui.ctx(), |ui| {
+            let (backdrop, response) = widgets::dialog_backdrop(ui, screen.size());
+            let dim = theme::alpha(theme::background(), 200.0 / 255.0);
+            ui.painter().rect_filled(backdrop, 0.0, dim);
+            if response.clicked() && !ui.rect_contains_pointer(dialog) {
+                pressed = Some(Pressed::Close);
+            }
+            ui.painter().rect(
+                dialog,
+                CornerRadius::same(18),
+                theme::shade(12),
+                Stroke::new(1.0, theme::input()),
+                StrokeKind::Inside,
+            );
+            let left = dialog.left() + 25.0;
+            let title = Pos2::new(left, dialog.top() + 25.0);
+            let bold = font(20.0, Weight::SemiBold);
+            widgets::text(ui, title, shown.title, bold, theme::foreground(), 20.0);
+            let field = Rect::from_min_size(
+                Pos2::new(left, dialog.top() + 64.0),
+                Vec2::new(width - 50.0, 140.0),
+            );
+            let response = long_input(ui, field, shown, text);
+            if focus {
+                response.request_focus();
+            }
+            if let Some(note) = note {
+                let at = Pos2::new(left, field.bottom() + 8.0);
+                ui.painter().galley(at, note, color);
+            }
+            let top = dialog.bottom() - 25.0 - 32.0;
+            let save = footer_rect(ui, dialog.right() - 25.0, top, shown.save);
+            let cancel = footer_rect(ui, save.left() - 8.0, top, "Cancel");
+            let forget = footer_rect(ui, left, top, "Forget");
+            let forget = forget.translate(Vec2::new(forget.width(), 0.0));
+            if footer_button(ui, save, shown.save, Kind::Primary) && !shown.waits {
+                pressed = Some(Pressed::Save);
+            }
+            if footer_button(ui, cancel, "Cancel", Kind::Outline)
+                || ui.input(|i| i.key_pressed(egui::Key::Escape))
+            {
+                pressed = Some(Pressed::Close);
+            }
+            if shown.forget
+                && footer_button(ui, forget, "Forget", Kind::Destructive)
+                && !shown.waits
+            {
+                pressed = Some(Pressed::Forget);
+            }
+        });
+    pressed
+}
+
+/// The dialog's field, which scrolls: what is pasted there may be long.
+fn long_input(ui: &mut Ui, field: Rect, shown: &TextDialog, text: &mut String) -> egui::Response {
+    ui.painter().rect(
+        field,
+        CornerRadius::same(10),
+        theme::control_surface(),
+        Stroke::new(1.0, theme::input()),
+        StrokeKind::Inside,
+    );
+    let inner = field.shrink2(Vec2::new(12.0, 8.0));
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+    child.set_clip_rect(inner.intersect(ui.clip_rect()));
+    let response = egui::ScrollArea::vertical()
+        .id_salt("memory-edit-scroll")
+        .max_height(inner.height())
+        .auto_shrink([false, false])
+        .show(&mut child, |ui| {
+            let edit = egui::TextEdit::multiline(text)
+                .id(egui::Id::new("memory-edit-text"))
+                .frame(egui::Frame::NONE)
+                .margin(egui::Margin::ZERO)
+                .font(font(14.0, Weight::Regular))
+                .text_color(theme::foreground())
+                .desired_width(inner.width())
+                .min_size(Vec2::new(0.0, inner.height()));
+            ui.add(edit)
+        });
+    let response = response.inner;
+    widgets::name_field(&response, shown.title);
+    if text.is_empty() {
+        let line = Rect::from_min_size(inner.min, Vec2::new(inner.width(), 20.0));
+        let regular = font(14.0, Weight::Regular);
+        widgets::text_in(ui, line, shown.hint, regular, theme::muted_foreground());
+    }
+    response
+}
+
 impl App {
     /// The chat space's file of `kind`, once the space exists.
     fn chats_file(&self, kind: FileKind) -> Option<ChatFile> {
@@ -187,6 +319,9 @@ impl App {
     /// Reads the chat space's memories and instructions, once it exists.
     pub(crate) fn request_memory(&mut self) {
         for kind in [FileKind::Memory, FileKind::Instructions] {
+            if kind == FileKind::Memory && self.keeps_memory() {
+                continue;
+            }
             if let Some(file) = self.chats_file(kind) {
                 self.read_chat_file(&file);
             }
@@ -648,9 +783,12 @@ impl App {
         ]
     }
 
-    pub(crate) fn apply_memory(&mut self, id: &str, action: RowAction) {
+    pub(crate) fn apply_memory(&mut self, ctx: &egui::Context, id: &str, action: RowAction) {
         if self.apply_chat_tools(id, &action) {
             return;
+        }
+        if self.keeps_memory() {
+            return self.apply_remembered(ctx, id, action);
         }
         match action {
             RowAction::Toggle(on) if id == "memory-enabled" => {
@@ -790,92 +928,33 @@ impl App {
 
     /// The memory editor: the text, Delete, Cancel and Save.
     pub(crate) fn memory_edit_dialog(&mut self, ui: &mut Ui, screen: Rect) {
+        self.memory_form(ui, screen);
         let Some(edit) = &mut self.memory.editing else {
             return;
         };
-        let mut decision: Option<Option<String>> = None;
-        let mut close = false;
-        let dialog = Rect::from_center_size(screen.center(), Vec2::new(560.0, 290.0));
+        let shown = TextDialog {
+            title: if edit.new {
+                "Add memory"
+            } else {
+                "Edit memory"
+            },
+            hint: "What to remember",
+            save: "Save",
+            forget: !edit.new,
+            note: None,
+            waits: false,
+        };
         let focus = std::mem::take(&mut edit.focus);
-        egui::Area::new(ui.id().with("memory-edit-dialog"))
-            .order(egui::Order::Foreground)
-            .fixed_pos(screen.min)
-            .show(ui.ctx(), |ui| {
-                let (backdrop, response) = widgets::dialog_backdrop(ui, screen.size());
-                ui.painter().rect_filled(
-                    backdrop,
-                    0.0,
-                    theme::alpha(theme::background(), 200.0 / 255.0),
-                );
-                if response.clicked() && !ui.rect_contains_pointer(dialog) {
-                    close = true;
-                }
-                ui.painter().rect(
-                    dialog,
-                    CornerRadius::same(18),
-                    theme::shade(12),
-                    Stroke::new(1.0, theme::input()),
-                    StrokeKind::Inside,
-                );
-                let left = dialog.left() + 25.0;
-                widgets::text(
-                    ui,
-                    Pos2::new(left, dialog.top() + 25.0),
-                    if edit.new {
-                        "Add memory"
-                    } else {
-                        "Edit memory"
-                    },
-                    font(20.0, Weight::SemiBold),
-                    theme::foreground(),
-                    20.0,
-                );
-                let field = Rect::from_min_size(
-                    Pos2::new(left, dialog.top() + 64.0),
-                    Vec2::new(dialog.width() - 50.0, 140.0),
-                );
-                let response = crate::ui::action_editor::input(
-                    ui,
-                    field,
-                    "memory-edit-text",
-                    &mut edit.text,
-                    "What to remember",
-                    true,
-                );
-                if focus {
-                    response.request_focus();
-                }
-                use crate::ui::action_editor::{Kind, footer_button, footer_rect};
-                let top = dialog.bottom() - 25.0 - 32.0;
-                let save = footer_rect(ui, dialog.right() - 25.0, top, "Save");
-                let cancel = footer_rect(ui, save.left() - 8.0, top, "Cancel");
-                let delete = footer_rect(
-                    ui,
-                    left + widgets::text_width(ui, "Forget", font(14.0, Weight::Medium)) + 24.0,
-                    top,
-                    "Forget",
-                );
-                if footer_button(ui, save, "Save", Kind::Primary) {
-                    decision = Some(Some(edit.text.trim().to_owned()));
-                }
-                if footer_button(ui, cancel, "Cancel", Kind::Outline)
-                    || ui.input(|i| i.key_pressed(egui::Key::Escape))
-                {
-                    close = true;
-                }
-                if !edit.new && footer_button(ui, delete, "Forget", Kind::Destructive) {
-                    decision = Some(None);
-                }
-            });
-        if close {
-            self.memory.editing = None;
-            return;
-        }
-        let Some(decision) = decision else {
+        let Some(pressed) = text_dialog(ui, screen, &shown, &mut edit.text, focus) else {
             return;
         };
         let Some(edit) = self.memory.editing.take() else {
             return;
+        };
+        let decision = match pressed {
+            Pressed::Close => return,
+            Pressed::Save => Some(edit.text.trim().to_owned()),
+            Pressed::Forget => None,
         };
         match decision {
             Some(text) if text.is_empty() => {
@@ -894,6 +973,9 @@ impl App {
 
     /// "Delete all", once confirmed.
     pub(crate) fn clear_memories(&mut self) {
+        if self.keeps_memory() {
+            return self.forget_all_remembered(None);
+        }
         self.change_memory(&MemoryScope::Main, MemoryChange::Clear);
     }
 }

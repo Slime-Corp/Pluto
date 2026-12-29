@@ -42,7 +42,7 @@ trust is lost by stale messages, and by a stop that does not stop.
   could wait comes in one message; under a message that it wrote by itself, what woke it, what it read and what it cost, and
   "Fewer like this" under an idea; a page, a thread or a reminder asked for in the conversation, and a page shared from the
   phone.
-- **Waits** for CH3; [PH3](mobile.md) is built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
+- **Rests on** [the memory](rules/memory.md) and [PH3](mobile.md), both built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
 - **How.** [What is not built yet](rules/the-bot.md#not-built-yet), in the rules. Besides:
   - **One history on screen, short sessions behind it.** A wake starts from the instructions, the memory, the notebook and
     the last messages, not from the whole history: it costs the same on the first day and a year later.
@@ -63,8 +63,8 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 3. **The notebook and the rights.** The notebook, a file that the owner reads and corrects; the projects entrusted to it;
    what needs a yes, stored by the server and sent exactly as shown; the Bot's tools for its follows, its notebook and the
    threads. *Done when* a tool called outside of its rights is refused by the server, whatever the model says.
-4. **The conversation.** One history, short sessions behind it; a page, a thread or a reminder asked for in words. **Waits
-   for CH3**, whose contract is agreed: the memory is read by `memory.instructions({ instanceId })`, outside of any chat, and
+4. **The conversation.** One history, short sessions behind it; a page, a thread or a reminder asked for in words. CH3,
+   which it waited for, is built: the memory is read by `memory.instructions({ instanceId })`, outside of any chat, and
    written by `memory.change` alone, with an origin of the Bot's to add to `MemoryOrigin` and to `pluto-core`'s. Its text
    speaks of a chat's `memory_*` tools: a parameter is to say otherwise when the Bot has none. `memory.receives(instanceId)`
    says whether a model may be given the memory at all. A line written after a page was read may have been dictated by that

@@ -5,7 +5,7 @@ Concerns: `frozen/crates/pluto-core/src/chat_tools.rs`, `frozen/src/ui/chat_tool
 
 A chat goes through the same agents as code: Claude Code, Codex, OpenCode. These are the rules on what they are told, what
 they can do and how long they stay. The code is the server's, and how it does it is in its `PLUTO.md`, *What a chat's
-agent is given*. What the chat remembers, its images and the providers' terms still have their
+agent is given*. What the chats remember has [its page](memory.md); their images and the providers' terms still have their
 [ADRs](../adr/README.md#topics-without-a-page).
 
 - **A chat starts clean** (owner). Its agent has the chat's instructions in place of those for code, and nothing of what the
@@ -13,7 +13,8 @@ agent is given*. What the chat remembers, its images and the providers' terms st
   chat that carries them is heavy, spends quota and answers as a developer would.
 - **It has about ten tools, the same for every agent** (owner): Python, a page in the answer, the memory, the other
   threads, the web. One list on the server says which; any other is refused when it is called, and not only hidden, since a
-  model can call a tool by a name that a page gave it. A temporary chat has neither the memory nor the other threads.
+  model can call a tool by a name that a page gave it. A temporary chat has neither the memory nor the other threads, nor
+  has a chat whose agent is not to know the owner. No thread but a chat has the memory.
 - **What cannot be read is given a temporary chat's tools**, until it can: a thread, which may be a chat, or a chat's own
   file, missing or damaged. An agent whose tool servers cannot be listed starts no chat, rather than one with them all.
 - **The owner ticks what they want besides** (owner), among their tool servers and their accounts' connectors, once for

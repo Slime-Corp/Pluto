@@ -472,6 +472,24 @@ lake at dawn, with a word written on its side, square) at the lowest and the hig
   images in four and a half hours.
 - **What it does not prove**: one image of each, judged by one agent that looked at them.
 
+## The memory
+
+[CH3](chat.md#ch3--one-memory-that-knows-the-owner-done), on 2026-12-29, on the owner's desktop: the server of the branch `chat-ch3`,
+Claude Code 2.1.358, Codex 0.180.0 and OpenCode 2.6.7, on the fake model. The owner has 200 memories there, the most that are kept, of
+the length of a real one. For a budget of 1,500 tokens, counted at four bytes each:
+
+| Agent | Without a memory | With 200 | Added | Told of the 200 | Corrected in the same chat | The guard |
+|---|---|---|---|---|---|---|
+| Claude Code | 3,921 tokens | 5,155 | 1,234 | 50 | 3 of 3 | asks; allowed, refused |
+| Codex | 3,655 tokens | 4,931 | 1,276 | 49 | 3 of 3 | asks; allowed, refused |
+| OpenCode | 3,025 tokens | 4,259 | 1,234 | 50 | 3 of 3 | asks; allowed, refused |
+
+- *Corrected*: the memory is changed between two messages, and the second carries the new text last.
+- *The guard*: after text from outside, a search of the memory waits for the owner; allowed, it gives the memory, refused, nothing.
+
+How: `scripts/chat-agents.mjs --memory=200 --runs=3 --ready`, then `--memory=5 --guard`, half a minute for each agent,
+and `--memory=5 --learn`, two minutes: each of the three read its finished chat (2026-12-29).
+
 ## The Bot
 
 [BT1](bot.md), on 2026-12-27, on the owner's desktop: the release client and the packaged server of the branch

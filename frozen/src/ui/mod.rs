@@ -76,6 +76,7 @@ pub mod md_html;
 pub mod md_links;
 pub mod md_mermaid;
 pub mod media;
+pub mod memory;
 pub mod memory_settings;
 pub mod mentions;
 pub mod minimap;

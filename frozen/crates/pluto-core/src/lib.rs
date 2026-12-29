@@ -37,6 +37,7 @@ pub mod local_servers;
 pub mod mcp_app;
 pub mod mcp_servers;
 pub mod media;
+pub mod memory;
 pub mod merged_threads;
 pub mod model;
 pub mod model_options;

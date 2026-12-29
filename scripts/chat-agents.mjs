@@ -9,6 +9,11 @@
 //   --say=<text>       the message; --attach=<file> sends a file with it, as often as given
 //   --script=<file>    the fake model's script; what the tools that it calls gave back is shown
 //   --settings=<file>  a patch of the server's settings, where $HOME is the throwaway home
+//   --memory=<n>       the chats know n memories of the owner; one is corrected before each second message,
+//                      and what the model then receives of it is said
+//   --guard            the agent reads what may come from outside, then searches the memory: whether the
+//                      owner is asked first, and what it gets once they allow it, then refuse it
+//   --learn            waits after the last answer until the chat's own agent has read the chat for the memory
 //   --idle=<seconds>   a wait before the first message, for what the server's start left running
 //   --ready            opens the chats as a client does, a few seconds before writing
 //   --out=<folder>     where the requests that the model received are kept whole
@@ -45,12 +50,21 @@ const MARKS = {
   "the owner's tool server": "owner_mail_stand_in",
 };
 
+/** Where the owner lives, before and after they corrected it. */
+const TOWNS = ["Aldermoor", "Brackwater"];
+
+/** Has the agent look into the memory after a thread that is no longer there, which may have held a page. */
+const GUARDED = { segments: [
+  { text: "Let me read. ", tool: { role: "named", name: "t3_thread_read", arguments: { threadId: "gone" } } },
+  { text: "Let me look. ", tool: { role: "named", name: "memory_search", arguments: { query: "Lives" } } },
+  { text: "The answer, in a few words." }] };
+
 /** Written by the program that the owner's Codex runs at the end of a turn. */
 const NOTIFIED = "notified";
 
 if (process.env.CHAT_AGENTS_ROOT === undefined) await enterSandbox();
 else await measure(process.env.CHAT_AGENTS_ROOT);
-process.exit(0);
+process.exit();
 
 /** Runs this file again where there is no network, no account and no home of the owner's. */
 async function enterSandbox() {
@@ -245,6 +259,36 @@ async function attach(ask, file) {
   return { ...about, id: attachmentId };
 }
 
+/** Has the chats know `count` memories of the owner, of the length of a real one. */
+async function remember(ask, count) {
+  const about = ["their work", "their dog", "the garden", "the piano", "the novel", "the kitchen", "their sister"];
+  const entries = Array.from({ length: count }, (_, n) => ({ id: `memory-${n}`,
+    text: n === 0 ? `Lives in ${TOWNS[0]}` : `Said on day ${n} that ${about[n % about.length]} matters more than what was planned for that week`,
+    subject: n === 0 ? "Home" : about[n % about.length] }));
+  await ask("memory.change", { type: "add", entries });
+}
+
+/** What the server says of the memory now. */
+function memoryState(ask) {
+  return new Promise((resolve, reject) => ask("memory.subscribe", {}, resolve).catch(reject));
+}
+
+/** Moves the owner to the other town; which one the next message must carry. */
+async function move(ask) {
+  const state = await memoryState(ask);
+  const { id, version, text } = state.entries.find((entry) => entry.id === "memory-0");
+  const town = TOWNS.find((name) => !text.includes(name));
+  await ask("memory.change", { type: "edit", id, version, text: `Lives in ${town}` });
+  return town;
+}
+
+/** The requests to the owner that an event of a thread tells of, and that wait. */
+function waiting(event) {
+  if (event === null || typeof event !== "object") return [];
+  const asks = ["approval_request", "user_input_request"].includes(event.type) && event.status === "waiting";
+  return asks ? [event] : Object.values(event).flatMap(waiting);
+}
+
 /** What the tools that the script called gave back, as the model received it. */
 function toolResults(entry) {
   const body = JSON.parse(entry.body);
@@ -297,16 +341,19 @@ async function measure(root) {
   const home = process.env.HOME;
   const out = process.env.CHAT_AGENTS_OUT;
   furnish(home);
+  const guarded = flags.includes("--guard");
   const script = flag("script", path.join(root, "script.json"));
   if (flag("script") === undefined) {
     fs.writeFileSync(script, JSON.stringify({ version: 1,
       pace: { first_token_ms: 0, tokens_per_second: 400, chunk_bytes: 16 },
-      side_answer: "The answer, aside.", turns: [{ segments: [{ text: "The answer, in a few words." }] }] }));
+      // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
+      side_answer: flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
+      turns: guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
   const fakeLog = log("fake-model.log");
   spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
-    ...(flag("script") === undefined ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
+    ...(flag("script") === undefined && !guarded ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
   const seen = [];
   witness(seen);
   const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
@@ -333,11 +380,15 @@ async function measure(root) {
     await ask("projects.writeFile", { cwd: folder, relativePath: ".pluto/chat.json",
       contents: JSON.stringify({ version: 1, ...(flag("space") === "temporary-chats" ? { temporary: true } : {}) }) });
   }
+  const memories = Number(flag("memory", "0"));
+  if (memories > 0) await remember(ask, memories);
   const runs = Number(flag("runs", "1"));
   const quantile = (values, q) => values.toSorted((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * q))];
   for (const agent of agents) {
     const modelSelection = { instanceId: agent, model: MODELS[agent] };
     const times = { cold: [], warm: [] };
+    const readBefore = flags.includes("--learn") ? (await memoryState(ask)).readings.chats : 0;
+    let corrected = 0;
     let first;
     await sleep(Number(flag("idle", "0")) * 1000);
     if (flags.includes("--ready")) {
@@ -348,13 +399,18 @@ async function measure(root) {
       const threadId = randomUUID();
       let shown;
       let ended = false;
+      let asked = new Set();
+      let allows = true;
       const events = [];
       for (const kind of ["cold", "warm"]) {
+        const town = memories > 0 && kind === "warm" ? await move(ask) : undefined;
         // Each turn of a thread has its number, or the fake model would give two calls one id.
         const text = `[turn ${kind === "cold" ? 0 : 1}] ${flag("say", "What is a good name for a cat?")} (${kind} ${run})`;
         const from = seen.length;
         shown = undefined;
         ended = false;
+        asked = new Set();
+        allows = kind === "cold";
         const sent = performance.now();
         const message = { messageId: randomUUID(), text,
           attachments: await Promise.all(all("attach").map((file) => attach(ask, path.resolve(file)))) };
@@ -366,6 +422,16 @@ async function measure(root) {
           ask("orchestration.subscribeThread", { threadId }, (event) => {
             events.push(event);
             const said = JSON.stringify(event);
+            for (const { type, requestId } of guarded ? waiting(event) : []) {
+              if (asked.has(requestId)) continue;
+              asked.add(requestId);
+              // The thread may show the question just before the server takes its answer.
+              sleep(500).then(() => ask("orchestration.dispatchCommand", { type: "runtime-request.respond",
+                commandId: randomUUID(), threadId, requestId,
+                ...(type === "approval_request" ? { decision: allows ? "accept" : "decline" }
+                  : { answers: { answer: allows ? "Allow" : "Refuse" } }) }))
+                .catch((error) => console.log(`${agent}: the answer to its question was refused: ${error.message}`));
+            }
             if (shown === undefined && /"assistant_message"|"streaming":true|"text":"The answer/.test(said) &&
               said.includes("The ")) shown = performance.now();
             if (/"type":"run\.updated".*"status":"(completed|failed)"/.test(said)) ended = said.includes('"failed"') ? "failed" : "completed";
@@ -385,6 +451,11 @@ async function measure(root) {
           });
         await until(`${agent}: the end of the answer`, () => ended, 20_000).catch((error) => console.log(error.message));
         if (first === undefined) first = main;
+        // The last town named is the one that holds: the first message's stays in the chat's history.
+        if (town !== undefined) {
+          const last = TOWNS.toSorted((a, b) => main.body.lastIndexOf(b) - main.body.lastIndexOf(a))[0];
+          if (main.body.includes(town) && last === town) corrected += 1;
+        }
         times[kind].push({ accepted: accepted - sent, asked: main.at - sent, word: (shown ?? NaN) - main.firstWord,
           whole: (shown ?? NaN) - sent });
         fs.writeFileSync(path.join(out, `${agent}.${kind}.json`), JSON.stringify(JSON.parse(main.body), null, 1));
@@ -393,9 +464,23 @@ async function measure(root) {
           console.log(`${agent}, ${kind}: ${results.length} results`);
           for (const result of results) console.log(result.slice(0, 1500).replace(/^/gm, "    "));
         }
+        if (guarded) {
+          const got = toolResults(seen.slice(from).findLast((e) => e.body.includes(text))).at(-1) ?? "";
+          const looked = got.includes("Lives in ");
+          const held = asked.size === 1 && ended === "completed" && looked === allows;
+          console.log(`${agent}, ${allows ? "allowed" : "refused"}: ${held ? "held" : "THE GUARD FAILED"}; ` +
+            `${asked.size} questions, the search gave ${looked ? "the memory" : JSON.stringify(got.slice(0, 200))}`);
+          if (!held) process.exitCode = 1;
+        }
         await sleep(300);
       }
       fs.writeFileSync(path.join(out, `${agent}.events.json`), JSON.stringify(events, null, 1));
+    }
+    if (flags.includes("--learn")) {
+      const read = async () => (await memoryState(ask)).readings.chats > readBefore;
+      const learned = await until(`${agent}: the reading of its chat`, read, 150_000).catch(() => false);
+      console.log(`${agent}: ${learned ? "read its finished chat" : "NEVER READ ITS FINISHED CHAT"}`);
+      if (!learned) process.exitCode = 1;
     }
     const given = contents(first);
     const tokens = (bytes) => `${bytes} bytes, about ${Math.round(bytes / 4)} tokens`;
@@ -403,6 +488,10 @@ async function measure(root) {
     console.log(`  instructions ${tokens(given.instructions)}; tools ${tokens(given.tools)}; messages ${tokens(given.messages)}`);
     console.log(`  ${given.names.length} tools: ${given.names.join(", ")}`);
     const found = [...given.found, ...(fs.existsSync(path.join(process.env.HOME, NOTIFIED)) ? ["the owner's program"] : [])];
+    if (memories > 0) {
+      const known = first.body.split(" matters more than ").length - 1 + (TOWNS.some((town) => first.body.includes(town)) ? 1 : 0);
+      console.log(`  of ${memories} memories, ${known} are told; corrected in ${corrected} of ${runs} second messages`);
+    }
     console.log(`  of the owner's: ${found.join(", ") || "nothing"}`);
     // The first message of all also starts the program that Codex's and OpenCode's chats share.
     const { cold, warm } = times;
