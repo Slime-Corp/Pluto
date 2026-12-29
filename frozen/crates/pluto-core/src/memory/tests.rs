@@ -115,13 +115,20 @@ fn a_memory_says_where_it_comes_from() {
 }
 
 #[test]
-fn what_was_undone_is_offered_no_more() {
+fn what_was_undone_is_offered_no_more_but_the_undoing_is() {
     let state = state();
     let ids = |changes: Vec<&Change>| -> Vec<String> {
         changes.iter().map(|change| change.id.clone()).collect()
     };
-    assert_eq!(ids(state.forgotten().collect()), ["2"]);
+    // "5" took back what "3" had added.
+    assert_eq!(ids(state.forgotten().collect()), ["5", "2"]);
     assert_eq!(ids(state.undoable().collect()), ["4"]);
+    let mut back = told();
+    back["changes"] = json!([{"id": "6", "kind": "undone", "origin": {"type": "owner"},
+        "items": [{"after": back["entries"][0]}]}]);
+    let back = State::read(&back).expect("a state");
+    let lines: Vec<_> = back.undoable().flat_map(Change::lines).collect();
+    assert_eq!(lines, ["Brought back: Lives in Lyon"]);
     assert_eq!(state.changes[3].gone(), ["Has a cat"]);
     let corrected = "Corrected: Lives in Paris \u{2192} Lives in Lyon";
     assert_eq!(state.changes[1].lines(), [corrected]);
@@ -147,6 +154,8 @@ fn a_change_names_the_version_it_replaces() {
     };
     assert_eq!(undo.said(&made(0)), None);
     assert!(undo.said(&made(1)).is_some());
+    let known = Call::add(None, Addition::new("Lives in Lyon")).said(&Made::default());
+    assert_eq!(known, Some("It was remembered already"));
 }
 
 #[test]

@@ -147,17 +147,17 @@ impl State {
         subjects.into_values().collect()
     }
 
-    /// What was forgotten and can be brought back, the newest first.
+    /// What was forgotten and can be brought back, the newest first; by an undoing too.
     pub fn forgotten(&self) -> impl Iterator<Item = &Change> {
         let standing = self.changes.iter().filter(|change| !change.undone);
-        standing.filter(|change| change.kind == ChangeKind::Deleted)
+        standing.filter(|change| change.forgets())
     }
 
-    /// The other changes that can be undone, the newest first.
+    /// The other changes that can be undone, the newest first. An undoing is one: it may be a
+    /// press made by mistake.
     pub fn undoable(&self) -> impl Iterator<Item = &Change> {
         let standing = self.changes.iter().filter(|change| !change.undone);
-        let others = [ChangeKind::Deleted, ChangeKind::Undone];
-        standing.filter(move |change| !others.contains(&change.kind))
+        standing.filter(|change| !change.forgets())
     }
 
     /// Forgets the memories of a chat project, or all that every chat knows; `None` when there are
@@ -290,13 +290,22 @@ impl Change {
         })
     }
 
+    /// Whether nothing is left of what it changed.
+    fn forgets(&self) -> bool {
+        !self.items.is_empty() && self.items.iter().all(|(_, after)| after.is_none())
+    }
+
     /// What it did, a line for each memory: "Corrected: Lives in Paris → Lives in Lyon".
     pub fn lines(&self) -> Vec<String> {
+        let (added, corrected) = match self.kind {
+            ChangeKind::Undone => ("Brought back", "Put back"),
+            _ => ("Added", "Corrected"),
+        };
         let line = |item: &(Option<Entry>, Option<Entry>)| match item {
-            (None, Some(after)) => format!("Added: {}", after.shown()),
+            (None, Some(after)) => format!("{added}: {}", after.shown()),
             (Some(before), None) => format!("Forgotten: {}", before.shown()),
             (Some(before), Some(after)) => {
-                format!("Corrected: {} \u{2192} {}", before.shown(), after.shown())
+                format!("{corrected}: {} \u{2192} {}", before.shown(), after.shown())
             }
             (None, None) => String::new(),
         };
@@ -422,11 +431,12 @@ impl Call {
         }
     }
 
-    /// What to say once it was done; `None` when what shows says it already. All but a sentence that
-    /// changed nothing can then be undone.
+    /// What to say once it was done; `None` when what shows says it already. It can then be undone,
+    /// when it changed something.
     pub fn said(&self, made: &Made) -> Option<&'static str> {
         match self {
             Self::Forget { .. } => Some("Forgotten"),
+            Self::Add { .. } if made.change.is_none() => Some("It was remembered already"),
             Self::Add { imported: true, .. } => Some("Kept"),
             Self::Say { .. } if made.change.is_none() => {
                 Some("Nothing had to change in the memory")

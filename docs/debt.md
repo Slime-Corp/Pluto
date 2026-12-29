@@ -371,7 +371,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - What the guard on a chat that read the web does not hold ([the rule](rules/memory.md)): the words that an agent searches
   the web for go to the search engine; Codex opens pages with a tool of OpenAI's that Pluto does not see before it has
   acted; an agent may tell something by its choice among the addresses that it was given; the few words of a thread that a
-  search shows do not count as read. A page may still have a chat remember a false thing: it shows, and is undone.
+  search shows do not count as read. A page may still have a chat remember a false thing, or an order: it shows, and is undone.
+  Meanwhile the chats that are told it may look things up without a question; none opens an address that nobody gave.
+  What a command had fetched in a code thread that a chat read does not count as text from outside.
 - T3's own question before a push that skips the hooks is answered by OpenCode itself, which accepts a form without a
   field before anyone sees it. The memory's guard asks otherwise; T3's question keeps its form.
 - Pluto's interface shows a native subagent's effort as the parent thread's, not the effort its
