@@ -193,8 +193,16 @@ impl Drop for Turn {
     }
 }
 
-/// Whether the client may load `uri` by itself: a `data:` URL, or a remote
-/// image `pluto_core::media::loads_by_itself` allows.
+/// Whether the client may load an answer's image by itself: a `data:` URL, or
+/// a remote one that `pluto_core::media::image_loads_by_itself` allows.
+pub(crate) fn image_loads_by_itself(uri: &str, sources: &HashSet<String>) -> bool {
+    uri.starts_with("data:")
+        || pluto_core::media::remote_image_url(uri)
+            .is_some_and(|url| pluto_core::media::image_loads_by_itself(&url, sources))
+}
+
+/// Whether the client may load a tool's icon by itself, as
+/// `pluto_core::media::loads_by_itself` allows.
 pub(crate) fn loads_by_itself(uri: &str, sources: &HashSet<String>) -> bool {
     uri.starts_with("data:")
         || pluto_core::media::remote_image_url(uri)

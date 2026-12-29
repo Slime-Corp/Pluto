@@ -5,7 +5,7 @@ the owner talks with any model outside code: questions, research, writing, files
 is served by the same agents as code. The status is in the [plan](PLAN.md); why is in:
 
 - [ADR-0114](adr/0114-the-chats-foundations-before-uwui.md): what is built, and why;
-- [ADR-0115](adr/0115-one-memory-its-traces-and-who-receives-it.md): the memory;
+- [What the chats remember](rules/memory.md): the memory;
 - [What a chat's agent is given](rules/a-chats-agent.md): the instructions, tools and search of a chat;
 - [ADR-0020](adr/0020-the-chat.md): the whole of what the chat is to become.
 
@@ -126,22 +126,10 @@ are in the [measurements](measurements.md#a-chats-agent), what falls short in th
 - **Its answers compared**, with the owner's go: at least as good as ChatGPT's, and better than Pluto's before
   ([the notes](measurements.md#its-answers-beside-chatgpts)).
 
-### CH3 — One memory that knows the owner (2 sessions, server, then both clients)
+### CH3 — One memory that knows the owner, done
 
-- **Delivers.** [ADR-0115](adr/0115-one-memory-its-traces-and-who-receives-it.md): the server as the
-  only writer, each memory with its origin, undone for 30 days; the owner's memory known in every
-  project; the names and dates of code and design projects under way; old chats and threads looked up
-  when they help; the switch for each provider and the private projects; what other assistants know
-  of the owner, pasted, then kept or refused line by line. As drawn, the memory's page also needs of the server: its lines by
-  subject; a change said in a sentence, which adds, corrects or forgets; the whole exported, a file for each subject; a
-  switch, off to begin with, for private subjects (health, beliefs, money).
-- **Migration.** `memory.json` stays readable by today's phone until the phone reads the new form; a
-  copy is kept.
-- **Measured.** At most 1,500 tokens added to a chat, by a stated rule of selection. For each agent: a
-  memory corrected is used corrected at the next message of the same chat. Two chats, the background
-  writer and the owner writing at once: nothing lost. Nothing of a private project leaves it. A page of
-  the web cannot have a chat look up other threads or the memory and carry what it finds out: the
-  guard is stated and tested.
+Done on 2026-12-29: what is remembered, by whom it is written and who receives it are now [rules](rules/memory.md); the figures
+are in the [measurements](measurements.md#the-memory), what falls short in the [debt](debt.md#the-server).
 
 ### CH4 — An answer that shows what it did (2 sessions, both clients)
 
@@ -150,7 +138,6 @@ are in the [measurements](measurements.md#a-chats-agent), what falls short in th
   file. What the background writer kept, marked in the chat it comes from. On the phone, the same,
   search in messages, and the versions of a conversation grouped as one chat.
 - **Where.** What it says is computed in `pluto-core`; each client only draws it.
-- **Waits** for CH3 and for A2's lot on the timeline.
 - **Measured.** Nothing drawn and nothing waking with it on screen; the frame bench's long thread no
   slower.
 
@@ -166,7 +153,7 @@ are in the [measurements](measurements.md#a-chats-agent), what falls short in th
 
 ## Order
 
-CH1 and CH2, done. Then CH3, CH4 and CH5, now, before uwui: the [plan](PLAN.md#the-chat-the-bot-and-the-library) says why.
+CH1 to CH3, done. Then CH4 and CH5, now, before uwui: the [plan](PLAN.md#the-chat-the-bot-and-the-library) says why.
 CH5 waits for the versions and the export of the [Library](library.md#milestones) (LB2).
 
 ## What waits
@@ -189,12 +176,11 @@ CH5 waits for the versions and the export of the [Library](library.md#milestones
 
 ## What the chat asks of the phone
 
-CH3 to CH5 bring what is under [the phone's screens](mobile-interface.md):
+CH4 and CH5 bring what is under [the phone's screens](mobile-interface.md):
 
 - mathematics drawn, not shown as code;
 - search in messages, and a jump to the message;
 - the versions of a conversation grouped as one chat (the grouping goes to `pluto-core`);
 - the line under an answer, its sources and memories, with undo;
-- the memory's page on the new form, the background writer's marks, the pasted import;
-- the chat space created from the phone, and its projects;
+- the chat space created from the phone, and its projects, with their own memories (CH4);
 - the research's plan corrected, its progress, a notice when it ends.

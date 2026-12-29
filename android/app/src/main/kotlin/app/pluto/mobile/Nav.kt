@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.pluto.core.DesignChoice
+import app.pluto.core.MemoryText
 import app.pluto.core.Target
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +73,13 @@ sealed interface Sheet {
     data class MemoryEdit(val id: String?) : Sheet
     data class MemoryMenu(val id: String) : Sheet
     data object ClearMemories : Sheet
+    // Those of a server that keeps the memory itself (`ui/Remembered.kt`).
+    data class Remember(val what: MemoryText) : Sheet
+    /** What another assistant answered. */
+    data object BringMemories : Sheet
+    data class RememberedMenu(val id: String) : Sheet
+    data object ForgetEverything : Sheet
+    data object MakeProjectPrivate : Sheet
     /** A license's text by key. */
     data class License(val key: String) : Sheet
 }

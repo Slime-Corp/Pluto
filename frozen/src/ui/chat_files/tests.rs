@@ -297,7 +297,7 @@ fn what_was_learnt_since_the_page_opened_stays() {
     server.put(MEMORIES, memory(&["Nurse", "Two children"]));
     server
         .app()
-        .apply_memory("memory-auto", RowAction::Toggle(false));
+        .apply_memory(&Default::default(), "memory-auto", RowAction::Toggle(false));
     server.serve();
     let held = server.holds(MEMORIES);
     assert_eq!(held["auto"], false);
@@ -353,7 +353,9 @@ fn a_change_after_a_read_that_failed_writes_nothing() {
     let mut server = Server::holding(&[(MEMORIES, held.clone())]);
     server.open_page();
     server.put(MEMORIES, memory(&["Nurse", "Two children"]));
-    server.while_late(|app| app.apply_memory("memory-auto", RowAction::Toggle(false)));
+    server.while_late(|app| {
+        app.apply_memory(&Default::default(), "memory-auto", RowAction::Toggle(false))
+    });
     let now = server.holds(MEMORIES);
     assert_eq!(remembered(&now), ["Nurse", "Two children"]);
     assert!(now["auto"].is_null(), "{now}");
@@ -376,7 +378,9 @@ fn a_memory_that_could_not_be_saved_waits_on_its_page() {
     let mut server = Server::holding(&[]);
     server.open_page();
     server.locked = Some(MEMORIES);
-    server.app().apply_memory("memory-add", RowAction::Click);
+    server
+        .app()
+        .apply_memory(&Default::default(), "memory-add", RowAction::Click);
     write_memory(&mut server, "Allergic to nuts");
     server.app().settings_page = None;
     server.harness.run_steps(2);
@@ -442,7 +446,9 @@ fn the_first_memory_makes_the_file() {
     server.open_page();
     let texts = server.texts();
     assert!(server.shows("No saved memories"), "{texts:?}");
-    server.app().apply_memory("memory-add", RowAction::Click);
+    server
+        .app()
+        .apply_memory(&Default::default(), "memory-add", RowAction::Click);
     server.harness.run_steps(3);
     server.harness.event(egui::Event::Text("Nurse".into()));
     server.harness.run_steps(2);
@@ -457,13 +463,15 @@ fn quick_changes_are_all_kept() {
     let mut server = Server::holding(&[(MEMORIES, memory(&["Nurse", "Tall"]))]);
     server.open_page();
     let app = server.app();
-    app.apply_memory("memory-auto", RowAction::Toggle(false));
+    app.apply_memory(&Default::default(), "memory-auto", RowAction::Toggle(false));
     app.edit_memory(MemoryScope::Main, "Tall", "Short");
     server.harness.run_steps(2);
     server.click("Save");
-    server
-        .app()
-        .apply_memory("memory-enabled", RowAction::Toggle(false));
+    server.app().apply_memory(
+        &Default::default(),
+        "memory-enabled",
+        RowAction::Toggle(false),
+    );
     server.serve();
     let held = server.holds(MEMORIES);
     assert_eq!(remembered(&held), ["Nurse", "Short"]);
@@ -635,7 +643,7 @@ fn a_drop_leaves_no_page_waiting() {
 
     server
         .app()
-        .apply_memory("memory-auto", RowAction::Toggle(false));
+        .apply_memory(&Default::default(), "memory-auto", RowAction::Toggle(false));
     server.drop_connection();
     server.come_back();
     let texts = server.texts();
@@ -645,7 +653,7 @@ fn a_drop_leaves_no_page_waiting() {
     server.serve();
     server
         .app()
-        .apply_memory("memory-auto", RowAction::Toggle(false));
+        .apply_memory(&Default::default(), "memory-auto", RowAction::Toggle(false));
     server.serve();
     assert_eq!(server.holds(MEMORIES)["auto"], false);
 }
@@ -1021,7 +1029,7 @@ fn a_page_of_a_later_pluto_does_not_offer_to_start_over() {
     assert_eq!(said("Start over"), 0, "{texts:?}");
     server
         .app()
-        .apply_memory("memory-auto", RowAction::Toggle(false));
+        .apply_memory(&Default::default(), "memory-auto", RowAction::Toggle(false));
     server.serve();
     assert_eq!(server.holds(MEMORIES), later);
 }
@@ -1120,7 +1128,7 @@ fn a_file_met_while_it_is_written_is_not_new() {
     server.emptied = Some(MEMORIES);
     server
         .app()
-        .apply_memory("memory-auto", RowAction::Toggle(false));
+        .apply_memory(&Default::default(), "memory-auto", RowAction::Toggle(false));
     server.serve();
     let held = server.holds(MEMORIES);
     assert_eq!(remembered(&held), ["Nurse"]);
@@ -1138,7 +1146,7 @@ fn a_file_that_stays_empty_is_damaged() {
     assert!(server.shows("is empty"), "{texts:?}");
     server
         .app()
-        .apply_memory("memory-auto", RowAction::Toggle(false));
+        .apply_memory(&Default::default(), "memory-auto", RowAction::Toggle(false));
     server.serve();
     assert_eq!(server.files[MEMORIES], "");
     server.harness.run_steps(2);

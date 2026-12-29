@@ -154,6 +154,8 @@ pub struct Session {
     /// The memories and instructions, and those that could not be saved
     /// (`memory.rs`).
     pub personalization: crate::memory::Personalization,
+    /// The memories, on a server that keeps them itself.
+    pub remembered: crate::remembered::Remembered,
     /// The removal of a project that its sheet asks about (`remove_project_view`).
     pub removal: Option<Value>,
     /// The agents whose usage access is being saved (`usage_access.rs`), each
@@ -228,6 +230,7 @@ impl Session {
             unsent: HashMap::new(),
             asks: Default::default(),
             personalization: Default::default(),
+            remembered: Default::default(),
             removal: None,
             usage_answers: HashMap::new(),
             tasks: None,
@@ -614,6 +617,7 @@ impl Session {
             );
         }
         crate::memory::lost(self);
+        crate::remembered::lost(self);
         crate::alerts::lost(self);
         crate::library::lost(self);
         crate::library_made::lost(self);
@@ -706,6 +710,7 @@ impl Session {
                         });
                     }
                     crate::library::connected(self);
+                    crate::remembered::connected(self);
                     crate::library_made::connected(self);
                     self.open_last_place();
                     crate::alerts::connected(self);
@@ -1338,6 +1343,7 @@ impl Session {
         self.pending.remove(&key);
         if self.older_answered(&key, &result)
             || crate::memory::answered(self, &key, &result)
+            || crate::remembered::answered(self, &key, &result)
             || crate::library::answered(self, &key, &result)
         {
             return;
