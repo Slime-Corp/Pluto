@@ -22,8 +22,8 @@ session](../bot-missions.md#bt3-in-sessions).
   what the pages hold has moved from one to another by then.
 - **It reads all five pages when it has not for a day**: not every list is in the order of dates.
 - **The page of each item that may suit is opened** (owner, 2026-12-29), not of every one.
-- **A site that fails is asked less and less often**, once a day at least; one that asks to wait is left alone by all that
-  the Bot does. A list that says it has no result is looked at as often as before: what it has next is not to come late.
+- **A site that fails at the first page is asked less and less often**, once a day at least; one that asks to wait is left
+  alone by all that the Bot does. A list that says it has no result is looked at as often as before: what it has next is not to come late.
 - **A site that refuses a plain reader is said to refuse it.** Nothing is done to pass for a person.
 - **The server tells the items apart, without a model**: by the list that the page publishes for machines, whose cards
   give the words when it shows them, else by what repeats in it. Refused: a model that cuts the page, at a call a look.

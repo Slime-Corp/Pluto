@@ -376,7 +376,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   others take their place, and the owner's plugins see it, as they do of any reading.
 - The turns of a mission ([session 4 of BT3](bot-missions.md#bt3-in-sessions)), run for days on a made-up list, a clock that is moved and
   a model that judges by a rule: never on a real list, nor for a day of real time. An item for which the model is always too slow, or its
-  provider always fails, and that waits alone, is asked of again every three hours, eight readings a day, until another item is answered. After an outage, up to
+  provider always fails, and that waits alone, is asked of again every three hours, eight readings a day, until another item is answered; the new ones that come in one of these pauses wait for its end. What moves on the page of an item
+  and not in its card, such as its charges, is never seen: the page is not opened again. After an outage, up to
   ten of the items that waited are judged one by one, which costs as many readings. A call that a stop of the server cut is made again and counts
   twice. When the disk refuses the file of one mission, its turns fail every fifteen minutes, and the server's log alone says why.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
