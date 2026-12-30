@@ -73,8 +73,22 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
    which offers the quiet hours of 23:00 to 08:00 and chooses no model. How: [its face](rules/the-bots-face.md).
    Drawn and left for uwui: the wink under the pointer, the look that follows what is typed, the face behind the composer.
 7. **The phone: under way.** The conversation, what it follows, its settings, a page shared to it, its notices as alerts.
-   Its thread raises no alert until then: an answer typed under one reaches the thread by a way of its own, which must first
-   ask `BotConversation.beforeMessage`, as a message from a client does.
+   Done when, on an emulator, with a disposable server, a fake model and a push service of the bench's own:
+   - with the app stopped, a page that changed, a reminder, an idea and what the Bot asks each ring once, under its name.
+     Nothing rings for what was read before the alert left, for what the quiet hours keep, nor twice for a thread that rings
+     by itself. The locked screen says nothing of what;
+   - what it asks can be refused from the notification, and agreed to in the app alone. Answered elsewhere, the
+     notification goes;
+   - an answer typed under a message that it wrote asks `BotConversation.beforeMessage` first, as a message from a client does: a
+     pause refuses it in the Bot's words, and a new session begins when one is due;
+   - the menu has the Bot, under its name, with what is not read. Its page has what it said and asks, what it follows and its
+     journal. A follow is added, edited, looked at and removed there, and the Bot paused. A yes is taken only 0.6 seconds after
+     what it is for is on the screen, whole;
+   - its conversation opens as a thread does. A message that it wrote by itself says why, and takes "Fewer like this";
+   - its name, its colour, its quiet hours, the projects entrusted to it, its model with who pays, when it writes first and its
+     limit are set there, and only what changed is sent. A Bot never used begins with the first meeting;
+   - a page shared to Pluto from another application opens the form with its address and its title, and is followed once saved;
+   - an older server shows no Bot. Without a connection, what it last said can be read, and nothing can be sent.
 
 ## Later
 
