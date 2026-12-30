@@ -224,4 +224,11 @@ fn the_search_is_counted_and_tried() {
     client.click("Try it");
     client.answer(TRY_ROW, Err("Brave Search refused the key.".into()));
     client.assert_shows("Brave Search refused the key.");
+
+    client.click("Try it");
+    let settings = &mut client.harness.state_mut().state.config["settings"]["chatTools"];
+    settings["searchEngine"] = json!("tavily");
+    settings["tavilyApiKey"] = json!(REDACTED);
+    client.answer(TRY_ROW, Ok(json!({"results": 3, "use": used(314)})));
+    client.assert_shows("Brave Search answers: your key works.");
 }

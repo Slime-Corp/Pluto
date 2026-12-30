@@ -25,7 +25,7 @@ One line under a finished answer says what it used, made and kept; opened, it gi
   page, and what is left to do: a page to look at again, or to let be opened.
 - **What it used is there only for who asked to see it** (owner, 2026-12-29): a setting, off at first since most people do not want
   it. Its tokens, and what they would cost at the model's list prices whatever the owner's plan. Nothing is guessed: *unknown*
-  where the provider does not tell or the model has no known price, *at least* where a part was not counted. Refused: what is left
+  where the provider does not tell or the model has no known price, *at least* where a part was not counted or has no price. Refused: what is left
   of a plan as an exact share, which no provider gives. The server is asked once for each answer that ends, for the chats in sight.
 - **Only the last answer of a run has it, in a chat.** A thread of code has its own tools on screen.
 - **What it changed in the memory is undone there**, by the memory's own undo ([the memory](memory.md)); a memory is corrected or

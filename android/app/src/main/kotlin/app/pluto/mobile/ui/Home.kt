@@ -153,6 +153,10 @@ fun Home() {
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                // First: the row is wider than the screen, and nothing else serves before this.
+                if (chat && noAgent) {
+                    Chip("bot", "No agent can answer yet", sub = "Set up") { nav.openPage(Page.ChatSetup) }
+                }
                 if (chat) {
                     home.chatProject?.let { Chip("x", it, sub = "In", on = true) { core.newChatIn(null) } }
                     if (!home.temporary) {
@@ -168,9 +172,7 @@ fun Home() {
                 home.latest?.let { latest ->
                     Chip("corner", short(latest.title), sub = "Continue") { nav.openThread(latest.id) }
                 }
-                if (chat && noAgent) {
-                    Chip("bot", "No agent can answer yet", sub = "Set up") { nav.openPage(Page.ChatSetup) }
-                } else if (chat && model.texts["chat"].isNullOrEmpty()) {
+                if (chat && !noAgent && model.texts["chat"].isNullOrEmpty()) {
                     for (template in templates) {
                         Chip(template.icon, template.name) { model.type("chat", template.text) }
                     }

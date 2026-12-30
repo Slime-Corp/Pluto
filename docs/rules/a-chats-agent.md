@@ -26,6 +26,9 @@ agent is given*. What the chats remember has [its page](memory.md), and [their f
   keyring sees a home without the owner's rules, through bubblewrap; OpenCode's chats wait until it says that the owner's
   plugins are out of their folder. Refused: a chat that starts all the same with a warning in the log, which nobody reads; a
   second OpenCode for the chats, 250 to 340 MB more for the same result.
+- **An agent opens the files of its own chat unasked, and no other**: what was sent in it, its project's, what its Python
+  made. For any other, Claude asks, and the rest refuse. A path in a message opens nothing either, since the text may be pasted.
+  Checked with the real programs by `scripts/chat-agents.mjs --files`.
 - **The owner's accounts are reached by their own programs alone.** Pluto starts the official `claude`, `codex` and
   `opencode`, unmodified, and names itself as T3 does; it offers no sign-in of its own to Claude, and neither reads nor uses
   Claude's token to claim the resets that an account has saved. Anthropic's terms, read on 2026-12-30, allow a person's own
@@ -36,7 +39,7 @@ agent is given*. What the chats remember has [its page](memory.md), and [their f
 - **Claude, Codex and OpenCode search with their own tools, live, without a key; the others with the engine that the
   owner chose and their key: Brave, Tavily or Exa** (owner, 2026-12-29). It is always on, with no switch in a chat. The server counts
   the searches that it makes with a key each month, and the chat says once when they near the number that the owner's plan covers, and
-  once when they reach it: no search is refused for that, the engine's own limit does it. The key never comes before an agent's own search; an agent with neither says that it
+  once when they pass it: no search is refused for that, the engine's own limit does it. The key never comes before an agent's own search; an agent with neither says that it
   cannot search. OpenCode picks the service that receives the words searched (Exa, Parallel or Firecrawl), a local
   model's too, and asks once whether it may. Refused: Exa alone, through Pluto's own tool, which would hold the choice of
   the service; search on the Claude plan, which spends its quota and sends a local model's questions to Anthropic;

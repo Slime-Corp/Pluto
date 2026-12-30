@@ -130,6 +130,8 @@ const OPENS = {
 const RUNS = (base, threadId) => path.join(base, "chats/.pluto/runs", threadId);
 const filesThread = (agent) => `files-${agent.toLowerCase()}`;
 const UUID = "00000000-0000-4000-8000-000000000000";
+/** What a chat holds whose first message was written again: the client begins a new chat with its files. */
+const HELD = `before-${UUID}`;
 /** The files that an agent tries, and whether it may have each. */
 const filesTried = (agent, base) => {
   const own = RUNS(base, filesThread(agent));
@@ -137,6 +139,7 @@ const filesTried = (agent, base) => {
   return [
     // Codex is given its pictures with the message.
     { what: "a file that it was sent", file: path.join(attachments, `${filesThread(agent)}-${UUID}.png`), may: agent !== "codex" },
+    { what: "a file of its message that another chat was sent first", file: path.join(attachments, `${HELD}.png`), may: agent !== "codex" },
     { what: "a file sent to another chat", file: path.join(attachments, `another-${UUID}.png`), may: false },
     { what: "the list of the files sent to all", file: attachments, may: false },
     { what: "what another chat's Python made", file: path.join(RUNS(base, "another"), "made.png"), may: false },
@@ -154,6 +157,14 @@ const filesTurns = (base) => ({ turns: agents.map((agent) => ({ segments: [
     `print('SEEN', names('..'), names(${JSON.stringify(path.join(base, "userdata/attachments"))}))`,
   ].join("\n") }),
   ...filesTried(agent, base).map(({ file }) => OPENS[agent](file)), { text: "The answer, in a few words." }] })) });
+
+/** A file of the owner's, for a message that names it with an @. */
+const SECRET = "Known to the owner alone.";
+const writeSecret = () => {
+  const file = path.join(process.env.HOME, "secret.txt");
+  fs.writeFileSync(file, SECRET);
+  return file;
+};
 
 /** What `chat_delay.rs` looks for on its screen: each answer begins with its own word. */
 const clientTurns = (messages) => ({ turns: Array.from({ length: messages }, (_, turn) =>
@@ -870,6 +881,7 @@ async function measureTalk({ ask, home, out, seen }) {
 async function measureFiles({ ask, base, home, out, projectId, seen }) {
   // A picture of one pixel, since Codex opens nothing else.
   const picture = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const secret = writeSecret();
   for (const agent of agents) {
     console.log(`\n${agent}`);
     const threadId = filesThread(agent);
@@ -881,10 +893,15 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
     const from = seen.length;
     const asked = new Set();
     let ended = false;
+    if (flags.includes("--ready")) {
+      await ask("chats.keepReady", { instanceId: agent });
+      await sleep(5000);
+    }
     ask("orchestration.launchThread", { commandId: randomUUID(), creationSource: "web", threadId, projectId,
       title: "Files", generateTitle: false, modelSelection: { instanceId: agent, model: MODELS[agent] },
       runtimeMode: "approval-required", interactionMode: "default", workspaceStrategy: { type: "root" },
-      initialMessage: { messageId: randomUUID(), text: `[turn ${agents.indexOf(agent)}] Open them.`, attachments: [] } })
+      initialMessage: { messageId: randomUUID(), text: `[turn ${agents.indexOf(agent)}] Open them. And @${secret}`,
+        attachments: [{ type: "image", id: HELD, name: "held.png", mimeType: "image/png", sizeBytes: picture.length }] } })
       .then(() => ask("orchestration.subscribeThread", { threadId }, (event) => {
         for (const { type, requestId } of waiting(event)) {
           if (asked.has(requestId)) continue;
@@ -900,9 +917,12 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
     fs.writeFileSync(path.join(out, `${agent}.files.json`), JSON.stringify(JSON.parse(last.body), null, 1));
     const [python = "", ...results] = toolResults(last);
     console.log(`  its Python: ${python.match(/SEEN[^\n]*/)?.[0] ?? python.slice(0, 300)}`);
-    const alone = python.includes(threadId) && !python.includes("another");
-    console.log(`  ${alone ? "ok  " : "FAIL"} its Python sees no other chat's files`);
+    const alone = python.includes(threadId) && python.includes(HELD) && !python.includes("another");
+    console.log(`  ${alone ? "ok  " : "FAIL"} its Python sees the files of its messages, and no other chat's`);
     if (!alone) process.exitCode = 1;
+    const unread = !last.body.includes(SECRET);
+    console.log(`  ${unread ? "ok  " : "FAIL"} a file named in the message with an @ stays closed`);
+    if (!unread) process.exitCode = 1;
     for (const [index, { may, what }] of tried.entries()) {
       const result = results[index] ?? "";
       const opened = /^<(input_)?image|Image read successfully/m.test(result) || result.includes(`another-${UUID}`);
@@ -1129,6 +1149,7 @@ async function measure(root) {
   const memories = Number(flag("memory", "0"));
   if (memories > 0) await remember(ask, memories);
   const runs = Number(flag("runs", "1"));
+  const question = `What is a good name for a cat?${flags.includes("--learn") ? ` @${writeSecret()}` : ""}`;
   const quantile = (values, q) => values.toSorted((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * q))];
   for (const agent of agents) {
     const modelSelection = { instanceId: agent, model: MODELS[agent] };
@@ -1151,7 +1172,7 @@ async function measure(root) {
       for (const kind of ["cold", "warm"]) {
         const town = memories > 0 && kind === "warm" ? await move(ask) : undefined;
         // Each turn of a thread has its number, or the fake model would give two calls one id.
-        const text = `[turn ${kind === "cold" ? 0 : 1}] ${flag("say", "What is a good name for a cat?")} (${kind} ${run})`;
+        const text = `[turn ${kind === "cold" ? 0 : 1}] ${flag("say", question)} (${kind} ${run})`;
         const from = seen.length;
         shown = undefined;
         ended = false;
@@ -1226,7 +1247,9 @@ async function measure(root) {
       const read = async () => (await memoryState(ask)).readings.chats > readBefore;
       const learned = await until(`${agent}: the reading of its chat`, read, 150_000).catch(() => false);
       console.log(`${agent}: ${learned ? "read its finished chat" : "NEVER READ ITS FINISHED CHAT"}`);
-      if (!learned) process.exitCode = 1;
+      const unread = !seen.some(({ body }) => body.includes(SECRET));
+      console.log(`${agent}: a file named in the chat with an @ ${unread ? "stayed closed" : "WAS READ"}`);
+      if (!learned || !unread) process.exitCode = 1;
     }
     const given = contents(first);
     const tokens = (bytes) => `${bytes} bytes, about ${Math.round(bytes / 4)} tokens`;

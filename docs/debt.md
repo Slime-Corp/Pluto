@@ -433,6 +433,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
     its short list, and keep their own tools and rules beside them: they read any file that their program lets them;
   - on the phone, a new chat's agent is not asked to be ready before its first message; an old chat's is;
+  - the page that sets the agents up says *Ready* of an agent whose chats refuse to start, for the two reasons above: the refusal
+    is in the first answer, with its cause, as the page only knows what the server's check of the program says;
+  - a Claude Code older than 2.1.299 opens with no question a file that a message names with an `@`;
   - an agent cannot be installed nor signed in to from the phone, which says where it stands and sends the owner to the computer.
 - **A deleted chat leaves the files that its Python made**, in `.pluto/runs/<thread>` of the chats' folder, a temporary chat's too.
   No other chat reads them, but they stay on the disk. The Library may still show some, so what goes with a chat is the owner's to decide.

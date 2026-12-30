@@ -7,7 +7,7 @@
 use pluto_core::chat_setup::{self, FIRST_MESSAGE, State};
 use pluto_core::chat_templates::TEMPLATES;
 use pluto_core::chat_tools::{
-    self, ASKS_BEFORE_RESEARCH, CONNECTORS, ChatTools, ENGINE, ENGINES, MONTHLY_SEARCHES,
+    self, ASKS_BEFORE_RESEARCH, CONNECTORS, ChatTools, ENGINE, ENGINES, Engine, MONTHLY_SEARCHES,
     MOST_SEARCHES, SEARCH_USE, SERVERS, SHOWS_USAGE, TRY_SEARCH,
 };
 use pluto_core::chat_usage;
@@ -30,7 +30,8 @@ pub struct ChatSetup {
     checking: bool,
     /// The month's count of each engine, as the server last told it.
     searches: Value,
-    trying: bool,
+    /// The engine being tried, which the owner may change before it answers.
+    trying: Option<&'static Engine>,
     /// What the last try of the search came to.
     tried: Option<String>,
 }
@@ -82,10 +83,9 @@ pub fn answered(session: &mut Session, key: &str, result: &Result<Value, String>
         // The count is left out while it is not known.
         SEARCH_USE => session.setup.searches = result.clone().unwrap_or_default(),
         TRY_SEARCH => {
-            let engine = tools(session).map_or(&ENGINES[0], |tools| tools.engine);
-            let told = chat_tools::try_told(engine, result);
-            session.setup.trying = false;
-            session.setup.tried = Some(told.unwrap_or_else(|why| sentence(&why)));
+            let told = session.setup.trying.take();
+            let told = told.map(|engine| chat_tools::try_told(engine, result));
+            session.setup.tried = told.map(|told| told.unwrap_or_else(|why| sentence(&why)));
             if let Ok(answer) = result {
                 session.setup.searches = answer["use"].clone();
             }
@@ -99,7 +99,7 @@ pub fn answered(session: &mut Session, key: &str, result: &Result<Value, String>
 pub fn lost(session: &mut Session) {
     session.setup.usage.lose();
     session.setup.checking = false;
-    session.setup.trying = false;
+    session.setup.trying = None;
 }
 
 /// What an agent lacks to answer a chat.
@@ -191,7 +191,7 @@ fn tools_view(session: &Session, tools: ChatTools) -> ChatToolsView {
             has_key: tools.has_search_key,
             keys_page: engine.keys_page.into(),
             used: chat_tools::searches_told(engine, &setup.searches),
-            trying: setup.trying,
+            trying: setup.trying.is_some(),
             tried: setup.tried.clone(),
         },
         choices: tools.choices.map(|choices| ChatChoices {
@@ -295,10 +295,13 @@ impl Core {
     pub fn try_chat_search(&self) {
         self.update(|app, _| {
             let session = &mut app.session;
-            if !std::mem::replace(&mut session.setup.trying, true) {
+            if session.setup.trying.is_none() {
                 session.setup.tried = None;
+                session.setup.trying = tools(session).map(|tools| tools.engine);
                 session.request(TRY_SEARCH, TRY_SEARCH, json!({}));
-                session.setup.trying = session.net.online();
+                if !session.net.online() {
+                    session.setup.trying = None;
+                }
             }
         });
     }

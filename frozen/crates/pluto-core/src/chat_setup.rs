@@ -18,6 +18,7 @@ pub struct Agent {
     pub state: State,
     /// "Ready · version 2.1.88 · signed in as Claude Max".
     pub told: String,
+    has_models: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,11 +43,15 @@ pub fn agents(providers: &[Value]) -> Vec<Agent> {
     agents
 }
 
-/// Whether nothing can answer a chat, once the server looked at every agent.
+/// Whether nothing can answer a chat, once the server looked at every agent. One whose check failed
+/// or took too long may answer all the same, as long as it has a model.
 pub fn has_none(providers: &[Value]) -> bool {
-    let agents = agents(providers);
-    let waits = |agent: &Agent| matches!(agent.state, State::Ready | State::Checking);
-    !providers.is_empty() && !agents.iter().any(waits)
+    let may_answer = |agent: &Agent| match agent.state {
+        State::Checking => true,
+        State::Ready | State::Failing => agent.has_models,
+        State::Missing | State::SignedOut => false,
+    };
+    !providers.is_empty() && !agents(providers).iter().any(may_answer)
 }
 
 fn agent(provider: &Value) -> Option<Agent> {
@@ -61,11 +66,30 @@ fn agent(provider: &Value) -> Option<Agent> {
         name,
         state,
         told,
+        has_models: has_models(provider),
     })
+}
+
+fn has_models(provider: &Value) -> bool {
+    let models = provider["models"].as_array();
+    models.is_some_and(|models| !models.is_empty())
+}
+
+/// What the server says of every agent as it starts, before it looks. One of the ACP registry that
+/// is not installed says the same.
+fn is_unchecked(provider: &Value) -> bool {
+    provider["installed"] == false
+        && provider["status"] == "warning"
+        && provider["auth"]["status"] == "unknown"
+        && provider["driver"] != "acpRegistry"
 }
 
 fn told(provider: &Value) -> (State, String) {
     let auth = &provider["auth"];
+    let checking = (State::Checking, "Looking for it\u{2026}".into());
+    if is_unchecked(provider) {
+        return checking;
+    }
     let why = |without: &str| words(&provider["message"]).unwrap_or(without).to_owned();
     if provider["installed"] == false {
         let missing = "Its program is not on this computer yet.";
@@ -77,11 +101,19 @@ fn told(provider: &Value) -> (State, String) {
     match provider["status"].as_str() {
         Some("ready") => {}
         Some("warning" | "error") => return (State::Failing, why("It does not answer.")),
-        _ => return (State::Checking, "Looking for it\u{2026}".into()),
+        _ => return checking,
+    }
+    if !has_models(provider) {
+        return (State::Failing, why("It offers no model to answer with."));
     }
     let version = words(&provider["version"]).map(|version| format!("version {version}"));
     let account = words(&auth["label"]).map(|account| format!("signed in with {account}"));
-    let parts = [Some("Ready".to_owned()), version, account];
+    // Some agents say that they are signed out with their first answer only.
+    let ready = match auth["status"].as_str() {
+        Some("authenticated") => "Ready",
+        _ => "Installed, its sign-in cannot be checked: try it",
+    };
+    let parts = [Some(ready.to_owned()), version, account];
     let parts: Vec<String> = parts.into_iter().flatten().collect();
     (State::Ready, parts.join(" \u{b7} "))
 }
@@ -101,7 +133,7 @@ mod tests {
 
     fn provider(id: &str, status: &str, more: Value) -> Value {
         let mut provider = json!({"instanceId": id, "driver": id, "enabled": true,
-            "installed": true, "status": status, "auth": {"status": "unknown"}, "models": []});
+            "installed": true, "status": status, "auth": {"status": "unknown"}, "models": [{"slug": "small"}]});
         for (key, value) in more.as_object().unwrap() {
             provider[key] = value.clone();
         }
@@ -118,8 +150,15 @@ mod tests {
                 json!({"auth": {"status": "unauthenticated"}}),
             ),
             provider("grok", "error", json!({"message": "It crashed."})),
-            provider("cursor", "off", json!({})),
+            provider("cursor", "warning", json!({"installed": false})),
+            provider(
+                "kilo",
+                "warning",
+                json!({"driver": "acpRegistry", "installed": false}),
+            ),
             provider("pi", "ready", json!({"enabled": false})),
+            provider("muse", "ready", json!({})),
+            provider("fx", "ready", json!({"models": []})),
             provider(
                 "claudeAgent",
                 "ready",
@@ -133,6 +172,11 @@ mod tests {
             .map(|agent| (agent.instance.as_str(), agent.state, agent.told.as_str()))
             .collect();
         let expected = [
+            (
+                "muse",
+                State::Ready,
+                "Installed, its sign-in cannot be checked: try it",
+            ),
             (
                 "claudeAgent",
                 State::Ready,
@@ -150,6 +194,12 @@ mod tests {
             ),
             ("grok", State::Failing, "It crashed."),
             ("cursor", State::Checking, "Looking for it\u{2026}"),
+            (
+                "kilo",
+                State::Missing,
+                "Its program is not on this computer yet.",
+            ),
+            ("fx", State::Failing, "It offers no model to answer with."),
         ];
         assert_eq!(told, expected);
         assert!(!has_none(&providers));
@@ -160,7 +210,12 @@ mod tests {
         let missing = provider("codex", "error", json!({"installed": false}));
         assert!(!has_none(&[]));
         assert!(has_none(std::slice::from_ref(&missing)));
-        let looking = provider("claudeAgent", "", json!({}));
-        assert!(!has_none(&[missing, looking]));
+        let with = |more: Value| [missing.clone(), more];
+        let looking = provider("claudeAgent", "warning", json!({"installed": false}));
+        assert!(!has_none(&with(looking)));
+        let too_long = json!({"message": "Timed out while running command."});
+        assert!(!has_none(&with(provider("claudeAgent", "error", too_long))));
+        let without = json!({"message": "Timed out.", "models": []});
+        assert!(has_none(&with(provider("claudeAgent", "error", without))));
     }
 }

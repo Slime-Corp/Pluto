@@ -28,7 +28,7 @@ pub struct Tokens {
     /// Those kept from the messages before included.
     pub input: u64,
     pub output: u64,
-    /// A part of the work was not told.
+    /// A part of the work was not told, or is not in the cost.
     pub is_partial: bool,
 }
 
@@ -80,7 +80,7 @@ impl Usage {
             None => "cost unknown".into(),
         };
         let part = match tokens.is_partial {
-            true => " \u{b7} a part of the work was not counted",
+            true => " \u{b7} a part of the work is not in this",
             false => "",
         };
         format!("{input} tokens read, {output} written \u{b7} {cost}{part}")
@@ -211,7 +211,7 @@ mod tests {
         let partial = usage(partial, Value::Null);
         assert_eq!(partial.label(), "At least 920 tokens");
         assert!(partial.told().contains("cost unknown"));
-        assert!(partial.told().contains("not counted"));
+        assert!(partial.told().contains("not in this"));
     }
 
     #[test]

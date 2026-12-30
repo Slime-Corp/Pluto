@@ -40,8 +40,8 @@ pub(crate) struct SearchSettings {
     asked: bool,
     /// The month's count of each engine, as the server last told it.
     used: Value,
-    /// The engine being tried.
-    trying: bool,
+    /// The engine being tried, which the owner may change before it answers.
+    trying: Option<&'static Engine>,
     /// What the last try came to.
     tried: Option<String>,
 }
@@ -171,7 +171,7 @@ impl App {
         if has_key {
             let about = known.tried.as_deref();
             let about = about.unwrap_or("Makes one search with your key.");
-            let label = if known.trying {
+            let label = if known.trying.is_some() {
                 "Trying\u{2026}"
             } else {
                 "Try it"
@@ -207,8 +207,10 @@ impl App {
                 self.save_server_setting(MONTHLY_SEARCHES, json!(searches));
             }
             (TRY_ROW, RowAction::Click) => {
+                let engine = engine();
                 let search = &mut self.chat_mode.search;
-                if !std::mem::replace(&mut search.trying, true) {
+                if search.trying.is_none() && engine.is_some() {
+                    search.trying = engine;
                     search.tried = None;
                     self.send_request(TRY_ROW.into(), TRY_SEARCH, json!({}));
                 }
@@ -272,14 +274,12 @@ impl App {
             // The count is left out while it is not known.
             SEARCH_USE => search.used = result.clone().unwrap_or_default(),
             TRY_ROW => {
-                search.trying = false;
                 if let Ok(answer) = result {
                     search.used = answer["use"].clone();
                 }
-                let tools = chat_tools::read(&self.state.config["settings"]);
-                let engine = tools.map_or(&ENGINES[0], |tools| tools.engine);
-                let told = chat_tools::try_told(engine, result);
-                self.chat_mode.search.tried = Some(told.unwrap_or_else(|why| why));
+                let told = search.trying.take();
+                let told = told.map(|engine| chat_tools::try_told(engine, result));
+                search.tried = told.map(|told| told.unwrap_or_else(|why| why));
             }
             _ => return false,
         }

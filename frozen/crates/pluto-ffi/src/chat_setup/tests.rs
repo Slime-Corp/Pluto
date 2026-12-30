@@ -121,6 +121,16 @@ fn the_search_is_tried_and_counted() {
     );
     let told = "5 searches with Tavily this month";
     assert_eq!(search.used.as_deref(), Some(told));
+
+    core.try_chat_search();
+    core.update(|app, _| {
+        let settings = &mut app.session.state.config["settings"]["chatTools"];
+        settings["searchEngine"] = json!("exa");
+    });
+    answers(&core, &server, TRY_SEARCH, Ok(json!({"results": 3})));
+    let tried = core.chat_setup().tools.unwrap().search.tried;
+    let told = "Tavily answers: your key works.";
+    assert_eq!(tried.as_deref(), Some(told), "the one that was tried");
 }
 
 #[test]
