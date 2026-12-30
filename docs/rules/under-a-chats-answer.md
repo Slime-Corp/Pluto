@@ -24,7 +24,8 @@ One line under a finished answer says what it used, made and kept; opened, it gi
 - **A document is told once, with the pages that were read**, how many from their pictures and how many could not be. Its pages come from the
   tool's own answer, never from what the agent asked for.
 - **A passage found in a document shows when the answer cites its page**, or all of them when it cites none: a search finds more than
-  what serves. Pressed, it opens [the picture of the page](a-chats-files.md).
+  what serves. Pressed, it opens [the picture of the page](a-chats-files.md),
+  or [the moment](a-chats-recordings.md) of a recording, whose minutes are told as pages are.
 - **The report of [a research](research.md) is there**, under the answer of its last run, with how many quotes have their words on their
   page, and what is left to do: a page to look at again, or to let be opened.
 - **What it used is there only for who asked to see it** (owner, 2026-12-29): a setting, off at first since most people do not want

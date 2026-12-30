@@ -490,7 +490,7 @@ memories included. Five tools show, the chat's own being behind `exec`.
 
 ## A chat's PDFs
 
-[CH7](chat-beyond.md#ch7--heavy-files-scanned-pdfs-audiovideo-and-local-search-2-to-3-sessions-both-clients), on 2026-12-30, on the owner's
+[CH7](chat-beyond.md#ch7--heavy-files-scanned-pdfs-audiovideo-and-local-search-done), on 2026-12-30, on the owner's
 desktop at work (a load of 10 to 30), Tesseract 5 with French and English, on made-up scans, noisy ones, of dense pages.
 
 | What | Figure |
@@ -506,10 +506,33 @@ desktop at work (a load of 10 to 30), Tesseract 5 with French and English, on ma
 | Another search in it | 4 to 9 ms |
 | The index of its 50 pages | 1 MiB |
 | Added to the server's package | 61 MB |
-| A chat's first message, both tools included: Claude Code, Codex, OpenCode | 4,689, 4,265 and 3,953 tokens |
+| A chat's first message, both tools included: Claude Code, Codex, OpenCode | 4,710, 4,286 and 3,974 tokens |
 
 How: `apps/server/scripts/measure-documents.ts` of the server, under `systemd-run`, two minutes; `scripts/chat-agents.mjs` for the last line,
 and with `--files` for a scan read and searched by each agent.
+
+## A chat's recordings
+
+[CH7](chat-beyond.md#ch7--heavy-files-scanned-pdfs-audiovideo-and-local-search-done), on 2026-12-30, on the owner's desktop (16 threads, 8 for the
+model), other sessions at work on it: a load of 10 to 25. Voices are synthetic, French and English, which read easier than people do.
+
+| What | Parakeet v3, 740 MB | Whisper Small, 270 MB |
+|---|---|---|
+| Words right, French and English in turn, 5 minutes | 716 of 811 | 176 of 444: it keeps to the language of the start |
+| Words right, one language | not measured apart | 127 of 147 in French, 124 of 127 in English |
+| Words right, under a loud noise | 403 of 444 | not measured |
+| A sentence's start against the real one, median | 0.21 s early | 0.61 s early |
+| Heard in one call of the tool, under 45 s | 19 to 27 minutes | about 4 minutes |
+
+| A recording of an hour, Parakeet v3, under a limit of 4 GiB without swap | Figure |
+|---|---|
+| Memory at most, the server's part included | 1,732 MiB, no swap |
+| Its length measured | 0.05 to 0.44 s |
+| 22 minutes of it at a load of 25 | 73 s |
+| Stopped after 12 s | 2 to 7 minutes kept, no process left |
+
+How: `apps/server/scripts/measure-recordings.ts` of the server, under `systemd-run`; `scripts/chat-agents.mjs --files` for a sound read and searched by
+each agent. **Not proved**: a real voice, a room, several people; the HP.
 
 ## The Library's images
 
