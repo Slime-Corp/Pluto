@@ -21,6 +21,15 @@ agent is given*. What the chats remember has [its page](memory.md); their images
   every chat, in Settings, Personalization. What is ticked asks before each call, the chat's own tools do not. Refused:
   none of the owner's tools ever, which gives up a mail or a calendar; all of them without the coding rules, which
   keeps every chat heavy.
+- **An agent whose own settings cannot be kept out starts no chat, and says why.** Codex signed in through the system's
+  keyring sees a home without the owner's rules, through bubblewrap; OpenCode's chats wait until it says that the owner's
+  plugins are out of their folder. Refused: a chat that starts all the same with a warning in the log, which nobody reads; a
+  second OpenCode for the chats, 250 to 340 MB more for the same result.
+- **The owner's accounts are reached by their own programs alone.** Pluto starts the official `claude`, `codex` and
+  `opencode`, unmodified, and names itself as T3 does; it offers no sign-in of its own to Claude, and neither reads nor uses
+  Claude's token to claim the resets that an account has saved. Anthropic's terms, read on 2026-12-30, allow a person's own
+  subscription in the unmodified program, and forbid another program to hold its credentials. Look at them again at each
+  update of the server.
 - **What an agent cannot do is written down and said in the chat** (owner). What falls short today is in the
   [debt](../debt.md#the-server).
 - **Claude, Codex and OpenCode search with their own tools, live, without a key; the others with Brave's search and the

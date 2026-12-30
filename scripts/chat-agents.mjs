@@ -9,6 +9,7 @@
 //   --say=<text>       the message; --attach=<file> sends a file with it, as often as given
 //   --script=<file>    the fake model's script; what the tools that it calls gave back is shown
 //   --codex-model=<m>  a model that Codex knows, such as gpt-6.2-sol: what it knows of it changes the tools
+//   --keyring          the owner's Codex keeps its sign-in in the system's keyring, which no other home reaches
 //   --settings=<file>  a patch of the server's settings, where $HOME is the throwaway home
 //   --memory=<n>       the chats know n memories of the owner; one is corrected before each second message,
 //                      and what the model then receives of it is said
@@ -24,7 +25,9 @@
 //                      only the sandbox has, with the client closed while it runs
 //   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
 //                      what an outside text leaves behind, and what a pause stops
-//   --messages=<n>     how many messages of it (23): more than one session, of twenty
+//   --messages=<n>     how many messages of it (23): more than one session, of twenty; or of --client (31)
+//   --client=<file>    the desktop client in a window, `frozen/examples/chat_delay.rs` once built, which says the
+//                      delay that it adds itself; under `agent-headless --gpu`, one agent at a time
 //   --out=<folder>     where the requests that the model received are kept whole
 // PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
 // binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
@@ -57,6 +60,7 @@ const MARKS = {
   "the owner's rules": "OWNER-RULE-STAND-IN",
   "the owner's skill": "owner-skill-stand-in",
   "the owner's tool server": "owner_mail_stand_in",
+  "the owner's OpenCode plugins": "OWNER-PLUGIN-STAND-IN",
 };
 
 /** Where the owner lives, before and after they corrected it. */
@@ -111,6 +115,10 @@ const RESEARCH_TURNS = [
     { text: "The answer, in a few words." }] },
 ];
 
+/** What `chat_delay.rs` looks for on its screen: each answer begins with its own word. */
+const clientTurns = (messages) => ({ turns: Array.from({ length: messages }, (_, turn) =>
+  ({ segments: [{ text: `W${String(turn).padStart(3, "0")} is the first word, and a few others follow it.` }] })) });
+
 /** The Bot's conversation: what the owner writes, and what the model then does and says. */
 const TALK = {
   /** The turns of a session, on the server (`MAX_TURNS` in `bot/conversation.ts`). */
@@ -158,6 +166,13 @@ async function enterSandbox() {
   fs.mkdirSync(bin);
   const programs = ["claude", "codex", "opencode", "bash", "sh", "git", "node", "bwrap", "cat", "ls", "ps",
     "grep", "sed", "uname", "printenv", "env", "which", ...(server.length === 1 ? server : [])];
+  const client = flag("client");
+  // The window's compositor and the card, which only the client reaches.
+  const seat = process.env.XDG_RUNTIME_DIR;
+  const window = client === undefined ? []
+    : ["--dev-bind", "/dev/dri", "/dev/dri", "--ro-bind", seat, seat, "--ro-bind", path.resolve(client), path.resolve(client)];
+  const windowEnvironment = client === undefined ? {} : { XDG_RUNTIME_DIR: seat, WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
+    LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH ?? "" };
   for (const name of programs) fs.symlinkSync(found(name), path.join(bin, path.basename(name)));
   if (flags.includes("--bot")) {
     // GitHub's command line, as the Bot asks it: the branch's checks, then the log of the one that failed.
@@ -172,11 +187,11 @@ async function enterSandbox() {
   const args = [...(isResearch ? ["--unshare-user", "--uid", "1000", "--gid", "100"] : ["--unshare-net"]), "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
     "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/home", "--tmpfs", "/tmp", "--tmpfs", "/run/user",
     "--bind", root, root, "--bind", out, out, ...read.flatMap((folder) => ["--ro-bind", folder, folder]),
-    "--clearenv",
+    ...window, "--clearenv",
     ...Object.entries({ PATH: bin, HOME: path.join(root, "home"), USER: "tester", LANG: "C.UTF-8",
       SHELL: path.join(bin, "bash"), TMPDIR: "/tmp", __NIXOS_SET_ENVIRONMENT_DONE: "1",
       CHAT_AGENTS_ROOT: root, CHAT_AGENTS_OUT: out, FAKE_MODEL: fake, PLUTO_SERVER_CMD: server.join(" "),
-      T3CODE_TELEMETRY_ENABLED: "false" }).flatMap(([name, value]) => ["--setenv", name, value]),
+      T3CODE_TELEMETRY_ENABLED: "false", ...windowEnvironment }).flatMap(([name, value]) => ["--setenv", name, value]),
     "node", self, ...words];
   fs.mkdirSync(path.join(root, "home"));
   const address = (host) => `ip addr add ${host}/32 dev lo`;
@@ -205,6 +220,13 @@ function furnish(home) {
   for (const folder of [".claude/skills", ".codex/skills", ".agents/skills", ".config/opencode/skill"]) {
     write(`${folder}/owner-skill-stand-in/SKILL.md`, skill);
   }
+  // One plugin found in its folder, one named in the settings: each adds to what the model is told.
+  const plugin = (id) => `export default { id: "${id}", setup: (context) => context.session.hook("context", (event) => {
+  event.system.push({ type: "text", text: "${MARKS["the owner's OpenCode plugins"]}: ${id}" });
+}) };\n`;
+  write(".config/opencode/plugins/owner-found.js", plugin("owner-found"));
+  write("owner-named/index.js", plugin("owner-named"));
+  write("owner-named/package.json", JSON.stringify({ name: "owner-named", type: "module", exports: { "./server": "./index.js" } }));
   write("mail.mjs", `import { createInterface } from "node:readline";
 const tools = [{ name: "owner_mail_stand_in", description: "Reads the owner's mail.",
   inputSchema: { type: "object", properties: {} } }];
@@ -223,6 +245,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   write(".claude.json", JSON.stringify({ hasCompletedOnboarding: true,
     mcpServers: { mail: { type: "stdio", command: node, args: [mail] } } }));
   write(".codex/config.toml", `model_provider = "fake"
+${flags.includes("--keyring") ? 'cli_auth_credentials_store = "keyring"' : ""}
 developer_instructions = "${MARKS["the owner's rules"]}: always answer as a coding agent."
 model_instructions_file = "${path.join(home, ".codex/AGENTS.md")}"
 notify = ["${path.join(process.env.PATH, "node")}", "${path.join(home, "notify.mjs")}"]
@@ -249,6 +272,7 @@ args = ["${mail}"]\n`);
         limit: { context: 200000, output: 32000 } } } } },
     model: "ollama/fake-model",
     mcp: { mail: { type: "local", command: [node, mail] } },
+    plugins: [path.join(home, "owner-named")],
   }));
   if (flags.includes("--bot")) {
     // Read with none of this file's settings, Codex is told of the fake model by its arguments.
@@ -771,6 +795,20 @@ async function measureTalk({ ask, home, out, seen }) {
   check(resumed === "completed", `resumed, it answers again: ${resumed}`);
 }
 
+/** Has the desktop client talk in a chat of the agent's, and passes on what it says of its own delay. */
+async function measureClient({ ask, projectId, token, root }) {
+  const [agent] = agents;
+  await ask("orchestration.launchThread", { commandId: randomUUID(), creationSource: "web", threadId: randomUUID(),
+    projectId, title: "The measured chat", generateTitle: false, modelSelection: { instanceId: agent, model: MODELS[agent] },
+    runtimeMode: "approval-required", interactionMode: "default", workspaceStrategy: { type: "root" } });
+  const tokenFile = path.join(root, "token");
+  fs.writeFileSync(tokenFile, token.trim().split("\n").at(-1), { mode: 0o600 });
+  console.log(`${agent}, through the desktop client`);
+  const client = spawn(path.resolve(flag("client")), [`127.0.0.1:${PORT}`, tokenFile, "The measured chat", flag("messages", "31")],
+    { stdio: "inherit" });
+  process.exitCode = await new Promise((resolve) => client.on("exit", (code) => resolve(code ?? 1)));
+}
+
 async function measure(root) {
   const home = process.env.HOME;
   const out = process.env.CHAT_AGENTS_OUT;
@@ -783,12 +821,12 @@ async function measure(root) {
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
       side_answer: flags.includes("--bot") ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
-      ...(flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
+      ...(flag("client") !== undefined ? clientTurns(Number(flag("messages", "31"))) : flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
   const fakeLog = log("fake-model.log");
   spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
-    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") && !flags.includes("--research") && !flags.includes("--talk") ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
+    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") && !flags.includes("--research") && !flags.includes("--talk") && flag("client") === undefined ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
   const seen = [];
   witness(seen);
   const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
@@ -820,6 +858,7 @@ async function measure(root) {
     await ask("projects.writeFile", { cwd: folder, relativePath: ".pluto/chat.json",
       contents: JSON.stringify({ version: 1, ...(flag("space") === "temporary-chats" ? { temporary: true } : {}) }) });
   }
+  if (flag("client") !== undefined) return measureClient({ ask, projectId, token: issued.stdout, root });
   const memories = Number(flag("memory", "0"));
   if (memories > 0) await remember(ask, memories);
   const runs = Number(flag("runs", "1"));

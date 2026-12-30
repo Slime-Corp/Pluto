@@ -481,7 +481,8 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
   scripts that check the repository have their own tests, `scripts/test_*.py`.
 - `frozen/examples/bench.rs` measures the cost of each frame against a server, the 5,000-message
   thread and 15 replayed streams among its scenarios; `frozen/examples/live.rs` runs the client in
-  a real window for the start and the rest; `frozen/examples/probe.rs` prints what a server sends
+  a real window for the start and the rest; `frozen/examples/chat_delay.rs` measures there what the
+  client adds to a chat, on the fake model; `frozen/examples/probe.rs` prints what a server sends
   at connection. The examples drive `App` through a few public methods marked for benches
   (`open_thread_titled`, `load_earlier_turns`, `load_offline_shell` and their kin, in
   `frozen/src/app.rs`); the client itself never calls them.

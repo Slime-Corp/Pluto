@@ -393,14 +393,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 
 ## The server
 
-- The fork claims Claude's banked resets by reading the OAuth token and account file Claude Code
-  stores, under Claude Code's own user agent (`apps/server/src/provider/claudeResetCredits.ts`),
-  and its Antigravity probe reads that CLI's client secret and refresh token, mints tokens at
-  Google and calls Google's internal API as the client (`antigravityUsageLimits.ts`). Both break
-  the rule on other programs' credentials, and the providers' terms forbid such intermediation
-  ([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)): the risk is the owner's accounts. Kept by the
-  owner's decision of 2026-11-18; the Rust server ports neither
-  ([ADR-0022](adr/0022-the-triage-row-by-row.md)).
+- The server asks a usage source that the owner added, CLIProxyAPI, under Claude Code's or Grok's own user agent
+  (`apps/server/src/usage/cliproxyApi.ts`), and reads the usage of an OpenCode Go plan with the key that OpenCode keeps, once
+  the owner allowed that agent's usage to be read. T3's code, left as it is.
 - With the MCP gateway on, a tool server ticked for chats but switched off for the other threads is refused to the chats:
   the gateway admits only what the other threads have (`gatewayStillAllows`, in `apps/server/src/mcp/mcpGatewayPolicy.ts`),
   where the chats' list takes it whatever that switch (`chatAgentTools`). Read in the code on 2026-12-29, not run. Until it
@@ -415,12 +410,13 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - What a chat's agent still cannot do, or still carries ([the rules](rules/a-chats-agent.md)):
   - a scanned PDF is read by Claude alone: Codex, and a model of OpenCode that takes no PDF, read its text
     through Python (`pypdf`), which finds none in an image and loses the columns of some tables;
-  - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and beside
-    the images that it draws; so does an OpenCode that the server did not start itself. An app of the
-    account that the owner set to run without a question in Codex does so in its chats too;
+  - Codex signed in through the system's keyring runs in chats through bubblewrap, which hides the owner's settings from it:
+    without bubblewrap it starts no chat, and says why. An app of the account that the owner set to run without a question
+    in Codex does so in its chats too;
+  - an OpenCode that the server did not start itself keeps the owner's `AGENTS.md` and plugins in its chats;
   - Codex summarises a chat that grew long with the owner's own prompt for it, if its settings hold one;
-  - a plugin that the owner installed in OpenCode runs in its chats too, since one OpenCode serves code
-    and chats. One apart for the chats would settle it, for 250 to 340 MB more;
+  - OpenCode's chats run none of the owner's plugins, nor have the models that only a plugin brings. A plugin named in
+    `OPENCODE_CONFIG_CONTENT` cannot be turned off for chats alone: they refuse to start, and name it;
   - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
     its short list, and keep their own tools and rules beside them;
   - on the phone, what chats may use cannot be set, and a new chat's agent is not asked to be ready
