@@ -17,6 +17,7 @@ mod asks;
 mod attachments;
 mod badge;
 mod catalog;
+mod chat_setup;
 mod chat_spaces;
 mod compose;
 mod icons;

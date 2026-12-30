@@ -97,6 +97,7 @@ pub struct SettingSheetView {
 pub fn choice_title(key: &str) -> &'static str {
     match key {
         "chatModel" => "Default chat model",
+        "searchEngine" => "Search engine",
         "codeModel" => "Default model for new threads",
         "codeAccess" => "Permissions",
         "workspace" => "Workspace",
@@ -221,6 +222,16 @@ fn sheet_view(session: &Session, key: &str) -> SettingSheetView {
             let current = code_model(session).unwrap_or_default();
             view.providers = models(session, &current);
         }
+        "searchEngine" => {
+            let engines = crate::chat_setup::engines(session).into_iter();
+            let choices = engines.map(|(id, name, checked)| SettingChoice {
+                value: id.into(),
+                label: name.into(),
+                detail: String::new(),
+                checked,
+            });
+            view.choices = choices.collect();
+        }
         "codeAccess" => {
             let current = setting(session, "defaultRuntimeMode", "full-access");
             view.choices = catalog::ACCESS
@@ -268,6 +279,7 @@ fn sheet_view(session: &Session, key: &str) -> SettingSheetView {
 fn pick(app: &mut App, key: &str, value: &str) {
     let session = &mut app.session;
     match key {
+        "searchEngine" => crate::chat_setup::choose_engine(session, value),
         "codeAccess" => session.update_setting("defaultRuntimeMode", json!(value)),
         "workspace" => session.update_setting("defaultThreadEnvMode", json!(value)),
         "streaming" => session.update_setting("responseStreamingMode", json!(value)),

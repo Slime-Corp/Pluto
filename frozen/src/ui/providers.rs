@@ -854,15 +854,8 @@ impl App {
             Vec2::new((label_width + 30.0).round(), 24.0),
         );
         let icon = Some(("refresh-cw", 14.0));
-        if ghost_button(ui, refresh, "refresh-providers", icon, &label)
-            && !self.providers_refreshing
-        {
-            self.providers_refreshing = true;
-            self.send_request(
-                "providers-refresh".into(),
-                "server.refreshProviders",
-                json!({}),
-            );
+        if ghost_button(ui, refresh, "refresh-providers", icon, &label) {
+            self.check_providers_again();
         }
 
         let row = rows

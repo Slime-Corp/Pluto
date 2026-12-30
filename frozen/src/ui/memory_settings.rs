@@ -324,6 +324,7 @@ impl App {
 
     /// Reads the chat space's memories and instructions, once it exists.
     pub(crate) fn request_memory(&mut self) {
+        self.chat_mode.awaits_memory = self.chats_project().is_none();
         for kind in [FileKind::Memory, FileKind::Instructions] {
             if kind == FileKind::Memory && self.keeps_memory() {
                 continue;
@@ -791,7 +792,7 @@ impl App {
     }
 
     pub(crate) fn apply_memory(&mut self, ctx: &egui::Context, id: &str, action: RowAction) {
-        if self.apply_chat_tools(id, &action) {
+        if self.apply_chat_agents(id, &action) || self.apply_chat_tools(id, &action) {
             return;
         }
         if self.keeps_memory() {

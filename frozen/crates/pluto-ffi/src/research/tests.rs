@@ -130,7 +130,7 @@ fn where_it_is_is_said_and_the_message_being_written_stays() {
     let started = json!({"state": "started", "runIds": ["r"], "step": 1});
     tell(&core, &server, research(started));
     let going = card(&core).unwrap();
-    assert_eq!(going.title, "Research: step 1 of 2 \u{b7} 1 search");
+    assert_eq!(going.title, "Deep research: step 1 of 2 \u{b7} 1 search");
     assert_eq!(
         (going.about.as_deref(), going.press),
         (Some("How many?"), None)

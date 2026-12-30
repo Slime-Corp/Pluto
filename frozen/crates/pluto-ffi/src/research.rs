@@ -156,7 +156,7 @@ fn done(session: &mut Session, key: &str, result: &Result<Value, String>) {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct ResearchCard {
     pub id: String,
-    /// "Research: step 2 of 5 · 12 searches".
+    /// "Deep research: step 2 of 5 · 12 searches".
     pub title: String,
     pub about: Option<String>,
     pub press: Option<ResearchPress>,

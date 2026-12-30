@@ -957,7 +957,7 @@ impl App {
         }
     }
 
-    fn set_composer_caret(&self, at: usize) {
+    pub(crate) fn set_composer_caret(&self, at: usize) {
         let (Some(ctx), Some(editor)) = (&self.egui_ctx, self.cite.editor_id) else {
             return;
         };
