@@ -375,14 +375,17 @@ impl State {
         self.follows.iter().filter(|one| !one.has_ended()).count()
     }
 
-    /// "Follows 5 things", "Follows nothing now, 2 missions".
+    /// "Follows 5 things, 2 missions", "2 missions", "Follows nothing yet".
     pub fn summary(&self) -> String {
-        let follows = self.follows_said();
         let missions = self.missions().iter().filter(|one| !one.has_ended());
-        match missions.count() {
-            0 => follows,
-            1 => format!("{follows}, 1 mission"),
-            count => format!("{follows}, {count} missions"),
+        let missions = match missions.count() {
+            0 => return self.follows_said(),
+            1 => "1 mission".to_owned(),
+            count => format!("{count} missions"),
+        };
+        match self.followed() {
+            0 => missions,
+            _ => format!("{}, {missions}", self.follows_said()),
         }
     }
 
@@ -804,11 +807,10 @@ mod tests {
             {"id": "b", "seq": 2, "title": "Two", "kind": "page", "missions": ["m1", "m2", 3]},
             {"id": "c", "seq": 3, "title": "Gone", "kind": "page", "missions": ["m9"]}]);
         let state = State::read(&told).expect("a state");
-        assert!(
-            state.summary().ends_with(", 1 mission"),
-            "{}",
-            state.summary()
-        );
+        assert_eq!(state.summary(), "Follows 3 things, 1 mission");
+        told["follows"] = json!([]);
+        let alone = State::read(&told).expect("a state");
+        assert_eq!(alone.summary(), "1 mission");
         let of = |place: usize| state.mission_of(&state.notices[place]);
         assert_eq!(of(0).map(|mission| &*mission.id), Some("m1"));
         assert_eq!((of(1), of(2)), (None, None));
