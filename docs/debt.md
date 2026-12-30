@@ -69,11 +69,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   unmaintained since 2026-11-17, a direct dependency of the egui client, `pluto-core` and
   `pluto-ffi`, ignored by the owner's decision of 2026-11-18. The others leave with the egui
   client.
-- `frozen/deny.toml` also ignores a fault, RUSTSEC-2026-0724, by the owner's decision of 2026-12-27: a
-  program of the same session can cut the client off from D-Bus, so from screen readers, and from
-  nothing else. Only zbus 6.9 corrects it, and AccessKit's adapter, in its newest version too, takes
-  zbus 5 ([its issue](https://github.com/AccessKit/accesskit/issues/881)). The exception goes when
-  the adapter moves, or with the egui client.
 - The HP's figures wait for the owner's hand: its commands are in
   [`measurements.md`](measurements.md#the-hp) (M1.2).
 
@@ -368,6 +363,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   request to the next. The weighing takes a few pictures for all: a scene that grows heavy later is stopped at the limit, with nothing
   kept. A reading cut short, or that the disk did not take, is paid for again. A sound is made
   whole again for a change, as a video is.
+- Office files ([LB8](library.md#lb8--office-files-docx-pptx-and-local-onlyoffice-plugin)): the pictures are OnlyOffice's, not
+  Microsoft Office's, with which they were not compared, and a soft shadow comes out as a hard line. Of a document over 72
+  pages, only those are drawn, twelve on each of the agent's six pictures. The converter reserves so many addresses that no limit can be set on them: where systemd
+  does not run, what holds its memory is the limit on its data alone, 2 GiB for each of its processes. Of the 28 MB added to the server,
+  13 are `poppler-data`, tables for other PDFs than these, which nixpkgs' `poppler-utils` does not come without. A server older than LB8 that writes
+  the plugins' settings (`plugins.json`) drops OnlyOffice's: its path is then to be given again.
 - Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
   `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
   agent. A `DESIGN.md` that the code left behind is not noticed: it is read again when the owner asks. Claude asks before it reads the design

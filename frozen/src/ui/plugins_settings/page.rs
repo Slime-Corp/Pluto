@@ -4,25 +4,24 @@ use eframe::egui::{Align, Frame, Id, Margin, Pos2, Rect, TextEdit, Ui, UiBuilder
 use pluto_core::local_plugins::{self as lp, BLENDER, Backend, LiveSession, Plugin, Status};
 use serde_json::Value;
 
-use super::{PROBE_KEY, UPDATE_KEY};
+use super::{Program, UPDATE_KEY};
 use crate::app::App;
 use crate::theme::{self, Weight, font};
 use crate::ui::settings::switch;
 use crate::ui::settings_parts::{BUTTON, Button, Look, PAD, Sheet, Tone, show_focus, wrapped};
 use crate::ui::snooze_dialog::field as outlined;
 
-/// Where the search of the settings leads.
-pub(crate) const PLUGINS_TARGET: &str = "local-plugins";
 const SWITCH: f32 = 30.0;
 /// The narrowest that the words beside a control are, before they go over it.
 const WORDS: f32 = 160.0;
-const PATH_FIELD: &str = "plugins-blender-path";
+const PATH_FIELD: &str = "plugins-path";
 
 /// What was asked on the page this frame.
 enum Act {
-    Check,
+    /// Of the program at this place.
+    Check(usize),
     Change(Value),
-    SavePath,
+    SavePath(usize),
     Close(String),
 }
 
@@ -67,16 +66,23 @@ impl App {
         if let Some(problem) = &state.problem {
             page.warning(ui, problem);
         }
-        if let Some(blender) = state.blender() {
-            let is_checking = self.plugins.waits_for(PROBE_KEY);
+        for place in 0..self.plugins.programs.len() {
+            let is_checking = self
+                .plugins
+                .waits_for(self.plugins.programs[place].of.probe_key);
+            let program = &mut self.plugins.programs[place];
+            let (id, target) = (program.of.id, program.of.target);
+            let Some(plugin) = state.plugin(id) else {
+                continue;
+            };
             let from = page.sheet.y;
-            page.blender(ui, blender, is_checking, is_fresh, &mut self.plugins);
+            page.program(ui, plugin, (place, program), is_checking, is_fresh);
             let card = Rect::from_min_max(
                 Pos2::new(left, from),
                 Pos2::new(left + width, page.sheet.y - 32.0),
             );
-            self.settings_target_row(ui, PLUGINS_TARGET, card);
-            page.defaults(ui, blender);
+            self.settings_target_row(ui, target, card);
+            page.defaults(ui, plugin);
         }
         page.windows(ui, &state.live_sessions, self.can_ask_for_windows());
         page.others(ui, state.others());
@@ -86,12 +92,13 @@ impl App {
         let (bottom, acts) = (page.sheet.y, page.acts);
         for act in acts {
             match act {
-                Act::Check => self.check_blender(true),
+                Act::Check(place) => self.check_program(place, true),
                 Act::Change(change) => self.change_plugin(change, None),
-                Act::SavePath => {
-                    let typed = self.plugins.path.clone();
-                    let change = lp::set_binary_path_payload(BLENDER, &typed);
-                    self.change_plugin(change, Some(typed));
+                Act::SavePath(place) => {
+                    let program = &self.plugins.programs[place];
+                    let (id, typed) = (program.of.id, program.path.clone());
+                    let change = lp::set_binary_path_payload(id, &typed);
+                    self.change_plugin(change, Some((id, typed)));
                 }
                 Act::Close(window) => self.close_blender(&window, false),
             }
@@ -111,13 +118,14 @@ impl Page {
             .card(ui, |sheet, ui| sheet.say(ui, Tone::Warning, text));
     }
 
-    fn blender(
+    /// The card of a plugin, with what is `kept` of it and its place among the programs.
+    fn program(
         &mut self,
         ui: &mut Ui,
-        blender: &Plugin,
+        plugin: &Plugin,
+        (place, kept): (usize, &mut Program),
         is_checking: bool,
         is_fresh: bool,
-        kept: &mut super::PluginsSettings,
     ) {
         let label = if is_checking {
             "Checking…"
@@ -128,13 +136,13 @@ impl Page {
             .icon("refresh-cw")
             .enabled(is_fresh && !is_checking);
         let room = refresh.width(ui);
-        let end = self.sheet.heading(ui, "Blender", room);
+        let end = self.sheet.heading(ui, kept.of.name, room);
         let at = Pos2::new(end.x - room, end.y + 2.0);
         if refresh
-            .show(ui, at, ui.id().with("plugins-check"))
+            .show(ui, at, ui.id().with(("plugins-check", place)))
             .clicked()
         {
-            self.acts.push(Act::Check);
+            self.acts.push(Act::Check(place));
         }
         let can_change = self.can_change;
         let acts = &mut self.acts;
@@ -144,17 +152,19 @@ impl Page {
                 can_change,
                 acts,
             };
-            card.status(ui, blender);
-            card.gpu(ui, blender);
-            card.backends(ui, blender);
-            card.limits(ui, blender);
-            card.path(ui, kept);
+            card.status(ui, plugin, kept);
+            if plugin.id == BLENDER {
+                card.gpu(ui, plugin);
+                card.backends(ui, plugin);
+                card.limits(ui, plugin);
+            }
+            card.path(ui, place, kept);
         });
     }
 
     /// Which engine a design starts with, where there are several.
-    fn defaults(&mut self, ui: &mut Ui, blender: &Plugin) {
-        let uses = blender.defaults.iter().filter(|of| of.engines.len() > 1);
+    fn defaults(&mut self, ui: &mut Ui, plugin: &Plugin) {
+        let uses = plugin.defaults.iter().filter(|of| of.engines.len() > 1);
         let uses: Vec<_> = uses.collect();
         if uses.is_empty() {
             return;
@@ -173,7 +183,7 @@ impl Page {
                     label: engine.name.clone(),
                     is_current: of.selected == engine.id,
                     enabled: true,
-                    change: lp::set_default_payload(BLENDER, &of.use_id, &engine.id),
+                    change: lp::set_default_payload(&plugin.id, &of.use_id, &engine.id),
                 });
                 card.choices(ui, &of.label, None, choices.collect());
             }
@@ -280,14 +290,13 @@ impl Card<'_> {
         self.sheet.y = at.y + BUTTON + 12.0;
     }
 
-    fn status(&mut self, ui: &mut Ui, blender: &Plugin) {
-        let probe = &blender.probe;
-        let change = lp::set_enabled_payload(BLENDER, !blender.enabled);
-        let name = "Use Blender";
-        self.switched(ui, name, &blender.summary, blender.enabled, change);
+    fn status(&mut self, ui: &mut Ui, plugin: &Plugin, kept: &Program) {
+        let probe = &plugin.probe;
+        let change = lp::set_enabled_payload(kept.of.id, !plugin.enabled);
+        self.switched(ui, kept.of.switch, &plugin.summary, plugin.enabled, change);
         let mut known = vec![probe.status.label().to_owned()];
         if let Some(version) = &probe.version {
-            known.push(format!("Blender {version}"));
+            known.push(format!("{} {version}", kept.of.name));
         }
         known.push(format!("tested with {}", probe.tested_range));
         if let Some(path) = &probe.binary_path {
@@ -345,13 +354,14 @@ impl Card<'_> {
         self.choices(ui, &title, None, counts.collect());
     }
 
-    /// The path of Blender, for a computer where it is not found alone.
-    fn path(&mut self, ui: &mut Ui, kept: &mut super::PluginsSettings) {
+    /// The path of a program, for a computer where it is not found alone.
+    fn path(&mut self, ui: &mut Ui, place: usize, kept: &mut Program) {
         self.sheet.divide(ui);
         let left = self.sheet.left + PAD;
         let room = self.sheet.width - 2.0 * PAD;
         let mut at = Pos2::new(left, self.sheet.y + 12.0);
-        at.y += wrapped(ui, at, "Path of Blender", 13.0, theme::foreground(), room) + 2.0;
+        let title = format!("Path of {}", kept.of.name);
+        at.y += wrapped(ui, at, &title, 13.0, theme::foreground(), room) + 2.0;
         let about = "Empty, Pluto looks for it. A Flatpak or a Snap cannot be used.";
         at.y += wrapped(ui, at, about, 12.0, theme::muted_foreground(), room) + 8.0;
         let save =
@@ -363,10 +373,10 @@ impl Card<'_> {
         outlined(ui, field, theme::CONTROL_RADIUS);
         let inner = field.shrink2(Vec2::new(8.0, 0.0));
         let edit = TextEdit::singleline(&mut kept.path)
-            .id(Id::new(PATH_FIELD))
+            .id(Id::new((PATH_FIELD, kept.of.id)))
             .frame(Frame::NONE)
             .margin(Margin::ZERO)
-            .hint_text("/usr/bin/blender")
+            .hint_text(kept.of.path_hint)
             .vertical_align(Align::Center)
             .font(font(12.0, Weight::Regular));
         let mut child = ui.new_child(UiBuilder::new().max_rect(inner));
@@ -380,10 +390,10 @@ impl Card<'_> {
             false => Pos2::new(field.right() + 8.0, at.y),
         };
         if save
-            .show(ui, button, ui.id().with("plugins-save-path"))
+            .show(ui, button, ui.id().with(("plugins-save-path", place)))
             .clicked()
         {
-            self.acts.push(Act::SavePath);
+            self.acts.push(Act::SavePath(place));
         }
         self.sheet.y = button.y + BUTTON + 12.0;
     }

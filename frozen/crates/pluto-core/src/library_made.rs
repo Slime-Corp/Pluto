@@ -28,6 +28,8 @@ words! {
     /// What a file is.
     FileType {
         Page = "page",
+        Document = "document",
+        Slides = "slides",
         Sheet = "sheet",
         Object = "object",
         Video = "video",
@@ -50,6 +52,8 @@ impl FileType {
     pub fn label(&self) -> &str {
         match self {
             Self::Page => "Page",
+            Self::Document => "Document",
+            Self::Slides => "Slides",
             Self::Sheet => "Spreadsheet",
             Self::Object => "3D object",
             Self::Video => "Video",

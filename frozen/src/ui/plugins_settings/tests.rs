@@ -7,6 +7,8 @@ use super::*;
 use crate::ui::settings_parts::testing::{Client, Sent};
 
 const WIDE: Vec2 = Vec2::new(1280.0, 1600.0);
+const BLENDER_PROBE: &str = SHOWN[0].probe_key;
+const ONLYOFFICE_PROBE: &str = SHOWN[1].probe_key;
 
 /// What the server says of a Blender that is `status`.
 fn told(status: &str) -> Value {
@@ -31,6 +33,19 @@ fn told(status: &str) -> Value {
 fn with(change: impl FnOnce(&mut Value)) -> Value {
     let mut state = told("available");
     change(&mut state["plugins"][0]);
+    state
+}
+
+/// The two plugins of today's server, OnlyOffice as its probe says.
+fn with_office(probe: Value) -> Value {
+    let mut state = told("available");
+    let office = json!({"id": "onlyoffice", "name": "OnlyOffice", "enabled": true,
+        "summary": "Shows agents the pages of the Word, PowerPoint and Excel files that they make",
+        "probe": probe, "settings": {"binaryPath": ""}, "defaults": []});
+    state["plugins"]
+        .as_array_mut()
+        .expect("a list")
+        .push(office);
     state
 }
 
@@ -62,13 +77,57 @@ fn a_computer_is_looked_at_once_when_the_page_opens() {
     let check = |force| (PROBE, json!({"pluginId": "blender", "force": force}));
     assert_eq!(requests(&mut client), [check(false)]);
     assert!(client.shows("Checking…"));
-    client.answer(PROBE_KEY, Ok(told("available")));
+    client.answer(BLENDER_PROBE, Ok(told("available")));
     assert!(client.mentions("Available · Blender 5.3.1"));
     client.click("Refresh");
     assert_eq!(requests(&mut client), [check(true)]);
-    client.answer(PROBE_KEY, Err("bubblewrap is missing"));
+    client.answer(BLENDER_PROBE, Err("bubblewrap is missing"));
     assert_eq!(client.toasts(), ["Could not check Blender"]);
     assert!(client.shows("Refresh"));
+}
+
+#[test]
+fn onlyoffice_is_looked_at_and_set_beside_blender() {
+    let closed = "Open OnlyOffice once on this computer, then refresh";
+    let never = json!({"status": "unavailable", "testedRange": "10.x", "reason": closed});
+    let mut client = opened(
+        WIDE,
+        with_office(json!({"status": "unprobed", "testedRange": "10.x"})),
+    );
+    let of = |key: &str, value: Value| {
+        let mut asked = json!({"pluginId": "onlyoffice"});
+        asked[key] = value;
+        asked
+    };
+    // Blender is known already: only the other is looked at.
+    let asked = requests(&mut client);
+    assert_eq!(asked, [(PROBE, of("force", json!(false)))]);
+    client.answer(ONLYOFFICE_PROBE, Ok(with_office(never)));
+    assert!(client.shows(closed));
+    client.picture("plugins-onlyoffice");
+    client.read();
+    client.click_named("Use OnlyOffice");
+    assert_eq!(
+        requests(&mut client),
+        [(UPDATE, of("enabled", json!(false)))]
+    );
+    let found = json!({"status": "available", "version": "10.4.0.12", "testedRange": "10.x"});
+    client.answer(UPDATE_KEY, Ok(with_office(found)));
+    assert!(client.mentions("Available · OnlyOffice 10.4.0.12"));
+
+    // Its path is its own, and leaves what is typed of Blender's.
+    client.app().plugins.programs[0].path = "/opt/blender".into();
+    client.app().plugins.programs[0].path_typed = true;
+    let line = client.named("Save path").rect().center().y;
+    client.click_at(Pos2::new(400.0, line));
+    client.type_text("/opt/office");
+    client.click("Save path");
+    let path = json!({"binaryPath": "/opt/office"});
+    assert_eq!(requests(&mut client), [(UPDATE, of("settings", path))]);
+    client.answer(UPDATE_KEY, Ok(with_office(json!({"status": "unprobed"}))));
+    let [blender, office] = &client.app().plugins.programs;
+    assert!(blender.path_typed && !office.path_typed);
+    assert_eq!(blender.path, "/opt/blender");
 }
 
 #[test]
@@ -132,7 +191,7 @@ fn a_typed_path_stays_until_it_is_saved() {
     let after = with(|plugin| plugin["settings"]["gpuEnabled"] = json!(false));
     client.answer(UPDATE_KEY, Ok(after.clone()));
     client.answer(LIVE, Ok(after));
-    assert_eq!(client.app().plugins.path, "/opt/blender");
+    assert_eq!(client.app().plugins.programs[0].path, "/opt/blender");
     // Refused, it stays too; a longer one, typed while it was on its way, is not taken for saved.
     let save = |path: &str| settings(json!({"binaryPath": path}));
     client.click("Save path");
@@ -141,17 +200,17 @@ fn a_typed_path_stays_until_it_is_saved() {
     client.click("Save path");
     client.sent();
     write(&mut client, "/bin");
-    let typed = client.app().plugins.path.clone();
+    let typed = client.app().plugins.programs[0].path.clone();
     assert_ne!(typed, "/opt/blender");
     let saved = |path: &str| {
         let path = json!(path);
         with(|plugin| plugin["settings"]["binaryPath"] = path)
     };
     client.answer(UPDATE_KEY, Ok(saved("/opt/blender")));
-    assert_eq!(client.app().plugins.path, typed);
+    assert_eq!(client.app().plugins.programs[0].path, typed);
     client.click("Save path");
     client.answer(UPDATE_KEY, Ok(saved("/clean/path")));
-    assert_eq!(client.app().plugins.path, "/clean/path");
+    assert_eq!(client.app().plugins.programs[0].path, "/clean/path");
 }
 
 #[test]
@@ -248,7 +307,7 @@ fn a_window_closed_with_unsaved_work_says_where_its_copy_is() {
 fn an_answer_that_cannot_be_read_and_a_stream_that_ends_are_said() {
     let mut client = opened(WIDE, told("available"));
     client.click("Refresh");
-    client.answer(PROBE_KEY, Ok(json!({"later": true})));
+    client.answer(BLENDER_PROBE, Ok(json!({"later": true})));
     assert_eq!(client.toasts(), ["Could not check Blender"]);
     client.answer(LIVE, Err("The file broke"));
     assert!(client.mentions("may be old. The file broke"));
@@ -274,7 +333,10 @@ fn a_plugin_of_a_later_server_is_named() {
 #[test]
 fn it_fits_narrow_windows_and_rests() {
     for width in [1280.0, 720.0, 480.0] {
-        let mut state = told("available");
+        let version = "10.4.0.12";
+        let mut state = with_office(json!({"status": "available", "version": version,
+            "testedRange": "10.x", "reason": "3 fonts of its list cannot be used: text set in them alone is left blank.",
+            "binaryPath": "/nix/store/00000000000000000000000000000000-onlyoffice-desktopeditors/converter/x2t"}));
         state["liveSessions"] = json!([{"sessionId": "s", "startedAt": "",
             "designFolder": "/designs/a-very-long-name-of-a-design-folder-that-the-owner-chose"}]);
         let mut client = opened(Vec2::new(width, 1600.0), state);
@@ -301,6 +363,13 @@ fn the_search_leads_to_it_where_there_is_one() {
         found.iter().any(|found| found.page == PLUGINS_PAGE)
     };
     assert!(finds(client.app()));
+    let finds_office = |app: &App| {
+        let found = app.search_settings("powerpoint");
+        found.iter().any(|found| found.page == PLUGINS_PAGE)
+    };
+    assert!(!finds_office(client.app()), "this server has no OnlyOffice");
+    client.answer(LIVE, Ok(with_office(json!({"status": "available"}))));
+    assert!(finds_office(client.app()));
     client.app().state.config["environment"]["capabilities"][CAPABILITY] = json!(false);
     client.steps(2);
     assert!(!finds(client.app()));

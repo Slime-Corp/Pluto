@@ -669,6 +669,21 @@ machine does better.
 | What the words on sounds, voices and Blender's videos add to the list of tools that an agent receives | 754 bytes, from 71,683 to 72,437 |
 | Added to the server's package | small Python files alone: numpy and ffmpeg were there |
 
+## Office files and OnlyOffice (LB8)
+
+[LB8](library.md#lb8--office-files-docx-pptx-and-local-onlyoffice-plugin), measured on 2026-12-29 on the owner's desktop while
+other sessions built, with OnlyOffice 10.0.0 opened once in a throwaway home.
+
+| What | Figure |
+|---|---|
+| A document, slides with a chart or a spreadsheet drawn in the sandbox, from the file to its pictures | 0.6 to 1.7 s each |
+| A document of 30 pages, then of 90, of which 72 are drawn | 1.5 s, 2.2 s |
+| A document with characters that no font of the list has, which the notes name | 2.8 s |
+| The look at OnlyOffice, which draws a page of its own | 1.1 s |
+| `make_file` as Codex sees it, from the call to the answer, the first look included, then without it | 4.9 s, then 2.4 to 2.9 s |
+| Added to the server's package | 28.4 MB, from 2.935 to 2.964 GB: `poppler-data` 13.0, `poppler-utils` 7.3, python-pptx 4.0, python-docx 3.4 |
+| What the words on both files add to the list of tools that an agent receives | 40 bytes, from 72,437 to 72,477 |
+
 ## Alerts on the phone
 
 [PH3](mobile.md), on 2026-12-28, on the owner's desktop with other work beside: the packaged server of the branch

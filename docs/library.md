@@ -133,33 +133,27 @@ short is in the [debt](debt.md).
 
 ### LB8 — Office files (.docx, .pptx) and local OnlyOffice plugin
 
-Framed on 2026-12-29 ([rules](rules/local-plugins.md), built after LB6, before uwui). OnlyOffice took LibreOffice's place
-that day, by the owner's choice after the trial below.
+Built on 2026-12-29 ([rules](rules/office-files.md), [measures](measurements.md#office-files-and-onlyoffice-lb8)). OnlyOffice
+took LibreOffice's place that day, by the owner's choice after the trial below.
 
-- **Goal.** Add `.docx` (`python-docx`) under Document and `.pptx` (`python-pptx`) under Slides in `make_file` (HTML/PDF
-  stays the default for both), and add a **local OnlyOffice plugin** in the LB6 foundation that converts `.docx`, `.pptx`
-  and `.xlsx` to PDF inside `bwrap --unshare-all` with no network and splits pages via `pdftoppm` (`poppler-utils`) into
-  PNGs so the agent sees every page, slide and chart and the Library keeps real thumbnails.
-- **How it converts.** `x2t`, the converter inside OnlyOffice's desktop editors, takes a small XML file that names the
-  source, the PDF, a folder of its own and a list of fonts, `AllFonts.js`. **The application writes that list at its first
-  start, with a screen**; without it `x2t` fails (codes 80 and 132 seen) and writes no PDF. The plugin reads a copy of
-  the list, never the rest of the application's folder, and where there is none it asks the user to open OnlyOffice
-  once. The list holds full paths, on NixOS those of one version: the plugin checks that they exist, and asks again
-  after an update that removed them.
-- **Out of scope.** Bundling OnlyOffice in `pluto-server`; live editing in OnlyOffice; Typst.
-- **Dependencies & measured facts.** `python-docx` 1.2.0 (3.2 MiB unpacked, MIT), `python-pptx` 1.0.2 (3.9 MiB unpacked,
-  MIT), and `poppler-utils` 26.11.0 (7.0 MiB unpacked, GPL CLI) — total closure delta on `pluto-server` to be measured
-  when added. OnlyOffice 10.0.0 is AGPL-3.0, run as the host's own program.
+- **`make_file` makes `.docx` and `.pptx`** with python-docx 1.2.0 and python-pptx 1.0.2 (both MIT), as uses of Document and
+  Slides, and checks what they hold. The list of what was made knows both.
+- **Settings → Plugins has OnlyOffice**, a program of the computer: its converter, `x2t`, turns `.docx`, `.pptx` and `.xlsx`
+  into a PDF, without network, and `pdftoppm` (`poppler-utils`, GPL, run as a program) draws the pages. The agent gets them
+  in six pictures at most, the Library the first one. The phone shows the plugin.
+- **It has to be opened once.** `x2t` needs two files that the application writes at its first start, with a screen:
+  `AllFonts.js`, and `font_selection.bin`, without which it crashes. They name fonts by their full paths, on NixOS those of
+  one version, so an update asks for another opening.
 - **The trial** (2026-12-29, the owner's desktop while other work loaded it, a document, a slide with a chart and a
   spreadsheet, in `bwrap` offline, three runs each): OnlyOffice took 0.6 to 1.2 s a file, LibreOffice 26.8.3.1 1.2 to
   2.3 s. OnlyOffice brings Carlito and Caladea, as wide as Calibri and Cambria, so its lines break where Word's should;
   LibreOffice does the same once given both fonts (2.8 MiB), but left the euros out of the spreadsheet chart's axis.
-  OnlyOffice drew the slide's soft shadow as a hard line, and `pdftoppm` warned of it. Nothing was compared with
-  Microsoft Office. Refused: both programs, two paths to test and a picture that differs from one machine to the next.
-- **Done when.** Agents build and check `.docx`, `.pptx` and `.xlsx`; on hosts with OnlyOffice, every page, slide and
-  chart renders offline in `bwrap` to PNG previews and Library thumbnails; on hosts without it, or where it was never
-  opened, files still build with structural checks (and IronCalc for `.xlsx`) and clearly note that visual layout was not
-  rendered.
+  OnlyOffice drew the slide's soft shadow as a hard line. Refused: both programs, two paths to test and a picture that
+  differs from one machine to the next.
+- **Verified**: Claude Code, Codex and OpenCode, on a fake model, each made the three files through a server's package, and
+  got their pages; with OnlyOffice never opened, the files were made and said why nobody had seen them.
+- **Not known**: how the pictures compare with Microsoft Office, which was not tried; what a real model makes of them.
+- **Out of scope**: OnlyOffice in the server's package; editing in its window; Typst.
 
 ## What waits for uwui
 
