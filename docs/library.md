@@ -153,7 +153,26 @@ took LibreOffice's place that day, by the owner's choice after the trial below.
 - **Verified**: Claude Code, Codex and OpenCode, on a fake model, each made the three files through a server's package, and
   got their pages; with OnlyOffice never opened, the files were made and said why nobody had seen them.
 - **Not known**: how the pictures compare with Microsoft Office, which was not tried; what a real model makes of them.
-- **Out of scope**: OnlyOffice in the server's package; editing in its window; Typst.
+- **Out of scope**: OnlyOffice in the server's package; editing in its window; Typst, which is [LB9](#lb9--pdfs-set-by-the-computers-typst).
+
+### LB9 — PDFs set by the computer's Typst
+
+Built on 2026-12-30 ([rules](rules/local-plugins.md), [measures](measurements.md#pdfs-set-by-typst-lb9)), framed with
+[the chat beyond CH5](chat-beyond.md#typst-local-plugin-1-session-lb6-foundation).
+
+- **Settings → Plugins has Typst**, a program of the computer, looked for as the others are. The look sets a small report to
+  the end, in the sandbox of the work. The phone shows the plugin.
+- **A document on A4 or Letter is a web page, or is set by Typst**: the sheet's sentence offers both where the computer has
+  it, and the settings say which it starts with. The agent writes a `.typ`, `make_file` makes the `.pdf` and draws its pages
+  for the agent and the Library.
+- **A research's report has "PDF (Typst)"** among its exports, beside "PDF", the browser's. The server reads the report from its page and sets
+  it with a template of its own: numbered pages, a contents list for a long one, each quote with what was found of it.
+- **Verified**: `#read("/etc/passwd")`, a path or a link that leaves the folder, and a package of the network are refused in
+  the sandbox, and nothing leaves it; a report in the form of CH5's is set whole, with what looks like Typst in it printed as
+  text. Claude Code, Codex and OpenCode, on a fake model, each made a document through a server's package and were refused the
+  same file and package; the report of a research of each was then exported.
+- **Not known**: what a real model makes of a `.typ`.
+- **Out of scope**: Typst in the server's package; packages of `@preview`, even fetched beforehand; editing the `.typ` in Pluto.
 
 ## What waits for uwui
 

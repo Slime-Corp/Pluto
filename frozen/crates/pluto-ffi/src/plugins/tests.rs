@@ -30,6 +30,12 @@ fn state() -> Value {
         {"id": "onlyoffice", "name": "OnlyOffice", "enabled": true,
             "probe": {"status": "available", "version": "10.4.0.12"},
             "settings": {"binaryPath": ""}, "defaults": []},
+        {"id": "typst", "name": "Typst", "enabled": true,
+            "probe": {"status": "unavailable", "reason": "Typst is not installed on this computer."},
+            "settings": {"binaryPath": ""}, "defaults": [
+                {"useId": "document:a4", "label": "A4 document (.pdf)", "selected": "web",
+                    "engines": [{"id": "web", "name": "a web page"},
+                        {"id": "typst", "name": "Typst"}]}]},
         {"id": "slime", "name": "SlimeEngine", "enabled": false,
             "probe": {"status": "unavailable", "reason": "It is not installed."}}],
         "liveSessions": []})
@@ -52,7 +58,7 @@ fn what_the_computer_has_is_shown_and_what_really_renders() {
     assert_eq!(core.plugins().plugins, None);
     server.replies(&core, LIVE, Ok(state()));
     let rows = core.plugins().plugins.expect("the plugins");
-    let [blender, office, slime] = &rows[..] else {
+    let [blender, office, typst, slime] = &rows[..] else {
         panic!("{rows:?}")
     };
     assert_eq!(blender.status, "Available · Blender 5.3.1");
@@ -70,6 +76,10 @@ fn what_the_computer_has_is_shown_and_what_really_renders() {
         (office.renders_with.as_deref(), office.notes.len()),
         (None, 0)
     );
+    assert_eq!(typst.status, "Unavailable");
+    assert_eq!(typst.notes, ["Typst is not installed on this computer."]);
+    assert_eq!(typst.renders_with, None);
+    assert_eq!(typst.defaults[0].selected, "a web page");
     // A later server's.
     assert_eq!((&*slime.name, slime.enabled), ("SlimeEngine", false));
     assert_eq!(slime.renders_with, None);

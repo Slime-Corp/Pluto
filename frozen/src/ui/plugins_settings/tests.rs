@@ -9,6 +9,7 @@ use crate::ui::settings_parts::testing::{Client, Sent};
 const WIDE: Vec2 = Vec2::new(1280.0, 1600.0);
 const BLENDER_PROBE: &str = SHOWN[0].probe_key;
 const ONLYOFFICE_PROBE: &str = SHOWN[1].probe_key;
+const TYPST_PROBE: &str = SHOWN[2].probe_key;
 
 /// What the server says of a Blender that is `status`.
 fn told(status: &str) -> Value {
@@ -36,7 +37,7 @@ fn with(change: impl FnOnce(&mut Value)) -> Value {
     state
 }
 
-/// The two plugins of today's server, OnlyOffice as its probe says.
+/// A server with two plugins, OnlyOffice as its probe says.
 fn with_office(probe: Value) -> Value {
     let mut state = told("available");
     let office = json!({"id": "onlyoffice", "name": "OnlyOffice", "enabled": true,
@@ -46,6 +47,20 @@ fn with_office(probe: Value) -> Value {
         .as_array_mut()
         .expect("a list")
         .push(office);
+    state
+}
+
+/// The three plugins of today's server, Typst as its probe says.
+fn with_typst(probe: Value) -> Value {
+    let mut state = with_office(json!({"status": "available", "version": "10.4.0.12"}));
+    let engines = json!([{"id": "web", "name": "a web page"}, {"id": "typst", "name": "Typst"}]);
+    let starts = |id: &str, label: &str| json!({"useId": id, "label": label, "engines": engines, "selected": "web"});
+    let typst = json!({"id": "typst", "name": "Typst", "enabled": true,
+        "summary": "Sets documents and research reports as PDFs with the typography of a book",
+        "probe": probe, "settings": {"binaryPath": ""}, "defaults": [
+            starts("document:a4", "A4 document (.pdf)"),
+            starts("document:letter", "US Letter document (.pdf)")]});
+    state["plugins"].as_array_mut().expect("a list").push(typst);
     state
 }
 
@@ -125,9 +140,33 @@ fn onlyoffice_is_looked_at_and_set_beside_blender() {
     let path = json!({"binaryPath": "/opt/office"});
     assert_eq!(requests(&mut client), [(UPDATE, of("settings", path))]);
     client.answer(UPDATE_KEY, Ok(with_office(json!({"status": "unprobed"}))));
-    let [blender, office] = &client.app().plugins.programs;
+    let [blender, office, _] = &client.app().plugins.programs;
     assert!(blender.path_typed && !office.path_typed);
     assert_eq!(blender.path, "/opt/blender");
+}
+
+#[test]
+fn typst_is_looked_at_and_a_document_can_start_with_it() {
+    let missing = "Typst is not installed on this computer.";
+    let mut client = opened(WIDE, with_typst(json!({"status": "unprobed"})));
+    let asked = requests(&mut client);
+    let first = json!({"pluginId": "typst", "force": false});
+    assert_eq!(asked, [(PROBE, first)]);
+    let absent = json!({"status": "unavailable", "reason": missing});
+    client.answer(TYPST_PROBE, Ok(with_typst(absent)));
+    assert!(client.shows(missing));
+    client.picture("plugins-typst-missing");
+
+    let found = json!({"status": "available", "version": "0.15.1", "testedRange": "0.15.x",
+        "binaryPath": "/usr/bin/typst"});
+    client.answer(LIVE, Ok(with_typst(found)));
+    assert!(client.mentions("Available · Typst 0.15.1"));
+    client.picture("plugins-typst");
+    client.read();
+    // The later of the two papers: each has its own default.
+    client.click("Typst");
+    let start = json!({"pluginId": "typst", "defaults": {"document:letter": "typst"}});
+    assert_eq!(requests(&mut client), [(UPDATE, start)]);
 }
 
 #[test]
@@ -370,6 +409,13 @@ fn the_search_leads_to_it_where_there_is_one() {
     assert!(!finds_office(client.app()), "this server has no OnlyOffice");
     client.answer(LIVE, Ok(with_office(json!({"status": "available"}))));
     assert!(finds_office(client.app()));
+    let finds_typst = |app: &App| {
+        let found = app.search_settings("typst");
+        found.iter().any(|found| found.page == PLUGINS_PAGE)
+    };
+    assert!(!finds_typst(client.app()), "this server has no Typst");
+    client.answer(LIVE, Ok(with_typst(json!({"status": "available"}))));
+    assert!(finds_typst(client.app()));
     client.app().state.config["environment"]["capabilities"][CAPABILITY] = json!(false);
     client.steps(2);
     assert!(!finds(client.app()));
