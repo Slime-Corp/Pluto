@@ -68,9 +68,10 @@ never enrol the person in a new mission by itself.
 Framed on 2026-12-29 with the owner, who chose how far it reads, that doubts are told, one file for each mission,
 twenty readings a day and three months. The rules: [how a mission reads a list](rules/a-mission-reads-a-list.md),
 [judges and tells](rules/a-mission-judges-and-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). The
-first five, on the server alone, are built beside the end of BT2 (owner, 2026-12-30). Sessions 6 to 8 open after [BT2's
-seventh step](bot.md#its-steps), which gives the phone the Bot's screens; the sixth, which changed the desktop's, is done. A session each, one after the other, on `pluto-next`. Before each, compare the rules with what
-BT2 left: since its step 5, the gate counts a wake that is of no follow (`gate.work`).
+first five, on the server alone, are built beside the end of BT2 (owner, 2026-12-30). Sessions 6 to 8, on the clients,
+wait for them alone: [BT2](bot.md#its-steps) is done, on the desktop and the phone. A session each, one after the other, on
+`pluto-next`. Before each, compare the rules with what BT2 left: since its step 5, the gate counts a wake that is of no
+follow (`gate.work`).
 
 1. **A list read: done** (2026-12-30). The server tells the items of a page apart, finds its next page, opens an item's
    own on the same site, and knows an item again. No model, no file.
