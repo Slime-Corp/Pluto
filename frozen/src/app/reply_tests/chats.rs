@@ -11,6 +11,7 @@ use crate::ui::chat_mode::fixture::chat;
 
 mod again;
 mod answer_traces;
+mod document_pages;
 mod images;
 mod mathematics;
 mod new_chat;

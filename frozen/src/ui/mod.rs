@@ -41,6 +41,7 @@ pub mod diagnostics_settings;
 mod dialog_parts;
 pub mod diff_panel;
 pub mod diff_review;
+pub mod document_page;
 pub mod drafts;
 mod drawn_image;
 pub mod emoji;

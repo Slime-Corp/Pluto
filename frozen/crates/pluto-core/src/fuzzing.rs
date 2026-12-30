@@ -119,6 +119,13 @@ pub fn core_text(data: &[u8]) {
     let _ = crate::message_search::words(&text);
     let _ = crate::used_memories::named(&text);
     crate::answer_traces::fuzz(&text, &other);
+    let _ = crate::document_links::cited(&text);
+    if let Some(link) = crate::document_links::page_link(&text) {
+        assert_eq!(
+            crate::document_links::page_link(&link.address()),
+            Some(link)
+        );
+    }
 }
 
 /// An HTTP answer's bytes, as a server sends them.

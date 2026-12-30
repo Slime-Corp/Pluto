@@ -503,6 +503,17 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   On a computer at work a page takes longer, since its reading gives way. An image sent in a chat is not read for a model that sees none, nor a PDF that the
   chat's Python made, but by Python. Claude is shown a PDF as it is, and may never call the tool: what it, or `code_run`, reads of a file does not count as text
   from outside for the guard. No real model was asked, only the fake one, and nothing was measured on the HP.
+- What [the search in a chat's documents](rules/a-chats-files.md) does not find or do:
+  - a stem is a rule, not a dictionary: `travail` does not find `travaux`, nor `œil` `yeux`; a word badly read from a picture is not found; a language written
+    without spaces is found only by the whole run of its signs;
+  - it looks for words, not for what they mean, and the agent has to try others;
+  - a PDF that is long to read keeps the first search waiting 40 seconds and the page begun, and the agent has to ask again for the rest;
+  - a page whose reading failed is said missed, and a document given up after three tries: both are read again only once the file changes or Tesseract
+    does, even where the computer was at fault, too busy for a while;
+  - each search first looks whether the documents of every chat are still there, a millisecond for each;
+  - only the first 1,000 files of a chat are looked at, and only those at the top of its project's folder;
+  - outside PDFs, a passage is quoted without its page, slide or chapter;
+  - what T3 leaves on the disk of a project that is deleted keeps its words in the index, since its files stay too.
 - The files of the chats deleted before 2026-12-30 stay in `.pluto/runs/` of the chats' folder: the owner was not told of them, so
   nothing deletes them by itself. So do those of a chat whose folder the server could not delete after its last try.
 - A program of a chat's Python that is stopped still acts for some milliseconds. One made for it could then have the list of the

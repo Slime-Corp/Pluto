@@ -27,6 +27,7 @@ pub mod context;
 pub mod deleted_chat_files;
 pub mod diagnostics;
 pub mod diff;
+pub mod document_links;
 pub mod durable;
 pub mod forge;
 #[cfg(any(test, feature = "fuzzing"))]
