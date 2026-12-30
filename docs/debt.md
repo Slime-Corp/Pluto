@@ -368,8 +368,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   copies an item's words with a letter changed, which makes them "not known", is not known, nor whether its choices are
   good. A price that a page's tags cut, `1 | 120 €`, is read 120 €: under the amount set, the item may be said to suit. A
   sum written without its currency, "Rent: 780", is none, and the item is to check. A card whose one amount is a deposit
-  or the fees, over the amount set, is out when it says so in words that the server does not know, as is a price under a
-  twentieth of that amount beside another sum. The amount set has no currency: 250 000 Ft is compared with 900 as it is.
+  or the fees, over the amount set, is out when another line says so in words that the server does not know, as is one
+  whose price has no currency and is under a twentieth of that amount. A line that says more than a price has the item
+  judged by the model, "1 250 €" too, which may be a room at 250 €: more calls, and no item put out wrongly. The amount set has no currency: 250 000 Ft is compared with 900 as it is.
   Words with a point and a stroke, "Appt.meublé/calme", are taken for an address, and the item is to check. A provider that refuses to answer about the words of one item looks like an
   outage. OpenCode answers in a session that it then deletes: what was looked for stays in the free bytes of its file until
   others take their place, and the owner's plugins see it, as they do of any reading.
