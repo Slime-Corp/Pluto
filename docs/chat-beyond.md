@@ -51,6 +51,18 @@ own: that would have lost the chats already begun. *Sign in with ChatGPT* had no
 
 ### CH7 — Heavy files, scanned PDFs, audio/video and local search (2 to 3 sessions, both clients)
 
+**Under way since 2026-12-30, cut into three sessions**, each reviewed and merged before the next:
+
+1. **PDFs read whole, scans included** (done): one tool for the chats' three agents, OCR of the pages that have no text, one heavy job at a
+   time on the server ([rules](rules/a-chats-files.md), [figures](measurements.md#a-chats-pdfs)). What it keeps of a page read from its picture has the
+   place of each line, for the crops of the second session. That of a text layer (`pdftotext -bbox-layout`) is left to it too, which alone
+   needs it.
+2. **Search in a chat's and a project's documents**: a SQLite database of Pluto's own, the page quoted shown as a picture. How the
+   words are stemmed (Snowball) is asked of the owner there: SQLite has only an English stemmer of its own, and any other is an
+   extension in C or work done before the words are written.
+3. **Sound and video as text with its times.** T3 already has a recogniser of speech on this computer, for dictation, with its models
+   and their download (`apps/server/src/speech`): this session starts from it, and adds no other program unless it falls short.
+
 - **Delivers.**
   - **Sandboxed document extraction**: reuse LB8's `poppler-utils` (`pdftotext -bbox-layout`, `pdftoppm`) inside
     `bwrap --unshare-all` for born-digital PDFs with page and bounding-box coordinates (no second C++ PDF engine such

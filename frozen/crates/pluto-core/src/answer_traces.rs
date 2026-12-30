@@ -1,6 +1,6 @@
 //! What a chat's answer did, for the line under it (docs/chat.md): the pages behind it, the memories
-//! that it used and that were kept from it, the old chats that it read, its calculations, the files
-//! that it made, what failed, and the tokens that it used where the owner asked to see them.
+//! that it used and that were kept from it, the old chats and the documents that it read, its
+//! calculations, the files that it made, what failed, and the tokens that it used where the owner asked to see them.
 //!
 //! All of it comes from what a client has already: nothing is asked of the server here, and nothing
 //! is kept.
@@ -8,7 +8,7 @@
 mod kept;
 mod sources;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
@@ -48,6 +48,8 @@ pub enum Kind {
     Remembered,
     /// An older chat.
     Read,
+    /// A document of the chat's or of its project's.
+    Document,
     WorkedOut,
     Made,
     /// The report of a research.
@@ -94,7 +96,7 @@ impl Kind {
     pub fn word(self) -> &'static str {
         match self {
             Self::Remembered => "Remembered",
-            Self::Read => "Read",
+            Self::Read | Self::Document => "Read",
             Self::WorkedOut => "Worked out",
             Self::Made => "Made",
             Self::Wrote => "Wrote",
@@ -115,6 +117,7 @@ impl Kind {
         match self {
             Self::Remembered => "used your memory".into(),
             Self::Read => things("read", "an older chat", "older chats"),
+            Self::Document => things("read", "a document", "documents"),
             Self::WorkedOut => things("made", "a calculation", "calculations"),
             Self::Made => things("made", "a file", "files"),
             Self::Wrote => things("wrote", "a report", "reports"),
@@ -213,6 +216,8 @@ fn summary(steps: &[Step]) -> Option<String> {
 #[derive(Default)]
 pub struct Runs {
     items: HashMap<String, Vec<Arc<TurnItem>>>,
+    /// The name that the owner knows each attached file by.
+    attached: HashMap<String, String>,
     /// Each run with its thread, which is another for what a fork took over, and when it began, in
     /// the thread's order.
     began: Vec<(String, String, String)>,
@@ -226,6 +231,12 @@ impl Runs {
             .visible
             .chunk_by(|a, b| a.item.run_id == b.item.run_id)
         {
+            for row in rows.iter().filter(|row| row.item.kind == "user_message") {
+                let files = row.item.get("attachments").as_array().into_iter().flatten();
+                runs.attached.extend(
+                    files.filter_map(|file| Some((filled(&file["id"])?, filled(&file["name"])?))),
+                );
+            }
             let first = &rows[0].item;
             let Some(run) = &first.run_id else {
                 continue;
@@ -271,7 +282,7 @@ impl Runs {
                 _ => {}
             }
         }
-        let mut steps = calls.steps(title);
+        let mut steps = calls.steps(title, |file| self.attached.get(file).cloned());
         if let Some(memory) = memory {
             self.memories(run, items, memory, &named, &mut steps);
         }
@@ -473,6 +484,90 @@ fn report(research: &Research, run: &str) -> Vec<Step> {
     steps
 }
 
+/// The pages of a document that an answer's agent asked for, whatever the number of its calls.
+struct Document {
+    path: String,
+    pages: BTreeMap<u64, Page>,
+}
+
+/// How the text of a page was read; the best of several readings is the last of these.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Page {
+    Missed,
+    Text,
+    Picture,
+}
+
+const DOCUMENT_MISSED: &str = "A document could not be read";
+
+/// More than a call ever gives: a stranger range is not one of ours.
+const MOST_PAGES_OF_A_CALL: u64 = 1_000;
+
+impl Document {
+    fn count(&self, how: Page) -> usize {
+        self.pages.values().filter(|page| **page == how).count()
+    }
+
+    /// Where it is in its project, or its name among the attached files, however the agent wrote its path.
+    fn place(path: &str) -> &str {
+        let path = path.strip_prefix("./").unwrap_or(path);
+        path.strip_prefix("files/")
+            .or_else(|| path.rsplit_once("/files/").map(|(_, place)| place))
+            .unwrap_or_else(|| path.rsplit('/').next().unwrap_or_default())
+    }
+
+    /// What it is called: by the message that brought it, or by its place in the project.
+    fn name(&self, attached: impl Fn(&str) -> Option<String>) -> String {
+        let file = self.path.rsplit('/').next().unwrap_or_default();
+        let id = file.split('.').next().unwrap_or_default();
+        let given = self.path.starts_with("files/") || self.path.contains("/files/");
+        attached(id)
+            .or_else(|| given.then(|| file.to_owned()))
+            .map_or_else(|| "a document".into(), |name| one_line(&name))
+    }
+
+    /// Its pages that were read, as "4, 9–10"; none when all of them were missed.
+    fn told(&self, attached: impl Fn(&str) -> Option<String>) -> Option<String> {
+        let read: Vec<u64> = self
+            .pages
+            .iter()
+            .filter(|(_, how)| **how != Page::Missed)
+            .map(|(page, _)| *page)
+            .collect();
+        let ranges: Vec<String> = read
+            .chunk_by(|page, next| page + 1 == *next)
+            .map(|range| match range {
+                [page] => page.to_string(),
+                _ => format!("{}\u{2013}{}", range[0], range[range.len() - 1]),
+            })
+            .collect();
+        let more = ranges.len().saturating_sub(OF_A_KIND);
+        let mut ranges = ranges[..ranges.len() - more].join(", ");
+        if more > 0 {
+            ranges.push_str(" and others");
+        }
+        let pages = match read.len() {
+            0 => return None,
+            1 => "page",
+            _ => "pages",
+        };
+        let pictures = match self.count(Page::Picture) {
+            0 => String::new(),
+            1 if read.len() == 1 => ", from its picture".into(),
+            1 => ", 1 of them from its picture".into(),
+            count if count == read.len() => ", from their pictures".into(),
+            count => format!(", {count} of them from their pictures"),
+        };
+        let missed = match self.count(Page::Missed) {
+            0 => String::new(),
+            1 => "; 1 page could not be read".into(),
+            count => format!("; {count} pages could not be read"),
+        };
+        let name = self.name(attached);
+        Some(format!("{name}, {pages} {ranges}{pictures}{missed}"))
+    }
+}
+
 /// What an answer's tools did.
 #[derive(Default)]
 struct Calls {
@@ -480,6 +575,7 @@ struct Calls {
     chats: Vec<(String, Option<String>)>,
     /// What was looked for in the older chats.
     looked: Vec<String>,
+    documents: Vec<Document>,
     worked_out: Vec<String>,
     files: Vec<String>,
     /// What failed, and what a later success makes up for.
@@ -505,6 +601,7 @@ impl Calls {
             Some("t3_thread_search") => {
                 self.looked.extend(input.get("query").and_then(filled));
             }
+            Some("document_read") => self.read_document(&input, &trace["read"]),
             Some("code_run") => {
                 let printed = filled(&trace["printed"]).map(|line| one_line(&line));
                 let files = trace["files"].as_array().into_iter().flatten();
@@ -535,7 +632,47 @@ impl Calls {
         self.chats.push((thread, title));
     }
 
-    fn steps(self, title: impl Fn(&str) -> Option<String>) -> Vec<Step> {
+    fn read_document(&mut self, input: &Map<String, Value>, read: &Value) {
+        let (Some(path), Some(first), Some(last)) = (
+            input.get("path").and_then(filled),
+            read["first"].as_u64(),
+            read["last"].as_u64(),
+        ) else {
+            return;
+        };
+        if last < first || last - first >= MOST_PAGES_OF_A_CALL {
+            return;
+        }
+        let among = |field: &str| -> BTreeSet<u64> {
+            let pages = read[field].as_array().into_iter().flatten();
+            pages.filter_map(Value::as_u64).collect()
+        };
+        let (pictures, missed) = (among("fromPictures"), among("missed"));
+        let at = self
+            .documents
+            .iter()
+            .position(|known| Document::place(&known.path) == Document::place(&path));
+        let at = at.unwrap_or_else(|| {
+            let pages = BTreeMap::new();
+            self.documents.push(Document { path, pages });
+            self.documents.len() - 1
+        });
+        for page in first..=last {
+            let how = match page {
+                _ if missed.contains(&page) => Page::Missed,
+                _ if pictures.contains(&page) => Page::Picture,
+                _ => Page::Text,
+            };
+            let known = self.documents[at].pages.entry(page).or_insert(how);
+            *known = how.max(*known);
+        }
+    }
+
+    fn steps(
+        self,
+        title: impl Fn(&str) -> Option<String>,
+        attached: impl Fn(&str) -> Option<String>,
+    ) -> Vec<Step> {
         let mut steps = Vec::new();
         if self.chats.is_empty()
             && let Some(query) = self.looked.last()
@@ -551,6 +688,12 @@ impl Calls {
                 ..Step::new(Kind::Read, name)
             }
         }));
+        for document in &self.documents {
+            steps.push(match document.told(&attached) {
+                Some(told) => Step::new(Kind::Document, told),
+                None => Step::new(Kind::Missed, DOCUMENT_MISSED.into()),
+            });
+        }
         let worked_out = self.worked_out.into_iter();
         steps.extend(worked_out.map(|line| Step::new(Kind::WorkedOut, line)));
         steps.extend(self.files.into_iter().map(|path| {
@@ -588,6 +731,13 @@ fn subject(item: &TurnItem, tool: Option<&T3Tool>) -> (String, String) {
     match tool.map(|tool| tool.name) {
         Some("web_search") => ("search".into(), "A search of the web failed".into()),
         Some("web_read") => page(&asked("url").unwrap_or_default()),
+        Some("document_read") => (
+            format!(
+                "document {}",
+                Document::place(&asked("path").unwrap_or_default())
+            ),
+            DOCUMENT_MISSED.into(),
+        ),
         Some("code_run") => ("calculation".into(), "A calculation failed".into()),
         Some("t3_thread_read") => (
             format!("chat {}", asked("threadId").unwrap_or_default()),

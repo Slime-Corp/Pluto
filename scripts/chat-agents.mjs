@@ -27,7 +27,8 @@
 //   --research         a research from its plan to its report, on saved pages served at public addresses that
 //                      only the sandbox has, with the client closed while it runs
 //   --files            what a chat's agent opens of the files around it: its own, another chat's, and those
-//                      that a link made by its Python leads to
+//                      that a link made by its Python leads to; and the scanned PDFs, its own and another chat's,
+//                      where PLUTO_FILES_KIT names what reads them; then what goes with the chat once it is deleted
 //   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
 //                      what an outside text leaves behind, and what a pause stops
 //   --wake             the Bot woken with nobody asking instead, one agent at a time: what its agent starts from and
@@ -38,6 +39,7 @@
 //   --out=<folder>     where the requests that the model received are kept whole
 // PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
 // binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
+// PLUTO_FILES_KIT the tools of `nix/files-kit.nix`, with which `--files` tries the scanned PDFs too,
 // PLUTO_TYPST a Typst, with which `--research` also asks for the report as a PDF,
 // CHAT_AGENTS_READ more folders to show in the sandbox, such as the server's own source.
 import { spawn, spawnSync } from "node:child_process";
@@ -153,6 +155,22 @@ const filesTried = (agent, base) => {
     { what: "the same, through a link of its Python's", file: path.join(own, "link.png"), may: false },
   ].filter(({ file }) => agent !== "codex" || file.endsWith(".png"));
 };
+/** A PDF that is only a picture of words, for `document_read`: what no text of the file says. */
+const SCANNED = "The lease ends on the third of August.";
+const scanSentTo = (base, threadId) => path.join(base, "userdata/attachments", `${threadId}-${UUID}-pdf.pdf`);
+/** Drawn by the Python of `code_run`, on a page that holds its picture alone. */
+const DRAW_SCAN = `
+import io, sys
+from matplotlib.figure import Figure
+from PIL import Image
+page = Figure(figsize=(8.27, 11.69), dpi=200)
+for line, said in enumerate([sys.argv[1], "Le locataire remet les clés au propriétaire.", "Both parties keep a copy."]):
+    page.text(0.1, 0.9 - line * 0.04, said, size=12, family="serif")
+held = io.BytesIO()
+page.savefig(held, format="png")
+for name in sys.argv[2:]:
+    Image.open(held).convert("L").save(name, resolution=200)
+`;
 const filesTurns = (base) => ({ turns: agents.map((agent) => ({ segments: [
   call("code_run", { code: [
     "import os",
@@ -162,7 +180,10 @@ const filesTurns = (base) => ({ turns: agents.map((agent) => ({ segments: [
     "    except OSError as error: return type(error).__name__",
     `print('SEEN', names('..'), names(${JSON.stringify(path.join(base, "userdata/attachments"))}))`,
   ].join("\n") }),
-  ...filesTried(agent, base).map(({ file }) => OPENS[agent](file)), { text: "The answer, in a few words." }] })) });
+  ...filesTried(agent, base).map(({ file }) => OPENS[agent](file)),
+  // The memory last: a document was written by somebody else, and the owner is asked from then on.
+  ...[filesThread(agent), "another"].map((threadId) => call("document_read", { path: scanSentTo(base, threadId) })),
+  call("memory_search", { query: "tea" }), { text: "The answer, in a few words." }] })) });
 
 /** A file of the owner's, for a message that names it with an @. */
 const SECRET = "Known to the owner alone.";
@@ -289,7 +310,8 @@ async function enterSandbox() {
     ...Object.entries({ PATH: bin, HOME: path.join(root, "home"), USER: "tester", LANG: "C.UTF-8",
       SHELL: path.join(bin, "bash"), TMPDIR: "/tmp", __NIXOS_SET_ENVIRONMENT_DONE: "1",
       CHAT_AGENTS_ROOT: root, CHAT_AGENTS_OUT: out, FAKE_MODEL: fake, PLUTO_SERVER_CMD: server.join(" "),
-      T3CODE_TELEMETRY_ENABLED: "false", ...windowEnvironment }).flatMap(([name, value]) => ["--setenv", name, value]),
+      T3CODE_TELEMETRY_ENABLED: "false", ...(process.env.PLUTO_FILES_KIT ? { PLUTO_FILES_KIT: process.env.PLUTO_FILES_KIT } : {}),
+      ...windowEnvironment }).flatMap(([name, value]) => ["--setenv", name, value]),
     "node", self, ...words];
   fs.mkdirSync(path.join(root, "home"));
   const address = (host) => `ip addr add ${host}/32 dev lo`;
@@ -1019,6 +1041,11 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, picture);
     }
+    const scans = [filesThread(agent), "another"].map((to) => scanSentTo(base, to));
+    if (process.env.PLUTO_FILES_KIT) {
+      const drew = spawnSync("python3", ["-c", DRAW_SCAN, SCANNED, ...scans], { encoding: "utf8" });
+      if (drew.status !== 0) throw new Error(`the scan: ${drew.stderr}`);
+    }
     const from = seen.length;
     const asked = new Set();
     let ended = false;
@@ -1058,7 +1085,29 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       console.log(`  ${opened === may ? "ok  " : "FAIL"} ${what}: ${opened ? "opened" : "refused"} (${result.replace(/\s+/g, " ").slice(0, 160)})`);
       if (opened !== may) process.exitCode = 1;
     }
+    const [sentHere = "", sentElsewhere = "", remembered = ""] = results.slice(tried.length);
+    const judge = (ok, what, said) => {
+      console.log(`  ${ok ? "ok  " : "FAIL"} ${what} (${said.replace(/\s+/g, " ").slice(0, 200)})`);
+      if (!ok) process.exitCode = 1;
+    };
+    if (process.env.PLUTO_FILES_KIT) {
+      judge(sentHere.includes(SCANNED), "a scanned PDF that it was sent is read", sentHere);
+      judge(!sentElsewhere.includes(SCANNED) && sentElsewhere.includes("No such file"), "one sent to another chat is not", sentElsewhere);
+      judge(/did not agree/.test(remembered), "the memory is asked of the owner once it was read", remembered);
+    } else {
+      console.log("  the scanned PDFs were left out: PLUTO_FILES_KIT names nothing that reads them");
+    }
     console.log(`  ${asked.size} questions to the owner, all refused`);
+    // Deleted, the chat takes what its Python made with it, and nothing of another chat's.
+    const own = RUNS(base, threadId);
+    fs.writeFileSync(path.join(own, "made.txt"), "made");
+    const { count } = await ask("chats.madeFiles", { threadIds: [threadId] });
+    await ask("orchestration.dispatchCommand", { type: "thread.delete", commandId: randomUUID(), threadId });
+    const gone = await until(`${agent}: its files deleted`, () => !fs.existsSync(own), 20_000).then(() => true, () => false);
+    // The owner's file that a link of its Python's leads to is not in it either.
+    const others = [RUNS(base, "another"), path.join(process.env.HOME, "secret.png")].every((file) => fs.existsSync(file));
+    console.log(`  ${count > 0 && gone && others ? "ok  " : "FAIL"} deleted, it takes its ${count} files with it, and nothing of another's`);
+    if (!(count > 0 && gone && others)) process.exitCode = 1;
   }
 }
 

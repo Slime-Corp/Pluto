@@ -474,8 +474,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - A Cursor instance already configured on the fork is hidden from the Providers page since M1.4,
   so it can no longer be turned off there, and the fork keeps checking it.
 - What a chat's agent still cannot do, or still carries ([the rules](rules/a-chats-agent.md)):
-  - a scanned PDF is read by Claude alone: Codex, and a model of OpenCode that takes no PDF, read its text
-    through Python (`pypdf`), which finds none in an image and loses the columns of some tables;
   - Codex signed in through the system's keyring runs in chats through bubblewrap, which hides the owner's settings from it:
     without bubblewrap it starts no chat, and says why. An app of the account that the owner set to run without a question
     in Codex does so in its chats too;
@@ -490,8 +488,17 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
     is in the first answer, with its cause, as the page only knows what the server's check of the program says;
   - a Claude Code older than 2.1.299 opens with no question a file that a message names with an `@`;
   - an agent cannot be installed nor signed in to from the phone, which says where it stands and sends the owner to the computer.
-- **A deleted chat leaves the files that its Python made**, in `.pluto/runs/<thread>` of the chats' folder, a temporary chat's too.
-  No other chat reads them, but they stay on the disk. The Library may still show some, so what goes with a chat is the owner's to decide.
+- What the reading of [a chat's PDFs](rules/a-chats-files.md) does not do: it reads French and English alone from a picture; a page in two columns comes out as rows
+  that hold both, side by side; a word badly printed may be wrong, and only a page doubtful as a whole says so; a text layer that gives one letter
+  for another is noticed by the agent or by nobody. Words that the page hides, white or out of its frame, are given as any other.
+  A damaged picture of which poppler says nothing (2 of 12 kinds tried) is a page without text.
+  On a computer at work a page takes longer, since its reading gives way. An image sent in a chat is not read for a model that sees none, nor a PDF that the
+  chat's Python made, but by Python. Claude is shown a PDF as it is, and may never call the tool: what it, or `code_run`, reads of a file does not count as text
+  from outside for the guard. No real model was asked, only the fake one, and nothing was measured on the HP.
+- The files of the chats deleted before 2026-12-30 stay in `.pluto/runs/` of the chats' folder: the owner was not told of them, so
+  nothing deletes them by itself. So do those of a chat whose folder the server could not delete after its last try.
+- A program of a chat's Python that is stopped still acts for some milliseconds. One made for it could then have the list of the
+  files that the run changed name some from elsewhere, never what they hold: that list follows paths, which the deletion no longer does.
 - A client's first connection still asks for a token that a command issues on the server (`auth session issue`), which the
   owner's launcher does for them; a pairing link is not enough on the desktop. All that comes after is set up without a terminal.
 - What the guard on a chat that read the web does not hold ([the rule](rules/memory.md)): the words that an agent searches

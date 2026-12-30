@@ -125,6 +125,7 @@ pub const TOOLS: &[T3Tool] = &[
     T3Tool { name: "research_report", labels: ["Hand in", "Handing in", "Handed in", "the report"], summary: "research", icon: "t3-code" },
     T3Tool { name: "web_search", labels: ["Search", "Searching", "Searched", "the web"], summary: "web-search", icon: "t3-code" },
     T3Tool { name: "web_read", labels: ["Read", "Reading", "Read", "a web page"], summary: "web-read", icon: "t3-code" },
+    T3Tool { name: "document_read", labels: ["Read", "Reading", "Read", "a document"], summary: "document-read", icon: "t3-code" },
     T3Tool { name: "code_run", labels: ["Run", "Running", "Ran", "Python"], summary: "code-run", icon: "t3-code" },
     T3Tool { name: "make_file", labels: ["Make", "Making", "Made", "a file"], summary: "make-file", icon: "t3-code" },
     T3Tool { name: "link_pull_requests", labels: ["Link", "Linking", "Linked", "pull requests"], summary: "link-pr", icon: "pull-request" },
@@ -1347,6 +1348,7 @@ pub fn summarize_t3_calls(action: &str, calls: &[SummaryCall]) -> (String, usize
         "memory-search" => again("Searched", "search", "the memory"),
         "web-search" => again("Searched", "search", "the web"),
         "web-read" => each("Read", "read", "web page"),
+        "document-read" => each("Read", "read", "document"),
         "research" => phrase("Worked", "work", "on a research"),
         "code-run" => phrase("Ran", "run", &format!("Python {times}")),
         "make-file" => each("Made", "make", "file"),
@@ -1408,7 +1410,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 147);
+        assert_eq!(TOOLS.len(), 148);
     }
 
     #[test]

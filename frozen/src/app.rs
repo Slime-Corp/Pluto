@@ -281,6 +281,7 @@ pub struct App {
     pub(crate) plugins: crate::ui::plugins_settings::PluginsSettings,
     /// Groups, tags and snooze options, and the sidebar's rows (`ui/organize.rs`).
     pub(crate) organize: crate::ui::organize::Organize,
+    pub(crate) deleted_chat_files: crate::ui::deleted_chat_files::DeletedChatFiles,
     pub(crate) deleted_threads: crate::ui::deleted_threads::DeletedThreads,
     /// Adding projects and moving threads between them (`ui/project_requests.rs`).
     pub(crate) projects: crate::ui::project_requests::ProjectRequests,
@@ -994,6 +995,7 @@ impl App {
             mcp_sign_ins: Default::default(),
             tools: Default::default(),
             organize: Default::default(),
+            deleted_chat_files: Default::default(),
             deleted_threads: crate::ui::deleted_threads::DeletedThreads::read(
                 &read_ui_state(options.client_settings_path.as_deref())["seenThreads"],
             ),
@@ -1432,6 +1434,7 @@ impl App {
             self.memory_lost();
             self.researches_lost();
             self.chat_tools_lost();
+            self.deleted_chat_files_lost();
             self.design_lost();
             self.pull_requests_lost();
             self.issues_lost();
@@ -2380,6 +2383,7 @@ impl App {
         self.add_instance = None;
         // Its question was about that server.
         self.confirm = None;
+        self.deleted_chat_files = Default::default();
         self.access.forget_server();
         self.links.forget_server();
         self.handoffs.forget_server();
@@ -3020,6 +3024,7 @@ impl App {
             || self.memory_result(&key, &result)
             || self.research_result(&key, &result)
             || self.chat_tools_result(&key, &result)
+            || self.deleted_chat_files_result(&key, &result)
             || self.pull_request_result(&key, &result)
             || self.issue_result(&key, &result)
             || self.server_settings_result(&key, &result)

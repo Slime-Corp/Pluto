@@ -816,18 +816,18 @@ impl App {
 
     /// The side chat's own Delete: asks first, unless that was turned off.
     pub(crate) fn ask_delete_side_chat(&mut self, chat: &Thread) {
-        let ask = json!({"type": DELETE_COMMAND, "threadId": chat.id});
-        if self.client_settings["confirmThreadDelete"] == false {
-            self.delete_side_chat(&ask, false);
-            return;
-        }
-        self.confirm = Some(Confirm {
+        let id = uuid::Uuid::new_v4().to_string();
+        let ask = json!({"type": DELETE_COMMAND, "commandId": id, "threadId": chat.id});
+        let now = self.ask_deletion(Confirm {
             title: format!("Delete side chat \"{}\"?", chat.title),
             message: "This permanently clears its conversation history.".into(),
             confirm_label: "Delete",
             command: ask,
             more: Vec::new(),
         });
+        if let Some(confirm) = now {
+            self.carry_out(confirm, false);
+        }
     }
 
     /// Does what `ask_delete_side_chat` asked, which the user `confirmed` or wants done without a
