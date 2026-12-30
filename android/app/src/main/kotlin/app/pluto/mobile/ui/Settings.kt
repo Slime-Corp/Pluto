@@ -84,6 +84,7 @@ fun SettingsPage() {
                 nav.openSheet(Sheet.Setting("chatModel"))
             }
             SetRow("brain", "Personalization", "Memory") { nav.openPage(Page.Memory) }
+            SetRow("wrench", "Agents, search and tools") { nav.openPage(Page.ChatSetup) }
         }
         GroupLabel("New threads")
         Group {

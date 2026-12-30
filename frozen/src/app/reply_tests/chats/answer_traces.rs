@@ -141,3 +141,39 @@ fn nothing_is_drawn_again_at_rest_with_the_line_open() {
     let next = rests(&mut desk);
     assert!(next > std::time::Duration::from_secs(20), "{next:?}");
 }
+
+#[test]
+fn what_an_answer_used_joins_its_line_for_who_asked_to_see_it() {
+    let mut desk = traced();
+    let asked = |desk: &mut Desk| {
+        let mut requests = desk.requests();
+        requests.retain(|(_, method, _)| *method == "chats.usage");
+        requests
+    };
+    assert!(asked(&mut desk).is_empty());
+    desk.app().state.config["settings"]["chatTools"] =
+        json!({"searchEngine": "brave", "showsUsage": true});
+    desk.steps(3);
+    let requests = asked(&mut desk);
+    let [(key, _, payload)] = &requests[..] else {
+        panic!("asked once: {requests:?}");
+    };
+    assert_eq!(payload["threadId"], "k");
+    let used = json!([
+        {"runId": "r1", "costUsd": 0.041,
+            "tokens": {"input": 12_400, "cached": 9_000, "output": 830, "isPartial": false}},
+        {"runId": "r2", "costUsd": null, "tokens": null}]);
+    desk.receive(Event::Data(Route::Rpc(key.clone()), used));
+    desk.steps(3);
+    let line = format!("{LINE} \u{b7} 13,230 tokens, about $0.04");
+    assert!(desk.shows(&line), "{:?}", desk.texts());
+    press_text(&mut desk, &line);
+    let told = "12,400 tokens read, 830 written \u{b7} about $0.04 at list prices";
+    assert!(desk.shows(told), "{:?}", desk.texts());
+    // An answer that did nothing else, from a provider that does not tell.
+    assert!(desk.shows("Tokens unknown"));
+    desk.app().state.config["settings"]["chatTools"]["showsUsage"] = json!(false);
+    desk.steps(3);
+    assert!(desk.shows(LINE) && !desk.shows("Tokens unknown"));
+    assert!(asked(&mut desk).is_empty());
+}

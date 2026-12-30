@@ -2316,10 +2316,10 @@ function overAct(e){
 // files are pretended here: nothing opens the camera nor the disk.
 const added={}
 const extras=()=>added[key()]??={files:[],modes:[]}
-const MODES={research:['text-search','Research'],web:['globe','Web search'],plan:['list-todo','Plan first']}
+const MODES={research:['text-search','Deep research'],plan:['list-todo','Plan first']}
 const DEVICE=[['camera','camera','Camera'],['photos','image','Photos'],['files','paperclip','Files']]
 const OWN={
- chat:[['mode:research',...MODES.research],['mode:web',...MODES.web]],
+ chat:[['mode:research',...MODES.research]],
  code:[['mention:file','file-text','A file of the project'],['mention:skill','skill-chip','A skill'],['mention:pr','git-pull-request-arrow','A pull request'],['mode:plan',...MODES.plan]],
  bot:[['followPage','globe','Follow a page'],['followThread','square-terminal','Follow a thread'],['remind','clock','Remind me']]
 }
@@ -2589,8 +2589,8 @@ function send(){
  if(cut()&&(route.reply||['new','make','piece'].includes(route.page)))return toast('Kept here. Send it when your computer answers.',3000)
  const plan=isCode()&&added[old]?.modes.includes('plan'),models0=asked()
  drafts[old]=''
- // Files go with the message, and so do Research and Plan first. Web search stays on.
- if(added[old])added[old]={files:[],modes:added[old].modes.filter(m=>m==='web')}
+ // Files go with the message, and so do Deep research and Plan first.
+ delete added[old]
  if(route.reply){
   const w=waits.find(r=>r.id===route.reply)
   // Answered meanwhile, from its notification or on the computer: what was written is not sent for it.

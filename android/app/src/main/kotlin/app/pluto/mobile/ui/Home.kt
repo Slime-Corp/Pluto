@@ -2,9 +2,11 @@ package app.pluto.mobile.ui
 
 // The home draft (`#home`): round buttons around the Chat | Code tabs, the
 // hero (logo, stars, the draft's title), the chips row and the
-// composer. Chat's chips are Research and Image (one at a time) and
-// Continue; its right disc turns a temporary chat on. Code's are the
-// workspace, the branch and Continue; its right disc picks the project.
+// composer. Chat's chips are Deep research and Image (one at a time),
+// Continue, and words to begin with while nothing is typed, or the way to
+// the agents when none can answer; its right disc turns a temporary chat on.
+// Code's are the workspace, the branch and Continue; its right disc picks
+// the project.
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.pluto.core.Target
 import app.pluto.mobile.LocalModel
+import app.pluto.mobile.Page
 import app.pluto.mobile.Sheet
 import app.pluto.mobile.TOP_BAR
 import app.pluto.mobile.room
@@ -72,6 +75,8 @@ fun Home() {
     val nav = model.nav
     val home = remember(model.revision) { core.home() }
     val chat = home.chat
+    val noAgent = remember(model.revision) { core.hasNoAgent() }
+    val templates = remember { core.chatTemplates() }
     Box(Modifier.fillMaxSize().background(P.canvas)) {
         Column(Modifier.fillMaxSize().safeBars().imePadding()) {
             // Top bar
@@ -151,7 +156,7 @@ fun Home() {
                 if (chat) {
                     home.chatProject?.let { Chip("x", it, sub = "In", on = true) { core.newChatIn(null) } }
                     if (!home.temporary) {
-                        Chip("globe", "Research", on = home.research) { core.setResearch(!home.research) }
+                        Chip("globe", "Deep research", on = home.research) { core.setResearch(!home.research) }
                         Chip("image", "Image", on = home.image) { core.setImage(!home.image) }
                     }
                 } else if (home.project != null) {
@@ -162,6 +167,13 @@ fun Home() {
                 }
                 home.latest?.let { latest ->
                     Chip("corner", short(latest.title), sub = "Continue") { nav.openThread(latest.id) }
+                }
+                if (chat && noAgent) {
+                    Chip("bot", "No agent can answer yet", sub = "Set up") { nav.openPage(Page.ChatSetup) }
+                } else if (chat && model.texts["chat"].isNullOrEmpty()) {
+                    for (template in templates) {
+                        Chip(template.icon, template.name) { model.type("chat", template.text) }
+                    }
                 }
             }
             Composer(if (chat) Target.Chat else Target.Code, placeholder(home))

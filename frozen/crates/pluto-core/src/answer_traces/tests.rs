@@ -514,7 +514,7 @@ fn a_trace_stays_while_what_it_comes_from_does() {
     let mut thread = detail(vec![asked("u"), answered("One [memory](x)."), second("Tw")]);
     let from = || Known {
         memory: Some(Arc::new(memory(&[], &[]))),
-        researches: None,
+        ..Known::default()
     };
     let known = from();
     let mut traces = Traces::default();
@@ -533,6 +533,30 @@ fn a_trace_stays_while_what_it_comes_from_does() {
     traces.follow(&thread, &since);
     assert!(!Arc::ptr_eq(&first, &traces.of("r1", |_| None)));
     assert!(traces.of("gone", |_| None).is_empty());
+}
+
+#[test]
+fn what_an_answer_used_is_told_where_it_was_asked_for() {
+    let thread = detail(vec![asked("m1"), answered("Two.")]);
+    let told = json!([{"runId": "r1", "costUsd": 0.04,
+        "tokens": {"input": 900, "cached": 0, "output": 30, "isPartial": false}}]);
+    let known = Known {
+        usages: crate::chat_usage::read(&told).map(Arc::new),
+        ..Known::default()
+    };
+    let mut traces = Traces::default();
+    traces.follow(&thread, &Known::default());
+    assert!(traces.of("r1", |_| None).is_empty());
+    assert!(!traces.follows(THREAD, &known));
+    traces.follow(&thread, &known);
+    let trace = traces.of("r1", |_| None);
+    // An answer that did nothing else has its line all the same.
+    assert_eq!(trace.line().as_deref(), Some("930 tokens, about $0.04"));
+    let [step] = &trace.steps[..] else {
+        panic!("one step: {trace:?}");
+    };
+    assert_eq!((step.kind, step.kind.word()), (Kind::Used, "Used"));
+    assert!(step.text.starts_with("900 tokens read, 30 written"));
 }
 
 fn researched(states: &[&str], checking: bool) -> Vec<Research> {

@@ -369,8 +369,8 @@ pub fn notice(
         let steps = research.steps.len();
         let step = research.step.filter(|step| (1..=steps).contains(step));
         let mut said = vec![match step {
-            Some(step) => format!("Research: step {step} of {steps}"),
-            None => "Research under way".to_owned(),
+            Some(step) => format!("Deep research: step {step} of {steps}"),
+            None => "Deep research under way".to_owned(),
         }];
         if searches > 0 {
             said.push(counted(searches, "search", "searches"));
@@ -495,7 +495,7 @@ mod tests {
         let (title, _) = said(&at, Some("run-1"), Some("run-1")).unwrap();
         assert_eq!(
             title,
-            "Research: step 2 of 2 \u{b7} 12 searches \u{b7} 1 page read"
+            "Deep research: step 2 of 2 \u{b7} 12 searches \u{b7} 1 page read"
         );
         let (title, press) = said(&at, None, Some("run-1")).unwrap();
         assert!(title.contains("stopped"));
@@ -509,7 +509,7 @@ mod tests {
             said(&odd, Some("run-1"), None)
                 .unwrap()
                 .0
-                .starts_with("Research under way")
+                .starts_with("Deep research under way")
         );
         let of_a_fork = Research {
             thread: "source".into(),

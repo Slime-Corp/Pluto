@@ -14,7 +14,7 @@ The pages so far: [the checks and CI](checks.md), [following T3 Code](following-
 [the Library's kinds](the-librarys-kinds.md), [the Library's images](the-librarys-images.md),
 [its sounds and videos](sounds-and-videos.md),
 [what agents made](what-agents-made.md), [looks, directions and "Build it"](looks-and-directions.md),
-[local plugins](local-plugins.md), [Office files](office-files.md), [what a chat's agent is given](a-chats-agent.md),
+[local plugins](local-plugins.md), [Office files](office-files.md), [what a chat's agent is given](a-chats-agent.md), [a chat's files](a-chats-files.md),
 [what shows under a chat's answer](under-a-chats-answer.md), [a chat's research](research.md), [the chat beyond CH5](chat-beyond.md),
 [what the chats remember](memory.md),
 [the phone's alerts](phone-alerts.md), [the Bot](the-bot.md), [its rights](the-bots-rights.md)

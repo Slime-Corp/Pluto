@@ -76,6 +76,8 @@ private fun title(sheet: Sheet): String = when (sheet) {
     Sheet.MakeProjectPrivate -> "Make a project private"
     is Sheet.ThreadMenu -> threadMenuTitle(sheet.id)
     is Sheet.Setting -> settingTitle(sheet.key)
+    Sheet.SearchKey -> "Search key"
+    Sheet.MonthlySearches -> "Searches a month"
     is Sheet.ProjectSetting -> projectSettingTitle(sheet.field)
     is Sheet.TaskMenu -> taskMenuTitle(sheet.id)
     is Sheet.TaskField -> taskFieldTitle(sheet.field)
@@ -172,6 +174,8 @@ private fun SheetBody(sheet: Sheet) {
         Sheet.Workspace -> WorkspaceSheet()
         Sheet.Branch -> BranchSheet()
         is Sheet.Setting -> SettingSheet(sheet.key)
+        Sheet.SearchKey -> SearchKeySheet()
+        Sheet.MonthlySearches -> MonthlySearchesSheet()
         is Sheet.ProjectSetting -> ProjectSettingSheet(sheet.project, sheet.field)
         is Sheet.RemoveProject -> RemoveProjectSheet(sheet.project)
         is Sheet.DeleteThread -> DeleteThreadSheet(sheet.id)

@@ -1,14 +1,26 @@
-//! What chats may use besides their own tools, on Settings → Personalization, and the agent of the
-//! open chat kept ready by the server (Pluto, not upstream).
+//! What chats may use besides their own tools, what searches the web for them, and what they show and
+//! ask, on Settings → Personalization; what each answer used, for who asked to see it; and the agent
+//! of the open chat kept ready by the server (Pluto, not upstream).
 
-use pluto_core::chat_tools::{self, CONNECTORS, SEARCH_KEY, SERVERS};
-use serde_json::json;
+use pluto_core::chat_tools::{
+    self, ASKS_BEFORE_RESEARCH, CONNECTORS, Choices, ENGINE, ENGINES, Engine, MONTHLY_SEARCHES,
+    MOST_SEARCHES, SEARCH_USE, SERVERS, SHOWS_USAGE, TRY_SEARCH,
+};
+use pluto_core::chat_usage;
+use serde_json::{Value, json};
 
 use crate::app::App;
+use crate::ui::memory_settings::MEMORY_PAGE;
 use crate::ui::secret_field::REDACTED;
 use crate::ui::settings::{Control, Row, RowAction, Section};
+use crate::ui::toasts::Kind;
 
+const ENGINE_ROW: &str = "chat-search-engine";
 const KEY_ROW: &str = "chat-search-key";
+const MONTHLY_ROW: &str = "chat-monthly-searches";
+const TRY_ROW: &str = "chat-try-search";
+const USAGE_ROW: &str = "chat-shows-usage";
+const ASKS_ROW: &str = "chat-asks-before-research";
 const CONNECTORS_ROW: &str = "chat-connectors";
 /// Before a tool server's name.
 const SERVER_ROW: &str = "chat-server:";
@@ -21,7 +33,20 @@ pub(crate) struct ChatInUse {
     writing: bool,
 }
 
-fn row(id: &str, title: &str, description: &str, control: Control) -> Row {
+/// What Settings says of the web search, asked of the server as the page opens.
+#[derive(Default)]
+pub(crate) struct SearchSettings {
+    /// The month's count was asked for since the page opened.
+    asked: bool,
+    /// The month's count of each engine, as the server last told it.
+    used: Value,
+    /// The engine being tried.
+    trying: bool,
+    /// What the last try came to.
+    tried: Option<String>,
+}
+
+pub(super) fn row(id: &str, title: &str, description: &str, control: Control) -> Row {
     Row {
         id: id.into(),
         title: title.into(),
@@ -33,62 +58,165 @@ fn row(id: &str, title: &str, description: &str, control: Control) -> Row {
     }
 }
 
+fn section(title: &str, rows: Vec<Row>) -> Section {
+    Section {
+        title: title.into(),
+        project: None,
+        unavailable: None,
+        rows,
+    }
+}
+
+fn choice_rows(choices: Choices) -> Vec<Row> {
+    vec![
+        row(
+            USAGE_ROW,
+            "Show what each answer used",
+            "Under an answer, its tokens and what they would cost at list prices, whatever your \
+             plan. Unknown is said where the provider does not tell.",
+            Control::Switch(choices.shows_usage),
+        ),
+        row(
+            ASKS_ROW,
+            "Ask before a deep research",
+            "It is the heaviest thing that a chat does: you read its plan, and start it. \
+             Without this, its agent goes straight on.",
+            Control::Switch(choices.asks_before_research),
+        ),
+    ]
+}
+
 impl App {
-    /// "What chats may use"; none on a server that does not have these settings.
-    pub(crate) fn chat_tools_section(&self) -> Option<Section> {
-        let tools = chat_tools::read(&self.state.config["settings"])?;
-        let search = Control::Secret {
-            saved: tools.has_search_key,
-            placeholder: "Your key".into(),
-            width: 288.0,
+    /// What searches the web for chats, what they may use, what they show and ask; nothing on a
+    /// server that does not have these settings.
+    pub(crate) fn chat_tools_sections(&self) -> Vec<Section> {
+        let Some(tools) = chat_tools::read(&self.state.config["settings"]) else {
+            return Vec::new();
         };
-        let mut rows = vec![
-            Row {
-                reset: tools.has_search_key,
-                ..row(
-                    KEY_ROW,
-                    "Brave Search key",
-                    "Lets chats search the web with an agent that cannot search by itself. \
-                     Claude, Codex and OpenCode use their own search, without a key.",
-                    search,
-                )
-            },
-            row(
-                CONNECTORS_ROW,
-                "Account connectors",
-                "Let chats use the connectors of your Claude account and the apps of your \
-                 ChatGPT account. Each adds its tools to every message.",
-                Control::Switch(tools.account_connectors),
-            ),
-        ];
+        let search = self.search_rows(tools.engine, tools.has_search_key, tools.choices);
+        let connectors = row(
+            CONNECTORS_ROW,
+            "Account connectors",
+            "Let chats use the connectors of your Claude account and the apps of your \
+             ChatGPT account. Each adds its tools to every message.",
+            Control::Switch(tools.account_connectors),
+        );
+        let mut may_use = vec![connectors];
         if tools.servers.is_empty() {
-            rows.push(row(
+            may_use.push(row(
                 "chat-servers-none",
                 "No tool servers",
                 "Those you add in Tools can be given to your chats here.",
                 Control::None,
             ));
         }
-        rows.extend(tools.servers.iter().map(|server| {
+        may_use.extend(tools.servers.iter().map(|server| {
             let id = format!("{SERVER_ROW}{}", server.name);
             let on = Control::Switch(server.ticked);
             row(&id, &server.name, &server.summary, on)
         }));
-        Some(Section {
-            title: "What chats may use".into(),
-            project: None,
-            unavailable: None,
-            rows,
-        })
+        let mut sections = vec![
+            section("Web search", search),
+            section("What chats may use", may_use),
+        ];
+        if let Some(choices) = tools.choices {
+            sections.push(section("What chats show and ask", choice_rows(choices)));
+        }
+        sections
     }
 
-    /// Does `action` on a row of [`Self::chat_tools_section`]; false for another row.
+    fn search_rows(&self, engine: &Engine, has_key: bool, choices: Option<Choices>) -> Vec<Row> {
+        const FOR: &str = "Searches the web for an agent that cannot by itself. Claude, Codex and \
+                           OpenCode use their own search, without a key.";
+        let key = Control::Secret {
+            saved: has_key,
+            placeholder: "Your key".into(),
+            width: 288.0,
+        };
+        let about_key = match choices {
+            Some(_) => format!("Its maker gives one at {}", engine.keys_page),
+            None => FOR.to_owned(),
+        };
+        let key = Row {
+            reset: has_key,
+            ..row(KEY_ROW, &format!("{} key", engine.name), &about_key, key)
+        };
+        let Some(choices) = choices else {
+            return vec![key];
+        };
+        let options = ENGINES.map(|one| (one.id.to_owned(), one.name.to_owned()));
+        let which = Control::Select {
+            value: engine.id.into(),
+            options: options.into(),
+            width: 160.0,
+            icon: None,
+        };
+        let known = &self.chat_mode.search;
+        let used = chat_tools::searches_told(engine, &known.used);
+        let used = used.map_or(String::new(), |used| format!("{used}, counted here. "));
+        let about = format!(
+            "{used}A chat tells you as you near the number that your plan covers. 0 tells nothing."
+        );
+        let monthly = i64::try_from(choices.monthly_searches).unwrap_or(i64::MAX);
+        let mut rows = vec![
+            row(ENGINE_ROW, "Search engine", FOR, which),
+            key,
+            row(
+                MONTHLY_ROW,
+                "Searches a month",
+                &about,
+                Control::Number(monthly),
+            ),
+        ];
+        if has_key {
+            let about = known.tried.as_deref();
+            let about = about.unwrap_or("Makes one search with your key.");
+            let label = if known.trying {
+                "Trying\u{2026}"
+            } else {
+                "Try it"
+            };
+            let icon = "search";
+            let press = Control::OutlineXs { label, icon };
+            rows.push(row(TRY_ROW, "Try the search", about, press));
+        }
+        rows
+    }
+
+    /// Does `action` on a row of [`Self::chat_tools_sections`]; false for another row.
     pub(crate) fn apply_chat_tools(&mut self, id: &str, action: &RowAction) -> bool {
+        let engine = || chat_tools::read(&self.state.config["settings"]).map(|tools| tools.engine);
         match (id, action) {
-            (KEY_ROW, RowAction::Text(key)) => {
-                self.save_server_secret(SEARCH_KEY, json!(REDACTED), json!(key));
+            (ENGINE_ROW, RowAction::Select(engine)) => {
+                self.chat_mode.search.tried = None;
+                self.save_server_setting(ENGINE, json!(engine));
             }
-            (KEY_ROW, RowAction::Reset) => self.save_server_setting(SEARCH_KEY, json!("")),
+            (KEY_ROW, RowAction::Text(key)) => {
+                if let Some(engine) = engine() {
+                    self.chat_mode.search.tried = None;
+                    self.save_server_secret(engine.key, json!(REDACTED), json!(key));
+                }
+            }
+            (KEY_ROW, RowAction::Reset) => {
+                if let Some(engine) = engine() {
+                    self.save_server_setting(engine.key, json!(""));
+                }
+            }
+            (MONTHLY_ROW, RowAction::Number(searches)) => {
+                let searches = u64::try_from(*searches).unwrap_or(0).min(MOST_SEARCHES);
+                self.save_server_setting(MONTHLY_SEARCHES, json!(searches));
+            }
+            (TRY_ROW, RowAction::Click) => {
+                let search = &mut self.chat_mode.search;
+                if !std::mem::replace(&mut search.trying, true) {
+                    search.tried = None;
+                    self.send_request(TRY_ROW.into(), TRY_SEARCH, json!({}));
+                }
+            }
+            (USAGE_ROW, RowAction::Toggle(on)) => self.save_server_setting(SHOWS_USAGE, json!(on)),
+            (ASKS_ROW, RowAction::Toggle(on)) => {
+                self.save_server_setting(ASKS_BEFORE_RESEARCH, json!(on));
+            }
             (CONNECTORS_ROW, RowAction::Toggle(on)) => {
                 self.save_server_setting(CONNECTORS, json!(on));
             }
@@ -103,6 +231,65 @@ impl App {
             _ => return false,
         }
         true
+    }
+
+    /// Every frame: asks what the page and the answers in sight show, once each.
+    pub(crate) fn watch_chat_tools(&mut self) {
+        if !self.connected() {
+            return;
+        }
+        let settings = &self.state.config["settings"];
+        let choices = chat_tools::read(settings).and_then(|tools| tools.choices);
+        let open = self.settings_page == Some(MEMORY_PAGE) && choices.is_some();
+        let asked = std::mem::replace(&mut self.chat_mode.search.asked, open);
+        if open && !asked {
+            self.send_request(SEARCH_USE.into(), SEARCH_USE, json!({}));
+        }
+        let mut chats = Vec::new();
+        if choices.is_some_and(|choices| choices.shows_usage) {
+            chats.extend(self.threads_in_sight().into_iter().flatten());
+            chats.retain(|thread| self.is_chat_thread(thread));
+        }
+        for chat in self.chat_mode.usage.watch(&chats) {
+            let (key, payload) = chat_usage::request(&chat);
+            self.send_request(key, chat_usage::READ, payload);
+        }
+    }
+
+    /// The answers to what this module asks.
+    pub(crate) fn chat_tools_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
+        if let Some(chat) = key.strip_prefix(chat_usage::PREFIX) {
+            if let Some(why) = self.chat_mode.usage.hear(chat, result) {
+                self.notify(
+                    Kind::Error,
+                    format!("What the answers used cannot be told: {why}"),
+                );
+            }
+            return true;
+        }
+        let search = &mut self.chat_mode.search;
+        match key {
+            // The count is left out while it is not known.
+            SEARCH_USE => search.used = result.clone().unwrap_or_default(),
+            TRY_ROW => {
+                search.trying = false;
+                if let Ok(answer) = result {
+                    search.used = answer["use"].clone();
+                }
+                let tools = chat_tools::read(&self.state.config["settings"]);
+                let engine = tools.map_or(&ENGINES[0], |tools| tools.engine);
+                let told = chat_tools::try_told(engine, result);
+                self.chat_mode.search.tried = Some(told.unwrap_or_else(|why| why));
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// The connection dropped, and with it the answers on their way.
+    pub(crate) fn chat_tools_lost(&mut self) {
+        self.chat_mode.usage.lose();
+        self.chat_mode.search = SearchSettings::default();
     }
 
     /// Tells the server which agent the chat on screen is about to use, so that it is ready before
@@ -138,153 +325,5 @@ impl App {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::sync::mpsc::Receiver;
-
-    use serde_json::Value;
-
-    use super::*;
-    use crate::protocol::Action;
-    use crate::ui::chat_mode::fixture::{chat, chats};
-    use crate::ui::memory_settings::MEMORY_PAGE;
-    use crate::ui::providers::testing::Client;
-
-    fn settings(search_key: &str) -> Value {
-        json!({
-            "enableProviderUpdateChecks": false,
-            "mcpServers": {
-                "calendar": {"transport": {"type": "http", "url": "https://calendar.test"}},
-                "notes": {"transport": {"type": "stdio", "command": "notes", "args": []}},
-            },
-            "chatTools": {"mcpServers": ["calendar"], "accountConnectors": false,
-                "braveApiKey": search_key},
-        })
-    }
-
-    fn page(settings: Value) -> Client {
-        let mut client = Client::new(settings, json!([]), "codex");
-        client.harness.state_mut().open_settings_page(MEMORY_PAGE);
-        client.harness.run_steps(4);
-        client.sent();
-        client
-    }
-
-    /// The patches of the settings that left since the last look.
-    fn patches(client: &mut Client) -> Vec<Value> {
-        let sent = client.sent().into_iter().filter_map(|action| match action {
-            Action::Request {
-                method: "server.updateSettings",
-                payload,
-                ..
-            } => Some(payload["patch"].clone()),
-            _ => None,
-        });
-        sent.collect()
-    }
-
-    #[test]
-    fn an_older_server_has_no_such_settings() {
-        let mut client = page(json!({"mcpServers": {}}));
-        client.assert_hides("What chats may use");
-        client.harness.state_mut().state.config["settings"] = settings("");
-        client.harness.run_steps(2);
-        client.assert_shows("What chats may use");
-        client.assert_shows("https://calendar.test");
-        client.assert_hides("No tool servers");
-    }
-
-    #[test]
-    fn a_tick_goes_with_the_other_ticked_servers() {
-        let mut client = page(settings(""));
-        let app = client.harness.state_mut();
-        assert!(app.apply_chat_tools("chat-server:notes", &RowAction::Toggle(true)));
-        assert!(app.apply_chat_tools(CONNECTORS_ROW, &RowAction::Toggle(true)));
-        assert!(!app.apply_chat_tools("memory-enabled", &RowAction::Toggle(true)));
-        let expected = [
-            json!({"chatTools": {"mcpServers": ["calendar", "notes"]}}),
-            json!({"chatTools": {"accountConnectors": true}}),
-        ];
-        assert_eq!(patches(&mut client), expected);
-        // Refused, the switches show what the server has.
-        let refused = "Settings are read-only.";
-        for path in [SERVERS, CONNECTORS] {
-            client.answer(&format!("server-settings:{path}"), Err(refused.into()));
-        }
-        let app = client.harness.state();
-        let tools = chat_tools::read(&app.state.config["settings"]).unwrap();
-        assert!(!tools.servers[1].ticked && !tools.account_connectors);
-        client.assert_shows(refused);
-    }
-
-    #[test]
-    fn the_key_goes_to_the_server_and_does_not_stay_here() {
-        let mut client = page(settings(""));
-        client.type_in("Your key", "typed-key");
-        client.click("Account connectors");
-        let expected = [json!({"chatTools": {"braveApiKey": "typed-key"}})];
-        assert_eq!(patches(&mut client), expected);
-        let app = client.harness.state();
-        assert!(!app.state.config.to_string().contains("typed-key"));
-        assert!(!app.secret_fields.holds("typed-key"));
-        client.assert_shows(REDACTED);
-
-        let app = client.harness.state_mut();
-        assert!(app.apply_chat_tools(KEY_ROW, &RowAction::Reset));
-        client.harness.run_steps(2);
-        assert_eq!(
-            patches(&mut client),
-            [json!({"chatTools": {"braveApiKey": ""}})]
-        );
-        client.assert_hides(REDACTED);
-    }
-
-    /// The agents that were asked to be ready since the last look.
-    fn asked(actions: &Receiver<Action>) -> Vec<String> {
-        let sent = actions.try_iter().filter_map(|action| match action {
-            Action::Request {
-                method: "chats.keepReady",
-                payload,
-                ..
-            } => payload["instanceId"].as_str().map(str::to_owned),
-            _ => None,
-        });
-        sent.collect()
-    }
-
-    #[test]
-    fn the_agent_of_the_chat_in_use_is_asked_to_be_ready() {
-        let on = |instance: &str| json!({"modelSelection": {"instanceId": instance, "model": "m"}});
-        let threads = [
-            chat("c", "chats", on("codex")),
-            chat("d", "chats", on("claudeAgent")),
-            chat("t", "code", on("codex")),
-        ];
-        let (mut harness, actions, _events) = chats(&threads);
-        harness.state_mut().state.config["settings"] = settings("");
-        harness.run_steps(2);
-        asked(&actions);
-
-        harness.state_mut().select_thread(Some("c".into()));
-        harness.run_steps(4);
-        assert_eq!(asked(&actions), ["codex"], "once, when the chat opens");
-        harness.state_mut().composer = "He".into();
-        harness.run_steps(2);
-        harness.state_mut().composer = "Hello".into();
-        harness.run_steps(2);
-        assert_eq!(asked(&actions), ["codex"], "again when the user writes");
-        harness.state_mut().composer.clear();
-        harness.run_steps(2);
-        assert_eq!(asked(&actions), [""; 0]);
-        harness.state_mut().select_thread(Some("d".into()));
-        harness.run_steps(2);
-        assert_eq!(asked(&actions), ["claudeAgent"]);
-
-        // A thread of code, and a server that does not know the request.
-        harness.state_mut().select_thread(Some("t".into()));
-        harness.run_steps(2);
-        harness.state_mut().state.config["settings"] = json!({});
-        harness.state_mut().select_thread(Some("c".into()));
-        harness.run_steps(2);
-        assert_eq!(asked(&actions), [""; 0]);
-    }
-}
+#[path = "chat_tools/tests.rs"]
+mod tests;

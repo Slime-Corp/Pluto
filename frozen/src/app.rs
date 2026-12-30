@@ -1415,6 +1415,7 @@ impl App {
             self.side_chats_lost();
             self.answers_lost();
             self.provider_saves_lost();
+            self.providers_refreshing = false;
             self.mcp_sign_ins.connection_lost();
             self.tools_connection_lost();
             self.organize_connection_lost();
@@ -1430,6 +1431,7 @@ impl App {
             self.plugins_lost();
             self.memory_lost();
             self.researches_lost();
+            self.chat_tools_lost();
             self.design_lost();
             self.pull_requests_lost();
             self.issues_lost();
@@ -2392,6 +2394,7 @@ impl App {
         self.plugins.forget_server();
         self.remembered.forget_server();
         self.researches.forget_server();
+        self.chat_mode.forget_server();
         self.design_lost();
         self.toasts.forget_server();
         self.forget_pull_requests();
@@ -2584,6 +2587,7 @@ impl eframe::App for App {
         self.watch_plugins(ui.ctx());
         self.watch_memory(ui.ctx());
         self.watch_researches(ui.ctx());
+        self.watch_chat_tools();
         self.watch_pull_requests(ui.ctx());
         self.watch_issues(ui.ctx());
         self.watch_links();
@@ -3015,6 +3019,7 @@ impl App {
             || self.plugins_result(&key, &result)
             || self.memory_result(&key, &result)
             || self.research_result(&key, &result)
+            || self.chat_tools_result(&key, &result)
             || self.pull_request_result(&key, &result)
             || self.issue_result(&key, &result)
             || self.server_settings_result(&key, &result)

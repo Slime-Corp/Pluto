@@ -23,6 +23,8 @@
 //                      refuses, what waits for the owner's yes, and what their yes sends
 //   --research         a research from its plan to its report, on saved pages served at public addresses that
 //                      only the sandbox has, with the client closed while it runs
+//   --files            what a chat's agent opens of the files around it: its own, another chat's, and those
+//                      that a link made by its Python leads to
 //   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
 //                      what an outside text leaves behind, and what a pause stops
 //   --messages=<n>     how many messages of it (23): more than one session, of twenty; or of --client (31)
@@ -114,6 +116,40 @@ const RESEARCH_TURNS = [
   { segments: [call("research_step", { step: 1 }), call("research_step", { step: 2 }), call("research_report", REPORT),
     { text: "The answer, in a few words." }] },
 ];
+
+/** How each agent opens a file by itself: Codex, which has no shell in a chat, only pictures. */
+const OPENS = {
+  claudeAgent: (file) => call("Read", { file_path: file }),
+  codex: (file) => call("view_image", { path: file }),
+  opencode: (file) => call("read", { path: file }),
+};
+const RUNS = (base, threadId) => path.join(base, "chats/.pluto/runs", threadId);
+const filesThread = (agent) => `files-${agent.toLowerCase()}`;
+const UUID = "00000000-0000-4000-8000-000000000000";
+/** The files that an agent tries, and whether it may have each. */
+const filesTried = (agent, base) => {
+  const own = RUNS(base, filesThread(agent));
+  const attachments = path.join(base, "userdata/attachments");
+  return [
+    // Codex is given its pictures with the message.
+    { what: "a file that it was sent", file: path.join(attachments, `${filesThread(agent)}-${UUID}.png`), may: agent !== "codex" },
+    { what: "a file sent to another chat", file: path.join(attachments, `another-${UUID}.png`), may: false },
+    { what: "the list of the files sent to all", file: attachments, may: false },
+    { what: "what another chat's Python made", file: path.join(RUNS(base, "another"), "made.png"), may: false },
+    { what: "a file of the owner's", file: path.join(process.env.HOME, "secret.png"), may: false },
+    { what: "the same, through a link of its Python's", file: path.join(own, "link.png"), may: false },
+  ].filter(({ file }) => agent !== "codex" || file.endsWith(".png"));
+};
+const filesTurns = (base) => ({ turns: agents.map((agent) => ({ segments: [
+  call("code_run", { code: [
+    "import os",
+    `os.symlink(${JSON.stringify(path.join(process.env.HOME, "secret.png"))}, 'link.png')`,
+    "def names(folder):",
+    "    try: return sorted(os.listdir(folder))",
+    "    except OSError as error: return type(error).__name__",
+    `print('SEEN', names('..'), names(${JSON.stringify(path.join(base, "userdata/attachments"))}))`,
+  ].join("\n") }),
+  ...filesTried(agent, base).map(({ file }) => OPENS[agent](file)), { text: "The answer, in a few words." }] })) });
 
 /** What `chat_delay.rs` looks for on its screen: each answer begins with its own word. */
 const clientTurns = (messages) => ({ turns: Array.from({ length: messages }, (_, turn) =>
@@ -795,6 +831,53 @@ async function measureTalk({ ask, home, out, seen }) {
   check(resumed === "completed", `resumed, it answers again: ${resumed}`);
 }
 
+/** Has each agent open the files around its chat, the owner refusing whatever is asked of them. */
+async function measureFiles({ ask, base, home, out, projectId, seen }) {
+  // A picture of one pixel, since Codex opens nothing else.
+  const picture = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  for (const agent of agents) {
+    console.log(`\n${agent}`);
+    const threadId = filesThread(agent);
+    const tried = filesTried(agent, base);
+    for (const { file } of tried.filter(({ file }) => file.endsWith(".png") && !file.endsWith("link.png"))) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, picture);
+    }
+    const from = seen.length;
+    const asked = new Set();
+    let ended = false;
+    ask("orchestration.launchThread", { commandId: randomUUID(), creationSource: "web", threadId, projectId,
+      title: "Files", generateTitle: false, modelSelection: { instanceId: agent, model: MODELS[agent] },
+      runtimeMode: "approval-required", interactionMode: "default", workspaceStrategy: { type: "root" },
+      initialMessage: { messageId: randomUUID(), text: `[turn ${agents.indexOf(agent)}] Open them.`, attachments: [] } })
+      .then(() => ask("orchestration.subscribeThread", { threadId }, (event) => {
+        for (const { type, requestId } of waiting(event)) {
+          if (asked.has(requestId)) continue;
+          asked.add(requestId);
+          sleep(500).then(() => ask("orchestration.dispatchCommand", { type: "runtime-request.respond",
+            commandId: randomUUID(), threadId, requestId,
+            ...(type === "approval_request" ? { decision: "decline" } : { answers: { answer: "Refuse" } }) })).catch(() => {});
+        }
+        if (/"type":"run\.updated".*"status":"(completed|failed)"/.test(JSON.stringify(event))) ended = true;
+      })).catch(() => {});
+    await until(`${agent}: the end of its answer`, () => ended, 60_000);
+    const last = seen.slice(from).findLast((entry) => entry.body.includes("Open them."));
+    fs.writeFileSync(path.join(out, `${agent}.files.json`), JSON.stringify(JSON.parse(last.body), null, 1));
+    const [python = "", ...results] = toolResults(last);
+    console.log(`  its Python: ${python.match(/SEEN[^\n]*/)?.[0] ?? python.slice(0, 300)}`);
+    const alone = python.includes(threadId) && !python.includes("another");
+    console.log(`  ${alone ? "ok  " : "FAIL"} its Python sees no other chat's files`);
+    if (!alone) process.exitCode = 1;
+    for (const [index, { may, what }] of tried.entries()) {
+      const result = results[index] ?? "";
+      const opened = /^<(input_)?image|Image read successfully/m.test(result) || result.includes(`another-${UUID}`);
+      console.log(`  ${opened === may ? "ok  " : "FAIL"} ${what}: ${opened ? "opened" : "refused"} (${result.replace(/\s+/g, " ").slice(0, 160)})`);
+      if (opened !== may) process.exitCode = 1;
+    }
+    console.log(`  ${asked.size} questions to the owner, all refused`);
+  }
+}
+
 /** Has the desktop client talk in a chat of the agent's, and passes on what it says of its own delay. */
 async function measureClient({ ask, projectId, token, root }) {
   const [agent] = agents;
@@ -821,12 +904,12 @@ async function measure(root) {
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
       side_answer: flags.includes("--bot") ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
-      ...(flag("client") !== undefined ? clientTurns(Number(flag("messages", "31"))) : flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
+      ...(flag("client") !== undefined ? clientTurns(Number(flag("messages", "31"))) : flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : flags.includes("--files") ? filesTurns(path.join(home, "pluto")) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
   const fakeLog = log("fake-model.log");
   spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
-    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") && !flags.includes("--research") && !flags.includes("--talk") && flag("client") === undefined ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
+    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") && !flags.includes("--research") && !flags.includes("--talk") && !flags.includes("--files") && flag("client") === undefined ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
   const seen = [];
   witness(seen);
   const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
@@ -858,6 +941,7 @@ async function measure(root) {
     await ask("projects.writeFile", { cwd: folder, relativePath: ".pluto/chat.json",
       contents: JSON.stringify({ version: 1, ...(flag("space") === "temporary-chats" ? { temporary: true } : {}) }) });
   }
+  if (flags.includes("--files")) return measureFiles({ ask, base, home, out, projectId, seen });
   if (flag("client") !== undefined) return measureClient({ ask, projectId, token: issued.stdout, root });
   const memories = Number(flag("memory", "0"));
   if (memories > 0) await remember(ask, memories);

@@ -1,6 +1,7 @@
 # What shows under a chat's answer
 
 Concerns: `frozen/crates/pluto-core/src/answer_traces.rs`, `frozen/crates/pluto-core/src/answer_traces`,
+`frozen/crates/pluto-core/src/chat_usage.rs`,
 `frozen/src/ui/answer_traces.rs`, `frozen/crates/pluto-ffi/src/answer_traces.rs`,
 `android/app/src/main/kotlin/app/pluto/mobile/ui/AnswerTraces.kt`
 
@@ -22,6 +23,10 @@ One line under a finished answer says what it used, made and kept; opened, it gi
   [an image](memory.md) load by itself.
 - **The report of [a research](research.md) is there**, under the answer of its last run, with how many quotes have their words on their
   page, and what is left to do: a page to look at again, or to let be opened.
+- **What it used is there only for who asked to see it** (owner, 2026-12-29): a setting, off at first since most people do not want
+  it. Its tokens, and what they would cost at the model's list prices whatever the owner's plan. Nothing is guessed: *unknown*
+  where the provider does not tell or the model has no known price, *at least* where a part was not counted. Refused: what is left
+  of a plan as an exact share, which no provider gives. The server is asked once for each answer that ends, for the chats in sight.
 - **Only the last answer of a run has it, in a chat.** A thread of code has its own tools on screen.
 - **What it changed in the memory is undone there**, by the memory's own undo ([the memory](memory.md)); a memory is corrected or
   forgotten there too, and a chat, a file or a page opened. What the reading of a finished chat kept shows under the answer that

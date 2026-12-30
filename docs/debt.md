@@ -418,9 +418,13 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   - OpenCode's chats run none of the owner's plugins, nor have the models that only a plugin brings. A plugin named in
     `OPENCODE_CONFIG_CONTENT` cannot be turned off for chats alone: they refuse to start, and name it;
   - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
-    its short list, and keep their own tools and rules beside them;
-  - on the phone, what chats may use cannot be set, and a new chat's agent is not asked to be ready
-    before its first message; an old chat's is.
+    its short list, and keep their own tools and rules beside them: they read any file that their program lets them;
+  - on the phone, a new chat's agent is not asked to be ready before its first message; an old chat's is;
+  - an agent cannot be installed nor signed in to from the phone, which says where it stands and sends the owner to the computer.
+- **A deleted chat leaves the files that its Python made**, in `.pluto/runs/<thread>` of the chats' folder, a temporary chat's too.
+  No other chat reads them, but they stay on the disk. The Library may still show some, so what goes with a chat is the owner's to decide.
+- A client's first connection still asks for a token that a command issues on the server (`auth session issue`), which the
+  owner's launcher does for them; a pairing link is not enough on the desktop. All that comes after is set up without a terminal.
 - What the guard on a chat that read the web does not hold ([the rule](rules/memory.md)): the words that an agent searches
   the web for go to the search engine; Codex opens pages with a tool of OpenAI's that Pluto does not see before it has
   acted; an agent may tell something by its choice among the addresses that it was given; the few words of a thread that a

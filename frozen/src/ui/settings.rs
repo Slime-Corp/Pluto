@@ -2563,7 +2563,8 @@ impl App {
             INTEGRATIONS_PAGE => self.integrations_sections(),
             MEMORY_PAGE => {
                 // The memories, which may be many, end the page.
-                let mut sections = Vec::from_iter(self.chat_tools_section());
+                let mut sections = vec![self.chat_agents_section()];
+                sections.extend(self.chat_tools_sections());
                 sections.extend(if self.keeps_memory() {
                     self.remembered_sections()
                 } else {

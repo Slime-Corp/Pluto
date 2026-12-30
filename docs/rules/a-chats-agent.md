@@ -1,11 +1,12 @@
 # What a chat's agent is given
 
 Concerns: `frozen/crates/pluto-core/src/chat_tools.rs`, `frozen/src/ui/chat_tools.rs`,
+`frozen/crates/pluto-ffi/src/chat_setup.rs`,
 `frozen/src/ui/chat_mode.rs`, `scripts/chat-agents.mjs`
 
 A chat goes through the same agents as code: Claude Code, Codex, OpenCode. These are the rules on what they are told, what
 they can do and how long they stay. The code is the server's, and how it does it is in its `PLUTO.md`, *What a chat's
-agent is given*. What the chats remember has [its page](memory.md); their images and the providers' terms still have their
+agent is given*. What the chats remember has [its page](memory.md), and [their files](a-chats-files.md) theirs; their images and the providers' terms still have their
 [ADRs](../adr/README.md#topics-without-a-page).
 
 - **A chat starts clean** (owner). Its agent has the chat's instructions in place of those for code, and nothing of what the
@@ -32,8 +33,10 @@ agent is given*. What the chats remember has [its page](memory.md); their images
   update of the server.
 - **What an agent cannot do is written down and said in the chat** (owner). What falls short today is in the
   [debt](../debt.md#the-server).
-- **Claude, Codex and OpenCode search with their own tools, live, without a key; the others with Brave's search and the
-  owner's key** (owner, 2026-12-29). The key never comes before an agent's own search; an agent with neither says that it
+- **Claude, Codex and OpenCode search with their own tools, live, without a key; the others with the engine that the
+  owner chose and their key: Brave, Tavily or Exa** (owner, 2026-12-29). It is always on, with no switch in a chat. The server counts
+  the searches that it makes with a key each month, and the chat says once when they near the number that the owner's plan covers, and
+  once when they reach it: no search is refused for that, the engine's own limit does it. The key never comes before an agent's own search; an agent with neither says that it
   cannot search. OpenCode picks the service that receives the words searched (Exa, Parallel or Firecrawl), a local
   model's too, and asks once whether it may. Refused: Exa alone, through Pluto's own tool, which would hold the choice of
   the service; search on the Claude plan, which spends its quota and sends a local model's questions to Anthropic;

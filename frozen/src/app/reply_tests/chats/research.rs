@@ -126,7 +126,7 @@ fn where_it_is_is_said_and_one_that_stopped_goes_on() {
     let mut desk = on(true);
     tell(&mut desk, research(started.clone()));
     assert!(
-        desk.shows("Research: step 2 of 2 \u{b7} 1 search"),
+        desk.shows("Deep research: step 2 of 2 \u{b7} 1 search"),
         "{:?}",
         desk.texts()
     );
