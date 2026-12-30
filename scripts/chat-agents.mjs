@@ -27,6 +27,8 @@
 //                      that a link made by its Python leads to
 //   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
 //                      what an outside text leaves behind, and what a pause stops
+//   --wake             the Bot woken with nobody asking instead, one agent at a time: what its agent starts from and
+//                      costs, what the conversation gets of it, and what a pause stops
 //   --messages=<n>     how many messages of it (23): more than one session, of twenty; or of --client (31)
 //   --client=<file>    the desktop client in a window, `frozen/examples/chat_delay.rs` once built, which says the
 //                      delay that it adds itself; under `agent-headless --gpu`, one agent at a time
@@ -50,6 +52,8 @@ const flags = words.filter((word) => word.startsWith("--"));
 const all = (name) =>
   flags.filter((f) => f.startsWith(`--${name}=`)).map((f) => f.slice(name.length + 3));
 const flag = (name, fallback) => all(name).at(-1) ?? fallback;
+/** The Bot reads the log of tests that fail: `gh` is a stand-in, and Codex is called with none of its settings. */
+const reads = flags.includes("--bot") || flags.includes("--wake");
 const chosen = words.filter((word) => !word.startsWith("--"));
 const agents = chosen.length > 0 ? chosen : ["claudeAgent", "codex", "opencode"];
 
@@ -179,6 +183,24 @@ const talkTurns = (messages) => {
   return { turns: [...turns, { segments: [{ text: TALK.slow }] }] };
 };
 
+/** The Bot woken by itself. What wakes it has the number of its turn in its title. */
+const WAKE = {
+  tells: "The blur is done. Shall I have a look at it?",
+  /** What it says beside, which nobody is to see. */
+  aside: "SAID-TO-NOBODY",
+  outside: "The tests fail since this morning.",
+  threads: { blur: "The blur [turn 1]", glow: "The glow [turn 2]", slow: "The slow one [turn 4]" },
+  tests: "The tests [turn 3]",
+};
+const WAKE_TURNS = [
+  { segments: [{ text: "The answer, in a few words." }] },
+  { segments: [call("t3_thread_read", { threadId: "blur" }), call("bot_tell", { text: WAKE.tells, threadId: "blur" }), { text: WAKE.aside }] },
+  { segments: [{ text: WAKE.aside }] },
+  { segments: [call("bot_note", { text: "Noted after the log" }), call("bot_tell", { text: WAKE.outside }), { text: WAKE.aside }] },
+  { segments: [{ text: TALK.slow }] },
+  { segments: [call("bot_note", { text: "Noted under its message" }), { text: "The answer, in a few words." }] },
+];
+
 /** Written by the program that the owner's Codex runs at the end of a turn. */
 const NOTIFIED = "notified";
 
@@ -210,7 +232,7 @@ async function enterSandbox() {
   const windowEnvironment = client === undefined ? {} : { XDG_RUNTIME_DIR: seat, WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
     LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH ?? "" };
   for (const name of programs) fs.symlinkSync(found(name), path.join(bin, path.basename(name)));
-  if (flags.includes("--bot")) {
+  if (reads) {
     // GitHub's command line, as the Bot asks it: the branch's checks, then the log of the one that failed.
     fs.writeFileSync(path.join(bin, "gh"), `#!/bin/sh\ncase "$*" in\n*graphql*) cat "$HOME/checks.json";;\n` +
       `*/logs) cat "$HOME/job.log";;\n*) exit 1;;\nesac\n`, { mode: 0o755 });
@@ -310,7 +332,7 @@ args = ["${mail}"]\n`);
     mcp: { mail: { type: "local", command: [node, mail] } },
     plugins: [path.join(home, "owner-named")],
   }));
-  if (flags.includes("--bot")) {
+  if (reads) {
     // Read with none of this file's settings, Codex is told of the fake model by its arguments.
     const file = path.join(home, ".codex/config.toml");
     fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^model_provider = .*\n/m, ""));
@@ -327,7 +349,9 @@ args = ["${mail}"]\n`);
         DISABLE_TELEMETRY: "1", DISABLE_ERROR_REPORTING: "1", DISABLE_AUTOUPDATER: "1",
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" }) },
       codex: { driver: "codex", enabled: true, environment: variables({ FAKE_KEY: "fake" }),
-        ...(flags.includes("--bot") ? { config: { launchArgs } } : {}) },
+        ...(reads ? { config: { launchArgs,
+          // Codex keeps the tools of the models that it knows behind a search, which the fake model does not do.
+          ...(flags.includes("--wake") ? { customModels: [MODELS.codex] } : {}) } } : {}) },
       opencode: { driver: "opencode", enabled: true,
         environment: variables({ OPENCODE_DISABLE_MODELS_FETCH: "1" }) },
     },
@@ -497,14 +521,19 @@ function contents(entry) {
   };
 }
 
-/** Has each agent read, for the Bot, the log of tests that begin to fail; shows all that its model received. */
-async function measureBot({ ask, home, out, seen }) {
-  const checks = (conclusion) => fs.writeFileSync(path.join(home, "checks.json"), JSON.stringify({ data: { repository: {
+/** What sets how the tests on GitHub end from now on, as the `gh` of this sandbox tells it. */
+function testsOf(home) {
+  fs.writeFileSync(path.join(home, "job.log"), "test adds: 3 is not 4\n##[error]Process completed with exit code 1.\n");
+  return (conclusion) => fs.writeFileSync(path.join(home, "checks.json"), JSON.stringify({ data: { repository: {
     nameWithOwner: "owner/tool", defaultBranchRef: { name: "main", target: { oid: "abc", committedDate: new Date(),
       statusCheckRollup: { state: conclusion, contexts: { totalCount: 1, nodes: [{ databaseId: 7, name: "Linux",
         status: "COMPLETED", conclusion, startedAt: new Date(), completedAt: new Date(),
         checkSuite: { workflowRun: { workflow: { name: "CI" } } } }] } } } } } } }));
-  fs.writeFileSync(path.join(home, "job.log"), "test adds: 3 is not 4\n##[error]Process completed with exit code 1.\n");
+}
+
+/** Has each agent read, for the Bot, the log of tests that begin to fail; shows all that its model received. */
+async function measureBot({ ask, home, out, seen }) {
+  const checks = testsOf(home);
   let state;
   ask("bot.subscribe", {}, (next) => { state = next; }).catch(() => {});
   const { readers } = await until("the readers", async () => {
@@ -892,6 +921,153 @@ async function measureClient({ ask, projectId, token, root }) {
   process.exitCode = await new Promise((resolve) => client.on("exit", (code) => resolve(code ?? 1)));
 }
 
+/** Has things that the Bot follows wake its agent, and says what came of it. */
+async function measureWake({ ask, home, out, seen }) {
+  const [agent] = agents;
+  const check = (holds, what) => {
+    console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
+    if (!holds) process.exitCode = 1;
+  };
+  console.log(`\n${agent}`);
+  let state;
+  ask("bot.subscribe", {}, (next) => { state = next; }).catch(() => {});
+  const { readers } = await until("the readers", async () => {
+    const answer = await ask("bot.readers", {});
+    return answer.readers.some(({ instanceId, models }) => instanceId === agent && models.length > 0) && answer;
+  });
+  const reader = readers.find(({ instanceId }) => instanceId === agent);
+  check(reader.acts === true, "it can be the Bot's agent");
+  const model = reader.models.some((one) => one.model === MODELS[agent]) ? MODELS[agent] : reader.models[0].model;
+  const modelSelection = { instanceId: agent, model: MODELS[agent] };
+  await remember(ask, 1);
+  await ask("projects.mutate", { type: "project.create", commandId: randomUUID(), projectId: "glass", title: "Glass",
+    workspaceRoot: path.join(home, "glass"), createWorkspaceRootIfMissing: true, defaultModelSelection: modelSelection });
+  for (const [threadId, title] of Object.entries(WAKE.threads)) {
+    await ask("orchestration.launchThread", { commandId: randomUUID(), creationSource: "web", threadId, projectId: "glass",
+      title, generateTitle: false, modelSelection, runtimeMode: "approval-required", interactionMode: "default",
+      workspaceStrategy: { type: "root" } });
+    await ask("bot.follow", { watch: { type: "thread", threadId } });
+  }
+  const send = (threadId, turn, text) => ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(),
+    createdBy: "user", creationSource: "web", threadId, messageId: randomUUID(), text: `[turn ${turn}] ${text}`, attachments: [],
+    modelSelection, dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
+  /** Has the thread do something, whose end the Bot tells. */
+  const news = async (threadId) => {
+    const told = () => state.notices.filter((notice) => notice.threadId === threadId && notice.kind === "thread").length;
+    const before = told();
+    await send(threadId, 0, "Go on.");
+    await until(`the news of ${threadId}`, () => told() > before, 30_000);
+  };
+  const lone = (entry) => entry.body.includes("Now you work alone") && contents(entry).names.length > 0;
+  const outcomes = () => state.journal.filter(({ outcome }) => ["wrote", "silent", "failed"].includes(outcome));
+  /** Waits for the end of one more wake, and gives its line of the journal with what its model received. */
+  const wake = async (what, begin) => {
+    const [from, count] = [seen.length, outcomes().length];
+    await begin();
+    const entry = await until(`${agent}: the end of ${what}`, () => outcomes().length > count && outcomes().at(-1), 45_000)
+      .catch(async (error) => {
+        const kept = seen.slice(from).map(({ body, url }) => ({ url, body: JSON.parse(body) }));
+        fs.writeFileSync(path.join(out, `${agent}.wake.lost.json`), JSON.stringify(kept, null, 1));
+        fs.writeFileSync(path.join(out, `${agent}.wake.journal.json`), JSON.stringify(state, null, 1));
+        const shell = await new Promise((resolve) => ask("orchestration.subscribeShell", {}, resolve));
+        const alone = JSON.stringify(shell).match(/"(bot:alone:[^"]+)"/)?.[1];
+        const thread = await new Promise((resolve) => ask("orchestration.subscribeThread", { threadId: alone }, resolve));
+        fs.writeFileSync(path.join(out, `${agent}.wake.thread.json`), JSON.stringify(thread, null, 1));
+        throw error;
+      });
+    const requests = seen.slice(from).filter(lone);
+    if (requests.length > 0) fs.writeFileSync(path.join(out, `${agent}.wake.${what.replaceAll(" ", "-")}.json`), JSON.stringify(JSON.parse(requests[0].body), null, 1));
+    return { entry, requests };
+  };
+
+  await news("blur");
+  await sleep(1500);
+  check(!seen.some(lone) && state.wrote.length === 0, "without a model, the news are told and nobody is woken");
+
+  const { threadId } = await ask("bot.openConversation", {});
+  let shown = "";
+  const ends = new Set();
+  ask("orchestration.subscribeThread", { threadId }, (said) => {
+    shown += JSON.stringify(said);
+    const { payload, type } = said.event ?? {};
+    if (type === "run.updated" && payload.status === "completed") ends.add(payload.ordinal);
+  }).catch(() => {});
+  const talk = async (turn, text) => {
+    const from = seen.length;
+    const count = ends.size;
+    await send(threadId, turn, text);
+    await until("the answer", () => ends.size > count, 30_000);
+    return seen.slice(from).filter((entry) => entry.body.includes(text) && contents(entry).names.length > 0);
+  };
+  const bare = (entry) => contents(entry).names.map((name) => name.replace(/^.*?(bot_|t3_thread_|memory_)/, "$1"));
+  const [first] = await talk(0, "I like short messages.");
+  check(!bare(first).includes("bot_tell"), "in the conversation, it has no tool to write first");
+
+  const wakes = { instanceId: agent, model, limit: 20 };
+  await ask("bot.changeSettings", { wakes: { ...wakes, initiative: "asked" } });
+  const one = await wake("the first wake", () => news("blur"));
+  const told = state.wrote.at(-1);
+  check(one.entry.outcome === "wrote", `the news of a thread wake it: ${one.entry.outcome}, ${one.requests.length} requests`);
+  const given = bare(one.requests[0]);
+  check([...RIGHTS.tools, "bot_tell"].every((name) => given.includes(name)), "it has the Bot's tools, and the one that writes first");
+  check([`Lives in ${TOWNS[0]}`, "I like short messages."].every((words) => one.requests[0].body.includes(words)),
+    "it starts from the memory and the last messages of the conversation");
+  await until("the message", () => shown.includes(WAKE.tells), 5_000).catch(() => {});
+  check(shown.includes(WAKE.tells) && !shown.includes(WAKE.aside), "the conversation gets its message, and nothing else of its work");
+  check(state.notices.some(({ messageId }) => messageId === told?.id), "the news lead to it");
+  console.log(`       woken by: ${told?.woke.join("; ")}\n       read: ${told?.read.join("; ")}\n       ${JSON.stringify(told?.reading)}`);
+  check(told?.read.some((line) => line.includes("The blur")) && told.reading.inputTokens > 0, "it says what it read and what it cost");
+
+  const two = await wake("the second wake", () => news("blur"));
+  const again = two.requests[0].body;
+  check(!again.includes(WAKE.aside) && again.includes("<pluto_wrote>") && again.split(WAKE.tells).length > 1,
+    "the next one starts from nothing of its work, and knows what it wrote");
+  const weight = [one, two].map(({ requests }) => contents(requests[0]));
+  for (const { instructions, messages, tools, total } of weight) {
+    console.log(`       a wake begins with ${total} bytes: instructions ${instructions}, tools ${tools}, messages ${messages}`);
+  }
+  check(weight[1].total - weight[0].total < 2_000, `it weighs what the first did: ${weight[1].total - weight[0].total} bytes more`);
+  const quiet = await wake("a wake for nothing", () => news("glow"));
+  check(quiet.entry.outcome === "silent" && state.wrote.length === 2, `with nothing to say, it says nothing: ${quiet.entry.outcome}`);
+
+  /** The threads where it works alone, as the server lists them. */
+  const lonely = async () => {
+    const shell = await new Promise((resolve, reject) => ask("orchestration.subscribeShell", {}, resolve).catch(reject));
+    return [...new Set([...JSON.stringify(shell).matchAll(/"(bot:alone:[^"]+)"/g)].map(([, id]) => id))];
+  };
+  check((await lonely()).length === 0, "a wake leaves no thread behind");
+
+  const checks = testsOf(home);
+  checks("SUCCESS");
+  await ask("bot.follow", { title: WAKE.tests, watch: { type: "tests", repository: "owner/tool", everyMinutes: 60 } });
+  const follow = await until("the first look", () => state.follows.find(({ state, title }) => title === WAKE.tests && state === "same"), 30_000);
+  checks("FAILURE");
+  const outside = await wake("a wake from outside", () => ask("bot.look", { id: follow.id }));
+  check(outside.entry.outcome === "wrote" && state.wrote.at(-1).outside === true, "a text from outside wakes it too, and its message says so");
+  check(state.asks.length === 1 && state.asks[0].act.text === "Noted after the log", `its note then waits: ${state.asks[0]?.why}`);
+  await talk(5, "Note it.");
+  check(state.asks.length === 2, `and so does one of the conversation under that message: ${state.asks[1]?.why}`);
+
+  const from = seen.length;
+  await news("slow");
+  await until("the slow wake", () => seen.slice(from).find((entry) => lone(entry) && entry.firstWord !== undefined), 30_000);
+  const [alone, ...others] = await lonely();
+  check(alone !== undefined && others.length === 0, "each wake has a thread of its own while it works");
+  const refused = await send(alone, 1, "Write to them.").then(() => undefined, (error) => error.message);
+  check(refused?.includes("Only the user and their Bot"), `where no client writes: ${refused?.slice(0, 200)}`);
+  const paused = performance.now();
+  const stopped = await wake("the wake that a pause ends", () => ask("bot.setPaused", { paused: true }));
+  check(stopped.entry.outcome === "failed", `a pause ends a wake in ${Math.round(performance.now() - paused)} ms: ${stopped.entry.detail}`);
+  await sleep(1500);
+  check((await lonely()).length === 0, "and none is left of the one that was cut");
+  const after = seen.length;
+  await ask("bot.setPaused", { paused: false });
+  await sleep(2500);
+  check(!seen.slice(after).some(lone), "resumed, it is not woken again for it");
+  // Each reading of a log by a model alone counts as well.
+  check(state.woken.count === 6, `each wake counts for the limit: ${JSON.stringify(state.woken)}`);
+}
+
 async function measure(root) {
   const home = process.env.HOME;
   const out = process.env.CHAT_AGENTS_OUT;
@@ -902,14 +1078,14 @@ async function measure(root) {
     fs.writeFileSync(script, JSON.stringify({ version: 1,
       pace: { first_token_ms: 0, tokens_per_second: 400, chunk_bytes: 16 },
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
-      side_answer: flags.includes("--bot") ? '{"understood":true,"summary":"The test adds fails."}'
+      side_answer: reads ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
-      ...(flag("client") !== undefined ? clientTurns(Number(flag("messages", "31"))) : flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : flags.includes("--files") ? filesTurns(path.join(home, "pluto")) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
+      ...(flag("client") !== undefined ? clientTurns(Number(flag("messages", "31"))) : flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : flags.includes("--files") ? filesTurns(path.join(home, "pluto")) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : flags.includes("--wake") ? WAKE_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
   }
   const log = (name) => fs.openSync(path.join(out, name), "w");
   const fakeLog = log("fake-model.log");
   spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
-    ...(flag("script") === undefined && !guarded && !flags.includes("--rights") && !flags.includes("--research") && !flags.includes("--talk") && !flags.includes("--files") && flag("client") === undefined ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
+    ...(flag("script") === undefined && !guarded && !["--rights", "--research", "--talk", "--wake", "--files"].some((one) => flags.includes(one)) && flag("client") === undefined ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
   const seen = [];
   witness(seen);
   const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
@@ -932,6 +1108,7 @@ async function measure(root) {
   if (flags.includes("--bot")) return measureBot({ ask, home, out, seen });
   if (flags.includes("--rights")) return measureRights({ ask, home, base, out, seen });
   if (flags.includes("--talk")) return measureTalk({ ask, home, out, seen });
+  if (flags.includes("--wake")) return measureWake({ ask, home, out, seen });
   const code = flag("space", "chats") === "code";
   const folder = code ? path.join(home, "project") : path.join(base, flag("space", "chats"));
   const projectId = randomUUID();

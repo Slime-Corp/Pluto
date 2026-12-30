@@ -154,7 +154,7 @@ impl Reader {
                 inner.whole &= known.is_some();
                 inner.say("Again", known.map_or(&repeat, |(_, words)| words));
             }
-            Kind::Summary | Kind::Asks | Kind::Unknown(_) => inner.whole = false,
+            Kind::Summary | Kind::Asks | Kind::Idea | Kind::Unknown(_) => inner.whole = false,
         }
         self.whole &= inner.is_whole();
         self.parts.append(&mut inner.parts);

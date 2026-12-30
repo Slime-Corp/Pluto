@@ -631,6 +631,15 @@ and 63 are each the third of theirs.
 | With message 63 | 15,273 | 19,821 | 15,067 |
 | From a pause to the end of the answer | 245 ms | 109 ms | 106 ms |
 
+What it writes first ([step 5](bot.md#its-steps)), the same day and in the same way, `scripts/chat-agents.mjs --wake`: a wake that
+reads one thread, then writes a message.
+
+| What | Claude Code | Codex | OpenCode 2 |
+|---|---:|---:|---:|
+| Bytes of its first request to the model | 14,167 | 18,247 | 14,066 |
+| Tokens of the whole wake, sent | 12.4K | 15.6K | 12.4K |
+| From a pause to its end, its thread removed | 146 ms | 217 ms | 248 ms |
+
 How, for the first table: the first three by the trial, from the server's times and a stand-in for `notify-send`; the
 frames of five minutes by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.

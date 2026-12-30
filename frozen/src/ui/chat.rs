@@ -949,7 +949,7 @@ impl App {
         };
         let keys: Vec<egui::Id> = rows.iter().map(timeline_view::row_key).collect();
         // Pluto: the first reply of each turn opens with the logo and the
-        // thread's model.
+        // thread's model, and what the Bot wrote by itself with its own name.
         let reply_header = self.model_label(&thread.model_selection).0;
         let mut turn_answered = false;
         let turn_openers: std::collections::HashSet<&str> = rows
@@ -959,9 +959,12 @@ impl App {
                     turn_answered = false;
                     None
                 }
-                Row::Assistant { message, .. } if !turn_answered => {
-                    turn_answered = true;
-                    Some(message.id.as_str())
+                Row::Assistant { message, .. } => {
+                    let by_itself = self.bot_wrote(message);
+                    let opens = by_itself || !turn_answered;
+                    // What it came in the middle of goes on under the model's name.
+                    turn_answered = !by_itself;
+                    opens.then_some(message.id.as_str())
                 }
                 _ => None,
             })
@@ -1129,7 +1132,8 @@ impl App {
                             Row::Assistant { message, .. }
                                 if turn_openers.contains(message.id.as_str()) =>
                             {
-                                Some(reply_header.as_str())
+                                let by_itself = self.bot_wrote(message);
+                                Some(if by_itself { "Bot" } else { &reply_header })
                             }
                             Row::Thinking { .. } => view.live_answer(),
                             _ => None,
@@ -2267,6 +2271,9 @@ impl App {
                 && !message.notes.sent
             {
                 self.answer_trace_row(ui, run, width - 8.0);
+            }
+            if message.run_id.is_none() {
+                self.bot_wrote_row(ui, &message.id, width - 8.0);
             }
         });
         ui.add_space(2.0);

@@ -118,6 +118,7 @@ pub const TOOLS: &[T3Tool] = &[
     T3Tool { name: "bot_note", labels: ["Write", "Writing", "Wrote", "in its notebook"], summary: "bot-note", icon: "t3-code" },
     T3Tool { name: "bot_write", labels: ["Write", "Writing", "Wrote", "to a thread"], summary: "bot-write", icon: "t3-code" },
     T3Tool { name: "bot_start", labels: ["Start", "Starting", "Started", "a thread"], summary: "bot-start", icon: "t3-code" },
+    T3Tool { name: "bot_tell", labels: ["Prepare", "Preparing", "Prepared", "a message to you"], summary: "bot-tell", icon: "t3-code" },
     T3Tool { name: "memory_search", labels: ["Search", "Searching", "Searched", "the memory"], summary: "memory-search", icon: "t3-code" },
     T3Tool { name: "research_plan", labels: ["Plan", "Planning", "Planned", "a research"], summary: "research", icon: "t3-code" },
     T3Tool { name: "research_step", labels: ["Begin", "Beginning", "Began", "a step of the research"], summary: "research", icon: "t3-code" },
@@ -1342,6 +1343,7 @@ pub fn summarize_t3_calls(action: &str, calls: &[SummaryCall]) -> (String, usize
         "bot-note" => again("Wrote in", "write in", "its notebook"),
         "bot-write" => phrase("Wrote to", "write to", &counted("threadId", "thread", None)),
         "bot-start" => each("Started", "start", "thread"),
+        "bot-tell" => each("Prepared", "prepare", "message"),
         "memory-search" => again("Searched", "search", "the memory"),
         "web-search" => again("Searched", "search", "the web"),
         "web-read" => each("Read", "read", "web page"),
@@ -1406,7 +1408,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 146);
+        assert_eq!(TOOLS.len(), 147);
     }
 
     #[test]

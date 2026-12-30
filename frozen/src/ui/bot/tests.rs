@@ -11,6 +11,7 @@ mod notebook;
 mod reach;
 mod settings;
 mod wakes;
+mod wrote;
 
 use chrono::{Duration, Local, NaiveDate, SecondsFormat, TimeZone, Utc};
 use eframe::egui::{Event, Modifiers, MouseWheelUnit, TouchPhase, Vec2};

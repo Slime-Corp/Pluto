@@ -1,5 +1,5 @@
-//! The dialog of what the owner sets of the Bot: its quiet hours, the projects entrusted to it, and
-//! the model that it may wake with its limit for a day. A choice is sent as the dialog is saved, and
+//! The dialog of what the owner sets of the Bot: its quiet hours, the projects entrusted to it, the
+//! model that it may wake, when that one writes first, and its limit for a day. A choice is sent as the dialog is saved, and
 //! stays there until the server took it.
 //!
 //! The server says which models can be chosen, who pays for each and what the provider's terms say
@@ -8,7 +8,7 @@
 
 use eframe::egui::{Id, Rect, Ui};
 use pluto_core::bot::settings::{Change, Quiet};
-use pluto_core::bot::wakes::{self, FIRST_LIMIT, LIMITS, Reader, Wakes, Woken};
+use pluto_core::bot::wakes::{self, FIRST_LIMIT, LIMITS, Level, Reader, Wakes, Woken};
 use pluto_core::bot::{Call, settings::Settings as Known};
 use pluto_core::forge::one_line;
 use serde_json::{Value, json};
@@ -29,6 +29,7 @@ const NEVER: &str = "Never";
 const WAKES: &str = "bot-wakes";
 const MODEL_MENU: &str = "bot-model";
 const LIMIT: &str = "bot-limit";
+const LEVEL: &str = "bot-level";
 const ENTRUSTED: &str = "bot-entrusted";
 const ABOUT: &str = "When it may tell you things, what it may do, and the model that it may wake.";
 const TRUST: &str = "There the Bot writes to threads, those in Full access too, and starts some without \
@@ -39,10 +40,17 @@ const TRUST: &str = "There the Bot writes to threads, those in Full access too, 
 const NAME: usize = 32;
 const AT_NIGHT: &str =
     "Then the Bot tells you reminders alone. The rest comes when they end, in one message.";
-const NO_MODEL: &str =
-    "Choose who pays for it. Until then, the Bot tells you what changed without a model.";
-const SENT: &str = "The model gets the lines that changed on a page, the notes of a release or the \
-                    end of the log of tests that failed, and nothing of yours. It has no tool.";
+const NO_MODEL: &str = "Choose who pays for it. Until then, the Bot tells you what changed without a \
+                        model, and never writes to you first.";
+const SENT: &str = "To sum up what changed, it gets the lines that changed on a page, the notes of a \
+                    release or the end of the log of tests that failed, and nothing of yours. It has \
+                    no tool.";
+const NEVER_FIRST: &str = "It sums up what changed. It writes to you only in answer.";
+const FIRST: &str = "To write first, it works out of your sight with the rights that it has in your \
+                     conversation. Its provider then gets your memory, its notebook, your last \
+                     messages, and the names and texts of the threads that it looks at.";
+const ONLY_READS: &str = "This model can only sum up what changed. To write first, the Bot needs \
+                          Claude Code, Codex or OpenCode 2.";
 
 /// What the server says of the models that can be chosen.
 enum Readers {
@@ -72,6 +80,8 @@ pub(super) struct Settings {
     /// The limits to choose from, and the one chosen.
     limits: Vec<u64>,
     limit: u64,
+    /// When it writes first; `None` is never.
+    level: Option<Level>,
     wakes_before: Option<Wakes>,
     /// Why it was not taken, in the server's own words.
     problem: Option<String>,
@@ -109,6 +119,10 @@ impl Settings {
             model: wakes.clone().map(|wakes| (wakes.instance, wakes.model)),
             limits,
             limit,
+            level: match &wakes {
+                Some(wakes) => wakes.level.clone(),
+                None => Some(Level::ALL[0].clone()),
+            },
             wakes_before: wakes,
             problem: None,
             sending: None,
@@ -155,16 +169,26 @@ impl Settings {
         Some((reader, model))
     }
 
+    /// Whether the model chosen can be the Bot's agent. While nothing says, what was chosen stays.
+    fn may_write_first(&self) -> bool {
+        let reader = self.reader().and_then(|(reader, _)| reader);
+        reader.is_none_or(|reader| reader.acts)
+    }
+
     /// What the owner chose for the wakes; an error is what is left to choose.
     fn wanted(&self) -> Result<Option<Wakes>, &'static str> {
         if !self.wakes {
             return Ok(None);
         }
-        let (instance, model) = self.model.clone().ok_or("Choose the model that reads.")?;
+        let (instance, model) = self
+            .model
+            .clone()
+            .ok_or("Choose the model that it may wake.")?;
         Ok(Some(Wakes {
             instance,
             model,
             limit: self.limit,
+            level: self.level.clone().filter(|_| self.may_write_first()),
         }))
     }
 
@@ -231,7 +255,7 @@ impl Settings {
         open: &mut Option<String>,
     ) -> Option<Rect> {
         let muted = theme::muted_foreground();
-        label(ui, "Sum up what changed", "");
+        label(ui, "The model that it may wake", "");
         let choices = [
             ("No model", !self.wakes, true),
             ("A model", self.wakes, true),
@@ -288,8 +312,9 @@ impl Settings {
             }
             (_, None) | (Readers::Asked | Readers::Unknown, _) => {}
         }
+        self.first(ui);
         ui.add_space(GAP);
-        label(ui, "Limit for a day", "readings in any 24 hours");
+        label(ui, "Limit for a day", "wakes in any 24 hours");
         let names: Vec<String> = self.limits.iter().map(u64::to_string).collect();
         let choices: Vec<_> = names
             .iter()
@@ -303,6 +328,43 @@ impl Settings {
         ui.add_space(6.0);
         note(ui, &wakes::used(woken, self.limit), 12.0, muted);
         listed.then_some(place)
+    }
+
+    /// When the model chosen writes first, or why it cannot.
+    fn first(&mut self, ui: &mut Ui) {
+        let muted = theme::muted_foreground();
+        // Its agent alone says whether it can: a server that says so of none has no such thing.
+        let Some((Some(reader), _)) = self.reader() else {
+            return;
+        };
+        if !reader.acts {
+            if self.known().iter().any(|reader| reader.acts) {
+                ui.add_space(GAP);
+                label(ui, "When it writes first", "");
+                note(ui, ONLY_READS, 12.0, muted);
+            }
+            return;
+        }
+        ui.add_space(GAP);
+        label(ui, "When it writes first", "");
+        let mut levels = Vec::from(Level::ALL);
+        levels.extend(self.level.clone().filter(|level| !levels.contains(level)));
+        let mut choices: Vec<_> = levels
+            .iter()
+            .map(|level| (level.label(), self.level.as_ref() == Some(level), true))
+            .collect();
+        choices.push((NEVER, self.level.is_none(), true));
+        if let Some(clicked) = toggles(ui, LEVEL, 10.0, &choices) {
+            self.level = levels.get(clicked).cloned();
+            self.problem = None;
+        }
+        ui.add_space(6.0);
+        let about = self.level.as_ref().map_or(NEVER_FIRST, Level::about);
+        note(ui, about, 12.0, muted);
+        if self.level.is_some() {
+            ui.add_space(4.0);
+            note(ui, FIRST, 12.0, muted);
+        }
     }
 }
 

@@ -14,6 +14,7 @@ pub mod notebook;
 pub mod settings;
 pub mod teller;
 pub mod wakes;
+pub mod wrote;
 
 use std::collections::HashSet;
 
@@ -28,6 +29,7 @@ use asks::Ask;
 use notebook::Notebook;
 use settings::{Change, Settings, Waits};
 use wakes::{Reading, Woken};
+use wrote::Wrote;
 
 /// The capability of a server that has a Bot.
 pub const CAPABILITY: &str = "bot";
@@ -48,6 +50,7 @@ words! {
         Reminder = "reminder",
         Summary = "summary",
         Asks = "asks",
+        Idea = "idea",
     }
 }
 words! {
@@ -75,6 +78,8 @@ words! {
         Acted = "acted",
         Declined = "declined",
         Failed = "failed",
+        Wrote = "wrote",
+        Silent = "silent",
     }
 }
 
@@ -104,6 +109,7 @@ impl Kind {
             Self::Reminder => "Reminder",
             Self::Summary => "Summary",
             Self::Asks => "Asks you",
+            Self::Idea => "Its own idea",
             Self::Unknown(word) => unknown(word),
         }
     }
@@ -137,6 +143,8 @@ impl Outcome {
             Self::Acted => "Done",
             Self::Declined => "Refused",
             Self::Failed => "Failed",
+            Self::Wrote => "Wrote to you",
+            Self::Silent => "Said nothing",
             Self::Unknown(word) => unknown(word),
         }
     }
@@ -157,6 +165,8 @@ pub struct State {
     pub asks: Option<Vec<Ask>>,
     /// One can write to it (`Call::OpenConversation`).
     pub talks: bool,
+    /// What it wrote there when nobody asked, the oldest first.
+    pub wrote: Vec<Wrote>,
     pub follows: Vec<Follow>,
     /// The newest last.
     pub notices: Vec<Notice>,
@@ -203,6 +213,8 @@ pub struct Notice {
     pub thread: Option<String>,
     /// A web address and nothing else.
     pub url: Option<String>,
+    /// What the Bot wrote of it in the conversation, by the message's id.
+    pub message: Option<String>,
 }
 
 /// A line of the journal.
@@ -212,7 +224,7 @@ pub struct Entry {
     pub title: String,
     pub outcome: Outcome,
     pub detail: String,
-    /// What a model was asked about it, when there was something to read.
+    /// What a model was asked of it, when one was to be.
     pub read: Option<Reading>,
 }
 
@@ -246,6 +258,12 @@ impl State {
             woken: Woken::read(&value["woken"]),
             asks,
             talks: value["talks"] == true,
+            wrote: value["wrote"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Wrote::read)
+                .collect(),
             follows,
             notices,
             journal,
@@ -301,6 +319,11 @@ impl State {
         }
         let unread = self.unread();
         (unread > 0).then(|| format!("{unread} new"))
+    }
+
+    /// Where the message `id` of the conversation comes from, when the Bot wrote it by itself.
+    pub fn wrote(&self, id: &str) -> Option<&Wrote> {
+        self.wrote.iter().find(|wrote| wrote.id == id)
     }
 
     pub fn follow(&self, id: &str) -> Option<&Follow> {
@@ -419,6 +442,7 @@ impl Notice {
             bad: value["bad"] == true,
             thread: filled(&value["threadId"]),
             url: url.map(String::from),
+            message: filled(&value["messageId"]),
             kind,
         }
     }
@@ -443,6 +467,17 @@ impl Entry {
             outcome,
             detail: one_line(value["detail"].as_str().unwrap_or_default()),
             read: Reading::read(&value["read"]),
+        }
+    }
+
+    /// What is said of the model: it read something for the Bot, or was its agent, woken alone.
+    pub fn read_said(&self) -> Option<String> {
+        let read = self.read.as_ref()?;
+        match self.outcome {
+            // Its line says why already.
+            Outcome::Failed => read.was_called().then(|| read.cost_said()),
+            Outcome::Wrote | Outcome::Silent => Some(read.cost_said()),
+            _ => Some(read.said()),
         }
     }
 }
@@ -487,6 +522,10 @@ pub enum Call {
         text: String,
         version: String,
     },
+    /// The owner wants fewer ideas like the one of this message.
+    Fewer {
+        id: String,
+    },
     /// The thread where the owner and the Bot talk, made when there is none (`thread_to_open`).
     OpenConversation,
 }
@@ -510,6 +549,7 @@ impl Call {
             Self::Notebook => "bot.notebook",
             Self::WriteNotebook { .. } => "bot.writeNotebook",
             Self::OpenConversation => "bot.openConversation",
+            Self::Fewer { .. } => "bot.fewer",
         }
     }
 
@@ -532,7 +572,10 @@ impl Call {
                 add("title", text(title));
                 add("watch", watch.clone());
             }
-            Self::Unfollow { id } | Self::Look { id } | Self::MarkOneRead(id) => {
+            Self::Unfollow { id }
+            | Self::Look { id }
+            | Self::MarkOneRead(id)
+            | Self::Fewer { id } => {
                 add("id", Some(json!(id)));
             }
             Self::SetPaused(paused) => add("paused", Some(json!(paused))),

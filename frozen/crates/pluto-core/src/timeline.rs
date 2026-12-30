@@ -3787,6 +3787,28 @@ mod tests {
             if summary == "Ran 2 commands and changed 1 file"));
     }
 
+    /// What the Bot wrote when nobody asked, after an answer: none is folded into the turn above.
+    #[test]
+    fn messages_of_no_turn_stand_after_the_answer() {
+        let (thread, mut detail) = settled();
+        for id in ["w1", "w2"] {
+            detail.visible.push(item(
+                id,
+                "assistant_message",
+                "2026-01-01T02:00:00.000Z",
+                None,
+                json!({"messageId": id, "text": "The chair is back.", "streaming": false}),
+            ));
+        }
+        let rows = rows(&thread, &detail, &Expansion::default());
+        let said = rows[2..].iter().map(|row| match row {
+            Row::Assistant { message, .. } => message.id.as_str(),
+            row => panic!("{row:?}"),
+        });
+        assert_eq!(said.collect::<Vec<_>>(), ["a", "w1", "w2"]);
+        assert!(matches!(&rows[1], Row::TurnFold { label, .. } if label == "Worked for 4m"));
+    }
+
     #[test]
     fn runless_responses_fold_under_their_prompt() {
         let (mut thread, mut detail) = settled();

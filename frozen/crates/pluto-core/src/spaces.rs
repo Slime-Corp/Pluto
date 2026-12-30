@@ -63,6 +63,13 @@ pub fn space_of(scratch_root: Option<&str>, project_root: &str) -> Space {
     }
 }
 
+/// Whether the thread `id` is one where the Bot works with nobody asking: its server removes it
+/// once it is done, and no client keeps it, or its end would be told and its messages opened.
+/// `ALONE_THREAD` in the server's `bot/conversation.ts`.
+pub fn is_bots_wake(id: &str) -> bool {
+    id.starts_with("bot:alone:")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

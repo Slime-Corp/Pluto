@@ -307,17 +307,30 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - The Bot's server ([BT1](bot.md)): a release published first as a preview, and made the latest after
   another, is never told. The whole state goes to the client twice at each look: to weigh before the
   phone reads it. Two sites that no longer exist, followed alone, read as a computer without a network.
-- The Bot's readings ([step 2 of BT2](bot.md#its-steps)): OpenCode 1, Antigravity, Cursor, Grok, Pi and the agents of the
-  ACP registry are not offered, since nothing that they document keeps their tools away. OpenCode's free models refuse a
-  session whose tools are all denied, so they are offered and fail, which counts. The log of a job over 2 MB has no
-  summary. A reading cut before its news were told is asked again at the next look, and counts twice. The clock of the
-  computer put ahead by a day then back lets the limit be passed once, and a wake dated ahead counts until the server
-  starts again. No reading was made by a real model: only by the fake one.
-- The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in
-  a memory of its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. A project that its conversation once looked into and that becomes private hides from
-  the chats all that the Bot remembered since. A message that an agent sends there starts no new session, whatever its length.
-  When every session of a day read a page, the next one starts from the questions without their answers. Tried with the fake model
-  alone: how a real one follows its instructions is not known.
+- The Bot's readings ([step 2 of BT2](bot.md#its-steps)): OpenCode 1, Antigravity, Cursor, Grok, Pi and the agents of
+  the ACP registry are not offered, since nothing that they document keeps their tools away. OpenCode's free models
+  refuse a session whose tools are all denied, so they are offered and fail, which counts. The log of a job over 2 MB
+  has no summary. A reading cut before its news were told is asked again at the next look, and counts twice. One that
+  ends in the instant when a pause is saved counts, and the journal does not say it. The clock of the computer put ahead
+  by a day then back lets the limit be passed once, and a wake dated ahead counts until the server starts again. No
+  reading was made by a real model: only by the fake one.
+- The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in a memory of
+  its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. What was remembered
+  in a chat that was deleted since is no longer told to it, even when no page was read there: nothing is left to tell. A
+  project that its conversation or one of its wakes once looked into and that becomes private hides from the chats all
+  that the Bot remembered since; a Bot that looks for ideas soon looked into most of them. A message that an agent sends
+  there starts no new session, whatever its length. When every session of a day read a page, the next one starts from
+  the questions without their answers. Tried with the fake model alone: how a real one follows its instructions is not
+  known.
+- What the Bot writes first ([step 5 of BT2](bot.md#its-steps)): how a real model chooses between a message and silence
+  is not known. Its cost in dollars is missing where the agent gives none and the prices could not be fetched: the
+  tokens are said. An idea told "Fewer like this" cannot be taken back. Why it wrote is kept for the last hundred
+  messages: an older one says only that it is the Bot's. An answer over ten minutes no longer holds its message back,
+  which then comes in the middle of it. The thread of a wake goes with it, but T3 keeps the empty rows of its turns, and
+  the agent its transcript in its own home: nothing removes them. A server killed, and not stopped, between the end of a
+  wake and its message leaves no line of that wake but its count. An agent whose settings change, or whose secrets a
+  vault still gives, at the very moment an idea is due as the server starts is said to be gone, and that idea is not
+  looked for.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),

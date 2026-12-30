@@ -29,6 +29,12 @@ impl App {
         }
     }
 
+    /// Whether the conversation is on the screen, the one beside the main view too.
+    pub(super) fn bot_conversation_in_sight(&self) -> bool {
+        let mut shown = self.threads_in_sight().into_iter().flatten();
+        shown.any(|thread| self.is_bot_thread(&thread))
+    }
+
     fn bot_is_paused(&self) -> bool {
         self.bot.state.as_ref().is_some_and(|state| state.paused)
     }

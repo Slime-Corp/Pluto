@@ -121,7 +121,7 @@ impl Client {
         });
     }
 
-    fn receive(&mut self, event: Event) {
+    pub fn receive(&mut self, event: Event) {
         self.events.send(event).expect("the client listens");
         self.steps(3);
     }

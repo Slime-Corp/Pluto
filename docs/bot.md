@@ -44,9 +44,9 @@ trust is lost by stale messages, and by a stop that does not stop.
   "Fewer like this" under an idea; a page, a thread or a reminder asked for in the conversation, and a page shared from the
   phone.
 - **Rests on** [the memory](rules/memory.md) and [PH3](mobile.md), both built. It is built before uwui, on today's clients ([why](PLAN.md#the-chat-the-bot-and-the-library)).
-- **How.** [What is not built yet](rules/the-bot.md#not-built-yet), in the rules. Besides:
-  - **Wakes have a thread of their own**, hidden, on the model chosen for them; it is also the journal. The conversation
-    receives the result, or nothing.
+- **How.** [When it writes first](rules/the-bot-writes-first.md), in the rules. Besides:
+  - **Wakes have a thread of their own**, hidden, on the model chosen for them, which goes with them: what woke it, what it read and
+    what it cost stay under its message and in the journal. The conversation receives the result, or nothing.
 - **Estimated, not measured.** 2 to 4 US cents for a watch's wake on a cheap key.
 
 ### Its steps
@@ -66,9 +66,10 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 4. **The conversation: done.** One history on the screen, short sessions behind it; a page, a thread or a reminder asked for in
    words; the memory read and written; a pause that ends an answer. How: [the conversation](rules/the-bots-conversation.md);
    what it costs: [the figures](measurements.md#the-bot).
-5. **It writes first: under way.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
-   under an idea.
-6. **Its face**: its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
+5. **It writes first: done.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
+   under an idea. How: [when it writes first](rules/the-bot-writes-first.md); what it costs: [the figures](measurements.md#the-bot).
+   Left: how a real model chooses between a message and silence.
+6. **Its face: under way.** Its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
 7. **The phone**: the conversation, what it follows, its settings, a page shared to it, its notices as alerts.
    Its thread raises no alert until then: an answer typed under one reaches the thread by a way of its own, which must first
    ask `BotConversation.beforeMessage`, as a message from a client does.

@@ -1,9 +1,11 @@
 //! The Bot's alerts: a toast or a notification of the desktop, as the threads' are and in the same
 //! mode (`thread_notifications`). `pluto_core::bot::teller` says what is still to tell.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui;
+use pluto_core::bot::Notice;
 use pluto_core::bot::teller::Telling;
 use serde_json::Value;
 
@@ -35,7 +37,7 @@ impl App {
     /// toast is shown here.
     pub(in crate::ui) fn bot_alert(&mut self, ctx: &egui::Context) -> Option<(News, Alert)> {
         // What an older connection said waits for the new one: it may have been read since.
-        let state = self.bot.state.clone().filter(|_| self.bot.fresh)?;
+        let mut state = self.bot.state.clone().filter(|_| self.bot.fresh)?;
         let server = self.environment_id();
         if self.bot.told_of.as_ref() != Some(&server) {
             let kept = self.bot.kept.get(&server).unwrap_or(&Value::Null);
@@ -46,6 +48,12 @@ impl App {
         if focused && self.bot_in_sight() {
             self.bot.teller.seen(&state);
             return None;
+        }
+        // What it wrote there is read there.
+        let is_new_there = |notice: &Notice| notice.message.is_some() && !notice.read;
+        if state.notices.iter().any(is_new_there) && focused && self.bot_conversation_in_sight() {
+            let read = |notice: &mut Notice| notice.read |= notice.message.is_some();
+            Arc::make_mut(&mut state).notices.iter_mut().for_each(read);
         }
         let in_sight = match focused {
             true => self.ids_in_sight(),

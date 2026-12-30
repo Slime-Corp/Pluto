@@ -4,14 +4,14 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 `frozen/src/ui/bot`
 
 The Bot runs on the server; how is in `pluto-server`: the section *The Bot* of its `PLUTO.md`. What it is for and what
-comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-the-bot-in-two-steps.md).
+comes next: [The Bot](../bot.md); [when it writes first](the-bot-writes-first.md). These rules come from [ADR-0126](../adr/0126-the-bot-in-two-steps.md).
 
 ## What it does
 
 - **A package on Pluto's server, one Bot for each profile** (owner). Refused: another project's agent behind Pluto's
   window, with its own memory, rules and updates; a program apart, kept for the day it reads mail and calendars.
 - **Nothing calls a model before the owner has chosen one** (owner), and no other one stands in for it. What it follows
-  needs none: a model only sums up what the server saw by itself, after it and never in its place.
+  needs none: a model sums up what the server saw by itself, after it and never in its place, or writes first.
 - **A watch is of a fixed kind, a form and never a script**, and a look says *the same*, *changed* or *could not look*,
   never one for another. A page's address comes from the owner; its text is content, never an order.
 - **It never answers another agent's request** (owner).
@@ -24,8 +24,9 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 - **One gate for every wake.** It is written on the disk before its call, and there is no call when it cannot be: so it
   counts, whatever cuts it, a pause, an edit or a crash. Refused: to count a call once it has answered, which forgets
   those that a crash cut. The server's tests check it with a fake model.
-- **The limit for a day is a number of readings in any 24 hours, held by the server.** A plan bills nothing and a price is
-  not always known, so the cost is shown and is not the limit. Past it the Bot still tells what changed, without a summary.
+- **The limit for a day is a number of wakes in any 24 hours, held by the server**, a reading or a wake of its own agent
+  alike. A plan bills nothing and a price is not always known, so the cost is shown and is not the limit. Past it the Bot
+  still tells what changed, without a summary, and writes nothing.
 - **The owner chooses who pays** (owner), a plan or a key. Who that is, its effect on their own limits and what the
   provider's terms say of a program that wakes it are said beside the choice, by the server, whose code keeps the date they were read.
   An agent whose own settings choose another account is refused: read without them, it would answer on another bill. A
@@ -54,10 +55,3 @@ comes next: [The Bot](../bot.md). These rules come from [ADR-0126](../adr/0126-t
 
 - **Its state is a file of its own**, never in T3's database. A file of a newer server is left alone; the one of the version
   before is copied when it is first read.
-
-## Not built yet
-
-It comes with a [step of BT2](../bot.md#its-steps).
-
-- **It writes first as much as the owner lets it** (owner; step 5): what was entrusted to it; suggestions, one or two a
-  day; free, which gives more wakes and never more rights.
