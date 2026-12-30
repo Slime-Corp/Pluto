@@ -223,11 +223,11 @@ const WAKE_TURNS = [
 const SERVICE = "service";
 const JUDGE = {
   mark: "MARKED-CRITERION-71",
-  /** The most that suits, which no request has. */
+  /** The most that suits, which no request has. Its cents tell it from the figures of an id. */
   most: 812.34,
   items: [{ card: "Two rooms, second floor | 780 €" }, { card: "A studio near the harbour | 640 €" },
     { card: "Two rooms, first floor | 720 €", page: "Two rooms, first floor | Rent 720 € | Charges 95 €" },
-    { card: "Two rooms, third floor | 700 €" }, { card: "A house and its garden | 1 450 €" }],
+    { card: "Two rooms, third floor | 700 €" }, { card: "A house and its garden | 1450 €" }],
   verdicts: [
     { item: 1, verdict: "suits", words: "Two rooms, second floor", amounts: ["780 €"], why: "It has two rooms." },
     { item: 2, verdict: "not", words: "Two rooms, second floor", amounts: ["640 €"], why: "The first one is better." },
@@ -671,7 +671,7 @@ async function measureJudge({ home, others, out, seen, trial }) {
     const found = requests.flatMap((entry) => contents(entry).found);
     check(found.every((name) => name === "the owner's OpenCode plugins") && !requests.some(({ body }) => /tester|homes\.example/.test(body)),
       `with ${found.join(", ") || "nothing"} of the owner's, nor the items' addresses`);
-    check(!requests.some(({ body }) => body.includes(String(JUDGE.most).split(".")[0])), "nor the most that suits");
+    check(!requests.some(({ body }) => /812[.,]34/.test(body)), "nor the most that suits");
     check(judged.read.called && judged.read.failed === undefined, `it answered in its fields: ${JSON.stringify(judged.read)}`);
     const stands = Object.entries(standing).flatMap(([where, items]) => items.map(({ id, verdict }) =>
       [id, where, ...(verdict?.amount === undefined ? [] : [verdict.amount])].join(" "))).toSorted().join("; ");
