@@ -53,21 +53,21 @@ pub(crate) fn takes_presses(
     let now = ctx.input(|i| i.time);
     let known = ctx.data(|data| data.get_temp::<Standing>(id));
     let known = known.filter(|known| known.what == what && known.shown + 1 >= frame);
-    if let Some(known) = known.filter(|known| known.shown == frame) {
-        // The keys of this frame may be taken by now.
-        return known.ready;
-    }
     let (since, mut ready) = known.map_or((now, false), |known| (known.since, known.ready));
-    if !ready {
-        let left = since + WAIT - now;
-        if left > 0.0 {
-            widgets::draw_again_in(ctx, left as f32);
-        } else {
-            let (pressed, held) = ctx.input(|i| (is_pressed(i), is_held(i)));
-            ready = !pressed && !held;
-            if pressed && !held {
-                ctx.request_repaint();
-            }
+    let left = since + WAIT - now;
+    if !ready && left > 0.0 {
+        // In each pass: egui drops what was asked for in one that is drawn again.
+        widgets::draw_again_in(ctx, left as f32);
+    }
+    if known.is_some_and(|known| known.shown == frame) {
+        // The keys of this frame may be taken by now.
+        return ready;
+    }
+    if !ready && left <= 0.0 {
+        let (pressed, held) = ctx.input(|i| (is_pressed(i), is_held(i)));
+        ready = !pressed && !held;
+        if pressed && !held {
+            ctx.request_repaint();
         }
     }
     let standing = Standing {
@@ -195,5 +195,59 @@ impl App {
             ready.cards = takes_presses(ctx, place, (&thread, composer, cards));
         }
         ready
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use super::*;
+
+    /// A dialog places itself again once its height is known: its first frame is drawn in two
+    /// passes. eframe forgets what a pass before the last one asked for, whatever egui answers.
+    #[test]
+    fn a_wait_that_begins_in_a_frame_drawn_twice_still_ends() {
+        let ctx = egui::Context::default();
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let asks = asked.clone();
+        ctx.set_request_repaint_callback(move |info| {
+            let ask = (info.current_cumulative_pass_nr, info.delay.as_secs_f64());
+            asks.lock().unwrap().push(ask);
+        });
+        let draw = |time: f64, passes: usize| {
+            let mut ready = false;
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            asked.lock().unwrap().clear();
+            let mut output = ctx.run_ui(input, |ui| {
+                ready = takes_presses(ui.ctx(), "place", "what");
+                if ui.ctx().current_pass_index() + 1 < passes {
+                    ui.ctx().request_discard("placed again");
+                }
+            });
+            output.textures_delta.clear();
+            assert_eq!(output.platform_output.num_completed_passes, passes);
+            // As eframe's loop does, where a request comes.
+            let asked = asked.lock().unwrap();
+            let kept = asked
+                .iter()
+                .filter(|(pass, _)| pass + 1 >= ctx.cumulative_pass_nr());
+            (ready, kept.map(|(_, delay)| *delay).reduce(f64::min))
+        };
+
+        // egui asks for the frame after its first ones by itself.
+        for _ in 0..3 {
+            let first = ctx.run_ui(egui::RawInput::default(), |_| {});
+            { first }.textures_delta.clear();
+        }
+
+        let (ready, next) = draw(1.0, 2);
+        assert!(!ready);
+        let next = next.expect("a frame ends the wait");
+        assert!((WAIT - 0.01..WAIT + 0.05).contains(&next), "in {next} s");
+        assert_eq!(draw(1.0 + WAIT + 0.02, 1), (true, None), "and none after");
     }
 }
