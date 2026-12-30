@@ -281,6 +281,10 @@ fn a_chat_with_files_is_not_deleted_without_a_question() {
     server.says(&core, Event::Disconnected("gone".into()));
     let unknown = "The files that were made there, if any, are deleted too.";
     assert_eq!(files_said(&core), (true, false, Some(unknown.into())));
+    // Opened while the server cannot be reached: not taken for none either.
+    core.count_made_files("d".into());
+    core.count_made_files("a".into());
+    assert_eq!(files_said(&core), (true, false, Some(unknown.into())));
 }
 
 #[test]

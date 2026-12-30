@@ -19,20 +19,27 @@ pub fn request<'a>(threads: impl IntoIterator<Item = &'a str>, project: Option<&
     payload
 }
 
+/// What the question says of files that could not be counted.
+pub fn unknown() -> String {
+    "The files that were made there, if any, are deleted too.".into()
+}
+
 /// What the question before the deletion says of the files; nothing when there is none.
 pub fn warning(answer: &Result<Value, String>) -> Option<String> {
     let known = answer.as_ref().ok();
     let count = known.and_then(|told| told["count"].as_u64());
     let is_more = known.is_some_and(|told| told["isMore"] == true);
     Some(match count {
+        // The server stopped before it found one.
+        Some(0) if is_more => unknown(),
         Some(0) => return None,
-        Some(1) => "The file that was made there is deleted too.".into(),
+        Some(1) if !is_more => "The file that was made there is deleted too.".into(),
         Some(count) => {
             let count = crate::chat_usage::grouped(count);
             let more = if is_more { " or more" } else { "" };
             format!("The {count}{more} files that were made there are deleted too.")
         }
-        None => "The files that were made there, if any, are deleted too.".into(),
+        None => unknown(),
     })
 }
 
@@ -51,13 +58,16 @@ mod tests {
         assert_eq!(told(1, false).as_deref(), Some(one));
         let some = "The 12 files that were made there are deleted too.";
         assert_eq!(told(12, false).as_deref(), Some(some));
+        let one = "The 1 or more files that were made there are deleted too.";
+        assert_eq!(told(1, true).as_deref(), Some(one));
         let most = "The 1,000 or more files that were made there are deleted too.";
         assert_eq!(told(1_000, true).as_deref(), Some(most));
     }
 
     #[test]
     fn what_could_not_be_counted_is_said_so() {
-        let unknown = Some("The files that were made there, if any, are deleted too.".to_owned());
+        let unknown = Some(super::unknown());
+        assert_eq!(told(0, true), unknown);
         assert_eq!(warning(&Err("No.".into())), unknown);
         assert_eq!(warning(&Ok(json!({"files": 2}))), unknown);
         assert_eq!(warning(&Ok(json!({"count": -1}))), unknown);

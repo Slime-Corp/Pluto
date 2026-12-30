@@ -15,6 +15,7 @@ fn desk() -> Desk {
             "threads": [row("a"), row("b")]}}),
     ));
     desk.app().state.config["environment"]["capabilities"]["chatsMadeFiles"] = json!(true);
+    desk.app().state.config["scratchWorkspaceRoot"] = json!("/fixture/scratch");
     desk.select("b");
     desk.steps(4);
     desk.sent();
@@ -23,11 +24,22 @@ fn desk() -> Desk {
 
 /// Picks "Delete" in the menu of `a`; the key of the count that the server is asked.
 fn delete_a(desk: &mut Desk, asks: bool) -> Option<String> {
+    delete(desk, "a", asks);
+    asked(desk, json!({"threadIds": ["a"]}))
+}
+
+fn delete(desk: &mut Desk, thread: &str, asks: bool) {
     desk.app().client_settings["confirmThreadDelete"] = json!(asks);
-    desk.app().open_thread_menu("a", egui::pos2(300.0, 200.0));
+    desk.app()
+        .open_thread_menu(thread, egui::pos2(300.0, 200.0));
     desk.steps(3);
     desk.click("Delete");
-    asked(desk, json!({"threadIds": ["a"]}))
+}
+
+fn deleted(desk: &mut Desk) -> Vec<String> {
+    let commands = desk.commands_of("thread.delete");
+    let threads = commands.iter().map(|command| command["threadId"].as_str());
+    threads.map(|id| id.unwrap().to_owned()).collect()
 }
 
 fn asked(desk: &mut Desk, about: Value) -> Option<String> {
@@ -98,6 +110,83 @@ fn without_a_question_the_files_alone_ask_one() {
     lost.steps(2);
     assert!(lost.commands_of("thread.delete").is_empty());
     assert!(lost.shows("The files that were made there, if any, are deleted too."));
+}
+
+/// Without a question, or with a yes given at once, one deletion does not wait for the other's count.
+#[test]
+fn two_deletions_that_follow_each_other_are_both_done() {
+    for asks in [false, true] {
+        let mut desk = desk();
+        let first = delete_a(&mut desk, asks).expect("they are counted");
+        if asks {
+            desk.click("Delete");
+        }
+        delete(&mut desk, "b", asks);
+        let second = asked(&mut desk, json!({"threadIds": ["b"]})).expect("they are counted");
+        if asks {
+            desk.click("Delete");
+        }
+        counted(&mut desk, second, 0);
+        assert_eq!(deleted(&mut desk), ["b"]);
+        counted(&mut desk, first, 0);
+        assert_eq!(deleted(&mut desk), ["a"], "{asks}");
+    }
+}
+
+#[test]
+fn files_are_asked_about_once_another_question_is_answered() {
+    let mut desk = desk();
+    let first = delete_a(&mut desk, false).expect("they are counted");
+    delete(&mut desk, "b", false);
+    let second = asked(&mut desk, json!({"threadIds": ["b"]})).expect("they are counted");
+    counted(&mut desk, first, 3);
+    counted(&mut desk, second, 3);
+    assert!(
+        desk.shows("Delete thread \"Thread a\"?"),
+        "{:?}",
+        desk.texts()
+    );
+    desk.click("Delete");
+    assert_eq!(deleted(&mut desk), ["a"]);
+    desk.steps(2);
+    assert!(desk.shows("Delete thread \"Thread b\"?") && desk.shows(TOLD));
+    desk.click("Cancel");
+    desk.steps(2);
+    assert!(deleted(&mut desk).is_empty() && desk.app().confirm.is_none());
+}
+
+/// Asked while the server cannot be reached: the files are not taken for none, now or once it is back.
+#[test]
+fn a_question_without_a_connection_says_that_there_may_be_files() {
+    for asks in [false, true] {
+        let mut desk = desk();
+        desk.receive(Event::Disconnected("gone".into()));
+        assert!(!desk.app().connected());
+        delete(&mut desk, "a", asks);
+        desk.steps(2);
+        let unknown = "The files that were made there, if any, are deleted too.";
+        assert!(desk.shows(unknown), "{asks} {:?}", desk.texts());
+        assert!(deleted(&mut desk).is_empty());
+    }
+}
+
+/// No Python ever ran in a thread of code: nothing is asked, nor said.
+#[test]
+fn a_thread_of_code_is_deleted_as_before() {
+    let mut desk = desk();
+    desk.receive(Event::Data(
+        Route::Shell,
+        json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 2,
+            "projects": [{"id": "p", "title": "Code", "workspaceRoot": "/w/code"}],
+            "threads": [row("a"), row("b")]}}),
+    ));
+    desk.steps(2);
+    delete(&mut desk, "a", false);
+    let sent = desk.sent();
+    let counts = |action: &Action| matches!(action, Action::Request { method, .. } if *method == "chats.madeFiles");
+    assert!(!sent.iter().any(counts));
+    let deletes = |action: &Action| matches!(action, Action::Dispatch(command) if command["type"] == "thread.delete");
+    assert_eq!(sent.iter().filter(|action| deletes(action)).count(), 1);
 }
 
 #[test]

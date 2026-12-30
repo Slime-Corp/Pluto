@@ -580,6 +580,7 @@ impl App {
     pub(crate) fn confirm_dialog(&mut self, ui: &mut Ui, screen: Rect) {
         self.close_outdated_force_stop();
         self.move_dialog(ui, screen);
+        self.ask_next_deletion();
         let Some(confirm) = &self.confirm else {
             return;
         };

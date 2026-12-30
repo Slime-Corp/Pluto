@@ -108,7 +108,7 @@ pub(crate) fn files_counted(
 pub(crate) fn files_lost(session: &mut Session) {
     if let Some(files) = session.made_files.as_mut().filter(|files| files.counting) {
         files.counting = false;
-        files.warning = deleted_chat_files::warning(&Err(String::new()));
+        files.warning = Some(deleted_chat_files::unknown());
     }
 }
 
@@ -495,16 +495,18 @@ impl Core {
     pub fn count_made_files(&self, id: String) {
         self.update(|app, _| {
             let session = &mut app.session;
-            if !session.net.online() || !deletes_files(session) {
+            let thread = session.state.threads.get(&id);
+            let is_chat = thread.is_some_and(|thread| session.space(thread).is_chat());
+            if !is_chat || !deletes_files(session) {
                 session.made_files = None;
                 return;
             }
-            if versions_are_unread(session) {
-                // The files of those that are not known would be left out of the count.
+            // The files of versions that are not known would be left out of the count.
+            if !session.net.online() || versions_are_unread(session) {
                 session.made_files = Some(MadeFiles {
                     thread: id,
                     counting: false,
-                    warning: deleted_chat_files::warning(&Err(String::new())),
+                    warning: Some(deleted_chat_files::unknown()),
                 });
                 return;
             }

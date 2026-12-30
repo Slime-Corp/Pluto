@@ -357,14 +357,14 @@ impl App {
         let Some(project) = self.state.project(project_id).cloned() else {
             return;
         };
-        let confirm = crate::ui::thread_menu::Confirm {
+        let mut confirm = crate::ui::thread_menu::Confirm {
             title: format!("Delete project \"{}\"?", project.title),
             message: "Its chats, instructions and memory are deleted with it.".into(),
             confirm_label: "Delete",
             command: pluto_core::projects::remove(&self.state, &project.id),
             more: Vec::new(),
         };
-        self.count_files(&confirm);
+        self.count_files(&mut confirm);
         self.confirm = Some(confirm);
     }
 
