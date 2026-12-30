@@ -31,6 +31,7 @@ use serde_json::{Value, json};
 use crate::app::App;
 use crate::model::{ModelSelection, Project, Thread};
 use crate::theme::{self, Weight, font};
+use crate::ui::bot::face::SMALL;
 use crate::ui::chat_setup::Begin;
 use crate::ui::chat_tools::{ChatInUse, KEEP_READY, SearchSettings};
 use crate::ui::cite::passage;
@@ -652,7 +653,13 @@ impl App {
             }
             right = button.left() - 4.0;
         }
-        let title = if temporary { "Temporary chat" } else { title };
+        let of_bot = self.bot_context();
+        let name = of_bot.then(|| self.bot_name());
+        let title = match &name {
+            Some(name) => name,
+            None if temporary => "Temporary chat",
+            None => title,
+        };
         // A project's chat leads with the project, which opens its page.
         let mut left = left;
         if let Some(project) = &project {
@@ -699,6 +706,13 @@ impl App {
                 theme::muted_foreground(),
             );
             left = crumb.right() + 26.0;
+        }
+        if of_bot {
+            let place = Pos2::new(left, rect.center().y - SMALL / 2.0);
+            let place = Rect::from_min_size(place.round(), Vec2::splat(SMALL));
+            let face = self.bot_face(ui.ctx());
+            face.paint(ui, ui.id().with("bot-face"), place, theme::background());
+            left = place.right() + 8.0;
         }
         widgets::text_in(
             ui,

@@ -951,6 +951,7 @@ impl App {
         // Pluto: the first reply of each turn opens with the logo and the
         // thread's model, and what the Bot wrote by itself with its own name.
         let reply_header = self.model_label(&thread.model_selection).0;
+        let bot_name = self.bot_name();
         let mut turn_answered = false;
         let turn_openers: std::collections::HashSet<&str> = rows
             .iter()
@@ -1133,7 +1134,7 @@ impl App {
                                 if turn_openers.contains(message.id.as_str()) =>
                             {
                                 let by_itself = self.bot_wrote(message);
-                                Some(if by_itself { "Bot" } else { &reply_header })
+                                Some(if by_itself { &*bot_name } else { &reply_header })
                             }
                             Row::Thinking { .. } => view.live_answer(),
                             _ => None,

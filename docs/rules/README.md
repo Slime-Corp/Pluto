@@ -17,7 +17,7 @@ The pages so far: [the checks and CI](checks.md), [following T3 Code](following-
 [local plugins](local-plugins.md), [Office files](office-files.md), [what a chat's agent is given](a-chats-agent.md), [a chat's files](a-chats-files.md),
 [what shows under a chat's answer](under-a-chats-answer.md), [a chat's research](research.md), [the chat beyond CH5](chat-beyond.md),
 [what the chats remember](memory.md),
-[the phone's alerts](phone-alerts.md), [the Bot](the-bot.md), [when it writes first](the-bot-writes-first.md),
+[the phone's alerts](phone-alerts.md), [the Bot](the-bot.md), [its face](the-bots-face.md), [when it writes first](the-bot-writes-first.md),
 [its rights](the-bots-rights.md)
 and [its conversation](the-bots-conversation.md), [what Pluto writes itself](independence.md). For any other topic, the
 [older records of decisions](../adr/README.md#topics-without-a-page), the ADRs, still rule: that table names them. The

@@ -1,6 +1,6 @@
 //! The Bot (docs/bot.md, ADR-0126): what the server says it follows, what it said and what it
 //! looked at, and what a client asks of it. `draft` is the form that has it follow something,
-//! `teller` chooses what the desktop is told, `wakes` is the model that reads for it, `asks` what
+//! `face` its name and its eyes, `teller` chooses what the desktop is told, `wakes` is the model that reads for it, `asks` what
 //! waits for the owner's yes, and `notebook` what it noted.
 //!
 //! The server sends the whole state again at each change. What it says comes from pages that anyone
@@ -10,6 +10,7 @@
 
 pub mod asks;
 pub mod draft;
+pub mod face;
 pub mod notebook;
 pub mod settings;
 pub mod teller;
@@ -156,6 +157,8 @@ pub struct State {
     pub paused: bool,
     /// `None` for a server whose Bot has none.
     pub settings: Option<Settings>,
+    /// It never did anything and nobody set anything of it: the owner is yet to meet it.
+    pub unmet: bool,
     /// What the quiet hours keep, when they keep something.
     pub waits: Option<Waits>,
     /// What a model read in the last 24 hours, when one did.
@@ -254,6 +257,7 @@ impl State {
         Some(Self {
             paused: value["paused"] == true,
             settings: Settings::read(&value["settings"]),
+            unmet: value["unmet"] == true,
             waits: Waits::read(&value["waits"]),
             woken: Woken::read(&value["woken"]),
             asks,
@@ -308,10 +312,13 @@ impl State {
         }
     }
 
-    /// What says "Paused", "2 to answer" or "3 new" beside the Bot's name, when there is anything to say.
+    /// What says "Paused", "Set up", "2 to answer" or "3 new" beside the Bot's name, when there is anything to say.
     pub fn badge(&self) -> Option<String> {
         if self.paused {
             return Some("Paused".into());
+        }
+        if self.unmet {
+            return Some("Set up".into());
         }
         let waits = self.asks().iter().filter(|ask| !ask.doing).count();
         if waits > 0 {
