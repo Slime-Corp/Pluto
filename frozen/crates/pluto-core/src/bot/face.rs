@@ -123,7 +123,13 @@ impl FaceChange {
 /// `typed` as the server keeps it: on one line, without what a screen does not draw. `None` is the
 /// name that it has by itself; an error says why the server would refuse it.
 pub fn name_of(typed: &str) -> Result<Option<String>, &'static str> {
-    let blank = |c: char| if c.is_whitespace() { ' ' } else { c };
+    let is_blank = |c: char| match c {
+        '\n' | '\r' | '\t' => true,
+        // The server takes the other separators away.
+        '\u{2028}' | '\u{2029}' => false,
+        c => c.is_whitespace() && !c.is_control(),
+    };
+    let blank = |c: char| if is_blank(c) { ' ' } else { c };
     let line: String = typed.chars().map(blank).collect();
     let drawn = parts(&line).into_iter().filter(|(_, hidden)| !hidden);
     let drawn: String = drawn.map(|(part, _)| part).collect();
@@ -276,6 +282,10 @@ mod tests {
         assert_eq!(
             kept("Ada   Lovelace\n the   First\u{202e}"),
             Ok("Ada Lovelace the First".into())
+        );
+        assert_eq!(
+            kept("Ada\u{2028}Love\u{85}lace\u{a0}I"),
+            Ok("AdaLovelace I".into())
         );
         for first in ["", "  \u{200b} ", " Bot "] {
             assert_eq!(name_of(first), Ok(None), "{first:?}");

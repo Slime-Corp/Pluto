@@ -23,7 +23,7 @@ meeting*, in its `PLUTO.md`. The rest about the Bot: [what it may do](the-bot.md
   chose.
 - **A client keeps a colour that it does not know**, and draws it white.
 - **The first meeting is for a Bot that its owner never used**, a conversation or a notebook included: any other one never
-  sees it. It offers the quiet hours of 23:00 to 08:00, chosen beforehand (owner). Nothing is set before "Start", and
+  sees it, unless nothing is left of what was done. It offers the quiet hours of 23:00 to 08:00, chosen beforehand (owner). Nothing is set before "Start", and
   whatever is done with the Bot from another client ends it.
 - **It chooses neither a model nor how much the Bot writes first, and says so.** The drawing has the levels there. They now
   depend on a model, which [the owner alone chooses](the-bot.md#what-wakes-a-model), with who pays beside it.
