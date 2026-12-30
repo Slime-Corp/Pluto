@@ -34,7 +34,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   `pluto-fake-model`'s `many_pieces_take_the_paced_time_without_drift` took 660 ms for a paced
   500 ms (15 % allowed) on GitHub's macOS machine on 2026-12-25, on a commit of documents alone;
   in the client, `ui::voice`'s `the_shortcut_is_the_active_threads` and `side_by_side`'s
-  `two_answers_that_grow_together_take_turns` failed once each under many builds. Their bounds
+  `two_answers_that_grow_together_take_turns` failed once each under many builds; a real Chromium did not open
+  `a_site_over_plain_http_opens_after_the_browsers_question` within 30 s in one of GitHub's two runs of a commit, on
+  2026-12-30. Their bounds
   are not loosened: each needs a clock of its own, or a measure that a slow machine cannot bend.
 - The egui client and the Android app keep ADR-0022's rule for an answer's icons (from the hosts of the turn's
   searches, fetches and MCP tools), where [ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md) wants the exact URL.
