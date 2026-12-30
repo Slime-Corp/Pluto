@@ -314,6 +314,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ends in the instant when a pause is saved counts, and the journal does not say it. The clock of the computer put ahead
   by a day then back lets the limit be passed once, and a wake dated ahead counts until the server starts again. No
   reading was made by a real model: only by the fake one.
+- OpenCode reads a page or a log for the Bot with the owner's OpenCode plugins running: what one adds goes to the model with the
+  text. A chat keeps them out by the settings of its folder; the reading, which runs in the server's own, does not yet.
+  `scripts/chat-agents.mjs opencode --bot` shows it.
 - The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in a memory of
   its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. What was remembered
   in a chat that was deleted since is no longer told to it, even when no page was read there: nothing is left to tell. A
@@ -354,7 +357,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - [The line under an answer](rules/under-a-chats-answer.md): which memories an answer used is the agent's word, tried only with the
   fake model, which obeys; a real one may forget the line, and then nothing shows. A chat renamed while its answer is on screen
   keeps its old name there until the next change. On the phone, a version of a chat whose first one is among the older chats shows
-  apart until that one is loaded, and an archived version is not known: neither goes when the chat is deleted there.
+  apart until that one is loaded, and an archived version is not known: neither goes when the chat is deleted there. The files sent with a
+  message that was written again belong to both versions: deleting one alone takes them from the other.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it.
   A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
