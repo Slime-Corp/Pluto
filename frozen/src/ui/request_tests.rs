@@ -233,6 +233,7 @@ impl Scene {
 
     /// The requests sent since the last call: key, method and payload. Not the favicons': what is
     /// known of them is shared by the whole process, so a test beside this one has them asked again.
+    /// Nor those of the project's design, read again after a lost connection.
     fn requests(&self) -> Vec<(String, &'static str, Value)> {
         self.actions
             .try_iter()
@@ -241,7 +242,12 @@ impl Scene {
                     key,
                     method,
                     payload,
-                } if !key.starts_with("favicon:") => Some((key, method, payload)),
+                } if !["favicon:", "design-profile:"]
+                    .iter()
+                    .any(|other| key.starts_with(other)) =>
+                {
+                    Some((key, method, payload))
+                }
                 _ => None,
             })
             .collect()

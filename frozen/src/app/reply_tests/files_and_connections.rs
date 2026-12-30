@@ -30,13 +30,18 @@ fn asked(desk: &mut Desk, wanted: &str) -> Vec<(String, Value)> {
     wanted.map(|(key, _, payload)| (key, payload)).collect()
 }
 
+/// The reads of `notes.md`, not those of the project's design.
+fn reads(desk: &mut Desk) -> Vec<(String, Value)> {
+    let mut reads = asked(desk, "projects.readFile");
+    reads.retain(|(_, payload)| payload["relativePath"] == "notes.md");
+    reads
+}
+
 /// Opens `notes.md`, and gives `text` to whoever reads it: how many times it was asked for.
 fn open_notes(desk: &mut Desk, text: &str) -> usize {
     desk.app().open_file("notes.md".into());
     desk.steps(3);
-    let mut reads = asked(desk, "projects.readFile");
-    // Not those of the project's design.
-    reads.retain(|(_, payload)| payload["relativePath"] == "notes.md");
+    let reads = reads(desk);
     for (key, _) in &reads {
         let answer = json!({"relativePath": "notes.md", "contents": text, "byteLength": text.len(),
             "truncated": false});
@@ -128,12 +133,12 @@ fn a_file_is_read_again_after_a_lost_connection() {
     let mut desk = Desk::new();
     desk.app().open_file("notes.md".into());
     desk.steps(3);
-    assert_eq!(asked(&mut desk, "projects.readFile").len(), 1);
+    assert_eq!(reads(&mut desk).len(), 1);
     assert!(desk.shows("Loading file"));
     desk.drop_connection();
     assert_eq!(open_notes(&mut desk, "of the first machine"), 1);
     assert!(desk.shows("of the first machine"));
     // What came is not asked for again.
     desk.drop_connection();
-    assert_eq!(asked(&mut desk, "projects.readFile").len(), 0);
+    assert_eq!(reads(&mut desk).len(), 0);
 }
