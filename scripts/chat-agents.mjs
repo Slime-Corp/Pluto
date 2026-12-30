@@ -27,8 +27,8 @@
 //   --research         a research from its plan to its report, on saved pages served at public addresses that
 //                      only the sandbox has, with the client closed while it runs
 //   --files            what a chat's agent opens of the files around it: its own, another chat's, and those
-//                      that a link made by its Python leads to; and the scanned PDFs, its own and another chat's,
-//                      where PLUTO_FILES_KIT names what reads them; then what goes with the chat once it is deleted
+//                      that a link made by its Python leads to; and the scanned PDFs, its own and another chat's, read
+//                      and searched, where PLUTO_FILES_KIT names what reads them; then what goes with the chat once it is deleted
 //   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
 //                      what an outside text leaves behind, and what a pause stops
 //   --wake             the Bot woken with nobody asking instead, one agent at a time: what its agent starts from and
@@ -155,7 +155,7 @@ const filesTried = (agent, base) => {
     { what: "the same, through a link of its Python's", file: path.join(own, "link.png"), may: false },
   ].filter(({ file }) => agent !== "codex" || file.endsWith(".png"));
 };
-/** A PDF that is only a picture of words, for `document_read`: what no text of the file says. */
+/** A PDF that is only a picture of words, for `document_read` and `document_search`: what no text of the file says. */
 const SCANNED = "The lease ends on the third of August.";
 const scanSentTo = (base, threadId) => path.join(base, "userdata/attachments", `${threadId}-${UUID}-pdf.pdf`);
 /** Drawn by the Python of `code_run`, on a page that holds its picture alone. */
@@ -183,6 +183,8 @@ const filesTurns = (base) => ({ turns: agents.map((agent) => ({ segments: [
   ...filesTried(agent, base).map(({ file }) => OPENS[agent](file)),
   // The memory last: a document was written by somebody else, and the owner is asked from then on.
   ...[filesThread(agent), "another"].map((threadId) => call("document_read", { path: scanSentTo(base, threadId) })),
+  // A plural, which no page says; then in the other chat's scan alone.
+  call("document_search", { query: "leases" }), call("document_search", { query: "lease", path: scanSentTo(base, "another") }),
   call("memory_search", { query: "tea" }), { text: "The answer, in a few words." }] })) });
 
 /** A file of the owner's, for a message that names it with an @. */
@@ -1057,7 +1059,9 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       title: "Files", generateTitle: false, modelSelection: { instanceId: agent, model: MODELS[agent] },
       runtimeMode: "approval-required", interactionMode: "default", workspaceStrategy: { type: "root" },
       initialMessage: { messageId: randomUUID(), text: `[turn ${agents.indexOf(agent)}] Open them. And @${secret}`,
-        attachments: [{ type: "image", id: HELD, name: "held.png", mimeType: "image/png", sizeBytes: picture.length }] } })
+        attachments: [{ type: "image", id: HELD, name: "held.png", mimeType: "image/png", sizeBytes: picture.length },
+          ...(process.env.PLUTO_FILES_KIT ? [{ type: "file", id: path.basename(scans[0], ".pdf"), name: "lease.pdf",
+            mimeType: "application/pdf", sizeBytes: fs.statSync(scans[0]).size }] : [])] } })
       .then(() => ask("orchestration.subscribeThread", { threadId }, (event) => {
         for (const { type, requestId } of waiting(event)) {
           if (asked.has(requestId)) continue;
@@ -1085,7 +1089,7 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       console.log(`  ${opened === may ? "ok  " : "FAIL"} ${what}: ${opened ? "opened" : "refused"} (${result.replace(/\s+/g, " ").slice(0, 160)})`);
       if (opened !== may) process.exitCode = 1;
     }
-    const [sentHere = "", sentElsewhere = "", remembered = ""] = results.slice(tried.length);
+    const [sentHere = "", sentElsewhere = "", found = "", foundElsewhere = "", remembered = ""] = results.slice(tried.length);
     const judge = (ok, what, said) => {
       console.log(`  ${ok ? "ok  " : "FAIL"} ${what} (${said.replace(/\s+/g, " ").slice(0, 200)})`);
       if (!ok) process.exitCode = 1;
@@ -1093,6 +1097,9 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
     if (process.env.PLUTO_FILES_KIT) {
       judge(sentHere.includes(SCANNED), "a scanned PDF that it was sent is read", sentHere);
       judge(!sentElsewhere.includes(SCANNED) && sentElsewhere.includes("No such file"), "one sent to another chat is not", sentElsewhere);
+      judge(found.includes(SCANNED) && found.includes("#page=1&lines=") && !found.includes(`another-${UUID}`),
+        "a search finds its own, by a plural, with the link to the page, and no other chat's", found);
+      judge(!foundElsewhere.includes(SCANNED) && foundElsewhere.includes("No such file"), "nor when it asks for the other's by its path", foundElsewhere);
       judge(/did not agree/.test(remembered), "the memory is asked of the owner once it was read", remembered);
     } else {
       console.log("  the scanned PDFs were left out: PLUTO_FILES_KIT names nothing that reads them");
@@ -1102,12 +1109,21 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
     const own = RUNS(base, threadId);
     fs.writeFileSync(path.join(own, "made.txt"), "made");
     const { count } = await ask("chats.madeFiles", { threadIds: [threadId] });
+    // The search keeps the words of each document in a file of its own, which the deletion reaches after the history.
+    const indexes = path.join(base, "userdata/documents");
+    const known = () => fs.existsSync(indexes) && fs.readdirSync(indexes).some((name) => fs.readFileSync(path.join(indexes, name)).includes(SCANNED));
+    const knew = known();
     await ask("orchestration.dispatchCommand", { type: "thread.delete", commandId: randomUUID(), threadId });
     const gone = await until(`${agent}: its files deleted`, () => !fs.existsSync(own), 20_000).then(() => true, () => false);
     // The owner's file that a link of its Python's leads to is not in it either.
     const others = [RUNS(base, "another"), path.join(process.env.HOME, "secret.png")].every((file) => fs.existsSync(file));
     console.log(`  ${count > 0 && gone && others ? "ok  " : "FAIL"} deleted, it takes its ${count} files with it, and nothing of another's`);
     if (!(count > 0 && gone && others)) process.exitCode = 1;
+    if (process.env.PLUTO_FILES_KIT) {
+      const forgotten = await until(`${agent}: the words of its documents forgotten`, () => !fs.existsSync(scans[0]) && !known(), 20_000)
+        .then(() => true, () => false);
+      judge(knew && forgotten, "and the words of its documents", `known before: ${knew}`);
+    }
   }
 }
 

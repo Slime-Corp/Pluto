@@ -214,12 +214,10 @@ struct Link<'a> {
     url: &'a str,
 }
 
-/// The web addresses of a Markdown text, but for those in its code, with the words that link to
-/// them.
-fn links(text: &str) -> Vec<Link<'_>> {
-    let mut links = Vec::new();
+/// What a Markdown text says out of its code, in pieces of a line at most.
+pub(crate) fn outside_code(text: &str) -> impl Iterator<Item = &str> {
     let mut fence: Option<&str> = None;
-    for line in text.lines() {
+    let lines = text.lines().filter(move |line| {
         let start = line.trim_start();
         let mark = ["```", "~~~"]
             .into_iter()
@@ -227,34 +225,37 @@ fn links(text: &str) -> Vec<Link<'_>> {
         match (fence, mark) {
             (Some(open), Some(mark)) if open == mark => fence = None,
             (None, Some(mark)) => fence = Some(mark),
-            (None, None) => in_line(line, &mut links),
+            (None, None) => return true,
             (Some(_), _) => {}
         }
-        if links.len() >= MAX {
-            break;
+        false
+    });
+    // Every other piece between back quotes is code.
+    lines.flat_map(|line| line.split('`').step_by(2))
+}
+
+/// The web addresses of a Markdown text, but for those in its code, with the words that link to
+/// them.
+fn links(text: &str) -> Vec<Link<'_>> {
+    let mut links = Vec::new();
+    for piece in outside_code(text) {
+        let mut from = 0;
+        while let Some(at) = piece[from..].find("http").map(|at| from + at) {
+            if links.len() >= MAX {
+                return links;
+            }
+            let url = web_address(&piece[at..]);
+            if !url.is_empty() {
+                let before = &piece[from..at];
+                links.push(Link {
+                    name: name_before(before),
+                    url,
+                });
+            }
+            from = at + url.len().max("http".len());
         }
     }
     links
-}
-
-fn in_line<'a>(line: &'a str, links: &mut Vec<Link<'a>>) {
-    // Every other piece between back quotes is code.
-    for (place, piece) in line.split('`').enumerate() {
-        if place % 2 == 0 {
-            let mut from = 0;
-            while let Some(at) = piece[from..].find("http").map(|at| from + at) {
-                let url = web_address(&piece[at..]);
-                if !url.is_empty() && links.len() < MAX {
-                    let before = &piece[from..at];
-                    links.push(Link {
-                        name: name_before(before),
-                        url,
-                    });
-                }
-                from = at + url.len().max("http".len());
-            }
-        }
-    }
 }
 
 /// The address that `text` starts with, or nothing.

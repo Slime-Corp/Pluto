@@ -69,7 +69,9 @@ fun spans(spans: List<Span>, codeSize: Float = 14f, boxed: Boolean = false): Ann
         )
         val link = span.link
         if (link != null) {
-            withLink(LinkAnnotation.Url(link, TextLinkStyles(SpanStyle(color = P.accentHover)))) {
+            // The accent is white, as the text is: only the line under it says that it is a link.
+            val look = SpanStyle(color = P.accentHover, textDecoration = TextDecoration.Underline)
+            withLink(LinkAnnotation.Url(link, TextLinkStyles(look))) {
                 withStyle(style) { append(span.text) }
             }
         } else {

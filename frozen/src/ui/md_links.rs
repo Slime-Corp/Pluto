@@ -23,6 +23,15 @@ pub(crate) struct FileRef {
 }
 
 impl FileRef {
+    pub(crate) fn whole(path: &str) -> Self {
+        Self {
+            path: path.to_owned(),
+            line: None,
+            column: None,
+            end_line: None,
+        }
+    }
+
     /// As text: the path and its lines.
     pub(crate) fn written(&self) -> String {
         match (self.line, self.end_line) {
