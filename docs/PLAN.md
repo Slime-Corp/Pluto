@@ -38,8 +38,9 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
     (done), then LB5, looks, directions and "Build it" (done); and LB2, the versions, the export, the list of what was
     made and the comments on it (done); LB4, the spreadsheets, 3D objects and videos (done), LB6, local plugins and
     Blender for 3D objects, prints, renders and a window (done, [rules](rules/local-plugins.md)), LB7, Blender's
-    videos, sound in videos and the Audio kind (done, [rules](rules/sounds-and-videos.md)), and LB8, Word and PowerPoint
-    files, whose pages the computer's OnlyOffice draws (done, [rules](rules/office-files.md)).
+    videos, sound in videos and the Audio kind (done, [rules](rules/sounds-and-videos.md)), LB8, Word and PowerPoint
+    files, whose pages the computer's OnlyOffice draws (done, [rules](rules/office-files.md)), and LB9, documents and
+    research reports set as PDFs by the computer's Typst (done, [rules](rules/local-plugins.md)).
 - **They share** `pluto-core`, the Android app and the server's layer. Each works in worktrees of its own, on both
   repositories, takes `main` in before it merges, and writes to the other before it changes a contract that another uses.
   None touches the server's branch `pluto`: all merge into `pluto-next`, which the owner's machine takes when they
@@ -53,7 +54,7 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 
 ## The chat beyond CH5
 
-**CH6 through CH8 and a Typst LB6 plugin follow CH5 before uwui**, on desktop and phone together (owner, 2026-12-29),
+**CH6 through CH8 follow CH5 before uwui**, on desktop and phone together (owner, 2026-12-29),
 [framed, none built](chat-beyond.md#milestones-after-ch5): clean-up, guided setup, optional honest usage, always-on web search and
 the `Deep research` rename (CH6); sandboxed Poppler/Tesseract OCR, audio/video STT, Snowball FR/EN
 FTS5 in a separate Pluto DB and a 1-at-a-time Heavy-Job Coordinator (CH7); bidirectional `ChatGuard` and standalone
@@ -64,12 +65,12 @@ multi-model compare and true at-rest encrypted locked chats stay unified in [C8]
 ## The Bot beyond BT2
 
 **BT3 through BT10 follow BT2 before uwui**, on desktop and phone together (owner, 2026-12-29).
-[Framed, none built](bot-missions.md#milestones-after-bt2). First a question about one source, then several
+[Framed, BT3 under way](bot-missions.md#milestones-after-bt2). First a question about one source, then several
 sources and chosen files, then discovery and reports. The project watch is one test of BT5. Calendar, mail,
 approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
 BT3 is cut into [eight sessions](bot-missions.md#bt3-in-sessions). The first five, on the server alone, are built beside
-the end of BT2 (owner, 2026-12-30): a list read (now), then the mission's file. The sixth waits for BT2's sixth step, the
-last two for its seventh.
+the end of BT2 (owner, 2026-12-30): a list read (done), then the mission's file (now). The last three wait for
+BT2's seventh step.
 
 ## Open milestones
 

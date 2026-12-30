@@ -42,6 +42,8 @@ words! {
     Form {
         Html = "html",
         Pdf = "pdf",
+        // A research's report, set by the Typst of the server's computer.
+        Typst = "typst",
         Image = "image",
         File = "file",
         Zip = "zip",
@@ -69,6 +71,7 @@ impl Form {
         match self {
             Self::Html => "One HTML file",
             Self::Pdf => "PDF",
+            Self::Typst => "PDF (Typst)",
             Self::Image => "Image (PNG)",
             Self::File => "The file itself",
             Self::Zip => "All its files (ZIP)",
@@ -552,7 +555,7 @@ mod tests {
                 "threadTitle": "First ideas", "picture": "17", "later": true},
             "files": [
                 {"name": "index.html", "type": "page", "sizeBytes": 12,
-                    "at": "2026-12-28T10:00:00.000Z", "exports": ["html", "pdf", "docx"]},
+                    "at": "2026-12-28T10:00:00.000Z", "exports": ["html", "pdf", "typst", "docx"]},
                 {"name": "score.mid", "type": "music", "sizeBytes": 3, "exports": ["file"]},
                 {"type": "page"},
                 4,
@@ -566,7 +569,7 @@ mod tests {
         assert_eq!(whole.made.place(), Some("First ideas"));
         assert_eq!(whole.files.len(), 2);
         let forms: Vec<_> = whole.files[0].forms.iter().map(Form::label).collect();
-        assert_eq!(forms, ["One HTML file", "PDF", "docx"]);
+        assert_eq!(forms, ["One HTML file", "PDF", "PDF (Typst)", "docx"]);
         assert_eq!(whole.files[1].file_type.label(), "music");
         assert_eq!(whole.forms, [Form::Zip]);
         let saves = |file| -> Vec<_> {
@@ -578,6 +581,7 @@ mod tests {
         let first = [
             html("One HTML file"),
             html("PDF"),
+            html("PDF (Typst)"),
             html("docx"),
             zip.clone(),
         ];

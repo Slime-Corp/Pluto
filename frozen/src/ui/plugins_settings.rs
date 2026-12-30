@@ -1,12 +1,12 @@
 //! Settings → Plugins (`docs/rules/local-plugins.md`): the programs of the server's computer that
-//! Pluto drives, Blender and OnlyOffice. What the server says of them is followed while connected; the
+//! Pluto drives: Blender, OnlyOffice and Typst. What the server says of them is followed while connected; the
 //! computer is looked at when the page opens on a plugin that was never checked, or on demand.
 
 use std::collections::BTreeMap;
 
 use eframe::egui;
 use pluto_core::local_plugins::{
-    self as lp, BLENDER, CAPABILITY, ONLYOFFICE, PROBE, SUBSCRIBE, State, Status, UPDATE,
+    self as lp, BLENDER, CAPABILITY, ONLYOFFICE, PROBE, SUBSCRIBE, State, Status, TYPST, UPDATE,
 };
 use serde_json::Value;
 
@@ -73,9 +73,10 @@ struct Shown {
 /// Where the search of the settings leads.
 pub(crate) const BLENDER_TARGET: &str = "local-plugins";
 pub(crate) const ONLYOFFICE_TARGET: &str = "local-plugins-onlyoffice";
+pub(crate) const TYPST_TARGET: &str = "local-plugins-typst";
 
 /// In the order of the page.
-const SHOWN: [Shown; 2] = [
+const SHOWN: [Shown; 3] = [
     Shown {
         id: BLENDER,
         name: "Blender",
@@ -91,6 +92,14 @@ const SHOWN: [Shown; 2] = [
         path_hint: "/usr/bin/onlyoffice-desktopeditors",
         target: ONLYOFFICE_TARGET,
         probe_key: "local-plugins:probe-onlyoffice",
+    },
+    Shown {
+        id: TYPST,
+        name: "Typst",
+        switch: "Use Typst",
+        path_hint: "/usr/bin/typst",
+        target: TYPST_TARGET,
+        probe_key: "local-plugins:probe-typst",
     },
 ];
 

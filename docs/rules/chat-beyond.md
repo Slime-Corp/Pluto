@@ -3,7 +3,7 @@
 Concerns: `frozen/crates/pluto-core/src/chat_tools.rs`, `frozen/src/ui/chat_mode.rs`,
 `docs/chat-beyond.md`, `docs/plan/c8-what-the-drawings-add.md`
 
-Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is built yet; [CH1 to CH5](../chat.md),
+Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is built yet but what says it is; [CH1 to CH5](../chat.md),
 [what a chat's agent is given](a-chats-agent.md), [what the chats remember](memory.md) and
 [what shows under a chat's answer](under-a-chats-answer.md) stay in force.
 
@@ -26,8 +26,8 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is 
   people do not want to see it, shows per-turn tokens and cost where known and *unknown* otherwise. A second setting,
   on by default, asks for confirmation before heavy runs such as Deep Research. Remove or gate ToS-violating
   credential probes and never read another program's credentials.
-- **Rich Canvas editing waits for uwui; Typst and LB2 comments ship now** (owner, LB6/uwui). Selection-targeted inline
-  diffs wait for uwui rather than being built twice in egui; Typst ships as a sandboxed [local plugin](local-plugins.md)
+- **Rich Canvas editing waits for uwui; Typst and LB2 comments are built** (owner, LB6/uwui). Selection-targeted inline
+  diffs wait for uwui rather than being built twice in egui; Typst is a sandboxed [local plugin](local-plugins.md)
   and LB2 comments cover interactive HTML pages.
 - **Progressive local document pipeline, safe for 4 GB RAM** (owner, CH7). Reuse LB8's `poppler-utils` and run
   Tesseract 5 page by page inside `bwrap --unshare-all` for scanned pages only (optional PP-OCRv6 on ≥ 8 GiB hosts),
