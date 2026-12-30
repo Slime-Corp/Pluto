@@ -228,7 +228,8 @@ pub struct PhoneAlerts {
     tests: u64,
     answering: Vec<Answering>,
     ended: Vec<AnswerEnd>,
-    /// What the Bot said while the app was on screen, whose notifications go once it is read there.
+    /// What the Bot's notifications posted over the app say, which go once it is read there: one for
+    /// each place, its newest.
     over_app: Vec<FromBot>,
 }
 
@@ -386,6 +387,13 @@ impl PhoneAlerts {
     /// The notification of `place` is there no more.
     fn hid(&mut self, place: Option<&str>) {
         self.change(|kept| kept.shown.retain(|shown| shown.place.as_deref() != place));
+        self.not_over_app(place);
+    }
+
+    /// The notification of `place` says nothing more that is read in the app.
+    fn not_over_app(&mut self, place: Option<&str>) {
+        self.over_app
+            .retain(|bot| Some(bot_place(bot).as_str()) != place);
     }
 
     /// The app is on screen: it took every notification away.
@@ -656,8 +664,11 @@ impl PhoneAlerts {
     fn end(&mut self, Answering { answer, .. }: Answering, error: Option<String>) {
         let place = answer.place.as_deref();
         let replaced = self.is_replaced(place, answer.id);
-        if error.is_none() && !replaced {
-            self.hid(place);
+        match (&error, replaced) {
+            (None, false) => self.hid(place),
+            // It says now that the answer was not sent, which is read nowhere else.
+            (Some(_), false) => self.not_over_app(place),
+            (_, true) => {}
         }
         let error = error.map(|error| match (&answer.text, &answer.thread_id) {
             (Some(_), Some(_)) => format!("{error} {TEXT_KEPT}"),
@@ -882,12 +893,9 @@ impl Core {
     /// read: they go.
     pub fn take_read_alerts(&self) -> Vec<String> {
         let session = &mut self.hub.lock().session;
-        let over_app = std::mem::take(&mut session.alerts.over_app);
-        let (read, still): (Vec<_>, _) = over_app
-            .into_iter()
-            .partition(|bot| crate::bot::has_read(session, bot));
-        session.alerts.over_app = still;
-        let places = read.iter().map(bot_place).collect::<Vec<_>>();
+        let over_app = session.alerts.over_app.iter();
+        let read = over_app.filter(|bot| crate::bot::has_read(session, bot));
+        let places = read.map(bot_place).collect::<Vec<_>>();
         for place in &places {
             session.alerts.hid(Some(place));
         }
@@ -1147,16 +1155,21 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
     let format = time_format(session);
     let clock_24h = app.clock_24h;
     let time = |iso: &str| until_time(iso, Utc::now(), &format, clock_24h);
-    if in_app && !on_screen {
-        session.alerts.over_app.extend(alert.bot.clone());
-    }
+    let bot = alert.bot.clone();
     match session.alerts.show(alert, time) {
         // Left unanswered there, it becomes a notification of the app's own (`notices.rs`): kept as
         // shown, it goes once it is over.
         Some(_) if on_screen && !is_test => PushShown::Nothing,
-        Some(notice) => PushShown::Post {
-            notice: Box::new(notice),
-        },
+        Some(notice) => {
+            // Without a connection too: it is read there once the app has it again.
+            if let Some(bot) = bot.filter(|_| session.notices.on_screen()) {
+                session.alerts.not_over_app(notice.place.as_deref());
+                push_within(&mut session.alerts.over_app, bot, SHOWN);
+            }
+            PushShown::Post {
+                notice: Box::new(notice),
+            }
+        }
         None => PushShown::Nothing,
     }
 }
@@ -1385,13 +1398,13 @@ mod tests {
     fn on_screen_the_bots_news_are_posted_unless_they_were_read_there() {
         let (core, server) = alerted();
         core.set_foreground(true);
-        let shows_at = |id: u64, about: &str, at: &str| {
+        let shows_at = |id: u64, about: &str, at: Value| {
             let bot = json!({"name": "Io", "about": about});
             let news =
                 json!({"kind": "bot", "threadId": null, "answers": {}, "bot": bot, "at": at});
             posted(&core, push(id, news)).is_some()
         };
-        let shows = |id, about| shows_at(id, about, "2026-12-28T12:00:00.000Z");
+        let shows = |id, about| shows_at(id, about, json!("2026-12-28T12:00:00.000Z"));
         assert!(shows(5, "follow:f2"), "it came before the Bot's state");
         let notice = |seq: u64, follow: &str| {
             json!({"id": seq.to_string(), "seq": seq, "at": "2026-12-28T12:00:00.000Z",
@@ -1407,6 +1420,74 @@ mod tests {
             !shows(8, "follow:f2"),
             "read here, before the server says so"
         );
+        let later = json!("2026-12-28T12:05:00.000Z");
+        assert!(shows_at(9, "follow:f2", later), "said since, unknown yet");
+        assert!(shows_at(10, "follow:f1", Value::Null), "no one knows when");
+    }
+
+    #[test]
+    fn what_the_bot_said_over_the_app_goes_once_it_is_read_there() {
+        let (core, server) = alerted();
+        core.set_foreground(true);
+        let minute = |minute: u64| format!("2026-12-28T12:0{minute}:00.000Z");
+        let says = |id: u64, about: &str, at: u64| {
+            let bot = json!({"name": "Io", "about": about});
+            let news = json!({"kind": "bot", "threadId": null, "answers": {}, "bot": bot,
+                "at": minute(at)});
+            assert!(posted(&core, push(id, news)).is_some());
+        };
+        let read_through = |seq: u64| {
+            let notice = |seq: u64, follow: &str| {
+                json!({"id": seq.to_string(), "seq": seq, "at": minute(seq), "kind": "page",
+                    "followId": follow, "title": "A page", "text": "It changed"})
+            };
+            let said = json!({"paused": false, "follows": [], "journal": [], "readThrough": seq,
+                "notices": [notice(1, "f1"), notice(2, "f2"), notice(3, "f1")]});
+            server.replies(&core, crate::bot::LIVE, Ok(said));
+        };
+        says(5, "follow:f1", 1);
+        says(6, "follow:f2", 2);
+        says(7, "follow:f1", 3);
+        assert!(core.take_read_alerts().is_empty(), "nothing is read yet");
+        read_through(2);
+        // The first word of f1 is read; the one that took its place is not.
+        assert_eq!(core.take_read_alerts(), ["bot:follow:f2"]);
+        assert!(core.take_read_alerts().is_empty(), "it went already");
+        read_through(3);
+        assert_eq!(core.take_read_alerts(), ["bot:follow:f1"]);
+    }
+
+    #[test]
+    fn an_answer_that_did_not_leave_is_not_taken_away_with_the_news() {
+        let (core, _server) = alerted();
+        let session = &mut core.hub.lock().session;
+        let bot = json!({"name": "Io", "about": "follow:f1"});
+        let push = push(5, json!({"kind": "bot", "bot": bot}));
+        let Some(Push::Alert(alert)) = Push::read(&push) else {
+            panic!("an alert")
+        };
+        session.alerts.over_app.extend(alert.bot);
+        let answer = AlertAnswer {
+            place: Some("bot:follow:f1".into()),
+            ..answer(5, None, Some("Yes"))
+        };
+        let answering = Answering { answer, left: true };
+        let refused = "The Bot is paused.".to_owned();
+        session.alerts.end(answering, Some(refused));
+        assert!(session.alerts.over_app.is_empty());
+    }
+
+    #[test]
+    fn what_the_bot_said_while_the_app_was_connecting_goes_once_read_too() {
+        let (core, server) = alerted();
+        core.set_foreground(true);
+        server.hangs_up(&core);
+        let news = json!({"kind": "bot", "threadId": null, "answers": {},
+            "bot": {"name": "Io", "about": "follow:f1"}, "at": "2026-12-28T12:01:00.000Z"});
+        assert!(posted(&core, push(5, news)).is_some());
+        let over_app = core.hub.lock().session.alerts.over_app.clone();
+        assert_eq!(over_app.len(), 1);
+        assert_eq!(over_app[0].about, "follow:f1");
     }
 
     #[test]

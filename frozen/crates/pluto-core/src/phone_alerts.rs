@@ -124,7 +124,7 @@ impl FromBot {
         Some(Self {
             name: one_line(&filled(&bot["name"])?),
             about: filled(&bot["about"])?,
-            at: parse_time(push["at"].as_str()?),
+            at: push["at"].as_str().and_then(parse_time),
         })
     }
 }

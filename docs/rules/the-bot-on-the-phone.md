@@ -38,6 +38,7 @@ What the phone does with the Bot. The rest about it: [what it may do](the-bot.md
   holds other news rings. The Bot's word of it rings only where the thread would have been silent. Its quiet hours hold what it says, never the thread's own alerts ([why](the-bot.md#when-it-speaks)).
 - **One notification for each thing followed or asked**, beside those of the conversations: a newer alert of the same thing takes its place.
 - **On screen, its news are posted all the same, unless they were read there**: another page says no more of them than a number, and a
-  reminder has its minute.
+  reminder has its minute. Such a notification goes once its news are read in the app, never before a newer one of the same
+  thing is.
 - **An answer typed under what it wrote is a message of its conversation**: a pause refuses it in the Bot's words, and it goes to
   the composer, as [any message there](the-bots-conversation.md).
