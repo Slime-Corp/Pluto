@@ -660,10 +660,10 @@ judged.
 | Written in its journal at each look, and as much in the file once a day | 223 kB |
 | A look with two new items, their pages and verdicts: median, at most | 6 to 12 ms, 16 to 30 ms |
 | A look with none: median, at most | 4 to 6 ms, 6 to 15 ms |
-| Then sure to be on the disk, without holding the server: median, at most | 1 to 5 ms, 14 to 57 ms |
+| Then sure to be on the disk, without holding the server: median, at most | 1 to 5 ms, 14 to 474 ms |
 | Opening it | 2 to 11 ms |
 | The copy of the day and its check; what it holds the server at most | 191 to 859 ms; 2 to 19 ms |
-| Writing it anew once an item was erased, before another copy | 425 ms |
+| Writing it anew once an item was erased, before another copy | 425 to 464 ms |
 | Memory for twenty such files, open and read | 24 MB |
 
 Its face ([step 6](bot.md#its-steps)), on 2026-12-30, the release client in Yuna at 60 Hz with a disposable server: 0 frames in 10 s on

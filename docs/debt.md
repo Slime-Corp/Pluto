@@ -351,7 +351,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   before anything starts; they cannot yet say which list of the page is theirs.
 - A mission's file ([session 2 of BT3](bot-missions.md#bt3-in-sessions)): a letter changed inside a text by the disk is not seen,
   nor a journal that it cuts short: what was written since the last copy, a day at most, is then lost without a word, as it is,
-  with a word, when the file is damaged. An item can be there twice when a site shows only after several looks that a part of its
+  with a word, when the file is damaged. A number out of range in both the file and its copy, which no disk does alone, has each
+  reading set one more file aside. An item can be there twice when a site shows only after several looks that a part of its
   addresses moves; one that shares its address with another and whose words change is a new one, without its verdict nor its
   refusal. When the folder of the missions itself cannot be read, none is shown, and the server's log alone says why. A modest
   machine and a cut of the current, not only a killed server, were not tried.
