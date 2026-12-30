@@ -15,6 +15,7 @@ use crate::app::App;
 use crate::model::Thread;
 use crate::theme::{self, Weight, font};
 use crate::timeline::parse_time;
+use crate::ui::bot::face::{Face, SMALL};
 use crate::ui::settings_parts::show_focus;
 use crate::ui::shown_items::RowItems;
 use crate::ui::sidebar_drag::Dragged;
@@ -33,9 +34,15 @@ const LIST_TOP: f32 = 174.0;
 const ROW: f32 = 34.0;
 
 /// A row under Code | Chat, over the list.
+enum Mark<'a> {
+    Icon(&'a str),
+    /// The Bot's.
+    Face(Face),
+}
+
 struct TopRow<'a> {
     id: &'a str,
-    icon: &'a str,
+    mark: Mark<'a>,
     label: &'a str,
     /// Muted words at its right.
     aside: Option<&'a str>,
@@ -59,13 +66,14 @@ impl TopRow<'_> {
                 .rect_filled(row, widgets::radius(8.0), theme::accent());
         }
         show_focus(ui, &response, row, 8);
-        theme::paint_icon(
-            ui,
-            self.icon,
-            Rect::from_min_size(Pos2::new(left + 18.0, top + 9.0), Vec2::splat(16.0)),
-            16.0,
-            theme::sidebar_icon(),
-        );
+        let place = Rect::from_min_size(Pos2::new(left + 18.0, top + 9.0), Vec2::splat(16.0));
+        match &self.mark {
+            Mark::Icon(icon) => theme::paint_icon(ui, icon, place, 16.0, theme::sidebar_icon()),
+            Mark::Face(face) => {
+                let place = Rect::from_center_size(place.center(), Vec2::splat(SMALL));
+                face.paint(ui, response.id.with("face"), place, theme::sidebar());
+            }
+        }
         let mut words = Rect::from_min_max(Pos2::new(left + 44.0, top), row.max);
         if let Some(aside) = self.aside {
             let small = font(12.0, Weight::Regular);
@@ -758,7 +766,7 @@ impl App {
     pub(crate) fn sidebar_new_row(ui: &mut Ui, rect: Rect, new_label: &str) -> bool {
         let row = TopRow {
             id: "sidebar-new",
-            icon: "square-pen",
+            mark: Mark::Icon("square-pen"),
             label: new_label,
             aside: None,
             open: false,
@@ -779,7 +787,7 @@ impl App {
         }
         let row = TopRow {
             id: "sidebar-library",
-            icon: "panels-top-left",
+            mark: Mark::Icon("panels-top-left"),
             label: "Library",
             aside: None,
             open: self.page == Some(crate::app::Page::Library),
@@ -796,11 +804,12 @@ impl App {
             return 0.0;
         }
         let badge = self.bot.badge();
+        let name = self.bot_name();
         let talks = self.page.is_none() && self.bot_context();
         let row = TopRow {
             id: "sidebar-bot",
-            icon: "bot",
-            label: "Bot",
+            mark: Mark::Face(self.bot_face(ui.ctx())),
+            label: &name,
             aside: badge.as_deref(),
             open: talks || self.page == Some(crate::app::Page::Bot),
         };

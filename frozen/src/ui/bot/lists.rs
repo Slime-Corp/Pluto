@@ -64,7 +64,7 @@ impl App {
             stops: true,
         };
         let listing = Listing {
-            name: "What the Bot follows",
+            name: "What it follows",
             from_end: false,
             widest: f32::INFINITY,
         };

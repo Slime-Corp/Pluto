@@ -57,13 +57,16 @@ pub(super) struct Alert {
     pub sound: Option<&'static str>,
 }
 
+pub(super) const OPEN_THREAD: &str = "Open thread";
+
 /// Something to tell, whoever says it.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct News {
     pub title: String,
     pub body: String,
-    /// What a click on it opens.
+    /// What a click on it opens, and what the button that does says.
     pub opens: Opens,
+    pub action: String,
     /// Of its toast.
     pub kind: toasts::Kind,
     pub sound: &'static str,
@@ -82,18 +85,9 @@ impl From<&Event> for News {
             title: event.title.to_owned(),
             body: event.body.clone(),
             opens: Opens::Thread(event.thread_id.clone()),
+            action: OPEN_THREAD.to_owned(),
             kind,
             sound,
-        }
-    }
-}
-
-impl News {
-    /// What the button that opens it says.
-    fn action(&self) -> &'static str {
-        match self.opens {
-            Opens::Thread(_) => "Open thread",
-            Opens::Bot => "Open the Bot",
         }
     }
 }
@@ -147,7 +141,7 @@ fn notification_arguments(
     let news = news.into();
     let mut arguments = vec!["--app-name=Pluto".to_owned()];
     if clickable {
-        arguments.push(format!("--action=default={}", news.action()));
+        arguments.push(format!("--action=default={}", news.action));
     }
     arguments.push(match alert.sound {
         Some(sound) => format!("--hint=string:sound-name:{sound}"),
@@ -378,7 +372,7 @@ impl App {
             let mut toast =
                 toasts::Toast::new(news.kind, &*news.title).description(news.body.clone());
             let open = toasts::Action::OpenAlert(news.opens.clone());
-            toast.action = Some((news.action().into(), open));
+            toast.action = Some((news.action.clone(), open));
             self.toasts.add(toast);
         }
         alert
@@ -823,6 +817,10 @@ mod tests {
         let news = |opens| News {
             title: "Television".into(),
             body: "Now at 549 <EUR>".into(),
+            action: match opens {
+                Opens::Bot => "Open the Bot".into(),
+                Opens::Thread(_) => OPEN_THREAD.into(),
+            },
             opens,
             kind: toasts::Kind::Info,
             sound: COMPLETION_SOUND,

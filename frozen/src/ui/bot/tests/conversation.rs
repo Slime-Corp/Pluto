@@ -59,7 +59,12 @@ fn its_page_opens_it_and_its_header_leads_back() {
     let mut client = talking();
     assert_eq!(client.app().page, None);
     assert_eq!(client.app().selected.as_deref(), Some("bot"));
-    assert!(client.shows(TITLE), "{:?}", client.texts());
+    // Under its name, whatever the thread is called.
+    assert!(
+        client.shows("Bot") && !client.shows(TITLE),
+        "{:?}",
+        client.texts()
+    );
     client.picture("conversation");
     client.click_named("Pause the Bot");
     let (key, input) = asked(&mut client, "bot.setPaused");

@@ -178,7 +178,7 @@ impl Teller {
         self.hear(state);
         self.waits = waits;
         self.cut = false;
-        match (alert(&due), next) {
+        match (alert(&due, state.says()), next) {
             (Some(alert), _) => Telling::Now(alert),
             (None, Some(left)) => Telling::Later(left),
             (None, None) => Telling::Nothing,
@@ -204,8 +204,8 @@ fn thread_of(notice: &Notice) -> Option<&str> {
     notice.thread.as_deref().filter(|_| of_a_thread)
 }
 
-/// One alert for all of `new`, the newest last.
-fn alert(new: &[&Notice]) -> Option<Alert> {
+/// One alert for all of `new`, the newest last, from the Bot that `says` names.
+fn alert(new: &[&Notice], says: &str) -> Option<Alert> {
     let (last, others) = new.split_last()?;
     if others.is_empty() {
         let thread = last.thread.clone();
@@ -226,7 +226,7 @@ fn alert(new: &[&Notice]) -> Option<Alert> {
         lines.push(format!("and {more} more"));
     }
     Some(Alert {
-        title: format!("The Bot has {} things to tell you", new.len()),
+        title: format!("{says} has {} things to tell you", new.len()),
         body: lines.join("\n"),
         bad: new.iter().any(|notice| notice.bad),
         opens: Opens::Bot,

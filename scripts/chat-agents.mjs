@@ -795,9 +795,12 @@ async function measureTalk({ ask, home, out, seen }) {
   check(seen.length === before && !seen.some((entry) => entry.body.includes("While it is paused")), "and nothing calls a model");
   await ask("bot.setPaused", { paused: false });
   const over = ends.size;
+  await ask("bot.changeSettings", { face: { name: "Nova", colour: "violet" } });
   await send(3, "And now?");
   const resumed = await end("the answer after the pause", over, 30_000).catch(({ message }) => message);
   check(resumed === "completed", `resumed, it answers again: ${resumed}`);
+  const named = seen.findLast((entry) => entry.body.includes("And now?") && contents(entry).names.length > 0)?.body ?? "";
+  check(/The user named you .{1,8}Nova/.test(named) && !body(1).includes("The user named you"), "named meanwhile, it knows its name at once");
 }
 
 /** Has things that the Bot follows wake its agent, and says what came of it. */

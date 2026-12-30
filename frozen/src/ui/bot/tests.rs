@@ -6,6 +6,7 @@ mod alerts;
 mod asking;
 mod asks;
 mod conversation;
+mod face;
 mod form;
 mod notebook;
 mod reach;

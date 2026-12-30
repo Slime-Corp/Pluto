@@ -666,6 +666,7 @@ impl App {
         // `phase === "disconnected"`: a thread that never ran (or a draft).
         let never_ran = draft || self.current_thread().is_none_or(|t| t.runtime.is_none());
         let blocked = self.composer_block(draft).map(str::to_owned);
+        let to_bot = self.bot_context().then(|| self.bot_prompt());
         let redirects = match mode {
             Mode::Approval(..) => Self::redirect_words(&self.shown_approvals()),
             _ => None,
@@ -694,7 +695,7 @@ impl App {
             // Pluto: a chat asks like the chat sites do.
             _ if self.image_on(draft) => "Describe the image to make",
             _ if self.research_on(draft) => "What should I research?",
-            _ if self.bot_context() => self.bot_prompt(),
+            _ if let Some(prompt) = &to_bot => prompt.as_str(),
             _ if self.chat_context(draft) => "Ask anything",
             _ if never_ran => "Ask for changes, send follow-ups, or attach images",
             _ => "Ask anything, @tag files/folders, $use skills, or / for commands",
