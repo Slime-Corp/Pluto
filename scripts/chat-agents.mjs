@@ -218,22 +218,25 @@ const WAKE_TURNS = [
   { segments: [call("bot_note", { text: "Noted under its message" }), { text: "The answer, in a few words." }] },
 ];
 
-/** A mission to judge. The model answers for the first, the second with its neighbour's words, the third, whose
- *  page adds to its price, and one that nobody gave; it leaves the fourth out. The last is out by its card. */
+/** A list for a mission to look at and judge. The model answers for the first, the second with its neighbour's
+ *  words, the third, whose page adds to its price, and one that nobody gave. It leaves the fourth out, and says of
+ *  it the next time, alone, what it said of the first. The last is out by its card. */
 const SERVICE = "service";
 const JUDGE = {
   mark: "MARKED-CRITERION-71",
   /** The most that suits, which no request has. Its cents tell it from the figures of an id. */
   most: 812.34,
-  items: [{ card: "Two rooms, second floor | 780 €" }, { card: "A studio near the harbour | 640 €" },
-    { card: "Two rooms, first floor | 720 €", page: "Two rooms, first floor | Rent 720 € | Charges 95 €" },
-    { card: "Two rooms, third floor | 700 €" }, { card: "A house and its garden | 1450 €" }],
+  flats: [{ number: 1, rooms: "Two rooms", floor: "Second floor", rent: "780 €" },
+    { number: 2, rooms: "One room", floor: "Third floor", rent: "640 €" },
+    { number: 3, rooms: "Two rooms", floor: "First floor", rent: "720 €", charges: "95 €" },
+    { number: 4, rooms: "Two rooms", floor: "Third floor", rent: "700 €" },
+    { number: 5, rooms: "Four rooms", floor: "Second floor", rent: "1450 €" }],
   verdicts: [
-    { item: 1, verdict: "suits", words: "Two rooms, second floor", amounts: ["780 €"], why: "It has two rooms." },
-    { item: 2, verdict: "not", words: "Two rooms, second floor", amounts: ["640 €"], why: "The first one is better." },
-    { item: 3, verdict: "suits", words: "Two rooms, first floor", amounts: ["720 €", "95 €"], why: "It has two rooms." },
+    { item: 1, verdict: "suits", words: "Two rooms at number 1", amounts: ["780 €"], why: "It has two rooms." },
+    { item: 2, verdict: "not", words: "Two rooms at number 1", amounts: ["640 €"], why: "The first one is better." },
+    { item: 3, verdict: "suits", words: "Two rooms at number 3", amounts: ["720 €", "95 €"], why: "It has two rooms." },
     { item: 9, verdict: "suits", words: "Two rooms", amounts: [], why: "It has two rooms." }],
-  stands: "1 suits 780; 2 check 640; 3 others 815; 4 waiting; 5 others 1450",
+  stands: "1 suits 780; 2 check 640; 3 others 815; 4 check; 5 others 1450",
 };
 
 /** Written by the program that the owner's Codex runs at the end of a turn. */
@@ -629,7 +632,7 @@ function rowsOf(file) {
   return text;
 }
 
-/** Has each agent, and a service with a key, judge the same items for a mission, and says where its question went. */
+/** Has each agent, and a service with a key, judge the same list for a mission, and says where its question went. */
 async function measureJudge({ home, others, out, seen, trial }) {
   const check = (holds, what) => {
     console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
@@ -650,10 +653,11 @@ async function measureJudge({ home, others, out, seen, trial }) {
   clearInterval(look);
   const asks = seen.filter(({ body }) => body.includes(JUDGE.mark));
   const at = (url) => asks.filter((entry) => entry.url.split("?")[0].endsWith(url));
-  // The service comes last, and asks once.
-  const theirs = { claudeAgent: at("/messages"), codex: at("/responses"), opencode: at("/chat/completions").slice(0, -1),
-    [SERVICE]: at("/chat/completions").slice(-1) };
-  for (const { failed, instanceId, judged, model, standing } of JSON.parse(fs.readFileSync(`${trial}.done`, "utf8"))) {
+  // The service comes last, and is asked twice.
+  const theirs = { claudeAgent: at("/messages"), codex: at("/responses"), opencode: at("/chat/completions").slice(0, -2),
+    [SERVICE]: at("/chat/completions").slice(-2) };
+  const { asked, results } = JSON.parse(fs.readFileSync(`${trial}.done`, "utf8"));
+  for (const { failed, instanceId, journal, model, standing } of results) {
     console.log(`\n${instanceId}${model === undefined ? "" : `, ${model}`}`);
     if (failed !== undefined) {
       check(false, failed);
@@ -662,24 +666,27 @@ async function measureJudge({ home, others, out, seen, trial }) {
     const requests = theirs[instanceId];
     requests.forEach((entry, index) => fs.writeFileSync(path.join(out, `${instanceId}.judge.${index}.json`),
       JSON.stringify(JSON.parse(entry.body), null, 1)));
-    fs.writeFileSync(path.join(out, `${instanceId}.judge.verdicts.json`), JSON.stringify({ judged, standing }, null, 1));
+    fs.writeFileSync(path.join(out, `${instanceId}.judge.verdicts.json`), JSON.stringify({ journal, standing }, null, 1));
     // Claude Code answers in its fields by a call of the first, and offers the second beside it, which is none.
     const tools = requests.flatMap((entry) => contents(entry).names)
       .filter((name) => !["StructuredOutput", "DeferredToolPlaceholder"].includes(name));
     check(requests.length > 0 && tools.length === 0, `asked ${requests.length} time(s), without a tool${tools.length === 0 ? "" : `: ${tools.join(", ")}`}`);
     // What OpenCode's plugins of the owner's add is known (docs/debt.md).
     const found = requests.flatMap((entry) => contents(entry).found);
-    check(found.every((name) => name === "the owner's OpenCode plugins") && !requests.some(({ body }) => /tester|homes\.example/.test(body)),
+    check(found.every((name) => name === "the owner's OpenCode plugins") && !requests.some(({ body }) => /tester|\/rent|\/flat\//.test(body)),
       `with ${found.join(", ") || "nothing"} of the owner's, nor the items' addresses`);
     check(!requests.some(({ body }) => /812[.,]34/.test(body)), "nor the most that suits");
-    check(judged.read.called && judged.read.failed === undefined, `it answered in its fields: ${JSON.stringify(judged.read)}`);
+    const missed = journal.filter(({ what }) => what === "unanswered" || what === "missed");
+    check(missed.length === 0, `it answered in its fields${missed.map(({ detail }) => `; ${detail}`).join("")}`);
     const stands = Object.entries(standing).flatMap(([where, items]) => items.map(({ id, verdict }) =>
       [id, where, ...(verdict?.amount === undefined ? [] : [verdict.amount])].join(" "))).toSorted().join("; ");
     check(stands === JUDGE.stands, `verdicts: ${stands}`);
-    check(judged.leftOut.join() === "4" && judged.alone.map(({ item }) => item).join() === "5",
-      "the item that it said nothing of waits, and it was not asked of the one that its card puts out");
+    const calls = requests.map(({ body }) => JUDGE.flats.filter(({ number }) => body.includes(`at number ${number}`)).length);
+    check(calls.every((count) => count === 4 || count === 1) && calls.includes(1),
+      "it was asked again of the one that it said nothing of, and never of the one that its card puts out");
   }
   console.log("\nwhat is looked for");
+  check(asked.length > 0 && !asked.some((line) => line.includes(JUDGE.mark)), `is in none of the ${asked.length} requests to the site`);
   const elsewhere = [...seen, ...others].filter((entry) => !Object.values(theirs).flat().includes(entry) &&
     JSON.stringify(entry).includes(JUDGE.mark));
   check(elsewhere.length === 0, `is in none of the ${seen.length + others.length - asks.length} other requests`);
@@ -1242,7 +1249,7 @@ async function measure(root) {
   if (judged !== undefined) {
     fs.writeFileSync(trial, JSON.stringify({ instanceIds: [...agents, SERVICE], model: "fake-model",
       question: `Two rooms near the station, ${JUDGE.mark}`, keepInMind: [`Not on the ground floor, ${JUDGE.mark}`],
-      most: JUDGE.most, items: JUDGE.items }));
+      most: JUDGE.most, flats: JUDGE.flats }));
   }
   const around = judged === undefined ? [] : ["--import", path.join(judged, "apps/server/scripts/judge-trial.ts")];
   const base = path.join(home, "pluto");

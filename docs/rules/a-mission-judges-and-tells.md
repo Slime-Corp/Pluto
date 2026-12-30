@@ -6,8 +6,8 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 What becomes of the items that BT3's mission [read on a list](a-mission-reads-a-list.md). What holds for every
 mission: [the Bot's missions](bot-missions.md). Its limits: [what a mission keeps](what-a-mission-keeps.md#limits).
 
-The server judges what it is given: how is in `pluto-server`, *How a mission judges* of its `PLUTO.md`. Nothing asks it
-to before [BT3's fourth session](../bot-missions.md#bt3-in-sessions).
+The server does it by itself: how is in `pluto-server`, *How a mission judges* and *The turns of a mission* of its
+`PLUTO.md`. Nobody can make a mission before [BT3's sixth session](../bot-missions.md#bt3-in-sessions).
 
 ## How it judges
 
@@ -28,23 +28,30 @@ to before [BT3's fourth session](../bot-missions.md#bt3-in-sessions).
   and does not remove it, so what was refused stays listed, with why.
 - **No other model judges for a mission** than the one that the person allowed it: when the Bot's is another, none is asked.
 
+## What goes to be judged, and when
+
+- **Four that wait or fewer have their pages opened right away.** Of more, a first call rules out from the cards, and
+  only the others' pages are opened. The newest go first. A page that cannot be opened is asked for once more, then the
+  item is judged by its card. None is opened while no model may be asked.
+- **A verdict is given again when an amount moved, or when the words that it rested on left the text that they came
+  from**, the card or the page. One that is not known, or not judged, is given again when the card changed, its page
+  opened anew, once a day at most. Counters and ranks move at every look.
+- **What was not judged waits**, over a pause, a restart, a used-up allowance and an outage; if it left meanwhile, it
+  is judged all the same. An allowance that returns wakes the mission by itself, though the page has not changed.
+- **One item cannot hold up the others.** After a failure that is not an outage, half as many are sent, down to one.
+  An item alone that fails twice, or that two answers left out, is "not judged". In an outage nothing is counted
+  against it, and the calls come less and less often, never more than three hours apart. A model that is always too slow
+  for one item is told from one that is away only once it answers about another.
+- **A changed question, or sentence to keep in mind, has judged again at once what is still there.** An answer to the
+  earlier one is dropped, and counts.
+- **"Not this one" and "This one suits" win over the model**, for that item, whatever the question becomes.
+
 ## Not built yet
 
 All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 
-### What goes to be judged, and when
-
-- **Four new items or fewer have their pages opened right away.** Of more, a first call rules out from the cards, and
-  only the others' pages are opened. The newest go first.
-- **A mission whose model is no longer the Bot's, or is gone, waits and asks.** The form says who pays and where the question goes. Without a model, none starts.
-- **A verdict is given again when an amount moved, or when the words that it rested on left the text that they came
-  from**, the card or the page. One that is not known is given again when the card changed, its page opened anew, once
-  a day at most. Counters and ranks move at every look.
-- **What was not judged waits**, over a pause, a restart, a used-up allowance and an outage; if it left meanwhile, it
-  is judged all the same. An allowance that returns wakes the mission by itself, though the page has not changed.
-- **One item cannot hold up the others.** After a failure that is not an outage, half as many are sent, down to one.
-  An item alone that fails twice, or that two answers left out, shows as "not judged". In an outage nothing is counted
-  against it, and the calls come less and less often, never more than three hours apart.
+- **A mission whose model is no longer the Bot's, or is gone, asks for another.** Until then it waits without a word.
+  The form says who pays and where the question goes. Without a model, none starts.
 
 ### What it tells
 
@@ -60,10 +67,7 @@ All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 
 ### What the person corrects
 
-- **"Not this one" and "This one suits" win over the model**, for that item, whatever the question becomes.
 - **A sentence to keep in mind is typed by the person.** The model's reason is never offered as one: a listing may
   have written it. It stays in the mission, and out of [the memory](memory.md).
-- **A changed question, or sentence to keep in mind, has judged again at once what is still there.** An answer to the
-  earlier one is dropped.
 - **The conversation proposes a mission, and never starts it**: its yes opens the filled form, then what was read.
   What the Bot's agent reads of a mission's finds counts as [a text from outside](the-bots-rights.md#the-rights).

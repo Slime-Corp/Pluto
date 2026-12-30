@@ -374,6 +374,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   Words with a point and a stroke, "Appt.meublé/calme", are taken for an address, and the item is to check. A provider that refuses to answer about the words of one item looks like an
   outage. OpenCode answers in a session that it then deletes: what was looked for stays in the free bytes of its file until
   others take their place, and the owner's plugins see it, as they do of any reading.
+- The turns of a mission ([session 4 of BT3](bot-missions.md#bt3-in-sessions)), run for days on a made-up list, a clock that is moved and
+  a model that judges by a rule: never on a real list, nor for a day of real time. An item for which the model is always too slow, or its
+  provider always fails, and that waits alone, is asked of again every three hours, eight readings a day, until another item is answered. After an outage, up to
+  ten of the items that waited are judged one by one, which costs as many readings. A call that a stop of the server cut is made again and counts
+  twice. When the disk refuses the file of one mission, its turns fail every fifteen minutes, and the server's log alone says why.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
