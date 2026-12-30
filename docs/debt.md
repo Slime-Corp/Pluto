@@ -339,7 +339,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   its addresses and its items' words at each look is not said to be one that cannot be followed: all its items are new each
   time. A list whose items' own addresses hold a word that does something, `/save/12`, gives them no page; one whose
   address only may, "print" or "vote", is opened when nothing else leads to the item. A price cut by tags, `1` then ` 120 €`,
-  is read `1 | 120 €`. Next pages at `/list/o2`, or by an offset under another path, are not found. Cards that stand apart in a section
+  is read `1 | 120 €`. Next pages at `/list/o2`, or by an offset under another path, are not found. One is asked for nothing when an item's
+  pictures say `rel="next"`, and the last page's row of links can stay as an item without a page. Cards that stand apart in a section
   of another class at a later look are left out without a word when others still have the list's. A title that says
   "garage sold separately" can pass for an item that is gone. What a page says when it found nothing is known in seven
   languages. The person sees what was read
