@@ -485,8 +485,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
     is in the first answer, with its cause, as the page only knows what the server's check of the program says;
   - a Claude Code older than 2.1.299 opens with no question a file that a message names with an `@`;
   - an agent cannot be installed nor signed in to from the phone, which says where it stands and sends the owner to the computer.
-- **A deleted chat leaves the files that its Python made**, in `.pluto/runs/<thread>` of the chats' folder, a temporary chat's too.
-  No other chat reads them, but they stay on the disk. The Library may still show some, so what goes with a chat is the owner's to decide.
+- The files of the chats deleted before 2026-12-30 stay in `.pluto/runs/` of the chats' folder: the owner was not told of them, so
+  nothing deletes them by itself. So do those of a chat whose folder the server could not delete after its last try.
+- A program of a chat's Python that is stopped still acts for some milliseconds. One made for it could then have the list of the
+  files that the run changed name some from elsewhere, never what they hold: that list follows paths, which the deletion no longer does.
 - A client's first connection still asks for a token that a command issues on the server (`auth session issue`), which the
   owner's launcher does for them; a pairing link is not enough on the desktop. All that comes after is set up without a terminal.
 - What the guard on a chat that read the web does not hold ([the rule](rules/memory.md)): the words that an agent searches

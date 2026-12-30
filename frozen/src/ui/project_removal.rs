@@ -20,6 +20,11 @@ pub(crate) struct Removal {
 impl App {
     /// `removeMembers` for the whole (single-member) project.
     pub(crate) fn confirm_remove_project(&mut self, project: &Project) {
+        // Its chats take the files that they made: that question says so.
+        if self.is_chats(project) {
+            self.confirm_delete_chat_project(&project.id);
+            return;
+        }
         let threads = self.state.threads.of_project(&project.id);
         let threads = threads.filter(|t| t.archived_at.is_none() && t.is_listed());
         let threads = threads.count();
@@ -97,10 +102,6 @@ impl App {
         let Some(project) = self.state.project(&removal.project).cloned() else {
             return;
         };
-        if self.is_chat_project(&project) {
-            self.confirm_delete_chat_project(&project.id);
-        } else {
-            self.confirm_remove_project(&project);
-        }
+        self.confirm_remove_project(&project);
     }
 }

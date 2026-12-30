@@ -466,20 +466,6 @@ impl App {
                     self.archive(&version);
                 }
             }
-            // `confirmThreadDelete` asks first unless it was turned off.
-            "delete" if self.client_settings["confirmThreadDelete"] == false => {
-                let family = self.chat_family(id);
-                let open = self
-                    .selected
-                    .as_ref()
-                    .is_some_and(|selected| family.contains(selected));
-                for version in family {
-                    self.dispatch(command("thread.delete", &version));
-                }
-                if open {
-                    self.start_draft(None);
-                }
-            }
             "delete" => {
                 let more = self
                     .chat_family(id)
@@ -487,13 +473,16 @@ impl App {
                     .filter(|version| version != id)
                     .map(|version| command("thread.delete", &version))
                     .collect();
-                self.confirm = Some(Confirm {
+                let now = self.ask_deletion(Confirm {
                     title: format!("Delete thread \"{}\"?", thread.title),
                     message: "This permanently clears conversation history for this thread.".into(),
                     confirm_label: "Delete",
                     command: command("thread.delete", id),
                     more,
                 });
+                if let Some(confirm) = now {
+                    self.carry_out(confirm, false);
+                }
             }
             _ => {}
         }
@@ -591,6 +580,7 @@ impl App {
     pub(crate) fn confirm_dialog(&mut self, ui: &mut Ui, screen: Rect) {
         self.close_outdated_force_stop();
         self.move_dialog(ui, screen);
+        self.ask_next_deletion();
         let Some(confirm) = &self.confirm else {
             return;
         };
@@ -724,69 +714,75 @@ impl App {
         }
         match decision {
             Some(true) => {
-                if let Some(confirm) = self.confirm.take() {
-                    if confirm.command["type"]
-                        == crate::ui::terminal_surface::CLOSE_TERMINALS_COMMAND
-                    {
-                        self.close_confirmed_terminals(&confirm.command);
-                        return;
-                    }
-                    if confirm.command["type"] == crate::ui::force_stop::COMMAND {
-                        self.force_stop(&confirm.command);
-                        return;
-                    }
-                    if confirm.command["type"] == crate::ui::side_chat::DELETE_COMMAND {
-                        self.delete_side_chat(&confirm.command, true);
-                        return;
-                    }
-                    if confirm.command["type"] == crate::ui::session_restart::COMMAND {
-                        self.restart_confirmed(&confirm);
-                        return;
-                    }
-                    if confirm.command["type"] == crate::ui::memory_settings::CLEAR_COMMAND {
-                        self.clear_memories();
-                        return;
-                    }
-                    if confirm.command["type"] == crate::ui::chat_projects::CLEAR_MEMORY_COMMAND {
-                        let project = confirm.command["projectId"].as_str().unwrap_or_default();
-                        self.clear_project_memory(project);
-                        return;
-                    }
-                    if confirm.command["type"] == crate::ui::server_browser::profile::CLEAR {
-                        self.clear_browser_profile();
-                        return;
-                    }
-                    for command in std::iter::once(&confirm.command).chain(&confirm.more) {
-                        self.deletion_confirmed(command);
-                    }
-                    if confirm.command["type"] == "project.delete" {
-                        self.remove_project(confirm.command);
-                        return;
-                    }
-                    let deleted = confirm.command["type"] == "thread.delete";
-                    let thread_id = confirm.command["threadId"].as_str().map(str::to_owned);
-                    let deleted_selected = deleted
-                        && confirm
-                            .more
-                            .iter()
-                            .any(|c| c["threadId"].as_str() == self.selected.as_deref());
-                    self.dispatch(confirm.command);
-                    for more in confirm.more {
-                        self.dispatch(more);
-                    }
-                    if deleted_selected {
-                        self.start_draft(None);
-                    }
-                    if deleted && thread_id == self.selected {
-                        self.start_draft(None);
-                    }
-                    if self.settings_page == Some(crate::ui::settings::ARCHIVE_PAGE) {
-                        self.request_archived();
-                    }
+                let confirm = self.confirm.take();
+                if let Some(confirm) = confirm.and_then(|confirm| self.hold_for_files(confirm)) {
+                    self.carry_out(confirm, true);
                 }
             }
             Some(false) => self.confirm = None,
             None => {}
+        }
+    }
+
+    /// Does what `confirm` asks, which the user `agreed` to or wants done without a question.
+    pub(crate) fn carry_out(&mut self, confirm: Confirm, agreed: bool) {
+        if confirm.command["type"] == crate::ui::terminal_surface::CLOSE_TERMINALS_COMMAND {
+            self.close_confirmed_terminals(&confirm.command);
+            return;
+        }
+        if confirm.command["type"] == crate::ui::force_stop::COMMAND {
+            self.force_stop(&confirm.command);
+            return;
+        }
+        if confirm.command["type"] == crate::ui::side_chat::DELETE_COMMAND {
+            self.delete_side_chat(&confirm.command, agreed);
+            return;
+        }
+        if confirm.command["type"] == crate::ui::session_restart::COMMAND {
+            self.restart_confirmed(&confirm);
+            return;
+        }
+        if confirm.command["type"] == crate::ui::memory_settings::CLEAR_COMMAND {
+            self.clear_memories();
+            return;
+        }
+        if confirm.command["type"] == crate::ui::chat_projects::CLEAR_MEMORY_COMMAND {
+            let project = confirm.command["projectId"].as_str().unwrap_or_default();
+            self.clear_project_memory(project);
+            return;
+        }
+        if confirm.command["type"] == crate::ui::server_browser::profile::CLEAR {
+            self.clear_browser_profile();
+            return;
+        }
+        if agreed {
+            for command in std::iter::once(&confirm.command).chain(&confirm.more) {
+                self.deletion_confirmed(command);
+            }
+        }
+        if confirm.command["type"] == "project.delete" {
+            self.remove_project(confirm.command);
+            return;
+        }
+        let deleted = confirm.command["type"] == "thread.delete";
+        let thread_id = confirm.command["threadId"].as_str().map(str::to_owned);
+        let deleted_selected = deleted
+            && confirm
+                .more
+                .iter()
+                .any(|c| c["threadId"].as_str() == self.selected.as_deref());
+        self.dispatch(confirm.command);
+        for more in confirm.more {
+            self.dispatch(more);
+        }
+        if deleted_selected {
+            self.start_draft(None);
+        }
+        if deleted && thread_id == self.selected {
+            self.start_draft(None);
+        }
+        if self.settings_page == Some(crate::ui::settings::ARCHIVE_PAGE) {
+            self.request_archived();
         }
     }
 }

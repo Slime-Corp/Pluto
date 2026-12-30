@@ -2273,19 +2273,18 @@ impl App {
                     .map(|id| crate::model::command("thread.delete", id))
                     .collect();
                 let plural = if count == 1 { "" } else { "s" };
-                if self.client_setting("confirmThreadDelete") != false {
-                    let first = list.remove(0);
-                    self.confirm = Some(crate::ui::thread_menu::Confirm {
-                        title: format!("Delete {count} thread{plural}?"),
-                        message: "This permanently clears conversation history for these threads."
-                            .into(),
-                        confirm_label: "Delete",
-                        command: first,
-                        more: list,
-                    });
-                } else {
+                let first = list.remove(0);
+                let now = self.ask_deletion(crate::ui::thread_menu::Confirm {
+                    title: format!("Delete {count} thread{plural}?"),
+                    message: "This permanently clears conversation history for these threads."
+                        .into(),
+                    confirm_label: "Delete",
+                    command: first,
+                    more: list,
+                });
+                if let Some(confirm) = now {
                     let open_deleted = self.selected.as_ref().is_some_and(|s| ids.contains(s));
-                    for command in list {
+                    for command in std::iter::once(confirm.command).chain(confirm.more) {
                         self.dispatch_titled(command, "Failed to delete threads");
                     }
                     if open_deleted {
