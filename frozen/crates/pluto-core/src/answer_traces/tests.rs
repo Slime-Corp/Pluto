@@ -695,6 +695,7 @@ fn a_document_is_told_by_the_name_that_its_owner_gave_it() {
             // The same file, by its whole path.
             document("/server/chats/work/files/rules.pdf", 4, 4, [4]),
             document("./files/rules.pdf", 4, 4, [4]),
+            document("files/old/files/rules.pdf", 1, 1, []),
             document("/server/userdata/attachments/other-2-pdf.pdf", 1, 1, [1]),
             answered("So."),
         ],
@@ -706,10 +707,11 @@ fn a_document_is_told_by_the_name_that_its_owner_gave_it() {
         [
             read("Lease 2024.pdf, pages 1\u{2013}20, 19 of them from their pictures"),
             read("rules.pdf, pages 4, 9\u{2013}10, 1 of them from its picture"),
+            read("rules.pdf, page 1"),
             read("a document, page 1, from its picture"),
         ]
     );
-    assert_eq!(trace.line().as_deref(), Some("Read 3 documents"));
+    assert_eq!(trace.line().as_deref(), Some("Read 4 documents"));
 }
 
 #[test]
@@ -719,7 +721,8 @@ fn a_document_that_gave_no_page_is_not_told_as_read() {
     let odd = document(sent, 5, 2, []);
     let endless = document(sent, 1, u64::MAX, []);
     assert!(trace_of(vec![waited, odd, endless, answered("So.")], None).is_empty());
-    let refused = with(document(sent, 1, 1, []), "status", json!("failed"));
+    // By its name alone, which leads nowhere.
+    let refused = with(document("a.pdf", 1, 1, []), "status", json!("failed"));
     let trace = trace_of(vec![refused.clone(), answered("So.")], None);
     assert_eq!(
         told(&trace),

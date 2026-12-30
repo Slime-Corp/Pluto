@@ -510,9 +510,9 @@ impl Document {
 
     /// Where it is in its project, or its name among the attached files, however the agent wrote its path.
     fn place(path: &str) -> &str {
-        let given = path.rsplit_once("/files/").map(|(_, place)| place);
-        given
-            .or_else(|| path.strip_prefix("files/"))
+        let path = path.strip_prefix("./").unwrap_or(path);
+        path.strip_prefix("files/")
+            .or_else(|| path.rsplit_once("/files/").map(|(_, place)| place))
             .unwrap_or_else(|| path.rsplit('/').next().unwrap_or_default())
     }
 
@@ -732,7 +732,10 @@ fn subject(item: &TurnItem, tool: Option<&T3Tool>) -> (String, String) {
         Some("web_search") => ("search".into(), "A search of the web failed".into()),
         Some("web_read") => page(&asked("url").unwrap_or_default()),
         Some("document_read") => (
-            format!("document {}", asked("path").unwrap_or_default()),
+            format!(
+                "document {}",
+                Document::place(&asked("path").unwrap_or_default())
+            ),
             DOCUMENT_MISSED.into(),
         ),
         Some("code_run") => ("calculation".into(), "A calculation failed".into()),
