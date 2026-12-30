@@ -44,8 +44,8 @@ the owner uses. How the server does it, its limits and its tests are in its `PLU
 - **A 3D render is under 3D, not under Image.** Blender computes it: it names no model, unlike [the images that agents draw](the-librarys-images.md).
 - **OnlyOffice only shows** what Python made: [its rules](office-files.md).
 - **Typst sets PDFs, beside the browser's, which stays** (owner). It is the computer's own, never in the server's package. It
-  runs in `bwrap --unshare-all`: without network, with the design's folder as its root, and with no package, neither
-  downloaded nor of the computer's. A document starts as a web page unless the settings or the sheet say Typst; without
+  runs in `bwrap --unshare-all`: without network, with the design's folder as its root, which no link leaves, and
+  with no package, neither downloaded nor of the computer's. A document starts as a web page unless the settings or the sheet say Typst; without
   Typst nothing else changes, and what asks for it says why it is not there.
 - **A research's report is set by the server, not by an agent.** It is read from the page that the server wrote, and handed to
   one template as data: no word of a report runs as Typst. Refused: a `.typ` written by the model, which could change

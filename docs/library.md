@@ -166,9 +166,9 @@ Built on 2026-12-30 ([rules](rules/local-plugins.md), [measures](measurements.md
   it, and the settings say which it starts with. The agent writes a `.typ`, `make_file` makes the `.pdf` and draws its pages
   for the agent and the Library.
 - **A research's report has "PDF (Typst)"** among its exports, beside "PDF", the browser's. The server reads the report from its page and sets
-  it with a template of its own: numbered pages, a contents list for a long one, each quote with what was found of it.
-- **Verified**: `#read("/etc/passwd")`, a path or a link that leaves the folder, and a package of the network are refused in
-  the sandbox, and nothing leaves it; a report in the form of CH5's is set whole, with what looks like Typst in it printed as
+  it with a template of its own: numbered pages, bookmarks for its headings, each quote with what was found of it.
+- **Verified**: `#read("/etc/passwd")`, a path or a link that leaves the folder, and a package of the network are refused, and
+  nothing leaves the sandbox; a report in the form of CH5's is set whole, with what looks like Typst in it printed as
   text. Claude Code, Codex and OpenCode, on a fake model, each made a document through a server's package and were refused the
   same file and package; the report of a research of each was then exported.
 - **Not known**: what a real model makes of a `.typ`.

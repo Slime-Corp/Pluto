@@ -3,7 +3,7 @@
 Concerns: `frozen/crates/pluto-core/src/chat_tools.rs`, `frozen/src/ui/chat_mode.rs`,
 `docs/chat-beyond.md`, `docs/plan/c8-what-the-drawings-add.md`
 
-Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is built yet; [CH1 to CH5](../chat.md),
+Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is built yet but what says it is; [CH1 to CH5](../chat.md),
 [what a chat's agent is given](a-chats-agent.md), [what the chats remember](memory.md) and
 [what shows under a chat's answer](under-a-chats-answer.md) stay in force.
 

@@ -370,7 +370,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   13 are `poppler-data`, tables for other PDFs than these, which nixpkgs' `poppler-utils` does not come without. A server older than LB8 that writes
   the plugins' settings (`plugins.json`) drops OnlyOffice's: its path is then to be given again.
 - PDFs set by Typst ([LB9](library.md#lb9--pdfs-set-by-the-computers-typst)): no real model wrote a `.typ`. A formula of a report
-  is LaTeX, which Typst does not read: it is drawn from the page's MathML, and one that this does not know is printed as its source. A character
+  is LaTeX, which Typst does not read: it is drawn from the page's MathML, and one that this does not know, or that stands very deep in lists
+  and quotes, is printed as its source. A table of many columns is set in small letters, so that no word is cut. A character
   that no font of the sandbox has shows as an empty box, which the notes of a document name and a report does not.
 - Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
   `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
