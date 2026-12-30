@@ -66,7 +66,7 @@ reminders go on.
 | Items given to a model at once | 12,000 characters; 20 cards, or 4 when one has its page | the others wait |
 
 - **Twenty readings in 24 hours for a mission, at first** (owner), changed for each one, within [the Bot's
-  own](the-bot.md#what-wakes-a-model). Each is counted before its call, so one whose answer is dropped counts too.
+  own](the-bot.md#what-wakes-a-model). Each counts before its call, a dropped answer too.
 - **Three months at first** (owner), another date being the person's to choose. Refused by the owner: no end, where a
   forgotten one goes on spending.
 
