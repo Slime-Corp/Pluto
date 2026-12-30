@@ -84,14 +84,14 @@ BT2 left: since its step 5, the gate counts a wake that is of no follow (`gate.w
    *Done when* tests stop the program at each write and find nothing lost nor told twice; damage a file five ways
    while another mission and a reminder go on; open a later version; erase during a turn; fill the disk. A year of the
    list below, with the items' pages, is measured: size, writing for each look, memory, the check's time.
-3. **The judgement: under way.** A second form of the outside reading, beside today's two fields: a question and items in, a
-   verdict for each out.
+3. **The judgement: done** (2026-12-30). A second form of the outside reading, beside the two fields of the first: a question and
+   items in, a verdict for each out.
    *Done when* `scripts/chat-agents.mjs`, with an option of its own, shows Claude Code, Codex, OpenCode 2 and a
    service with a key each asked without a tool and answering in the fields, on the fake model. A verdict without the
    item's words, for an item that was not given, or missing, comes to what the rules say. A marked criterion is found
    in no request but the model's. In the same change, [the Bot's rule](rules/the-bot.md#what-wakes-a-model) on who
    reads outside is narrowed to its other readings.
-4. **The turn.** Look, then judge: what goes first, the limits, a corrected item or question, a pause, an end, an
+4. **The turn: under way.** Look, then judge: what goes first, the limits, a corrected item or question, a pause, an end, an
    outage. With it, for the tests alone, a list served on the computer that can be changed, and a fake model that
    gives verdicts.
    *Done when* the busy list, the interrupted reading, the bad neighbour and the change of mind, of the [trials of

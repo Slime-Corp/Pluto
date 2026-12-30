@@ -356,6 +356,13 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   addresses moves; one that shares its address with another and whose words change is a new one, without its verdict nor its
   refusal. When the folder of the missions itself cannot be read, none is shown, and the server's log alone says why. A modest
   machine and a cut of the current, not only a killed server, were not tried.
+- The judgement of a mission ([session 3 of BT3](bot-missions.md#bt3-in-sessions)): only the fake model gave verdicts. How often a real one
+  copies an item's words with a letter changed, which makes them "not known", is not known, nor whether its choices are
+  good. A price that a page's tags cut, `1 | 120 €`, is read 120 €: under the amount set, the item may be said to suit. A
+  sum written without its currency, "Rent: 780", is none, and the item is to check. A card whose one amount is a deposit
+  or the fees, over the amount set, is out. A provider that refuses to answer about the words of one item looks like an
+  outage. OpenCode answers in a session that it then deletes: what was looked for stays in the free bytes of its file until
+  others take their place, and the owner's plugins see it, as they do of any reading.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),

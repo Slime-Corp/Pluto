@@ -6,8 +6,8 @@ What a [mission](bot-missions.md) writes on the server's disk, who owns it, and 
 large or read by another version. What it does with it: [how it reads a list](a-mission-reads-a-list.md), [how it
 judges and tells](a-mission-judges-and-tells.md).
 
-The server does it: how is in `pluto-server`, the section *The file of a mission* of its `PLUTO.md`. Nothing calls it
-before [BT3's fourth session](../bot-missions.md#bt3-in-sessions).
+How the server does it: *The file of a mission* in `pluto-server`'s `PLUTO.md`. Nothing calls it before [BT3's fourth
+session](../bot-missions.md#bt3-in-sessions).
 
 ## Who owns what
 
@@ -63,20 +63,19 @@ reminders go on.
 | Free space left | 1 GB | the same |
 | Pages of a list at a look; items read | 5; 300 | it says that there is more |
 | Kept of a card; of an item's page | 500; 2,500 characters | cut, and marked |
+| Items given to a model at once | 12,000 characters; 20 cards, or 4 when one has its page | the others wait |
 
 - **Twenty readings in 24 hours for a mission, at first** (owner), changed for each one, within [the Bot's
-  own](the-bot.md#what-wakes-a-model).
+  own](the-bot.md#what-wakes-a-model). Each is counted before its call, so one whose answer is dropped counts too.
 - **Three months at first** (owner), another date being the person's to choose. Refused by the owner: no end, where a
   forgotten one goes on spending.
 
 ## Not built yet
 
-With [BT3's sessions](../bot-missions.md#bt3-in-sessions), the third and those after it:
+With [BT3's next sessions](../bot-missions.md#bt3-in-sessions):
 
-- **The readings are counted**, a dropped answer's too. The form says how many the first look needs, and how many are
-  left for the whole Bot.
-- **At most 80 items' pages opened in 24 hours**, one at a time, and **12,000 characters of items given at once**, 20
-  cards or 4 with their pages. The others wait, and say so.
+- **The form says how many readings the first look needs**, and how many are left for the whole Bot.
+- **At most 80 items' pages opened in 24 hours**, one at a time. The others wait, and say so.
 - **Three days before its end it says so**; a gesture extends it, else it ends and stays readable.
 - **A mission left by an earlier server takes up its work with a look first**, never as if it had looked meanwhile.
 - **The clients are sent a line for each mission**; its items and its journal are asked for, 50 at a time. An earlier

@@ -1,31 +1,41 @@
 # How a mission judges and tells
 
 Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/bot`, `frozen/src/ui/bot`,
-`docs/bot-missions.md`
+`docs/bot-missions.md`, `scripts/chat-agents.mjs`
 
 What becomes of the items that BT3's mission [read on a list](a-mission-reads-a-list.md). What holds for every
 mission: [the Bot's missions](bot-missions.md). Its limits: [what a mission keeps](what-a-mission-keeps.md#limits).
+
+The server judges what it is given: how is in `pluto-server`, *How a mission judges* of its `PLUTO.md`. Nothing asks it
+to before [BT3's fourth session](../bot-missions.md#bt3-in-sessions).
+
+## How it judges
+
+- **The server compares the amount, and never sends the limit.** A card whose one amount is over the most that the
+  person set is out without a call. For the others the model points at the amounts that count, charges included if that
+  is asked, and the server reads them in the item's own words, adds and compares them. Without a sure one the item is to
+  check: a range, a sum for a year or a square metre, two currencies. Refused: to believe a card's amount, where "720 €"
+  may leave out 95 € of charges; to take the number that a model writes.
+- **One call without a tool**, through [the gate](the-bot.md#what-wakes-a-model): the question, the sentences to keep
+  in mind and some items in, a verdict for each out: suits, does not, or not known. It knows what the person looks
+  for, which the Bot's other readings [never do](the-bot.md#what-wakes-a-model), and nothing else of them: neither the
+  mission's title nor the items' addresses. What is looked for is never in how a program is started, which others on the
+  computer see. A verdict for an item that was not given is dropped, and two that differ make it "not known". What it
+  says loses its links. Checked with the real programs by `scripts/chat-agents.mjs --judge`.
+- **Each verdict rests on words of its own item**, a refusal too, or becomes "not known". They are kept as the item
+  writes them, in the card, the page or both. One listing may try to have its neighbours refused. This lowers that risk
+  and does not remove it, so what was refused stays listed, with why.
+- **No other model judges for a mission** than the one that the person allowed it: when the Bot's is another, none is asked.
 
 ## Not built yet
 
 All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 
-### How it judges
+### What goes to be judged, and when
 
-- **The server compares the amount, and never sends the limit.** A card whose one amount is over the most that the
-  person set is out without a call. For the others the model says which amount counts, charges included if that is
-  asked, with the item's words, and the server compares it. Without a sure one the item is to check. Refused: to
-  believe a card's amount, where "720 €" may leave out 95 € of charges.
-- **One call without a tool**, through [the gate](the-bot.md#what-wakes-a-model): the question, the sentences to keep
-  in mind and some items in, a verdict for each out: suits, does not, or not known. It knows what the person looks
-  for, which the Bot's other readings [never do](the-bot.md#what-wakes-a-model), and nothing else of them. A verdict
-  for an item that was not given is dropped. What it says loses its links.
 - **Four new items or fewer have their pages opened right away.** Of more, a first call rules out from the cards, and
   only the others' pages are opened. The newest go first.
-- **Each verdict rests on words of its own item**, a refusal too, or becomes "not known". One listing may try to have
-  its neighbours refused. This lowers that risk and does not remove it, so what was refused stays listed, with why.
-- **The mission keeps the model that the person allowed it.** When the Bot's is changed, or this one is gone, it waits
-  and asks. The form says who pays and where the question goes. Without a model, none starts.
+- **A mission whose model is no longer the Bot's, or is gone, waits and asks.** The form says who pays and where the question goes. Without a model, none starts.
 - **A verdict is given again when an amount moved, or when the words that it rested on left the text that they came
   from**, the card or the page. One that is not known is given again when the card changed, its page opened anew, once
   a day at most. Counters and ranks move at every look.

@@ -509,7 +509,8 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
 - `scripts/chat-agents.mjs` runs the real Claude Code, Codex and OpenCode behind the server and on
   the fake model, in one sandbox without a network, and says what a chat's agent is given, its
   delays and its memory ([the rules](rules/a-chats-agent.md)); or, with `--bot`, what a model that
-  the Bot wakes is given ([the rules](rules/the-bot.md)); or, with `--rights`, what the Bot's own agent
+  the Bot wakes is given ([the rules](rules/the-bot.md)); or, with `--judge`, what it is given to judge
+  a mission's items ([the rules](rules/a-mission-judges-and-tells.md)); or, with `--rights`, what the Bot's own agent
   is refused ([the rules](rules/the-bots-rights.md)); or, with `--talk`, what sixty messages to the Bot cost,
   or, with `--wake`, what a wake is given and what it leaves ([the rules](rules/the-bots-conversation.md)).
 - `scripts/fixture-server.sh` starts a disposable server with synthetic threads

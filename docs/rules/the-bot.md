@@ -31,10 +31,12 @@ comes next: [The Bot](../bot.md); [when it writes first](the-bot-writes-first.md
   provider's terms say of a program that wakes it are said beside the choice, by the server, whose code keeps the date they were read.
   An agent whose own settings choose another account is refused: read without them, it would answer on another bill. A
   service on the computer or its network may pass a text on: nothing says that what it reads stays there.
-- **Who reads outside knows nothing of the owner.** The server fetches the text, and one call without a tool answers two
-  fixed fields; not the follow's title, nor its address. An address in the summary is dropped: the text put it there.
+- **Who sums up a text from outside knows nothing of the owner.** The server fetches it, and one call without a tool
+  answers two fixed fields; not the follow's title, nor its address. An address in the summary is dropped: the text put
+  it there. One reading alone knows more: who judges for a mission is told [what the person looks
+  for](a-mission-judges-and-tells.md#how-it-judges), and nothing else of theirs.
 - **Only an agent that can be kept from every tool is offered**: Claude Code, Codex, OpenCode 2, and the services with a
-  key or on the computer. That is proved by the real programs, `scripts/chat-agents.mjs --bot`, at each update of one of
+  key or on the computer. That is proved by the real programs, `scripts/chat-agents.mjs --bot` and `--judge`, at each update of one of
   them: a model's own description gave Codex eleven tools that no setting took away.
 
 ## When it speaks
