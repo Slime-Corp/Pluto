@@ -8,7 +8,7 @@
 mod kept;
 mod sources;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
@@ -484,15 +484,30 @@ fn report(research: &Research, run: &str) -> Vec<Step> {
     steps
 }
 
-/// The pages of a document that an answer's agent read, whatever the number of its calls.
+/// The pages of a document that an answer's agent asked for, whatever the number of its calls.
 struct Document {
     path: String,
-    first: u64,
-    last: u64,
-    from_pictures: u64,
+    pages: BTreeMap<u64, Page>,
 }
 
+/// How the text of a page was read; the best of several readings is the last of these.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Page {
+    Missed,
+    Text,
+    Picture,
+}
+
+const DOCUMENT_MISSED: &str = "A document could not be read";
+
+/// More than a call ever gives: a stranger range is not one of ours.
+const MOST_PAGES_OF_A_CALL: u64 = 1_000;
+
 impl Document {
+    fn count(&self, how: Page) -> usize {
+        self.pages.values().filter(|page| **page == how).count()
+    }
+
     /// What it is called: by the message that brought it, or by its place in the project.
     fn name(&self, attached: impl Fn(&str) -> Option<String>) -> String {
         let file = self.path.rsplit('/').next().unwrap_or_default();
@@ -503,17 +518,45 @@ impl Document {
             .map_or_else(|| "a document".into(), |name| one_line(&name))
     }
 
-    fn told(&self, attached: impl Fn(&str) -> Option<String>) -> String {
-        let pages = match self.last - self.first {
-            0 => format!("page {}", self.first),
-            _ => format!("pages {}\u{2013}{}", self.first, self.last),
+    /// Its pages that were read, as "4, 9–10"; none when all of them were missed.
+    fn told(&self, attached: impl Fn(&str) -> Option<String>) -> Option<String> {
+        let read: Vec<u64> = self
+            .pages
+            .iter()
+            .filter(|(_, how)| **how != Page::Missed)
+            .map(|(page, _)| *page)
+            .collect();
+        let ranges: Vec<String> = read
+            .chunk_by(|page, next| page + 1 == *next)
+            .map(|range| match range {
+                [page] => page.to_string(),
+                _ => format!("{}\u{2013}{}", range[0], range[range.len() - 1]),
+            })
+            .collect();
+        let more = ranges.len().saturating_sub(OF_A_KIND);
+        let mut ranges = ranges[..ranges.len() - more].join(", ");
+        if more > 0 {
+            ranges.push_str(" and others");
+        }
+        let pages = match read.len() {
+            0 => return None,
+            1 => "page",
+            _ => "pages",
         };
-        let pictures = match self.from_pictures {
+        let pictures = match self.count(Page::Picture) {
             0 => String::new(),
+            1 if read.len() == 1 => ", from its picture".into(),
             1 => ", 1 of them from its picture".into(),
+            count if count == read.len() => ", from their pictures".into(),
             count => format!(", {count} of them from their pictures"),
         };
-        format!("{}, {pages}{pictures}", self.name(attached))
+        let missed = match self.count(Page::Missed) {
+            0 => String::new(),
+            1 => "; 1 page could not be read".into(),
+            count => format!("; {count} pages could not be read"),
+        };
+        let name = self.name(attached);
+        Some(format!("{name}, {pages} {ranges}{pictures}{missed}"))
     }
 }
 
@@ -582,31 +625,35 @@ impl Calls {
     }
 
     fn read_document(&mut self, input: &Map<String, Value>, read: &Value) {
-        let number = |field: &str| read[field].as_u64();
         let (Some(path), Some(first), Some(last)) = (
             input.get("path").and_then(filled),
-            number("first"),
-            number("last").filter(|last| Some(*last) >= number("first")),
+            read["first"].as_u64(),
+            read["last"].as_u64(),
         ) else {
             return;
         };
-        let from_pictures = number("fromPictures").unwrap_or_default();
-        // The call that goes on where another stopped is the same reading.
-        let before = self
-            .documents
-            .iter_mut()
-            .find(|before| before.path == path && first == before.last.saturating_add(1));
-        match before {
-            Some(before) => {
-                before.last = last;
-                before.from_pictures = before.from_pictures.saturating_add(from_pictures);
-            }
-            None => self.documents.push(Document {
-                path,
-                first,
-                last,
-                from_pictures,
-            }),
+        if last < first || last - first >= MOST_PAGES_OF_A_CALL {
+            return;
+        }
+        let among = |field: &str| -> BTreeSet<u64> {
+            let pages = read[field].as_array().into_iter().flatten();
+            pages.filter_map(Value::as_u64).collect()
+        };
+        let (pictures, missed) = (among("fromPictures"), among("missed"));
+        let at = self.documents.iter().position(|known| known.path == path);
+        let at = at.unwrap_or_else(|| {
+            let pages = BTreeMap::new();
+            self.documents.push(Document { path, pages });
+            self.documents.len() - 1
+        });
+        for page in first..=last {
+            let how = match page {
+                _ if missed.contains(&page) => Page::Missed,
+                _ if pictures.contains(&page) => Page::Picture,
+                _ => Page::Text,
+            };
+            let known = self.documents[at].pages.entry(page).or_insert(how);
+            *known = how.max(*known);
         }
     }
 
@@ -630,8 +677,12 @@ impl Calls {
                 ..Step::new(Kind::Read, name)
             }
         }));
-        let documents = self.documents.iter();
-        steps.extend(documents.map(|document| Step::new(Kind::Document, document.told(&attached))));
+        for document in &self.documents {
+            steps.push(match document.told(&attached) {
+                Some(told) => Step::new(Kind::Document, told),
+                None => Step::new(Kind::Missed, DOCUMENT_MISSED.into()),
+            });
+        }
         let worked_out = self.worked_out.into_iter();
         steps.extend(worked_out.map(|line| Step::new(Kind::WorkedOut, line)));
         steps.extend(self.files.into_iter().map(|path| {
@@ -671,7 +722,7 @@ fn subject(item: &TurnItem, tool: Option<&T3Tool>) -> (String, String) {
         Some("web_read") => page(&asked("url").unwrap_or_default()),
         Some("document_read") => (
             format!("document {}", asked("path").unwrap_or_default()),
-            "A document could not be read".into(),
+            DOCUMENT_MISSED.into(),
         ),
         Some("code_run") => ("calculation".into(), "A calculation failed".into()),
         Some("t3_thread_read") => (

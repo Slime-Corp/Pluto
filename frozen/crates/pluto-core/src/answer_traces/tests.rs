@@ -665,12 +665,13 @@ fn what_a_research_looked_at_is_counted_over_its_runs() {
     assert_eq!(of("r2"), Looked::default());
 }
 
-/// A reading of a document, as the server leaves it.
-fn document(path: &str, first: u64, last: u64, from_pictures: u64) -> Value {
+/// A reading of a document, as the server leaves it, with the pages read from their pictures.
+fn document(path: &str, first: u64, last: u64, pictures: impl IntoIterator<Item = u64>) -> Value {
+    let pictures: Vec<u64> = pictures.into_iter().collect();
     called(
         "document_read",
         json!({"path": path}),
-        json!({"chatTool": {"read": {"first": first, "last": last, "fromPictures": from_pictures}}}),
+        json!({"chatTool": {"read": {"first": first, "last": last, "fromPictures": pictures}}}),
     )
 }
 
@@ -686,11 +687,13 @@ fn a_document_is_told_by_the_name_that_its_owner_gave_it() {
     let trace = trace_of(
         vec![
             with(attached, "runId", json!("r0")),
-            document(sent, 1, 12, 12),
-            document(sent, 13, 20, 7),
-            document("files/rules.pdf", 4, 4, 1),
-            document("files/rules.pdf", 9, 10, 0),
-            document("/server/userdata/attachments/other-2-pdf.pdf", 1, 1, 0),
+            document(sent, 1, 12, 1..=12),
+            document(sent, 13, 20, 14..=20),
+            // Read again.
+            document(sent, 13, 20, 14..=20),
+            document("files/rules.pdf", 9, 10, []),
+            document("files/rules.pdf", 4, 4, [4]),
+            document("/server/userdata/attachments/other-2-pdf.pdf", 1, 1, [1]),
             answered("So."),
         ],
         None,
@@ -700,21 +703,21 @@ fn a_document_is_told_by_the_name_that_its_owner_gave_it() {
         told(&trace),
         [
             read("Lease 2024.pdf, pages 1\u{2013}20, 19 of them from their pictures"),
-            read("rules.pdf, page 4, 1 of them from its picture"),
-            read("rules.pdf, pages 9\u{2013}10"),
-            read("a document, page 1"),
+            read("rules.pdf, pages 4, 9\u{2013}10, 1 of them from its picture"),
+            read("a document, page 1, from its picture"),
         ]
     );
-    assert_eq!(trace.line().as_deref(), Some("Read 4 documents"));
+    assert_eq!(trace.line().as_deref(), Some("Read 3 documents"));
 }
 
 #[test]
 fn a_document_that_gave_no_page_is_not_told_as_read() {
     let sent = "files/a.pdf";
     let waited = called("document_read", json!({"path": sent}), json!({}));
-    let odd = document(sent, 5, 2, 0);
-    assert!(trace_of(vec![waited, odd, answered("So.")], None).is_empty());
-    let refused = with(document(sent, 1, 1, 0), "status", json!("failed"));
+    let odd = document(sent, 5, 2, []);
+    let endless = document(sent, 1, u64::MAX, []);
+    assert!(trace_of(vec![waited, odd, endless, answered("So.")], None).is_empty());
+    let refused = with(document(sent, 1, 1, []), "status", json!("failed"));
     let trace = trace_of(vec![refused.clone(), answered("So.")], None);
     assert_eq!(
         told(&trace),
@@ -722,8 +725,40 @@ fn a_document_that_gave_no_page_is_not_told_as_read() {
     );
     // Tried again, it was read.
     let trace = trace_of(
-        vec![refused, document(sent, 1, 1, 0), answered("So.")],
+        vec![refused, document(sent, 1, 1, []), answered("So.")],
         None,
     );
     assert_eq!(told(&trace), [("Read", "a.pdf, page 1", false)]);
+}
+
+#[test]
+fn the_pages_of_a_document_that_were_missed_are_said() {
+    let missing = |first: u64, last: u64, missed: &[u64]| {
+        called(
+            "document_read",
+            json!({"path": "files/a.pdf"}),
+            json!({"chatTool": {"read": {"first": first, "last": last, "fromPictures": [], "missed": missed}}}),
+        )
+    };
+    let trace = trace_of(vec![missing(1, 1, &[1]), answered("So.")], None);
+    assert_eq!(
+        told(&trace),
+        [("Missed", "A document could not be read", false)]
+    );
+    let trace = trace_of(
+        vec![
+            missing(1, 4, &[1, 3, 4]),
+            document("files/a.pdf", 1, 1, [1]),
+            answered("So."),
+        ],
+        None,
+    );
+    assert_eq!(
+        told(&trace),
+        [(
+            "Read",
+            "a.pdf, pages 1\u{2013}2, 1 of them from its picture; 2 pages could not be read",
+            false
+        )]
+    );
 }

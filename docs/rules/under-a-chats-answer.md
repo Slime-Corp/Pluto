@@ -21,6 +21,8 @@ One line under a finished answer says what it used, made and kept; opened, it gi
 - **A source is a page found that the answer links to, or else one that it read.** A link to a page that no search gave is none.
   An agent whose search does not say what it found (Codex) has the links of its answer as sources, but these never let
   [an image](memory.md) load by itself.
+- **A document is told once, with the pages that were read**, how many from their pictures and how many could not be. Its pages come from the
+  tool's own answer, never from what the agent asked for.
 - **The report of [a research](research.md) is there**, under the answer of its last run, with how many quotes have their words on their
   page, and what is left to do: a page to look at again, or to let be opened.
 - **What it used is there only for who asked to see it** (owner, 2026-12-29): a setting, off at first since most people do not want

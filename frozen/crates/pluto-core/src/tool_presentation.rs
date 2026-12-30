@@ -1348,6 +1348,7 @@ pub fn summarize_t3_calls(action: &str, calls: &[SummaryCall]) -> (String, usize
         "memory-search" => again("Searched", "search", "the memory"),
         "web-search" => again("Searched", "search", "the web"),
         "web-read" => each("Read", "read", "web page"),
+        "document-read" => each("Read", "read", "document"),
         "research" => phrase("Worked", "work", "on a research"),
         "code-run" => phrase("Ran", "run", &format!("Python {times}")),
         "make-file" => each("Made", "make", "file"),
@@ -1409,7 +1410,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 147);
+        assert_eq!(TOOLS.len(), 148);
     }
 
     #[test]

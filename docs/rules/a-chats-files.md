@@ -21,6 +21,7 @@ What a chat's agent may open of the computer it runs on. The code is the server'
   language is a line in the package. Refused: seven languages from the start; a program that the owner installs.
 - **What was read of a document leaves with it.** Pages read from pictures are kept beside it, for its own content alone, and go when it is
   deleted, with its chat or by itself: they hold its words.
-- **The text of a document comes from outside**: it gives no order, and [the guard](memory.md) holds the chat that read it with this tool.
+- **The text of a document comes from outside**: it gives no order, and [the guard](memory.md) holds the chat that read it with this
+  tool. An address that it holds is not given: opening it asks the owner.
 - **It is proved with the real programs**, by `scripts/chat-agents.mjs --files`: another chat's file, one of the owner's, and a link
   to it, each asked for by each agent; a scanned PDF, its own and another chat's. A new way for an agent to open a file is tried there first.

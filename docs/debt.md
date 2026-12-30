@@ -475,7 +475,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   - an agent cannot be installed nor signed in to from the phone, which says where it stands and sends the owner to the computer.
 - What the reading of [a chat's PDFs](rules/a-chats-files.md) does not do: it reads French and English alone from a picture; a page in two columns comes out as rows
   that hold both, side by side; a word badly printed may be wrong, and only a page doubtful as a whole says so; a text layer that gives one letter
-  for another is noticed by the agent or by nobody. An image sent in a chat is not read for a model that sees none, nor a PDF that the
+  for another is noticed by the agent or by nobody. Words that the page hides, white or out of its frame, are given as any other.
+  On a computer at work a page takes longer, since its reading gives way. An image sent in a chat is not read for a model that sees none, nor a PDF that the
   chat's Python made, but by Python. Claude is shown a PDF as it is, and may never call the tool: what it, or `code_run`, reads of a file does not count as text
   from outside for the guard. No real model was asked, only the fake one, and nothing was measured on the HP.
 - **A deleted chat leaves the files that its Python made**, in `.pluto/runs/<thread>` of the chats' folder, a temporary chat's too.
