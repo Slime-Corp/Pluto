@@ -12,9 +12,10 @@ to before [BT3's fourth session](../bot-missions.md#bt3-in-sessions).
 ## How it judges
 
 - **The server compares the amount, and never sends the limit.** A card whose one amount is over the most that the
-  person set is out without a call. For the others the model points at the amounts that count, charges included if that
+  person set is out without a call, when nothing else in it may be the price: nobody would see one that was put out
+  wrongly, and a doubt costs a share of a call. For the others the model points at the amounts that count, charges included if that
   is asked, and the server reads them in the item's own words, adds and compares them. Without a sure one the item is to
-  check: a range, a sum for a year or a square metre, two currencies. Refused: to believe a card's amount, where "720 €"
+  check: a range, a sum for a year, a week or a square metre, two currencies. Refused: to believe a card's amount, where "720 €"
   may leave out 95 € of charges; to take the number that a model writes.
 - **One call without a tool**, through [the gate](the-bot.md#what-wakes-a-model): the question, the sentences to keep
   in mind and some items in, a verdict for each out: suits, does not, or not known. It knows what the person looks

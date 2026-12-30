@@ -106,7 +106,8 @@ follow (`gate.work`).
    notices that it joins, so `namesReport` would not find them and a report would be told twice: out of reach while
    `Missions.tell` speaks at once, to correct before a report waits for the end of the quiet hours or of a pause.
    *Done when* all the trials pass whole, told once each, with the same restarts.
-6. **The core and the desktop.** The contract, `pluto-core`, the form, the list and the mission's page.
+6. **The core and the desktop.** The contract, `pluto-core`, the form, the list and the mission's page. To decide with
+   the owner before the form: whether the amount at most has its currency, since today any is compared with it.
    *Done when* the desktop's tests draw each state below, a mission is made, corrected, paused and erased by hand on
    the fixture server, with session 4's list and model, a page at rest asks for no frame, and a client of BT2 shows a
    mission's notice.
