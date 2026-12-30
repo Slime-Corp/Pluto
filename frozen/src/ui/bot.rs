@@ -65,8 +65,7 @@ const READERS: &str = "readers";
 const LOST: &str =
     "The connection dropped before the server answered, which may have done it all the same.";
 const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
-const ENDED: &str = "The server stopped telling what the Bot does.";
-const NOT_HEARD: &str = "Pluto does not hear the Bot for now. Try again once it does.";
+const ENDED: &str = "The server stopped telling what its Bot does.";
 /// How long a notice offers to follow again what was just left, in seconds.
 const UNDO: f64 = 10.0;
 
@@ -340,7 +339,9 @@ impl App {
         if self.bot_listens() {
             self.ask_bot(call);
         } else {
-            self.offer_again(call, NOT_HEARD);
+            let within = self.bot_within();
+            let why = format!("Pluto does not hear {within} for now. Try again once it does.");
+            self.offer_again(call, &why);
         }
     }
 

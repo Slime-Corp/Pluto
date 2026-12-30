@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 
-use super::face::Face;
+use super::face::{Face, FaceChange};
 use super::wakes::Wakes;
 use crate::forge::filled;
 use crate::timeline::parse_time;
@@ -24,7 +24,7 @@ pub struct Settings {
 /// What to change of them: what is `None` stays as it is, `Some(None)` turns it off.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Change {
-    pub face: Option<Face>,
+    pub face: Option<FaceChange>,
     pub quiet: Option<Option<Quiet>>,
     pub wakes: Option<Option<Wakes>>,
     /// All of them, in place of those before.

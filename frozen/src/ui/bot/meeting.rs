@@ -8,7 +8,6 @@ use eframe::egui::{
     WidgetType,
 };
 use pluto_core::bot::Call;
-use pluto_core::bot::face::Mood;
 use pluto_core::bot::settings::{Change, Quiet};
 
 use super::settings::{AT_NIGHT, choose_hours, hours_width};
@@ -23,8 +22,10 @@ const WIDTH: f32 = 420.0;
 const FACE: f32 = 104.0;
 const WHO: &str = "It follows your threads, watches the pages, prices, releases and tests that you \
                    name, and reminds you.";
-const NO_MODEL: &str = "It wakes no model until you choose one, in its settings.";
+const NO_MODEL: &str =
+    "It wakes no model, and never writes to you first, until you choose one in its settings.";
 const AWAY: &str = "Not connected: it can start once the connection is back.";
+const NOT_HEARD: &str = "Pluto does not hear it for now, and tries again by itself.";
 pub(super) const START: &str = "Start";
 
 /// What is chosen there so far.
@@ -47,10 +48,11 @@ impl App {
             .bot
             .is_asking(|call| matches!(call, Call::ChangeSettings(_)));
         let listens = self.bot_listens();
-        let mut face = self.bot_face(ui.ctx());
-        if face.mood == Mood::Sleep && listens {
-            face.mood = Mood::Tell;
-        }
+        let away = match self.connected() {
+            true => NOT_HEARD,
+            false => AWAY,
+        };
+        let face = self.bot_face(ui.ctx());
         let mut started = false;
         let width = WIDTH.min(area.width() - 32.0);
         let mut view = ui.new_child(UiBuilder::new().max_rect(area).id_salt("bot-meeting"));
@@ -103,7 +105,7 @@ impl App {
                 ui.add_space(10.0);
                 match listens {
                     true => centred(ui, NO_MODEL, small(12.0), 16.0, muted),
-                    false => centred(ui, AWAY, small(12.0), 16.0, theme::warning_foreground()),
+                    false => centred(ui, away, small(12.0), 16.0, theme::warning_foreground()),
                 }
                 ui.add_space(24.0);
             });

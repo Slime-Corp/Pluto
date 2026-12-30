@@ -387,7 +387,7 @@ impl App {
             }
         };
         let listing = Listing {
-            name: "What the Bot said",
+            name: "What it said",
             from_end: true,
             widest: WIDEST,
         };

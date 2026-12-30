@@ -69,20 +69,10 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 5. **It writes first: done.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
    under an idea. How: [when it writes first](rules/the-bot-writes-first.md); what it costs: [the figures](measurements.md#the-bot).
    Left: how a real model chooses between a message and silence.
-6. **Its face: under way.** Its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
-   As drawn in [`bot.js`](design/desktop/parts/bot.js): a small moon, two eyes, eight colours, white at first. Done when a run shows that:
-   - a name of 24 characters at most and a colour are chosen in its settings, kept by the server over a restart, and the same on
-     each client; a name left empty is "Bot" again, and what cannot be one is refused without a change;
-   - that name stands in the sidebar, on its page, in its conversation, over what it wrote by itself, in the alerts, a thread's
-     menu and the palette; its agent knows it from the next message;
-   - its eyes say how it is: asleep while it is paused, not heard or not met yet, looking up while it answers, wide when something
-     waits to be read or answered, a smile for a moment after a colour or a yes. They move when that changes, and at rest no
-     frame is asked for them;
-   - a Bot that never did anything opens on the first meeting, where the hours of 23:00 to 08:00 are chosen beforehand and one
-     press starts it or leaves them; nothing is set before that press, and no model nor level is chosen there. A Bot already at
-     work never sees it, and its hours do not change;
-   - a server that gives it no face is offered neither a name nor a colour, and has no first meeting.
-7. **The phone**: the conversation, what it follows, its settings, a page shared to it, its notices as alerts.
+6. **Its face: done.** A name, one of eight colours, eyes that say how it is; the first meeting of a Bot that was never used,
+   which offers the quiet hours of 23:00 to 08:00 and chooses no model. How: [its face](rules/the-bots-face.md).
+   Drawn and left for uwui: the wink under the pointer, the look that follows what is typed, the face behind the composer.
+7. **The phone: under way.** The conversation, what it follows, its settings, a page shared to it, its notices as alerts.
    Its thread raises no alert until then: an answer typed under one reaches the thread by a way of its own, which must first
    ask `BotConversation.beforeMessage`, as a message from a client does.
 

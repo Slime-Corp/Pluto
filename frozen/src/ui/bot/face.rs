@@ -9,9 +9,11 @@ use eframe::egui::{
     WidgetInfo, WidgetType,
 };
 use pluto_core::bot::face::{Colour, Mood};
+use pluto_core::notifications::{Status, status};
 
 use crate::app::App;
 use crate::theme;
+use crate::ui::motion;
 use crate::ui::settings_parts::show_focus;
 use crate::ui::widgets::draw_again_in;
 
@@ -69,9 +71,10 @@ impl Pose {
     /// On its way to `mood`, for the face that `id` names.
     fn towards(mood: Mood, ui: &Ui, id: Id) -> Self {
         let end = Self::of(mood);
+        let time = motion::time(ui.ctx(), MOVES);
         let go = |part: &str, value| {
             let id = id.with(part);
-            ui.ctx().animate_value_with_time(id, value, MOVES)
+            ui.ctx().animate_value_with_time(id, value, time)
         };
         Self {
             moved: Vec2::new(go("x", end.moved.x), go("y", end.moved.y)),
@@ -220,19 +223,24 @@ impl App {
                 draw_again_in(ctx, left as f32);
                 Mood::Joy
             }
-            (None, Some(state)) if self.bot_listens() => state.mood(self.bot_answers()),
+            // It wakes as the owner comes to meet it.
+            (None, Some(state)) if self.bot_listens() && state.unmet && self.bot_in_sight() => {
+                Mood::Tell
+            }
+            (None, Some(state)) if self.bot_listens() => state.mood(self.bot_talk()),
             // Nothing says how it is.
             _ => Mood::Sleep,
         };
         Face { colour, mood }
     }
 
-    /// Whether a turn of its conversation is under way.
-    fn bot_answers(&self) -> bool {
-        let projects = self.state.projects.iter();
-        let own = projects.filter(|project| self.is_bot_space(project));
-        own.flat_map(|project| self.state.threads.of_project(&project.id))
-            .any(|thread| thread.is_running())
+    /// How its conversation is.
+    fn bot_talk(&self) -> Status {
+        let mut projects = self.state.projects.iter();
+        let own = projects.find(|project| self.is_bot_space(project));
+        let threads = own.map(|project| self.state.threads.of_project(&project.id));
+        let first = threads.and_then(|threads| threads.into_iter().next());
+        first.map_or(Status::Ready, |thread| status(thread))
     }
 
     /// "Bot", or the name that the owner gave it.

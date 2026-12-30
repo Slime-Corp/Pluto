@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 
 use super::State;
 use crate::forge::{filled, one_line, words};
+use crate::notifications::Status;
+use crate::undrawn::parts;
 
 /// What it is called until the owner names it.
 pub const NAME: &str = "Bot";
@@ -92,6 +94,46 @@ impl Default for Face {
     }
 }
 
+/// What to change of it: what is `None` stays as it is.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FaceChange {
+    /// `Some(None)` takes the owner's away.
+    pub name: Option<Option<String>>,
+    pub colour: Option<Colour>,
+}
+
+impl FaceChange {
+    pub fn is_none(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// As the contract writes it.
+    pub(super) fn written(&self) -> Value {
+        let mut face = json!({});
+        if let Some(name) = &self.name {
+            face["name"] = json!(name.as_deref().unwrap_or_default());
+        }
+        if let Some(colour) = &self.colour {
+            face["colour"] = json!(colour.word());
+        }
+        face
+    }
+}
+
+/// `typed` as the server keeps it: on one line, without what a screen does not draw. `None` is the
+/// name that it has by itself; an error says why the server would refuse it.
+pub fn name_of(typed: &str) -> Result<Option<String>, &'static str> {
+    let blank = |c: char| if c.is_whitespace() { ' ' } else { c };
+    let line: String = typed.chars().map(blank).collect();
+    let drawn = parts(&line).into_iter().filter(|(_, hidden)| !hidden);
+    let drawn: String = drawn.map(|(part, _)| part).collect();
+    let name = drawn.split_whitespace().collect::<Vec<_>>().join(" ");
+    if name.chars().count() > LONGEST_NAME {
+        return Err("A name has 24 characters at most.");
+    }
+    Ok((!name.is_empty() && name != NAME).then_some(name))
+}
+
 impl Face {
     /// `None` when the server says nothing of it: its Bot has none.
     pub(super) fn read(value: &Value) -> Option<Self> {
@@ -102,15 +144,6 @@ impl Face {
                 .filter(|name| !name.is_empty() && name != NAME),
             colour: filled(&value["colour"]).map_or(Colour::White, |word| Colour::of(&word)),
         })
-    }
-
-    /// As the contract writes it.
-    pub(super) fn written(&self) -> Value {
-        let mut face = json!({ "colour": self.colour.word() });
-        if let Some(name) = &self.name {
-            face["name"] = json!(name);
-        }
-        face
     }
 }
 
@@ -154,12 +187,13 @@ impl State {
         face.map_or(Colour::White, |face| face.colour.clone())
     }
 
-    /// `answers`: a turn of its conversation is under way.
-    pub fn mood(&self, answers: bool) -> Mood {
+    /// `talk`: how its conversation is.
+    pub fn mood(&self, talk: Status) -> Mood {
         let waits = self.asks().iter().any(|ask| !ask.doing);
         match () {
             () if self.paused || self.unmet => Mood::Sleep,
-            () if answers => Mood::Think,
+            () if matches!(talk, Status::Approval | Status::Input) => Mood::Tell,
+            () if talk == Status::Working => Mood::Think,
             () if waits || self.unread() > 0 => Mood::Tell,
             () => Mood::Watch,
         }
@@ -211,22 +245,44 @@ mod tests {
     fn a_colour_of_a_later_server_is_kept_and_drawn_white() {
         let later = with_face(json!({"colour": "teal"}));
         assert_eq!(later.colour().ball(), Colour::White.ball());
-        let face = later.settings.and_then(|own| own.face).expect("a face");
-        assert_eq!(face.written(), json!({"colour": "teal"}));
+        assert_eq!(later.colour().word(), "teal");
     }
 
     #[test]
-    fn what_is_chosen_is_sent_whole() {
-        let change = Change {
-            face: Some(Face {
-                name: Some("Nova".into()),
-                colour: Colour::Pink,
-            }),
-            ..Change::default()
+    fn only_what_changes_is_sent() {
+        let sent = |name: Option<Option<&str>>, colour| {
+            let name = name.map(|name| name.map(str::to_owned));
+            let change = Change {
+                face: Some(FaceChange { name, colour }),
+                ..Change::default()
+            };
+            Call::ChangeSettings(change).payload()
         };
-        assert!(!change.is_none());
-        let sent = Call::ChangeSettings(change).payload();
-        assert_eq!(sent, json!({"face": {"name": "Nova", "colour": "pink"}}));
+        assert_eq!(
+            sent(Some(Some("Nova")), None),
+            json!({"face": {"name": "Nova"}})
+        );
+        assert_eq!(sent(Some(None), None), json!({"face": {"name": ""}}));
+        assert_eq!(
+            sent(None, Some(Colour::Pink)),
+            json!({"face": {"colour": "pink"}})
+        );
+    }
+
+    /// The server counts what it keeps, not what was typed.
+    #[test]
+    fn a_name_is_counted_as_it_is_kept() {
+        let kept = |typed| name_of(typed).map(|name| name.unwrap_or_default());
+        assert_eq!(
+            kept("Ada   Lovelace\n the   First\u{202e}"),
+            Ok("Ada Lovelace the First".into())
+        );
+        for first in ["", "  \u{200b} ", " Bot "] {
+            assert_eq!(name_of(first), Ok(None), "{first:?}");
+        }
+        let longest = "é".repeat(LONGEST_NAME);
+        assert_eq!(kept(&longest), Ok(longest.clone()));
+        assert!(name_of(&format!("{longest}é")).is_err());
     }
 
     #[test]
@@ -240,25 +296,27 @@ mod tests {
     fn its_eyes_say_how_it_is() {
         let notice = json!({"id": "n", "seq": 1, "kind": "page", "title": "A page"});
         let ask = json!({"id": "a", "act": {"type": "note", "text": "x"}, "why": "w"});
-        for (value, answers, mood) in [
-            (json!({}), false, Mood::Watch),
-            (json!({}), true, Mood::Think),
-            (json!({"notices": [notice]}), false, Mood::Tell),
+        let (rests, answers) = (Status::Ready, Status::Working);
+        for (value, talk, mood) in [
+            (json!({}), rests, Mood::Watch),
+            (json!({}), answers, Mood::Think),
+            (json!({}), Status::Input, Mood::Tell),
+            (json!({"notices": [notice]}), rests, Mood::Tell),
             (
                 json!({"notices": [notice], "readThrough": 1}),
-                false,
+                rests,
                 Mood::Watch,
             ),
-            (json!({"asks": [ask]}), false, Mood::Tell),
-            (json!({"notices": [notice]}), true, Mood::Think),
+            (json!({"asks": [ask]}), rests, Mood::Tell),
+            (json!({"notices": [notice]}), answers, Mood::Think),
             (
                 json!({"notices": [notice], "paused": true}),
-                true,
+                answers,
                 Mood::Sleep,
             ),
-            (json!({"unmet": true}), false, Mood::Sleep),
+            (json!({"unmet": true}), rests, Mood::Sleep),
         ] {
-            assert_eq!(state(value.clone()).mood(answers), mood, "{value}");
+            assert_eq!(state(value.clone()).mood(talk), mood, "{value}");
         }
     }
 }

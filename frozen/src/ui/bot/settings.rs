@@ -7,7 +7,7 @@
 //! or gone. No model is chosen for the owner.
 
 use eframe::egui::{Id, Rect, Ui};
-use pluto_core::bot::face::{self, Colour, Face};
+use pluto_core::bot::face::{self, Colour, Face, FaceChange};
 use pluto_core::bot::settings::{Change, Quiet};
 use pluto_core::bot::wakes::{self, FIRST_LIMIT, LIMITS, Level, Reader, Wakes, Woken};
 use pluto_core::bot::{Call, settings::Settings as Known};
@@ -247,19 +247,21 @@ impl Settings {
     }
 
     /// What the owner chose of its face, when it is another than before.
-    fn wanted_face(&self) -> Result<Option<Face>, &'static str> {
+    fn wanted_face(&self) -> Result<Option<FaceChange>, &'static str> {
         let (Some(before), Some(colour)) = (&self.face_before, &self.colour) else {
             return Ok(None);
         };
-        let name = self.name.trim();
-        if name.chars().count() > face::LONGEST_NAME {
-            return Err("A name has 24 characters at most.");
-        }
-        let face = Face {
-            name: (!name.is_empty() && name != face::NAME).then(|| name.to_owned()),
-            colour: colour.clone(),
+        // One that was not touched is not judged: a later server may allow more.
+        let name = match self.name == before.name.as_deref().unwrap_or_default() {
+            true => before.name.clone(),
+            false => face::name_of(&self.name)?,
         };
-        Ok((face != *before).then_some(face))
+        // Another client may have changed the rest meanwhile.
+        let change = FaceChange {
+            name: (name != before.name).then_some(name),
+            colour: (*colour != before.colour).then(|| colour.clone()),
+        };
+        Ok((!change.is_none()).then_some(change))
     }
 
     fn quiet_hours(&mut self, ui: &mut Ui) {
@@ -522,8 +524,7 @@ impl App {
         let listens = self.bot_listens();
         let busy = settings.sending.is_some();
         let away = "Not connected: this can be saved once the connection is back.";
-        let change = settings.change();
-        let left = change.as_ref().err().copied();
+        let left = settings.change().err();
         let notice = match (listens, busy) {
             (false, false) => Some(away),
             _ => left,
@@ -550,7 +551,7 @@ impl App {
             ],
         };
         let screen = ui.ctx().content_rect();
-        let sends = listens && !busy && !picking && left.is_none() && return_in(ui, &[NAME_LINE]);
+        let sends = listens && !busy && !picking && return_in(ui, &[NAME_LINE]);
         let woken = self.bot.state.as_ref().and_then(|state| state.woken);
         let mut anchor = None;
         let said = dialog.show(ui, screen, |ui| {
@@ -572,7 +573,8 @@ impl App {
             self.bot_model_picker(ui, anchor, &mut settings);
         }
         let said = said.or(sends.then_some(Said::Button(1)));
-        match (said, change) {
+        // Once drawn: Return may come with the last letters of the name.
+        match (said, settings.change()) {
             (Some(Said::Close | Said::Button(0)), _) => return,
             (Some(Said::Button(_)), Ok(change)) if change.is_none() => return,
             (Some(Said::Button(_)), Ok(change)) => {

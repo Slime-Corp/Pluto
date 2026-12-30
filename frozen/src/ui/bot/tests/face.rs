@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use eframe::egui::{Key, Modifiers};
+use eframe::egui::{Event, Key, Modifiers};
 use pluto_core::bot::face::Mood;
 use pluto_core::bot::settings::Quiet;
 use pluto_core::bot::wakes::READERS;
@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use super::conversation::talking;
 use super::{NARROW, STREAM, WIDE, asked, opened, stays_inside, told, usable, waiting};
 use crate::ui::chat::read_time_zone;
+use crate::ui::palette::View;
 use crate::ui::settings_parts::testing::Client;
 
 const SETTINGS: &str = "Bot settings";
@@ -44,7 +45,7 @@ fn mood(client: &mut Client) -> Mood {
 }
 
 #[test]
-fn a_name_and_a_colour_are_chosen_and_sent_whole() {
+fn a_name_and_a_colour_are_chosen() {
     let mut client = settings(with_face(json!({})));
     client.picture("face-settings");
     client.click_named("Name");
@@ -63,6 +64,29 @@ fn a_name_and_a_colour_are_chosen_and_sent_whole() {
     client.picture("named");
 }
 
+/// A later server may allow more than this version does.
+#[test]
+fn a_longer_name_does_not_hold_back_the_rest() {
+    let mut client = settings(with_face(json!({"name": "n".repeat(30)})));
+    client.click_named("Pink");
+    client.click("Save");
+    let (_, input) = asked(&mut client, CHANGE);
+    assert_eq!(input, json!({"face": {"colour": "pink"}}));
+}
+
+#[test]
+fn the_palette_finds_it_by_its_name() {
+    let mut client = opened(WIDE, with_face(json!({"name": NOVA})));
+    for query in ["nov", "bot follows"] {
+        client.app().toggle_palette(View::Root);
+        client.steps(2);
+        client.type_text(query);
+        assert!(client.shows("Open Nova"), "{query}: {:?}", client.texts());
+        client.app().toggle_palette(View::Root);
+        client.steps(2);
+    }
+}
+
 #[test]
 fn a_name_taken_back_leaves_the_colour() {
     let mut client = settings(with_face(json!({"name": NOVA, "colour": "blue"})));
@@ -73,7 +97,31 @@ fn a_name_taken_back_leaves_the_colour() {
     client.type_text("Bot");
     client.click("Save");
     let (_, input) = asked(&mut client, CHANGE);
+    assert_eq!(input, json!({"face": {"name": ""}}));
+}
+
+/// The name that another client gave it meanwhile is not sent back as it was.
+#[test]
+fn a_colour_alone_says_nothing_of_the_name() {
+    let mut client = settings(with_face(json!({})));
+    client.answer(STREAM, Ok(with_face(json!({"name": NOVA}))));
+    client.click_named("Blue");
+    client.click("Save");
+    let (_, input) = asked(&mut client, CHANGE);
     assert_eq!(input, json!({"face": {"colour": "blue"}}));
+}
+
+/// A slow frame, or an input method, may bring both at once.
+#[test]
+fn return_saves_the_letters_that_come_with_it() {
+    let mut client = settings(with_face(json!({})));
+    client.click_named("Name");
+    client.type_text("Nov");
+    client.harness.event(Event::Text("a".into()));
+    client.harness.key_press(Key::Enter);
+    client.steps(2);
+    let (_, input) = asked(&mut client, CHANGE);
+    assert_eq!(input, json!({"face": {"name": NOVA}}));
 }
 
 #[test]
@@ -156,10 +204,29 @@ fn it_smiles_at_a_yes_and_not_at_a_no() {
     }
 }
 
+/// Who asked their desktop for less motion sees them where they are to be at once.
+#[test]
+fn eyes_move_only_where_motion_is_wanted() {
+    for moves in [true, false] {
+        let mut client = opened(WIDE, with_face(json!({})));
+        let time = if moves { 0.1 } else { 0.0 };
+        let ctx = client.harness.ctx.clone();
+        ctx.all_styles_mut(|style| style.animation_time = time);
+        client.rest();
+        let state = std::sync::Arc::make_mut(client.app().bot.state.as_mut().expect("a state"));
+        state.paused = true;
+        client.frame(0.001);
+        let wait = client.frame(0.001);
+        assert_eq!(wait < Duration::from_millis(20), moves, "{wait:?}");
+    }
+}
+
 /// The eyes are drawn again while they move, and no more once they are there.
 #[test]
 fn eyes_at_rest_ask_for_no_frame() {
     let mut client = opened(WIDE, with_face(json!({})));
+    let ctx = client.harness.ctx.clone();
+    ctx.all_styles_mut(|style| style.animation_time = 0.1);
     client.rest();
     let mut state = with_face(json!({}));
     state["paused"] = json!(true);
@@ -194,6 +261,27 @@ fn the_first_meeting_offers_the_quiet_hours_and_sets_nothing_before() {
         assert!(client.shows("The Bot follows nothing yet"));
         assert_eq!(mood(&mut client), Mood::Joy);
     }
+}
+
+/// It is awake wherever it shows while the owner meets it, and nowhere before.
+#[test]
+fn it_wakes_as_the_owner_comes() {
+    let mut client = waiting(WIDE);
+    client.answer(STREAM, Ok(unmet()));
+    assert_eq!(mood(&mut client), Mood::Sleep);
+    client.app().open_bot();
+    client.steps(2);
+    assert_eq!(mood(&mut client), Mood::Tell);
+}
+
+#[test]
+fn a_meeting_says_why_it_cannot_start() {
+    let mut client = opened(WIDE, unmet());
+    client.answer(STREAM, Ok(Value::Null));
+    assert!(client.mentions("Pluto does not hear it for now"));
+    assert!(!usable(&client, "Start"));
+    client.lose_connection();
+    assert!(client.mentions("Not connected"));
 }
 
 #[test]

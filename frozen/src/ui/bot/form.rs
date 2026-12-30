@@ -115,9 +115,11 @@ impl App {
             (false, true) => "Save",
             (false, false) => "Follow",
         };
+        let says = self.bot_says();
+        let edit = format!("Edit what {} follows", self.bot_within());
         let count = self.bot.state.as_ref().map_or(0, |state| state.followed());
         let full =
-            format!("The Bot follows {MOST} things at most: stop following one of them first.");
+            format!("{says} follows {MOST} things at most: stop following one of them first.");
         let notice = match () {
             _ if busy => None,
             _ if !listens => Some("Not connected: this can be sent once the connection is back."),
@@ -129,11 +131,7 @@ impl App {
         let dialog = Dialog {
             id: "bot-form",
             page: kind.word(),
-            title: if editing {
-                "Edit what the Bot follows"
-            } else {
-                FOLLOW
-            },
+            title: if editing { &edit } else { FOLLOW },
             about: about(&kind),
             width: 520.0,
             closes: !busy,
@@ -329,7 +327,7 @@ fn fields(
     ui.add_space(GAP);
     let example = match draft.kind {
         Kind::Thread => "The thread's own title",
-        _ => "The Bot finds one",
+        _ => "It finds one",
     };
     let title = field("bot-title", "Name", example);
     let hint = format!("optional, {LONGEST_TITLE} characters at most");

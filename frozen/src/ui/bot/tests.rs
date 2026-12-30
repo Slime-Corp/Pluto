@@ -533,11 +533,8 @@ fn a_bot_that_is_not_heard_is_asked_for_again() {
             // Three frames go by as the answer comes.
             let expected = most / 2.0 - 0.1..=most + 0.1;
             assert!(expected.contains(&spent), "{failure}: {spent}");
-            // Its eyes close the first time, in 0.2 s of 240 images a second.
-            let closing = if failure == 1 { 48 } else { 0 };
             // Those that the window draws by itself, and the one of the try.
-            let most = (spent / 30.0) as u32 + 3 + closing;
-            assert!(frames <= most, "{failure}: {frames}");
+            assert!(frames <= (spent / 30.0) as u32 + 3, "{failure}: {frames}");
             assert!(client.shows("Not heard"), "until the state comes");
         }
         client.answer(STREAM, Ok(told()));
