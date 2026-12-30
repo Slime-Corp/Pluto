@@ -34,7 +34,7 @@ mission before [BT3's sixth session](../bot-missions.md#bt3-in-sessions).
   only the others' pages are opened. The newest go first. A page that cannot be opened is asked for once more, then the
   item is judged by its card. None is opened while no model may be asked.
 - **A verdict is given again when an amount moved, or when the words that it rested on left the text that they came
-  from**, the card or the page. One that is not known, or not judged, is given again when the card changed, its page
+  from**, the card or the page. One that is not known, or not judged, is also given again when anything else in the card changed, its page
   opened anew, once a day at most. Counters and ranks move at every look. What moves on its page alone is not
   seen.
 - **What was not judged waits**, over a pause, a restart, a used-up allowance and an outage; if it left meanwhile, it
