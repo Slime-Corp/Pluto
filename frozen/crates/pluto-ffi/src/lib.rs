@@ -18,6 +18,7 @@ mod attachments;
 mod badge;
 mod bot;
 mod catalog;
+mod chat_setup;
 mod chat_spaces;
 mod compose;
 mod icons;

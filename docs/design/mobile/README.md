@@ -38,7 +38,7 @@ right; on a rule, this file is. Threads, figures and answers are invented.
 - **The headers** are low. The sidebar's button at the left, then Back on a page; the title; the count of what waits. No logo.
 - **The field**: one line at rest, `+`, dictation, then the live conversation (Chat, Bot) or Stop (a thread at work). Send takes
   that place with the first letter. The model and the effort come with the keyboard, and their menus open above it.
-- **The `+`**: camera, photos, files everywhere; research and web search in Chat; a file of the project, a skill, a pull request,
+- **The `+`**: camera, photos, files everywhere; deep research in Chat, where the web is always searched; a file of the project, a skill, a pull request,
   Plan first in Code; follow a page or a thread, remind me in the Bot.
 - **The model**: the agents, what is left of their limit in Code, their models with their maker's mark. "Ask several" on an
   empty page only.

@@ -49,6 +49,7 @@ fun PageView(page: Page) {
         Page.MadePair -> MadePairPage()
         Page.Memory -> MemoryPage()
         Page.Alerts -> AlertsPage()
+        Page.ChatSetup -> ChatSetupPage()
         Page.Plugins -> PluginsPage()
         Page.Licenses -> LicensesPage()
     }

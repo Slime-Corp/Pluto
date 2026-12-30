@@ -180,6 +180,7 @@ pub struct Session {
     /// What the open chat's answers did.
     pub answer_traces: crate::answer_traces::AnswerTraces,
     pub research: crate::research::Researches,
+    pub setup: crate::chat_setup::ChatSetup,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -259,6 +260,7 @@ impl Session {
             chat_spaces: Default::default(),
             answer_traces: Default::default(),
             research: Default::default(),
+            setup: Default::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             alerts: crate::alerts::PhoneAlerts::load(None),
@@ -657,6 +659,7 @@ impl Session {
         crate::bot::lost(self);
         crate::answer_traces::lost(self);
         crate::research::lost(self);
+        crate::chat_setup::lost(self);
         crate::chat_spaces::lost(self);
         // An image that the server had not given is asked for again by the screen that shows it. One
         // from elsewhere is still on its way.
@@ -752,6 +755,7 @@ impl Session {
                     crate::library_made::connected(self);
                     crate::bot::connected(self);
                     crate::research::follow(self);
+                    crate::chat_setup::follow(self);
                     self.open_last_place();
                     crate::alerts::connected(self);
                     if back {
@@ -771,6 +775,7 @@ impl Session {
                         self.listed = true;
                         crate::chat_spaces::listed(self);
                         crate::research::follow(self);
+                        crate::chat_setup::follow(self);
                     }
                     Err(error) => self.show_toast(error),
                 }
@@ -1349,6 +1354,7 @@ impl Session {
         self.sweep_temporary();
         self.seek_absent();
         crate::research::follow(self);
+        crate::chat_setup::follow(self);
     }
 
     /// The agent of the chat `id`, for the server to keep ready while the chat is in use; none for a
@@ -1403,20 +1409,39 @@ impl Session {
         }
     }
 
-    /// A `server.updateSettings` patch, applied locally at once.
-    pub fn update_setting(&mut self, key: &str, value: Value) {
-        if !self.state.config["settings"].is_object() {
-            self.state.config["settings"] = json!({});
-        }
+    /// A `server.updateSettings` patch, applied locally at once: the setting at `path`, where a dot
+    /// goes into a group.
+    pub fn update_setting(&mut self, path: &str, value: Value) {
+        self.update_secret(path, value.clone(), value);
+    }
+
+    /// The same for a secret: the phone keeps `shown` in its place.
+    pub fn update_secret(&mut self, path: &str, shown: Value, value: Value) {
         // The value before the first change still on its way, for a refusal.
-        let before = self.state.config["settings"][key].clone();
-        self.setting_backups.entry(key.to_owned()).or_insert(before);
-        self.state.config["settings"][key] = value.clone();
+        let before = self.put_setting(path, shown);
+        let backups = &mut self.setting_backups;
+        backups.entry(path.to_owned()).or_insert(before);
+        let patch = path
+            .rsplit('.')
+            .fold(value, |value, key| json!({key: value}));
         self.request(
-            format!("settings:{key}"),
+            format!("settings:{path}"),
             "server.updateSettings",
-            json!({ "patch": { key: value } }),
+            json!({"patch": patch}),
         );
+    }
+
+    /// Puts `value` at `path` of the settings held here, and returns the one that it takes the
+    /// place of.
+    fn put_setting(&mut self, path: &str, value: Value) -> Value {
+        let mut at = &mut self.state.config["settings"];
+        for key in path.split('.') {
+            if !at.is_object() {
+                *at = json!({});
+            }
+            at = &mut at[key];
+        }
+        std::mem::replace(at, value)
     }
 
     fn rpc_result(&mut self, key: String, result: Result<Value, String>) {
@@ -1425,6 +1450,7 @@ impl Session {
             || crate::memory::answered(self, &key, &result)
             || crate::remembered::answered(self, &key, &result)
             || crate::research::answered(self, &key, &result)
+            || crate::chat_setup::answered(self, &key, &result)
             || crate::library::answered(self, &key, &result)
             || crate::plugins::answered(self, &key, &result)
             || crate::chat_spaces::answered(self, &key, &result)
@@ -1444,7 +1470,7 @@ impl Session {
         if let Some(setting) = key.strip_prefix("settings:") {
             let before = self.setting_backups.remove(setting);
             if let (Err(_), Some(before)) = (&result, before) {
-                self.state.config["settings"][setting] = before;
+                self.put_setting(setting, before);
             }
         }
         crate::library::launched(self, &key, result.is_ok());

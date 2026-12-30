@@ -375,7 +375,7 @@ The screens of `frozen/src/ui/`, by group:
 | Dictation | `voice` (and `voice/`): the recording, its keys and its first use; `voice_settings` (and `voice_settings/`): the page |
 | The memory | `memory` (and `memory/`): what the server remembers of the owner, its part of the Personalization page and the form that changes it; `memory_settings`: that page, and the files of a server that has no memory of its own |
 | Reading aloud | `read_aloud` (and `read_aloud/`): the reading, its player and its bar; `markdown/read_aloud`: the word marked in the text; `voice_settings/page/read_aloud`: its settings |
-| Chats | `chat_mode`, `chat_files` (the space's files read and changed), `chat_projects`, `chat_research` (what asks for one), `research` (its plan, where it is, the pages that wait), `chat_image`, `chat_versions` |
+| Chats | `chat_mode`, `chat_setup` (which agents can answer, how to begin), `chat_tools` (what chats may use, show and ask), `chat_files` (the space's files read and changed), `chat_projects`, `chat_research` (what asks for one), `research` (its plan, where it is, the pages that wait), `chat_image`, `chat_versions` |
 | Shared widgets | `widgets`, `typography`, `design*`, `lucide`, `emoji`, `icon_picker`, `accent_picker`, `backdrop`, `logo` |
 
 ## The shared core, `pluto-core`
@@ -393,6 +393,7 @@ The screens of `frozen/src/ui/`, by group:
 | `diff.rs` | A unified diff parser, with word-level emphasis |
 | `chat_files.rs` | The chat space's files: read again before each change; a damaged one is replaced only once copied, a later version's never |
 | `context.rs`, `requests.rs`, `commands.rs`, `chat_requests.rs` | The composer's context records, pending approvals and questions, the commands sent |
+| `chat_setup.rs`, `chat_tools.rs`, `chat_templates.rs`, `chat_usage.rs` | Which agents can answer a chat, what chats may use, show and ask, the words to begin with, what each answer used |
 | `pasted_secrets.rs` | Finds the keys in a pasted text, and writes and reads the references to their files |
 | `spaces.rs` | The split between code projects and the chat space |
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
@@ -485,7 +486,8 @@ replay:     fork's adapter ──stdio──> pluto-replay-agent <── the rec
   scripts that check the repository have their own tests, `scripts/test_*.py`.
 - `frozen/examples/bench.rs` measures the cost of each frame against a server, the 5,000-message
   thread and 15 replayed streams among its scenarios; `frozen/examples/live.rs` runs the client in
-  a real window for the start and the rest; `frozen/examples/probe.rs` prints what a server sends
+  a real window for the start and the rest; `frozen/examples/chat_delay.rs` measures there what the
+  client adds to a chat, on the fake model; `frozen/examples/probe.rs` prints what a server sends
   at connection. The examples drive `App` through a few public methods marked for benches
   (`open_thread_titled`, `load_earlier_turns`, `load_offline_shell` and their kin, in
   `frozen/src/app.rs`); the client itself never calls them.

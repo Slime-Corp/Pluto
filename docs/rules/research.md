@@ -4,14 +4,16 @@ Concerns: `frozen/crates/pluto-core/src/research.rs`, `frozen/crates/pluto-core/
 `frozen/crates/pluto-ffi/src/research.rs`, `frozen/src/ui/research.rs`, `frozen/src/ui/chat_research.rs`,
 `android/app/src/main/kotlin/app/pluto/mobile/ui/Research.kt`
 
-A message sent with Research: the agent plans, the owner corrects the plan and starts it, the agent hands a report in, and
+A message sent with Deep research: the agent plans, the owner corrects the plan and starts it, the agent hands a report in, and
 the server looks for each quote on its page. The server's half, with its limits, is in its `PLUTO.md`, *The researches*.
 
 - **What is said of a quote is about its words, never about what the report claims**: found, not found, or the page could not
   be read, and why. "12 of 15 quotes have their words on the page" is as far as Pluto goes, on the page of the report, under the
   answer and to the agent. Those whose words are not there are counted apart, under the answer too. Refused: a mark of
   confidence, a colour that would read as *true*.
-- **Nothing is searched before the owner starts it**, but for a search or two that the plan needs. The server refuses the steps and the
+- **Nothing is searched before the owner starts it, unless they turned that question off** (owner, 2026-12-29), but for a search
+  or two that the plan needs. It is on at first: a research is the heaviest thing that a chat does. Off, the server's answer to the
+  plan tells the agent to go straight on, and the plan can still be read. The server refuses the steps and the
   report of the run that made the plan; in a later one, it takes the owner's message for their agreement. The plan is text, a title then a step
   on each line, beside what is left of their plan with that agent. It is sent with its number: one that changed meanwhile is refused,
   and what was typed stays. The number of questions that the agent may ask first is three.

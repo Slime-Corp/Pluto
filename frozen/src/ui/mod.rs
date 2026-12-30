@@ -16,6 +16,7 @@ pub mod chat_image;
 pub mod chat_mode;
 pub mod chat_projects;
 pub mod chat_research;
+pub mod chat_setup;
 pub mod chat_tools;
 pub mod chat_versions;
 pub mod citations;

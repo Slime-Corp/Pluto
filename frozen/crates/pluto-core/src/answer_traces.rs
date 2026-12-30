@@ -1,9 +1,9 @@
 //! What a chat's answer did, for the line under it (docs/chat.md): the pages behind it, the memories
 //! that it used and that were kept from it, the old chats that it read, its calculations, the files
-//! that it made and what failed.
+//! that it made, what failed, and the tokens that it used where the owner asked to see them.
 //!
-//! All of it comes from the thread and the memory that a client has already: nothing is asked of the
-//! server, and nothing is kept.
+//! All of it comes from what a client has already: nothing is asked of the server here, and nothing
+//! is kept.
 
 mod kept;
 mod sources;
@@ -17,6 +17,7 @@ use serde_json::{Map, Value};
 pub use kept::{Known, Traces};
 pub use sources::Source;
 
+use crate::chat_usage::Usage;
 use crate::forge::{capitalized, filled, one_line};
 use crate::memory::{Change, Entry, Origin, State};
 use crate::model::{Detail, TurnItem};
@@ -34,6 +35,8 @@ pub struct Trace {
     pub sources: Vec<Source>,
     /// What the steps come to: "Used your memory, kept one thing".
     pub summary: Option<String>,
+    /// What the answer used, where the owner asked to see it: "13,230 tokens, about $0.04".
+    pub used: Option<String>,
     /// In the order of [`Kind`].
     pub steps: Vec<Step>,
 }
@@ -53,6 +56,8 @@ pub enum Kind {
     Corrected,
     Forgot,
     Missed,
+    /// The tokens, and what they would cost.
+    Used,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -97,6 +102,7 @@ impl Kind {
             Self::Corrected => "Corrected",
             Self::Forgot => "Forgot",
             Self::Missed => "Missed",
+            Self::Used => "Used",
         }
     }
 
@@ -116,6 +122,7 @@ impl Kind {
             Self::Corrected => things("corrected", "a memory", "memories"),
             Self::Forgot => things("forgot", "one thing", "things"),
             Self::Missed => things("missed", "one thing", "things"),
+            Self::Used => things("used", "one thing", "things"),
         }
     }
 }
@@ -150,9 +157,19 @@ impl Trace {
 
     /// The line under the answer: "4 sources \u{b7} Used your memory, kept one thing".
     pub fn line(&self) -> Option<String> {
-        let said = [self.sources_label(), self.summary.clone()];
+        let said = [
+            self.sources_label(),
+            self.summary.clone(),
+            self.used.clone(),
+        ];
         let said: Vec<String> = said.into_iter().flatten().collect();
         (!said.is_empty()).then(|| said.join(" \u{b7} "))
+    }
+
+    /// Adds what the answer used, after all that it did.
+    fn tell_usage(&mut self, usage: &Usage) {
+        self.used = Some(usage.label());
+        self.steps.push(Step::new(Kind::Used, usage.told()));
     }
 
     /// "4 sources". Pages that the answer neither read nor links to were only found.
@@ -263,6 +280,7 @@ impl Runs {
         Trace {
             sources: found.behind(&answer),
             summary: summary(&steps),
+            used: None,
             steps: shortened(steps),
         }
     }

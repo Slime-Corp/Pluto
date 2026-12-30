@@ -98,6 +98,7 @@ fn known(session: &Session, thread: &str) -> Known {
     Known {
         memory: session.remembered.state().cloned(),
         researches: session.research.of(thread).cloned(),
+        usages: session.setup.used(thread),
     }
 }
 
