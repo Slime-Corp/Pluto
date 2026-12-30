@@ -68,7 +68,7 @@ never enrol the person in a new mission by itself.
 Framed on 2026-12-29 with the owner, who chose how far it reads, that doubts are told, one file for each mission,
 twenty readings a day and three months. The rules: [how a mission reads a list](rules/a-mission-reads-a-list.md),
 [judges](rules/a-mission-judges.md) and [tells](rules/a-mission-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). The
-first five, on the server alone, are done; sessions 6 to 8 are on the clients. A session each, one after the other, on
+first six are done: five on the server alone, then the core and the desktop. The phone and the conversation are left. A session each, one after the other, on
 `pluto-next`. Before each, compare the rules with what BT2 left: since its step 5, the gate counts a wake that is of no
 follow (`gate.work`).
 
@@ -100,12 +100,12 @@ follow (`gate.work`).
 5. **The telling: done** (2026-12-30). Reports and notices, the quiet hours, a sleep, a list that can no longer be read, the end that
    comes, and what stops a mission said by a notice, not by its line alone.
    *Done when* all the trials pass whole, told once each, with the same restarts.
-6. **The core and the desktop: under way.** The contract, `pluto-core`, the form, the list and the mission's page. To decide with
-   the owner before the form: whether the amount at most has its currency, since today any is compared with it.
+6. **The core and the desktop: done** (2026-12-31). The contract, `pluto-core`, the form, the list and the mission's page. The owner
+   gave the amount at most [its currency](rules/a-mission-judges.md#how-it-judges).
    *Done when* the desktop's tests draw each state below, a mission is made, corrected, paused and erased by hand on
    the fixture server, with session 4's list and model, a page at rest asks for no frame, and a client of BT2 shows a
    mission's notice.
-7. **The phone.** The same, and an alert that opens the mission.
+7. **The phone: under way.** The same, and an alert that opens the mission.
    *Done when* `scripts/check.sh --apk` passes, and a mission begun on one device is corrected and stopped on the
    other, offline included.
 8. **The conversation, and the end.** The Bot proposes a mission and tells of its finds. Then the review that closes
@@ -121,8 +121,8 @@ and what was missed looked for by hand. No test can tell whether the choices are
 ### What the screens show
 
 The same parts on both, drawn plainly. The Bot's page has a list *Missions* over what it follows: a title, a line of
-state, how many suit. The form asks for the address, what the person looks for, an amount at most, and how often; the
-end, the readings and the model come filled. Next, what was read, and the yes. A mission then shows:
+state, how many suit. The form asks for the address, what the person looks for, an amount at most and its currency, how often, and sentences to
+keep in mind; the end, the readings and the model come filled. Next, what was read, and the yes. A mission then shows:
 
 ```text
 Flat in Lyon                                  [Pause] [Change] [End]

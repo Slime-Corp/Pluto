@@ -7,8 +7,7 @@ When BT3's mission speaks, and of what, once its items [are judged](a-mission-ju
 of the Bot's: [when it speaks](the-bot.md#when-it-speaks). Where a report is kept: [what a mission
 keeps](what-a-mission-keeps.md).
 
-How: `pluto-server`, *What a mission tells* of its `PLUTO.md`. Nobody can make a mission before [BT3's sixth
-session](../bot-missions.md#bt3-in-sessions).
+How: `pluto-server`, *What a mission tells* of its `PLUTO.md`.
 
 ## Its items
 
@@ -34,7 +33,8 @@ session](../bot-missions.md#bt3-in-sessions).
   between which hours some may have passed unseen, and proposes a shorter pace when that would help.
 - **Three days before its end it says so, once; at its date it ends.** One that had no occasion to say so says that it
   ended. Another date has it go on, and say so again before that one. A date that comes in the quiet hours waits for
-  the morning: the mission asks nothing more, speaks, then ends.
+  the morning: the mission asks nothing more, speaks, then ends. In its last three days its page offers three more
+  months.
 - **Each of these is said once, and again only after it was over**, once a day at most: a disk that fills and empties is
   not news each time, but one that stays full is, once the day is over. A second gap within the day is in the journal alone.
   That a site fails and that its page is another one are two things: only the second asks for an answer.
@@ -55,8 +55,4 @@ session](../bot-missions.md#bt3-in-sessions).
   apart at most. The mission goes on looking at its pace meanwhile, and never more often for that.
 - **To erase an item or a mission takes its lines out of the notices**, and leaves those of the others. A notice left
   without a line goes.
-
-## Not built yet
-
-- **What the page shows now** is on the mission's page, beside the question whether it is still the list, and a gesture
-  puts off the end: [BT3's sixth session](../bot-missions.md#bt3-in-sessions). Until then the message says it in words.
+- **Its notice opens the mission**, and is a notice like any other for a client that knows no mission.

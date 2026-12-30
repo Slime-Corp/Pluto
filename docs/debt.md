@@ -370,7 +370,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   sum written without its currency, "Rent: 780", is none, and the item is to check. A card whose one amount is a deposit,
   the fees, or a sum for a stay, over the amount set, is out when another line says so in words that the server does not
   know, as is one whose price has no currency and is under a twentieth of that amount. A line that says more than a price has the item
-  judged by the model, "1 250 €" too, which may be a room at 250 €: more calls, and fewer items put out wrongly. The amount set has no currency: 250 000 Ft is compared with 900 as it is.
+  judged by the model, "1 250 €" too, which may be a room at 250 €: more calls, and fewer items put out wrongly.
   Words with a point and a stroke, "Appt.meublé/calme", are taken for an address, and the item is to check. A provider that refuses to answer about the words of one item looks like an
   outage. OpenCode answers in a session that it then deletes: what was looked for stays in the free bytes of its file until
   others take their place, and the owner's plugins see it, as they do of any reading.

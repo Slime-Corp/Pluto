@@ -9,8 +9,7 @@ tells](a-mission-tells.md). Where it is kept, and its limits: [what a mission
 keeps](what-a-mission-keeps.md).
 
 The server does it: how is in `pluto-server`, the sections *What a mission reads* and *The turns of a mission* of its
-`PLUTO.md`, whose tests hold a made-up page for each shape of list. Nobody can make a mission before [BT3's sixth
-session](../bot-missions.md#bt3-in-sessions).
+`PLUTO.md`, whose tests hold a made-up page for each shape of list.
 
 ## What it reads
 
@@ -41,6 +40,15 @@ session](../bot-missions.md#bt3-in-sessions).
   watch](../measurements.md#the-bot). The server's tests check it on pages made to be slow; one that still takes too long
   is given up, and said so.
 
+## What the person sees of it
+
+- **It shows what it read before it starts**: the page's title, how many items, three of them. Nothing is followed,
+  and no model called, before the person's yes. Of 17 real lists, 2 were read wrong, and a search without a result
+  showed other towns' flats.
+- **After three looks at a page that is no longer that list** the mission's page shows what is read there now, be it
+  empty, beside [the question](a-mission-tells.md#what-it-says-of-itself) whether it still is. The yes is to what was
+  shown.
+
 ## Which item is which
 
 - **The same address is the same item**, without its fragment nor what follows it to track, as long as the rest still
@@ -59,12 +67,7 @@ session](../bot-missions.md#bt3-in-sessions).
 
 ## Not built yet
 
-It comes with [BT3's next sessions](../bot-missions.md#bt3-in-sessions).
+Not in BT3; nothing brings it yet.
 
-- **It shows what it read before it starts**: the page's title, how many items, three of them. Nothing is followed,
-  and no model called, before the person's yes. Of 17 real lists, 2 were read wrong, and a search without a result
-  showed other towns' flats.
-- **After three looks at a page that is no longer that list** the mission shows what it reads now, be it empty, beside
-  [the question](a-mission-tells.md#what-it-says-of-itself) whether it still is.
 - **An item known already keeps its verdict and its refusal when another comes to share its address.** Until then, one
   whose words change as well is a new one.
