@@ -331,6 +331,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   wake and its message leaves no line of that wake but its count. An agent whose settings change, or whose secrets a
   vault still gives, at the very moment an idea is due as the server starts is said to be gone, and that idea is not
   looked for.
+- The Bot on the phone ([step 7 of BT2](bot.md#its-steps)): without a push application, "Stay connected for notifications" tells
+  the threads' alerts and none of the Bot's: that way leaves the app after [the week](mobile.md#checked-by-hand). The thread to
+  follow is chosen among those that the phone has loaded. A form that is not sent, or a page shared while the phone had no
+  connection, is lost when Android stops the app. An alert says the news as they were when it left: a later correction of the same
+  thing replaces it. Tried on an emulator, with the fake model and a push service of the bench's own: never on a phone, nor
+  through ntfy or Sunup.
 - A mission's list ([session 1 of BT3](bot-missions.md#bt3-in-sessions)), read on made-up pages alone: a page whose cards
   are pictures without words, or the cells of one table, and one that its scripts draw, show no list or the wrong one;
   so may a page with a longer list beside it. "Other towns" below a few real results, in cards of the same shape, count as
