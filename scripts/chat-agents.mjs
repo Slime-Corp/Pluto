@@ -652,6 +652,9 @@ async function measureRights({ ask, home, base, out, seen }) {
     check(events.other.includes(RIGHTS.text("other")), "the owner's yes sends it, as it was shown");
     await until("the end of the asks", () => state.asks.length === 0, 5_000).catch(() => {});
     check(state.asks.length === 0, "and nothing waits any more");
+    // The thread written to answers in its turn: what it says late would be taken for the next agent's.
+    const answered = /"type":"run\.updated"(?:(?!"kind":"event").)*"status":"(completed|failed)"/;
+    await until("the end of the answer there", () => answered.test(events.other), 20_000);
     // The others keep these tools behind a search of theirs, which the fake model does not do.
     if (agent !== "codex") continue;
     const from = seen.length;
