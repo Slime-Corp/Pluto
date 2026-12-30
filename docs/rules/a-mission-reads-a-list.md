@@ -25,7 +25,7 @@ made-up page for each shape of list. Nothing calls it before [BT3's fourth sessi
 - **What a page shows under "no result" is from elsewhere**: it has no item, and what it says is kept to be shown. "Cart:
   0 items" in a header, or the words of a closed box, are not the list's.
 - **The page of an item is where its name leads**, never its maker's page, nor an address that does something, such as
-  "add to favourites": it would be asked. An item with no other link has no page.
+  "add to favourites" or "delete": none is ever asked. An item with no other link has no page.
 - **A page that is no longer that list could not be looked at**: no item where there were some, another path, a
   parameter lost, another shape. Its items did not leave.
 - **An item is gone when its own page says so**: an answer of 404 or 410, a title or a heading, not a word in its text.

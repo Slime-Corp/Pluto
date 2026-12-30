@@ -337,7 +337,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   results. Old pages whose words follow a link without a box around them keep the link's words alone, and cards
   without a link are found only by a name such as `card` or `item`. A site that moves both
   its addresses and its items' words at each look is not said to be one that cannot be followed: all its items are new each
-  time. What a page says when it found nothing is known in seven languages. The person sees what was read
+  time. A list whose items' own addresses hold a word that does something, `/save/12`, gives them no page; one whose
+  address only may, "print" or "vote", is opened when nothing else leads to the item. A price cut by tags, `1` then ` 120 €`,
+  is read `1 | 120 €`. Next pages at `/list/o2`, or by an offset under another path, are not found. A title that says
+  "garage sold separately" can pass for an item that is gone. What a page says when it found nothing is known in seven
+  languages. The person sees what was read
   before anything starts; they cannot yet say which list of the page is theirs.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
