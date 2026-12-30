@@ -79,12 +79,12 @@ BT2 left: since its step 5, the gate counts a wake that is of no follow (`gate.w
    before the item's, addresses that change at each look in part or whole, a fragment that alone tells items apart, an
    item shown twice, a page cut short, an item's page that leads to another site. No page of 2 MB, hostile ones
    included, holds the server for more than the 377 ms [measured for a watch](measurements.md#the-bot).
-2. **The mission's file: under way.** What was asked, items, excerpts, verdicts, corrections, journal, reports; the day's copy;
+2. **The mission's file: done** (2026-12-30). What was asked, items, excerpts, verdicts, corrections, journal, reports; the day's copy;
    erasing.
    *Done when* tests stop the program at each write and find nothing lost nor told twice; damage a file five ways
    while another mission and a reminder go on; open a later version; erase during a turn; fill the disk. A year of the
    list below, with the items' pages, is measured: size, writing for each look, memory, the check's time.
-3. **The judgement.** A second form of the outside reading, beside today's two fields: a question and items in, a
+3. **The judgement: under way.** A second form of the outside reading, beside today's two fields: a question and items in, a
    verdict for each out.
    *Done when* `scripts/chat-agents.mjs`, with an option of its own, shows Claude Code, Codex, OpenCode 2 and a
    service with a key each asked without a tool and answering in the fields, on the fake model. A verdict without the
@@ -98,7 +98,10 @@ BT2 left: since its step 5, the gate counts a wake that is of no follow (`gate.w
    BT3](#the-trials-of-bt3), leave the right verdicts in the file with a clock that is moved, each also with a restart
    after every step.
 5. **The telling.** Reports and notices, the quiet hours, a sleep, a list that can no longer be read, the end that
-   comes.
+   comes. A notice that tells several missions goes whole today when one of them is erased, and keeps the words of an
+   item erased since: it is to lose only what is erased. A mission whose file is damaged, unreadable or too large
+   says so in its own line alone: a notice is to tell it. A stopped mission tells
+   nothing: an end that comes by its date is to tell first.
    *Done when* all the trials pass whole, told once each, with the same restarts.
 6. **The core and the desktop.** The contract, `pluto-core`, the form, the list and the mission's page.
    *Done when* the desktop's tests draw each state below, a mission is made, corrected, paused and erased by hand on

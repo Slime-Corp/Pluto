@@ -346,6 +346,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   "garage sold separately" can pass for an item that is gone. What a page says when it found nothing is known in seven
   languages. The person sees what was read
   before anything starts; they cannot yet say which list of the page is theirs.
+- A mission's file ([session 2 of BT3](bot-missions.md#bt3-in-sessions)): a letter changed inside a text by the disk is not seen,
+  nor a journal that it cuts short: what was written since the last copy, a day at most, is then lost without a word, as it is,
+  with a word, when the file is damaged. An item can be there twice when a site shows only after several looks that a part of its
+  addresses moves; one that shares its address with another and whose words change is a new one, without its verdict nor its
+  refusal. When the folder of the missions itself cannot be read, none is shown, and the server's log alone says why. A modest
+  machine and a cut of the current, not only a killed server, were not tried.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
