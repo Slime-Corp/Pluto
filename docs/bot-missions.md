@@ -85,14 +85,14 @@ follow (`gate.work`).
    *Done when* tests stop the program at each write and find nothing lost nor told twice; damage a file five ways
    while another mission and a reminder go on; open a later version; erase during a turn; fill the disk. A year of the
    list below, with the items' pages, is measured: size, writing for each look, memory, the check's time.
-3. **The judgement: under way.** A second form of the outside reading, beside today's two fields: a question and items in, a
-   verdict for each out.
+3. **The judgement: done** (2026-12-30). A second form of the outside reading, beside the two fields of the first: a question and
+   items in, a verdict for each out.
    *Done when* `scripts/chat-agents.mjs`, with an option of its own, shows Claude Code, Codex, OpenCode 2 and a
    service with a key each asked without a tool and answering in the fields, on the fake model. A verdict without the
    item's words, for an item that was not given, or missing, comes to what the rules say. A marked criterion is found
    in no request but the model's. In the same change, [the Bot's rule](rules/the-bot.md#what-wakes-a-model) on who
    reads outside is narrowed to its other readings.
-4. **The turn.** Look, then judge: what goes first, the limits, a corrected item or question, a pause, an end, an
+4. **The turn: under way.** Look, then judge: what goes first, the limits, a corrected item or question, a pause, an end, an
    outage. With it, for the tests alone, a list served on the computer that can be changed, and a fake model that
    gives verdicts.
    *Done when* the busy list, the interrupted reading, the bad neighbour and the change of mind, of the [trials of
@@ -102,9 +102,12 @@ follow (`gate.work`).
    comes. A notice that tells several missions goes whole today when one of them is erased, and keeps the words of an
    item erased since: it is to lose only what is erased. A mission whose file is damaged, unreadable or too large
    says so in its own line alone: a notice is to tell it. A stopped mission tells
-   nothing: an end that comes by its date is to tell first.
+   nothing: an end that comes by its date is to tell first. `tellTogether` (`botState.ts`) drops the `tells` of the
+   notices that it joins, so `namesReport` would not find them and a report would be told twice: out of reach while
+   `Missions.tell` speaks at once, to correct before a report waits for the end of the quiet hours or of a pause.
    *Done when* all the trials pass whole, told once each, with the same restarts.
-6. **The core and the desktop.** The contract, `pluto-core`, the form, the list and the mission's page.
+6. **The core and the desktop.** The contract, `pluto-core`, the form, the list and the mission's page. To decide with
+   the owner before the form: whether the amount at most has its currency, since today any is compared with it.
    *Done when* the desktop's tests draw each state below, a mission is made, corrected, paused and erased by hand on
    the fixture server, with session 4's list and model, a page at rest asks for no frame, and a client of BT2 shows a
    mission's notice.

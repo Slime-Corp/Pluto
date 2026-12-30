@@ -1,8 +1,9 @@
 //! JSON that fits a JSON Schema, for the side requests that ask for structured output (a thread's
 //! title as JSON).
 //!
-//! [`example`] walks the schema and builds the plainest value that fits it, every string being
-//! the text given:
+//! [`answer`] gives the script's own text where it is that JSON already: an object of exactly the
+//! schema's properties, whatever they hold. Any other text is put in an [`example`], which walks
+//! the schema and builds the plainest value that fits it, every string being the text given:
 //! - `const` gives its value, `enum` its first value;
 //! - `anyOf` and `oneOf` give their first branch;
 //! - an `object` gives every property of `properties`, in order, each built the same way;
@@ -18,6 +19,26 @@
 //! (Pluto's server, T3 Code) need none of these.
 
 use serde_json::{Map, Value};
+
+/// `text` itself where it is a JSON object of the properties of `schema`, otherwise its
+/// [`example`] with `text`.
+pub fn answer(schema: &Value, text: &str) -> Value {
+    serde_json::from_str(text)
+        .ok()
+        .filter(|own| has_the_properties(schema, own))
+        .unwrap_or_else(|| example(schema, text))
+}
+
+fn has_the_properties(schema: &Value, own: &Value) -> bool {
+    match (schema["properties"].as_object(), own.as_object()) {
+        (Some(asked), Some(own)) => {
+            !asked.is_empty()
+                && asked.len() == own.len()
+                && asked.keys().all(|name| own.contains_key(name))
+        }
+        _ => false,
+    }
+}
 
 /// The value that fits `schema`, every string being `text`.
 pub fn example(schema: &Value, text: &str) -> Value {
