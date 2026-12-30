@@ -320,6 +320,14 @@ fn the_sheet_carries_the_kind_its_size_and_its_look() {
     let key = format!("design-profile:{folder}");
     client.answer(&key, Ok(json!({"contents": blender})));
     assert!(client.app().is_blender_design(folder));
+    // Its thread is told, and a profile that cannot be read later changes nothing.
+    let at = "2026-12-01T10:00:00Z";
+    let shell = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 3, "projects": [
+        {"id": "d", "title": "Designs", "workspaceRoot": "/home/me/Designs"}],
+        "threads": [{"id": launch["threadId"], "projectId": "d", "title": "A page",
+            "createdAt": at, "updatedAt": at, "worktreePath": folder,
+            "modelSelection": {"instanceId": "codex", "model": "gpt-6"}}]}});
+    client.app().state.shell(&shell).expect("the shell loads");
     client.answer(&key, Err(NO));
     assert!(client.app().is_blender_design(folder) && client.app().studio_active());
     assert_eq!(launch["projectId"], "d");
