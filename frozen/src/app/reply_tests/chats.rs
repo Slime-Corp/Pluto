@@ -17,6 +17,7 @@ mod mathematics;
 mod new_chat;
 mod panel;
 mod project_page;
+mod recording_moments;
 mod refused_versions;
 mod research;
 

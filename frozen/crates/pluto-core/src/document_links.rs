@@ -1,6 +1,10 @@
-//! The link of an answer to a page of a PDF: `files/lease.pdf#page=3&lines=4-9`. Pluto's server
-//! gives it to the agent with what it read or found (`documents/chatDocuments.ts`), and shows that
-//! page as a picture, those lines marked, to a client that opens no PDF (`chats.documentPage`).
+//! The link of an answer to a page of a PDF, `files/lease.pdf#page=3&lines=4-9`, or to a moment of
+//! a recording, `files/talk.mp3#t=12:34,12:50`. Pluto's server gives it to the agent with what it
+//! read or found (`documents/chatDocuments.ts`). To a client, it shows that page as a picture, those
+//! lines marked (`chats.documentPage`), or gives what is said then, with its sound
+//! (`chats.recordingMoment`).
+
+pub mod moments;
 
 use serde_json::{Value, json};
 
@@ -8,6 +12,7 @@ use crate::answer_traces::document_name;
 use crate::forge::filled;
 use crate::media::percent_decode;
 use crate::model::Detail;
+use moments::MomentLink;
 
 pub const READ: &str = "chats.documentPage";
 /// A server without it shows no page.
@@ -15,6 +20,31 @@ pub const CAPABILITY: &str = "chatsDocumentPage";
 
 /// The most links that are read of an answer.
 const MAX: usize = 100;
+
+/// What a link of an answer leads to in a document.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Place {
+    Page(PageLink),
+    Moment(MomentLink),
+}
+
+impl Place {
+    /// The document, as the server names it.
+    pub fn path(&self) -> &str {
+        match self {
+            Self::Page(link) => &link.path,
+            Self::Moment(link) => &link.path,
+        }
+    }
+
+    /// The link again, as [`place_link`] reads it.
+    pub fn address(&self) -> String {
+        match self {
+            Self::Page(link) => link.address(),
+            Self::Moment(link) => link.address(),
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct PageLink {
@@ -37,28 +67,12 @@ impl PageLink {
 
     /// "Lease.pdf, page 3", by the name that the owner knows the document by in the thread of `detail`.
     pub fn title(&self, detail: Option<&Detail>) -> String {
-        let name = document_name(&self.path, |id| {
-            let rows = detail?.visible.iter().map(|row| &row.item);
-            let mut files = rows
-                .filter(|item| item.kind == "user_message")
-                .flat_map(|item| item.get("attachments").as_array().into_iter().flatten());
-            files
-                .find(|file| file["id"] == id)
-                .and_then(|file| filled(&file["name"]))
-        });
-        format!("{name}, page {}", self.page)
+        format!("{}, page {}", name_in(&self.path, detail), self.page)
     }
 
     /// The link again, as [`page_link`] reads it.
     pub fn address(&self) -> String {
-        let mut address = String::new();
-        for byte in self.path.bytes() {
-            match byte {
-                b'/' | b'.' | b'-' | b'_' => address.push(byte.into()),
-                _ if byte.is_ascii_alphanumeric() => address.push(byte.into()),
-                _ => address.push_str(&format!("%{byte:02X}")),
-            }
-        }
+        let mut address = written(&self.path);
         address.push_str(&format!("#page={}", self.page));
         if let Some((first, last)) = self.lines {
             address.push_str(&format!("&lines={first}-{last}"));
@@ -73,8 +87,34 @@ pub fn drawn(answer: &Value) -> Option<String> {
     (!data.is_empty()).then(|| data.to_owned())
 }
 
-/// The page that a link leads to; none for a link to anything else.
-pub fn page_link(href: &str) -> Option<PageLink> {
+/// By which name the owner knows a document in the thread of `detail`.
+fn name_in(path: &str, detail: Option<&Detail>) -> String {
+    document_name(path, |id| {
+        let rows = detail?.visible.iter().map(|row| &row.item);
+        let mut files = rows
+            .filter(|item| item.kind == "user_message")
+            .flat_map(|item| item.get("attachments").as_array().into_iter().flatten());
+        files
+            .find(|file| file["id"] == id)
+            .and_then(|file| filled(&file["name"]))
+    })
+}
+
+/// A document's path as an address has it.
+fn written(path: &str) -> String {
+    let mut address = String::new();
+    for byte in path.bytes() {
+        match byte {
+            b'/' | b'.' | b'-' | b'_' => address.push(byte.into()),
+            _ if byte.is_ascii_alphanumeric() => address.push(byte.into()),
+            _ => address.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    address
+}
+
+/// The place that a link leads to in a document; none for a link to anything else.
+pub fn place_link(href: &str) -> Option<Place> {
     let href = href.trim();
     let href = href.strip_prefix('<').unwrap_or(href);
     let (place, fragment) = href.strip_suffix('>').unwrap_or(href).split_once('#')?;
@@ -86,13 +126,12 @@ pub fn page_link(href: &str) -> Option<PageLink> {
         return None;
     }
     let path = percent_decode(place);
-    let end = path.len().checked_sub(".pdf".len())?;
-    let is_pdf = path
-        .get(end..)
-        .is_some_and(|end| end.eq_ignore_ascii_case(".pdf"));
-    if !is_pdf || end == 0 || path.starts_with("//") || path.contains('\0') {
+    if path.starts_with("//") || path.contains('\0') {
         return None;
     }
+    let file = path.rsplit('/').next().unwrap_or_default();
+    let (name, ending) = file.rsplit_once('.')?;
+    let ending = ending.to_ascii_lowercase();
     let field = |name: &str| {
         let mut fields = fragment
             .split('&')
@@ -101,19 +140,28 @@ pub fn page_link(href: &str) -> Option<PageLink> {
             .find(|(field, _)| *field == name)
             .map(|(_, value)| value)
     };
+    if name.is_empty() {
+        return None;
+    }
+    if moments::is_recording(&path) {
+        return MomentLink::read(path, field("t")?).map(Place::Moment);
+    }
+    if ending != "pdf" {
+        return None;
+    }
     let lines = field("lines").and_then(|lines| {
         let (first, last) = lines.split_once('-')?;
         Some((first.parse().ok()?, last.parse().ok()?))
     });
-    Some(PageLink {
+    Some(Place::Page(PageLink {
         path,
         page: field("page")?.parse().ok().filter(|page| *page > 0)?,
         lines: lines.filter(|(first, last)| 0 < *first && first <= last),
-    })
+    }))
 }
 
-/// The pages of documents that a Markdown text links to, but for those in its code.
-pub(crate) fn cited(text: &str) -> Vec<PageLink> {
+/// The places of documents that a Markdown text links to, but for those in its code.
+pub(crate) fn cited(text: &str) -> Vec<Place> {
     let mut found = Vec::new();
     for piece in crate::answer_traces::outside_code(text) {
         // Each address ends before the next one: a text of links that never end is gone through once.
@@ -122,7 +170,7 @@ pub(crate) fn cited(text: &str) -> Vec<PageLink> {
                 Some(_) => rest.find('>'),
                 None => rest.find(|c: char| c.is_whitespace() || c == ')'),
             };
-            found.extend(end.and_then(|end| page_link(&rest[..end])));
+            found.extend(end.and_then(|end| place_link(&rest[..end])));
             if found.len() >= MAX {
                 return found;
             }
@@ -138,6 +186,13 @@ mod tests {
     fn link(path: &str, page: u32, lines: Option<(u32, u32)>) -> Option<PageLink> {
         let path = path.to_owned();
         Some(PageLink { path, page, lines })
+    }
+
+    fn page_link(href: &str) -> Option<PageLink> {
+        match place_link(href)? {
+            Place::Page(link) => Some(link),
+            Place::Moment(link) => panic!("{link:?} is no page"),
+        }
     }
 
     #[test]
@@ -171,10 +226,17 @@ mod tests {
 
     #[test]
     fn an_answers_pages_are_those_that_it_links_to() {
-        let text = "See [page 3](files/a.pdf#page=3&lines=1-2), [4](<b.pdf#page=4>)\n\
+        let text = "See [page 3](files/a.pdf#page=3&lines=1-2), [4](<b.pdf#page=4>) [1:05](c.mp3#t=65)\n\
             `[no](c.pdf#page=5)` [web](https://a.example/d.pdf#page=6) [open](e.pdf#page=7";
-        let pages: Vec<_> = cited(text).into_iter().map(|link| link.page).collect();
-        assert_eq!(pages, [3, 4]);
+        let places: Vec<_> = cited(text).iter().map(Place::address).collect();
+        assert_eq!(
+            places,
+            [
+                "files/a.pdf#page=3&lines=1-2",
+                "b.pdf#page=4",
+                "c.mp3#t=1:05"
+            ]
+        );
         let many = "[x](a.pdf#page=1)".repeat(1_000);
         assert_eq!(cited(&many).len(), MAX);
     }

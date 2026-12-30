@@ -1,14 +1,16 @@
-//! The page of a document that an answer cites, over the window as a picture
-//! (`pluto_core::document_links`): the server draws it, its passage marked.
+//! The place of a document that an answer cites (`pluto_core::document_links`), over the window: a
+//! page as a picture that the server draws, its passage marked, or a moment of a recording
+//! (`recording_moment`).
 
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use eframe::egui;
-use pluto_core::document_links::{self as links, PageLink};
+use pluto_core::document_links::{self as links, Place, moments};
 use serde_json::Value;
 
 use crate::app::App;
+use crate::ui::recording_moment::Shown;
 use crate::ui::toasts::{Kind, Toast};
 use crate::ui::{attachments, lightbox};
 
@@ -19,13 +21,17 @@ const PREFIX: &str = "document-page:";
 pub(crate) struct DocumentPages {
     pressed: u64,
     opening: Option<Opening>,
+    /// The moment over the window.
+    pub(super) moment: Option<Shown>,
 }
 
-/// The page that was pressed last. A newer one takes its place.
+/// The place that was pressed last. A newer one takes its place.
 struct Opening {
     key: String,
     thread: String,
     title: String,
+    /// It is a moment of a recording, not a page.
+    is_moment: bool,
     /// The notice that says that it comes: a page may wait for another work of the server's.
     notice: u64,
     state: State,
@@ -60,18 +66,32 @@ fn decode(data: String, ctx: &egui::Context) -> Receiver<Option<image::RgbaImage
 }
 
 impl App {
-    /// Opens the page that `link` leads to. False where no server can show it: outside a chat, or
-    /// on a server that does not know how.
-    pub(crate) fn open_document_page(&mut self, link: &PageLink) -> bool {
+    /// Opens the page or the moment that `link` leads to. False where no server can show it: outside
+    /// a chat, or on a server that does not know how.
+    pub(crate) fn open_document_place(&mut self, link: &Place) -> bool {
         let thread = self.current_thread();
         let Some(thread) = thread.filter(|thread| self.is_chat_thread(thread)) else {
             return false;
         };
-        if !self.capability(links::CAPABILITY) || !self.connected() {
+        let detail = self.current_detail();
+        let detail = detail.as_deref();
+        let (capability, method, title, payload) = match link {
+            Place::Page(link) => (
+                links::CAPABILITY,
+                links::READ,
+                link.title(detail),
+                link.request(&thread.id),
+            ),
+            Place::Moment(link) => (
+                moments::CAPABILITY,
+                moments::READ,
+                link.title(detail),
+                link.request(&thread.id),
+            ),
+        };
+        if !self.capability(capability) || !self.connected() {
             return false;
         }
-        let detail = self.current_detail();
-        let title = link.title(detail.as_deref());
         self.leave_document_page();
         let pages = &mut self.document_pages;
         pages.pressed += 1;
@@ -81,10 +101,11 @@ impl App {
             key: key.clone(),
             thread: thread.id.clone(),
             title,
+            is_moment: matches!(link, Place::Moment(_)),
             notice: self.toasts.add(notice),
             state: State::Asked,
         });
-        self.send_request(key, links::READ, link.request(&thread.id));
+        self.send_request(key, method, payload);
         true
     }
 
@@ -107,6 +128,7 @@ impl App {
             return true;
         };
         match result {
+            Ok(answer) if opening.is_moment => self.moment_came(answer),
             Ok(answer) => match links::drawn(answer) {
                 Some(data) => opening.state = State::Given(data),
                 None => self.document_page_failed(""),
@@ -116,9 +138,28 @@ impl App {
         true
     }
 
+    fn moment_came(&mut self, answer: &Value) {
+        let Some(moment) = moments::given(answer) else {
+            return self.document_page_failed("");
+        };
+        let Some(opening) = self.document_pages.opening.take() else {
+            return;
+        };
+        self.toasts.close(opening.notice);
+        let open = self.current_thread();
+        if open.is_some_and(|thread| thread.id == opening.thread) {
+            self.document_pages.moment = Some(Shown::new(opening.title, moment));
+        }
+    }
+
     fn document_page_failed(&mut self, why: &str) {
+        let opening = self.document_pages.opening.as_ref();
+        let title = if opening.is_some_and(|opening| opening.is_moment) {
+            "This moment cannot be shown"
+        } else {
+            "This page cannot be shown"
+        };
         self.leave_document_page();
-        let title = "This page cannot be shown";
         self.toasts
             .add_once(Toast::new(Kind::Error, title).description(why));
     }

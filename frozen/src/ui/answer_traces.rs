@@ -98,9 +98,9 @@ impl App {
                 }
             }
             Some(Asked::Open(Opens::File(path))) => self.open_answer_file(&path),
-            Some(Asked::Open(Opens::Page(page))) => {
-                if !self.open_document_page(&page) {
-                    self.open_answer_file(&page.path);
+            Some(Asked::Open(Opens::Place(place))) => {
+                if !self.open_document_place(&place) {
+                    self.open_answer_file(place.path());
                 }
             }
             Some(Asked::Open(Opens::Made(id))) => self.open_made_page(id),

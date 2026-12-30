@@ -804,14 +804,14 @@ fn the_passages_that_an_answer_cites_are_told_with_their_pages() {
     let (texts, trace) = of("One month, see [page 3](chat-1-pdf.pdf#page=3&lines=4-9).");
     assert_eq!(texts, [notice]);
     assert_eq!(trace.line().as_deref(), Some("Found a passage"));
-    let opens = document_links::page_link("chat-1-pdf.pdf#page=3&lines=4-9").map(Opens::Page);
+    let opens = document_links::place_link("chat-1-pdf.pdf#page=3&lines=4-9").map(Opens::Place);
     assert_eq!(trace.steps[0].opens, opens);
     // Without its lines, or by its whole path.
     let (texts, _) = of("See [page 3](/srv/attachments/chat-1-pdf.pdf#page=3).");
     assert_eq!(texts, [notice, rent]);
     // The same words stand on two pages: the one that is cited shows.
     let (_, trace) = of("See [page 7](chat-1-pdf.pdf#page=7).");
-    let opens = document_links::page_link("chat-1-pdf.pdf#page=7&lines=1-2").map(Opens::Page);
+    let opens = document_links::place_link("chat-1-pdf.pdf#page=7&lines=1-2").map(Opens::Place);
     assert_eq!(trace.steps.len(), 1);
     assert_eq!(trace.steps[0].opens, opens);
     // It cites none: what was found, once each. Only a PDF has a page to show.
@@ -825,4 +825,37 @@ fn the_passages_that_an_answer_cites_are_told_with_their_pages() {
     let trace = trace_of(vec![failed, answered("So.")], None);
     let missed = "The documents could not be searched";
     assert_eq!(told(&trace), [("Missed", missed, false)]);
+}
+
+#[test]
+fn a_recording_is_told_by_its_minutes_and_a_cited_moment_by_its_passage() {
+    let read = called(
+        "document_read",
+        json!({"path": "files/talk.mp3"}),
+        json!({"chatTool": {"read": {"first": 1, "last": 4, "fromPictures": [], "missed": [2]}}}),
+    );
+    let trace = trace_of(vec![read, answered("So.")], None);
+    let minutes = "talk.mp3, minutes 1, 3\u{2013}4; 1 minute could not be read";
+    assert_eq!(told(&trace), [("Read", minutes, false)]);
+
+    let passage = |t: &str, extract: &str| {
+        let link = format!("files/talk.mp3#t={t}");
+        json!({"document": "files/talk.mp3", "link": link, "extract": extract})
+    };
+    let found = [
+        passage("1:05,1:40", "[1:05] The refund."),
+        passage("3:10,3:30", "[3:10] The notice."),
+    ];
+    let search = called(
+        "document_search",
+        json!({"query": "refund"}),
+        json!({"chatTool": {"found": found}}),
+    );
+    // The agent names the sentence, inside of the passage.
+    let answer = answered("In May, at [1:21](files/talk.mp3#t=1:21).");
+    let trace = trace_of(vec![search, answer], None);
+    let refund = "talk.mp3: \u{201c}[1:05] The refund.\u{201d}";
+    assert_eq!(told(&trace), [("Found", refund, false)]);
+    let opens = document_links::place_link("files/talk.mp3#t=1:05,1:40").map(Opens::Place);
+    assert_eq!(trace.steps[0].opens, opens);
 }

@@ -2228,7 +2228,7 @@ impl App {
             let marks = markdown.find.take();
             let said = markdown.said.take();
             plugin.lock().source = None;
-            let opened_page = markdown.opened_page.take();
+            let opened_place = markdown.opened_place.take();
             let opened_file = markdown.opened_file.take();
             let opened_citation = markdown.opened_citation.take();
             let asset_requests = std::mem::take(&mut markdown.asset_requests);
@@ -2241,7 +2241,7 @@ impl App {
             // Images in the answer: their signed URLs, then a click expands
             // one and a right click opens its menu.
             self.markdown_media(asset_requests, opened_media, media_menu);
-            let is_shown = opened_page.is_some_and(|page| self.open_document_page(&page));
+            let is_shown = opened_place.is_some_and(|place| self.open_document_place(&place));
             // `openFileInPanel`: a file chip opens in the right panel.
             if let Some(file) = opened_file.filter(|_| !is_shown) {
                 self.open_answer_file(&file.path);

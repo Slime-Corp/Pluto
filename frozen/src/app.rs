@@ -282,7 +282,7 @@ pub struct App {
     /// Groups, tags and snooze options, and the sidebar's rows (`ui/organize.rs`).
     pub(crate) organize: crate::ui::organize::Organize,
     pub(crate) deleted_chat_files: crate::ui::deleted_chat_files::DeletedChatFiles,
-    /// The page of a document that is about to open (`ui/document_page.rs`).
+    /// The place of a document that is about to open, and the moment that is (`ui/document_page.rs`).
     pub(crate) document_pages: crate::ui::document_page::DocumentPages,
     pub(crate) deleted_threads: crate::ui::deleted_threads::DeletedThreads,
     /// Adding projects and moving threads between them (`ui/project_requests.rs`).
@@ -2633,6 +2633,7 @@ impl eframe::App for App {
                 // window; its layer stays on top.
                 self.show_document_page(ui.ctx());
                 self.lightbox_dialog(ui, rect);
+                self.recording_moment_dialog(ui, rect);
                 self.video_dialog(ui, rect);
                 if !over_window {
                     self.palette_shortcuts(ui);

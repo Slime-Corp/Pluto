@@ -70,8 +70,8 @@ pub enum AnswerOpens {
     File {
         path: String,
     },
-    /// A page of a document, by its link, for `open_document_page`.
-    Page {
+    /// A page of a document or a moment of a recording, by its link, for `open_document_place`.
+    Place {
         link: String,
     },
     /// What the Library names so.
@@ -142,8 +142,8 @@ fn view(trace: &Trace) -> AnswerTrace {
         opens: step.opens.clone().map(|opens| match opens {
             Opens::Chat(id) => AnswerOpens::Chat { id },
             Opens::File(path) => AnswerOpens::File { path },
-            Opens::Page(page) => AnswerOpens::Page {
-                link: page.address(),
+            Opens::Place(place) => AnswerOpens::Place {
+                link: place.address(),
             },
             Opens::Made(id) => AnswerOpens::Made { id },
             Opens::Pages(research) => AnswerOpens::Pages { research },

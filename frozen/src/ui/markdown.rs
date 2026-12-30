@@ -26,7 +26,7 @@ use crate::ui::md_links::{self, FileRef};
 use crate::ui::settings_parts::{follow_keyboard, show_focus};
 use crate::ui::timeline_view::BlockTop;
 use crate::ui::{in_view, widgets};
-use pluto_core::document_links::{self, PageLink};
+use pluto_core::document_links::{self, Place};
 
 pub(crate) mod read_aloud;
 mod strangers;
@@ -130,8 +130,8 @@ fn link_chip(href: &str, events: &[Event]) -> Option<Inline> {
             id: id.to_owned(),
         });
     }
-    // Its own words name the page, where a chip would only name the file.
-    if document_links::page_link(href).is_some() {
+    // Its own words name the place, where a chip would only name the file.
+    if document_links::place_link(href).is_some() {
         return None;
     }
     citations::parse_href(href)
@@ -1423,8 +1423,8 @@ enum Opened {
     Chip(ChipRef),
     /// The address of a stranger's link.
     Link(String),
-    /// A page of a PDF.
-    Page(PageLink),
+    /// A page of a PDF, or a moment of a recording.
+    Place(Place),
 }
 
 /// `label` cut with an ellipsis to fit `max_width` in `font` (CSS `truncate`).
@@ -2439,8 +2439,8 @@ fn paint_inlines(
                         ui.ctx()
                             .data_mut(|d| d.insert_temp(egui::Id::new(FRAGMENT), url));
                     }
-                } else if let Some(page) = document_links::page_link(&url) {
-                    opened = Some(Opened::Page(page));
+                } else if let Some(place) = document_links::place_link(&url) {
+                    opened = Some(Opened::Place(place));
                 } else {
                     widgets::open_external(&url);
                 }
@@ -2569,9 +2569,9 @@ pub struct Markdown<'a> {
     pub id: egui::Id,
     /// A file chip clicked during `show`.
     pub(crate) opened_file: Option<FileRef>,
-    /// The link to a page of a PDF clicked during `show`; `opened_file` is then its file, for who
-    /// shows no page.
-    pub(crate) opened_page: Option<PageLink>,
+    /// The link to a page of a PDF or a moment of a recording clicked during `show`; `opened_file` is
+    /// then its file, for who shows neither.
+    pub(crate) opened_place: Option<Place>,
     /// A citation chip clicked during `show`.
     pub(crate) opened_citation: Option<Citation>,
     /// A cited quote to mark and its strength.
@@ -2642,7 +2642,7 @@ impl<'a> Markdown<'a> {
             highlighter,
             id,
             opened_file: None,
-            opened_page: None,
+            opened_place: None,
             opened_citation: None,
             highlight: None,
             find: None,
@@ -2721,9 +2721,9 @@ impl<'a> Markdown<'a> {
             Opened::Chip(ChipRef::File(file)) => self.opened_file = Some(file),
             Opened::Chip(ChipRef::Citation(citation)) => self.opened_citation = Some(citation),
             Opened::Chip(ChipRef::Context { id, .. }) => self.opened_context = Some(id),
-            Opened::Page(page) => {
-                self.opened_file = Some(FileRef::whole(&page.path));
-                self.opened_page = Some(page);
+            Opened::Place(place) => {
+                self.opened_file = Some(FileRef::whole(place.path()));
+                self.opened_place = Some(place);
             }
             Opened::Link(link) => {
                 if let Some(strangers) = &mut self.strangers {
