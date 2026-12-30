@@ -1435,6 +1435,7 @@ impl App {
             self.researches_lost();
             self.chat_tools_lost();
             self.deleted_chat_files_lost();
+            self.design.connection_lost();
             self.design_lost();
             self.pull_requests_lost();
             self.issues_lost();

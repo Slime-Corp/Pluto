@@ -33,7 +33,8 @@ the owner uses. How the server does it, its limits and its tests are in its `PLU
 - **The window alone finds the owner's screen** (owner). The server's service is kept away from it, so that nothing an agent
   starts shows there by accident. On "Open in Blender", the server asks systemd where the session's screen is now, and hands
   the answer to the window's guard alone: never to the service's environment, nor to another program's. Only the process
-  that systemd started asks: a server that an agent tries, which inherits the same environment, is refused.
+  that systemd started asks: a server that an agent tries, which inherits the same environment, is refused. This keeps
+  accidents away, not a program set on it.
 - **What a window answers is data.** An agent's code runs in the same Blender as the script that answers for it: the server
   follows no path from there, and checks a picture before it passes it on.
 - **The Python script is the source, the `.blend` is made from it.** Git and [the versions](what-agents-made.md) leave out
