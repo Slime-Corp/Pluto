@@ -70,15 +70,18 @@ fun BotPage() {
     val nav = model.nav
     DisposableEffect(Unit) {
         core.botPage(true)
-        onDispose { core.botPage(false) }
+        // Another may be open under this one.
+        onDispose { core.botPage(Page.Bot in nav.pages) }
     }
     val view = remember(model.revision) { core.botView() }
     // Nobody reads it under another page, a sheet or an image.
     val seen = nav.pages.lastOrNull() == Page.Bot && nav.sheet == null && model.viewer == null
     LaunchedEffect(model.revision, seen) {
+        // One that comes once something else covers the page does not open later.
+        val conversation = core.takeBotConversation()
         if (!seen) return@LaunchedEffect
         core.botSeen()
-        core.takeBotConversation()?.let { nav.openPage(Page.Thread(it)) }
+        conversation?.let { nav.openPage(Page.Thread(it)) }
     }
     val touched = remember { MutableStateFlow(false) }
     val ready = requestsReady(view.asked.takeIf { seen && view.asks.isNotEmpty() }, touched)
@@ -88,7 +91,7 @@ fun BotPage() {
     Box(Modifier.follows(touched)) {
         PageFrame(
             view.name,
-            action = if (view.known) ({ DiscIcon("plus", "Follow something", enabled = view.listens) { follow() } }) else null,
+            action = if (view.known && view.meeting == null) ({ DiscIcon("plus", "Follow something", enabled = view.listens) { follow() } }) else null,
         ) {
             val meeting = view.meeting
             if (!view.known) {

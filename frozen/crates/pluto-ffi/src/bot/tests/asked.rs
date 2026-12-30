@@ -120,3 +120,15 @@ fn nothing_is_sent_without_a_connection() {
     assert!(toast(&core).starts_with("Could not pause Moon. Not connected"));
     assert!(core.read(|app| app.session.bot.calls.is_empty()));
 }
+
+#[test]
+fn what_it_asks_is_said_in_the_words_of_the_phone() {
+    let watch = json!({"type": "reminder", "text": "Call the shop", "at": ago(-60),
+        "timeZone": "Europe/Paris", "repeat": "none"});
+    let (core, _server) = hearing(with_ask(
+        json!({"id": "a1", "at": ago(1), "act": {"type": "follow", "watch": watch}}),
+    ));
+    let parts = core.bot_view().asks.remove(0).parts;
+    let names: Vec<&str> = parts.iter().map(|part| &*part.value).collect();
+    assert!(names.contains(&"On this phone's clock"), "{names:?}");
+}

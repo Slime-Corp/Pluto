@@ -38,7 +38,7 @@ fun BotSettingsPage() {
     val core = model.core
     val view = rememberForm(Page.BotSettings, remember(model.revision) { core.botSettings() }) { core.botSettingsClose() } ?: return
     PageFrame("Settings") {
-        view.looks?.let { looks -> key(view.serial) { Looks(looks) } }
+        view.looks?.let { looks -> key(view.serial) { Looks(looks, view.busy) } }
         GroupLabel("Quiet hours")
         Chips(view.hours, BotSetting.QUIET)
         PageNote(view.hoursAbout)
@@ -69,7 +69,7 @@ private fun Chips(choices: List<BotChoice>, setting: BotSetting) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Looks(looks: BotLooks) {
+private fun Looks(looks: BotLooks, busy: Boolean) {
     val core = LocalModel.current.core
     var name by remember { mutableStateOf(looks.name) }
     Column {
@@ -81,6 +81,8 @@ private fun Looks(looks: BotLooks) {
                 core.botSettingsSet(BotSetting.NAME, it)
             },
             looks.example,
+            // What is on its way is no longer changed.
+            enabled = !busy,
         )
     }
     GroupLabel("Colour")

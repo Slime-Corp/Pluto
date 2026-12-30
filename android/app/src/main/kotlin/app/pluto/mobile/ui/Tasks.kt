@@ -262,6 +262,7 @@ internal fun FormField(
     center: Boolean = false,
     width: Dp? = null,
     keyboard: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    enabled: Boolean = true,
 ) {
     var focused by remember { mutableStateOf(false) }
     val border by animateColorAsState(if (focused) P.accent else P.input, tween(150), label = "field")
@@ -282,6 +283,7 @@ internal fun FormField(
                 .fillMaxWidth()
                 .then(if (area) Modifier.heightIn(min = 96.dp) else Modifier)
                 .onFocus { focused = it },
+            enabled = enabled,
             singleLine = !area,
             textStyle = style(size).let { if (center) it.copy(textAlign = TextAlign.Center) else it },
             cursorBrush = SolidColor(P.accent),

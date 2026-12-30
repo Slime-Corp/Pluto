@@ -13,7 +13,7 @@ use pluto_core::bot::{Call, Follow, Kind, Notice, Outcome, Standing, State};
 use pluto_core::notifications::{Status, status};
 use pluto_core::timeline::parse_time;
 
-use super::{ask, is_talk, is_there, listens, says};
+use super::{ask, is_talk, is_there, listens, on_this_phone, says};
 use crate::session::Session;
 use crate::sheets::Labeled;
 use crate::tasks::relative_label;
@@ -388,7 +388,7 @@ fn ask_view(session: &Session, state: &State, ask: &Ask) -> BotAsk {
         () => None,
     };
     let parts = ask.parts.iter().map(|part| Labeled {
-        value: part.name.into(),
+        value: on_this_phone(part.name),
         label: part.text.clone(),
     });
     BotAsk {

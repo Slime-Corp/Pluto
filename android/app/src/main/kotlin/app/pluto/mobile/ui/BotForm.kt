@@ -108,6 +108,8 @@ private fun Field(form: BotFormView, field: BotField) {
                         core.botFormSet(field.input, it)
                     },
                     field.example,
+                    // What is on its way is no longer changed.
+                    enabled = !form.busy,
                     keyboard = when (field.keys) {
                         BotKeys.WORDS -> KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                         BotKeys.ADDRESS -> KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)

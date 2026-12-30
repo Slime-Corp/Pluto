@@ -32,6 +32,8 @@ What the phone does with the Bot. The rest about it: [what it may do](the-bot.md
   are news of it, and nothing of what. It rings once for each thing, and not for what was read before the alert left.
 - **What it asks can be refused from the notification, and agreed to in the app alone.** Its asks are texts and commands that no folded
   line holds, and a yes there may write in another thread.
+- **What the quiet hours kept comes in one message**, an ask included when there is other news: it is refused or agreed to on the
+  page that this opens.
 - **A thread that rings by itself does not ring again because the Bot follows it**, nor in a summary of such threads alone: one that
   holds other news rings. The Bot's word of it rings only where the thread would have been silent. Its quiet hours hold what it says, never the thread's own alerts ([why](the-bot.md#when-it-speaks)).
 - **One notification for each thing followed or asked**, beside those of the conversations: a newer alert of the same thing takes its place.
