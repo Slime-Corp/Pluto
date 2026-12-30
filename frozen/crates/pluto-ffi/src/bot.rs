@@ -31,6 +31,7 @@ use pluto_core::bot::{
     thread_to_open,
 };
 use pluto_core::forge::one_line;
+use pluto_core::phone_alerts::FromBot;
 use pluto_core::protocol::{Action, UNKNOWN_REQUEST};
 use pluto_core::server_link::{STABLE, retry_delay};
 use pluto_core::spaces::Space;
@@ -389,14 +390,17 @@ pub fn thread_shown(session: &mut Session, id: &str) {
     });
 }
 
-/// Whether the last word of the Bot's `about` something (`Notice::about`) was read, here or elsewhere.
-pub fn has_read(session: &Session, about: &str) -> bool {
+/// Whether what `alert` tells was read, here or elsewhere, or a later word of the same thing. One
+/// that is not known yet was not, whatever was said before it.
+pub fn has_read(session: &Session, alert: &FromBot) -> bool {
     let bot = &session.bot;
-    let notices = bot.state.iter().flat_map(|state| &state.notices);
-    let last = notices
-        .filter(|notice| notice.about() == about)
-        .max_by_key(|notice| notice.seq);
-    last.is_some_and(|notice| notice.read || bot.marked.contains(&notice.id))
+    let mut notices = bot.state.iter().flat_map(|state| &state.notices);
+    alert.at.is_some()
+        && notices.any(|notice| {
+            notice.about() == alert.about
+                && notice.at >= alert.at
+                && (notice.read || bot.marked.contains(&notice.id))
+        })
 }
 
 /// Whether `thread` is the conversation with the Bot.

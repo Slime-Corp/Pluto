@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Local, Utc};
 use pluto_core::phone_alerts::{
-    Alert, Alerts, CAPABILITY, Kind, Push, Reply, Sending, Sent, named_missing,
+    Alert, Alerts, CAPABILITY, FromBot, Kind, Push, Reply, Sending, Sent, named_missing,
 };
 use pluto_core::spaces::Space;
 use pluto_core::timeline::parse_time;
@@ -81,10 +81,15 @@ struct Shown {
     id: u64,
 }
 
+/// Where what the Bot says shows.
+fn bot_place(bot: &FromBot) -> String {
+    format!("bot:{}", bot.about)
+}
+
 /// What an alert shares its notification with.
 fn place_of(alert: &Alert) -> Option<String> {
     match &alert.bot {
-        Some(bot) => Some(format!("bot:{}", bot.about)),
+        Some(bot) => Some(bot_place(bot)),
         None => alert.thread.clone(),
     }
 }
@@ -223,6 +228,8 @@ pub struct PhoneAlerts {
     tests: u64,
     answering: Vec<Answering>,
     ended: Vec<AnswerEnd>,
+    /// What the Bot said while the app was on screen, whose notifications go once it is read there.
+    over_app: Vec<FromBot>,
 }
 
 /// A notification to post for an alert.
@@ -345,6 +352,7 @@ impl PhoneAlerts {
             tests: 0,
             answering: Vec::new(),
             ended: Vec::new(),
+            over_app: Vec::new(),
         }
     }
 
@@ -383,6 +391,7 @@ impl PhoneAlerts {
     /// The app is on screen: it took every notification away.
     pub fn cleared(&mut self) {
         self.change(|kept| kept.shown.clear());
+        self.over_app.clear();
     }
 
     /// Whether the notification of `place` is of an alert newer than `id`.
@@ -869,6 +878,22 @@ impl Core {
         shown
     }
 
+    /// The places of the notifications of what the Bot said while the app was on screen, once it was
+    /// read: they go.
+    pub fn take_read_alerts(&self) -> Vec<String> {
+        let session = &mut self.hub.lock().session;
+        let over_app = std::mem::take(&mut session.alerts.over_app);
+        let (read, still): (Vec<_>, _) = over_app
+            .into_iter()
+            .partition(|bot| crate::bot::has_read(session, bot));
+        session.alerts.over_app = still;
+        let places = read.iter().map(bot_place).collect::<Vec<_>>();
+        for place in &places {
+            session.alerts.hid(Some(place));
+        }
+        places
+    }
+
     /// Whether the app must keep its connection for the notifications: they are on, and no push
     /// service brings them.
     pub fn keeps_connection(&self) -> bool {
@@ -1103,7 +1128,7 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
     // since another page says no more than their number.
     let in_app = session.notices.on_screen() && session.net.online();
     let on_screen =
-        in_app && (alert.bot.as_ref()).is_none_or(|bot| crate::bot::has_read(session, &bot.about));
+        in_app && (alert.bot.as_ref()).is_none_or(|bot| crate::bot::has_read(session, bot));
     let is_seen = can_post || (on_screen && !is_test);
     if !is_seen || !session.alerts.had(alert.id, false) {
         return PushShown::Nothing;
@@ -1122,6 +1147,9 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
     let format = time_format(session);
     let clock_24h = app.clock_24h;
     let time = |iso: &str| until_time(iso, Utc::now(), &format, clock_24h);
+    if in_app && !on_screen {
+        session.alerts.over_app.extend(alert.bot.clone());
+    }
     match session.alerts.show(alert, time) {
         // Left unanswered there, it becomes a notification of the app's own (`notices.rs`): kept as
         // shown, it goes once it is over.
@@ -1357,11 +1385,13 @@ mod tests {
     fn on_screen_the_bots_news_are_posted_unless_they_were_read_there() {
         let (core, server) = alerted();
         core.set_foreground(true);
-        let shows = |id: u64, about: &str| {
+        let shows_at = |id: u64, about: &str, at: &str| {
             let bot = json!({"name": "Io", "about": about});
-            let news = json!({"kind": "bot", "threadId": null, "answers": {}, "bot": bot});
+            let news =
+                json!({"kind": "bot", "threadId": null, "answers": {}, "bot": bot, "at": at});
             posted(&core, push(id, news)).is_some()
         };
+        let shows = |id, about| shows_at(id, about, "2026-12-28T12:00:00.000Z");
         assert!(shows(5, "follow:f2"), "it came before the Bot's state");
         let notice = |seq: u64, follow: &str| {
             json!({"id": seq.to_string(), "seq": seq, "at": "2026-12-28T12:00:00.000Z",

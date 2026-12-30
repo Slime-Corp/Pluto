@@ -36,7 +36,7 @@ tells comes by the same way, with [rules of its own](the-bot-on-the-phone.md#its
 - **One notification for a conversation, of its newest alert**, forty in all. A button answers for the alert that it
   showed: what becomes of that answer never touches a newer one. Two requests at once: the server tells the first again
   once the other is over.
-- **On screen and connected, an alert is not posted**: the app shows it. A request that came and went unseen is told when
+- **On screen and connected, an alert is not posted**: the app shows it. [The Bot's](the-bot-on-the-phone.md#its-alerts) are. A request that came and went unseen is told when
   the owner leaves the app.
 
 ## Nothing is lost in silence

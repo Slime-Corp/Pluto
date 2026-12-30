@@ -215,7 +215,7 @@ fn settings_send_what_changed_alone() {
     let projects = settings.projects.unwrap();
     assert_eq!((projects.len(), &*projects[0].label), (1, "Demo"));
     core.bot_settings_set(BotSetting::Quiet, "1".into());
-    core.bot_settings_set(BotSetting::Project, "p".into());
+    core.bot_settings_entrust("p".into(), true);
     core.bot_settings_set(BotSetting::Wakes, "true".into());
     let settings = core.bot_settings().unwrap();
     assert!(!settings.can_save, "no model is chosen for the owner");
@@ -276,7 +276,7 @@ fn settings_do_not_give_back_what_was_taken_away_elsewhere() {
     core.bot_settings_open(ZONE.into());
     let serial = core.bot_settings().unwrap().serial;
     core.bot_settings_set(BotSetting::Quiet, "1".into());
-    core.bot_settings_set(BotSetting::Project, "p".into());
+    core.bot_settings_entrust("p".into(), false);
     state["settings"]["entrusted"] = json!(["p"]);
     says(&core, &server, state.clone());
     assert_eq!(core.bot_settings().unwrap().serial, serial);

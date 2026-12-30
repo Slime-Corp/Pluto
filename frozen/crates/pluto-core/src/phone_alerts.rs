@@ -86,6 +86,8 @@ pub struct FromBot {
     pub name: String,
     /// What it is about: a newer alert of the same takes its place.
     pub about: String,
+    /// When the Bot said it.
+    pub at: Option<DateTime<Utc>>,
 }
 
 /// What came through the push service.
@@ -117,10 +119,12 @@ impl Push {
 }
 
 impl FromBot {
-    fn read(value: &Value) -> Option<Self> {
+    fn read(push: &Value) -> Option<Self> {
+        let bot = &push["bot"];
         Some(Self {
-            name: one_line(&filled(&value["name"])?),
-            about: filled(&value["about"])?,
+            name: one_line(&filled(&bot["name"])?),
+            about: filled(&bot["about"])?,
+            at: parse_time(push["at"].as_str()?),
         })
     }
 }
@@ -139,7 +143,7 @@ impl Alert {
             kind: Kind::of(push["kind"].as_str()?),
             environment: push["environmentId"].as_str()?.to_owned(),
             thread: filled(&push["threadId"]),
-            bot: FromBot::read(&push["bot"]),
+            bot: FromBot::read(push),
             title: one_line(push["title"].as_str()?),
             say: one_line(push["say"].as_str()?),
             text,

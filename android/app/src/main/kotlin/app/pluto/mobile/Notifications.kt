@@ -184,6 +184,9 @@ object Notifications {
         NotificationManagerCompat.from(context).cancelAll()
     }
 
+    fun clear(context: Context, places: List<String>) =
+        places.forEach { NotificationManagerCompat.from(context).cancel(idOf(it)) }
+
     // Whether the system lets `app` run without battery limits, which keeps
     // its connection through the phone's sleep.
     fun unrestricted(context: Context, app: String = context.packageName): Boolean =

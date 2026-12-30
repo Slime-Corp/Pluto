@@ -48,7 +48,7 @@ fun BotSettingsPage() {
                 Group {
                     for (project in projects) {
                         key(project.value) {
-                            SetToggle(null, project.label, project.chosen) { core.botSettingsSet(BotSetting.PROJECT, project.value) }
+                            SetToggle(null, project.label, project.chosen) { core.botSettingsEntrust(project.value, it) }
                         }
                     }
                 }

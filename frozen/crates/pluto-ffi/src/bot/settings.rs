@@ -58,8 +58,6 @@ pub enum BotSetting {
     Name,
     Colour,
     Quiet,
-    /// Entrusts a project, or no longer.
-    Project,
     Wakes,
     Level,
     Limit,
@@ -205,7 +203,7 @@ fn waking(form: &SettingsForm, woken: Option<Woken>) -> Option<BotWaking> {
                 choice(place, level.label(), form.level.as_ref() == Some(level))
             });
             waking.levels = offered.collect();
-            let never = choice(levels.len(), NEVER, form.level.is_none());
+            let never = choice("never", NEVER, form.level.is_none());
             waking.levels.push(never);
             waking.levels_about = vec![form.level_about().into()];
             if form.level.is_some() {
@@ -228,7 +226,7 @@ fn view(session: &Session) -> Option<BotSettingsView> {
     let left = form.change().err();
     let hours = form.offered.iter().enumerate();
     let hours = hours.map(|(place, one)| choice(place, &one.label(), form.chosen == Some(place)));
-    let never = choice(form.offered.len(), NEVER, form.chosen.is_none());
+    let never = choice("never", NEVER, form.chosen.is_none());
     let projects = form.projects.as_ref().map(|projects| {
         let projects = projects.iter();
         let offered = projects.map(|(id, name)| choice(id, name, form.entrusted.contains(id)));
@@ -265,7 +263,6 @@ fn set(form: &mut SettingsForm, setting: BotSetting, value: String) {
         BotSetting::Name => form.name = value,
         BotSetting::Colour => form.colour = Some(Colour::of(&value)),
         BotSetting::Quiet => form.chosen = place.filter(|place| *place < form.offered.len()),
-        BotSetting::Project => form.entrust(&value),
         BotSetting::Wakes => form.wakes = value == "true",
         BotSetting::Level => form.level = place.and_then(|place| form.levels().get(place).cloned()),
         BotSetting::Limit => {
@@ -332,6 +329,12 @@ impl Core {
 
     pub fn bot_settings_set(&self, setting: BotSetting, value: String) {
         self.change_bot_settings(|form| set(form, setting, value));
+    }
+
+    /// Entrusts the project `id`, or no longer. Said as it is wanted: the list may have changed since
+    /// it was drawn.
+    pub fn bot_settings_entrust(&self, id: String, entrusts: bool) {
+        self.change_bot_settings(|form| form.entrust(&id, entrusts));
     }
 
     /// The models to choose from, by who pays for them.

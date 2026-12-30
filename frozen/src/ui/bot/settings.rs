@@ -132,7 +132,8 @@ impl Settings {
             .collect();
         if let Some(clicked) = toggles(ui, ENTRUSTED, 10.0, &choices) {
             let id = projects[clicked].0.clone();
-            self.form.entrust(&id);
+            let entrusts = !self.form.entrusted.contains(&id);
+            self.form.entrust(&id, entrusts);
             self.problem = None;
         }
         ui.add_space(6.0);

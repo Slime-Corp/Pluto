@@ -250,10 +250,10 @@ impl SettingsForm {
     }
 
     /// Entrusts the project `id`, or no longer.
-    pub fn entrust(&mut self, id: &str) {
-        match self.entrusted.iter().position(|one| one == id) {
-            Some(place) => _ = self.entrusted.remove(place),
-            None => self.entrusted.push(id.to_owned()),
+    pub fn entrust(&mut self, id: &str, entrusts: bool) {
+        self.entrusted.retain(|one| one != id);
+        if entrusts {
+            self.entrusted.push(id.to_owned());
         }
     }
 
@@ -272,11 +272,18 @@ impl SettingsForm {
             .model
             .clone()
             .ok_or("Choose the model that it may wake.")?;
+        // Chosen elsewhere, the server took it: the models read when the form opened may be older.
+        let before = self.wakes_before.as_ref();
+        let is_same = model_of(before).as_ref() == Some(&(instance.clone(), model.clone()))
+            && level_of(before) == self.level;
         Ok(Some(Wakes {
             instance,
             model,
             limit: self.limit,
-            level: self.level.clone().filter(|_| self.may_write_first()),
+            level: match is_same {
+                true => self.level.clone(),
+                false => self.level.clone().filter(|_| self.may_write_first()),
+            },
         }))
     }
 
@@ -409,8 +416,8 @@ mod tests {
     fn what_was_taken_away_elsewhere_is_not_given_back() {
         let mut form =
             SettingsForm::new(&set(&["a", "b"], wakes("opus", 20)), None, "Europe/Paris");
-        form.entrust("b");
-        form.entrust("c");
+        form.entrust("b", false);
+        form.entrust("c", true);
         form.limit = LIMITS[0];
         // Meanwhile the owner no longer trusts it with "a", trusts it with "d", and takes the model back.
         form.follow(&set(&["b", "d"], None));
@@ -443,5 +450,20 @@ mod tests {
         let chosen = form.chosen;
         form.follow(&now);
         assert_eq!((form.chosen, form.name.as_str()), (chosen, "Nova"));
+    }
+
+    #[test]
+    fn what_was_chosen_elsewhere_is_judged_by_no_older_list() {
+        let mut form = SettingsForm::new(&set(&[], None), None, "Europe/Paris");
+        form.take_readers(&Ok(serde_json::json!({"readers": [{"instanceId": "claude",
+            "name": "Claude", "models": [{"model": "opus", "name": "Opus"}]}]})));
+        form.follow(&set(&[], wakes("opus", 20)));
+        assert!(
+            !form.may_write_first(),
+            "it could not when the list was read"
+        );
+        assert!(form.change().unwrap().is_none());
+        form.limit = LIMITS[0];
+        assert_eq!(form.change().unwrap().wakes, Some(wakes("opus", LIMITS[0])));
     }
 }
