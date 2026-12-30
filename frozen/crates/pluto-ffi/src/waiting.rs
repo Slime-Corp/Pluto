@@ -143,12 +143,13 @@ mod tests {
         }
         let (core, server) = listing(&[
             limited,
+            // Before the chat, as it is expected: each is dated when it is made, to the millisecond.
+            asking("bot", "b", Some("command")),
             asking("chat", "c", Some("user_input")),
             asking("code", "p", None),
             below,
             // On the computer: opened here, it would be deleted once left.
             asking("temporary", "t", Some("command")),
-            asking("bot", "b", Some("command")),
         ]);
         let demo = Some("Demo".to_owned());
         let expected = [
