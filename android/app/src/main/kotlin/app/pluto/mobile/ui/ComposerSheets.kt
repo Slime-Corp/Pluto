@@ -79,7 +79,7 @@ fun ModelSheet(composer: Target) {
 @Composable
 fun threadMenuTitle(id: String): String {
     val model = LocalModel.current
-    return remember(model.revision, id) { model.core.threadTitle(id) }
+    return remember(model.revision, id) { model.core.threadMenu(id)?.title }.orEmpty()
 }
 
 @Composable
@@ -103,12 +103,32 @@ fun ThreadMenuSheet(id: String) {
         core.threadCommand(id, kind)
         nav.back()
     }
+    val alerts = remember(model.revision, id) { core.chatAlerts(id) }
+    val alertRow = @Composable {
+        if (alerts != null) {
+            SRow(if (alerts) "bell-off" else "bell", if (alerts) "Stop alerting me of its answers" else "Alert me when it answers") {
+                core.setChatAlerts(id, !alerts)
+                nav.back()
+            }
+        }
+    }
+    // The Bot's conversation is in no list, and never closes.
+    if (view.ofBot) {
+        SRow("bot", "What it follows and says") { nav.openBot() }
+        val bot = remember(model.revision) { core.botView() }
+        SRow(if (bot.paused) "play" else "pause", if (bot.paused) "Resume" else "Pause", enabled = bot.canPause) {
+            core.botPause(!bot.paused)
+            nav.back()
+        }
+        alertRow()
+        return
+    }
     SRow("pencil", "Rename") { nav.openSheet(Sheet.Rename(id)) }
     SRow("pin", if (view.pinned) "Unpin" else "Pin") { command(if (view.pinned) "thread.unpin" else "thread.pin") }
-    val alerts = remember(model.revision, id) { core.chatAlerts(id) }
-    if (alerts != null) {
-        SRow(if (alerts) "bell-off" else "bell", if (alerts) "Stop alerting me of its answers" else "Alert me when it answers") {
-            core.setChatAlerts(id, !alerts)
+    alertRow()
+    view.bot?.let { bot ->
+        SRow("eye", bot.label, enabled = bot.enabled) {
+            core.botThread(id)
             nav.back()
         }
     }

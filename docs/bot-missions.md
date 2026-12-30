@@ -68,9 +68,10 @@ never enrol the person in a new mission by itself.
 Framed on 2026-12-29 with the owner, who chose how far it reads, that doubts are told, one file for each mission,
 twenty readings a day and three months. The rules: [how a mission reads a list](rules/a-mission-reads-a-list.md),
 [judges and tells](rules/a-mission-judges-and-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). The
-first five, on the server alone, are built beside the end of BT2 (owner, 2026-12-30). Sessions 6 to 8 open after [BT2's
-seventh step](bot.md#its-steps), which gives the phone the Bot's screens; the sixth, which changed the desktop's, is done. A session each, one after the other, on `pluto-next`. Before each, compare the rules with what
-BT2 left: since its step 5, the gate counts a wake that is of no follow (`gate.work`).
+first five, on the server alone, are built beside the end of BT2 (owner, 2026-12-30). Sessions 6 to 8, on the clients,
+wait for them alone: [BT2](bot.md#its-steps) is done, on the desktop and the phone. A session each, one after the other, on
+`pluto-next`. Before each, compare the rules with what BT2 left: since its step 5, the gate counts a wake that is of no
+follow (`gate.work`).
 
 1. **A list read: done** (2026-12-30). The server tells the items of a page apart, finds its next page, opens an item's
    own on the same site, and knows an item again. No model, no file.
@@ -101,7 +102,9 @@ BT2 left: since its step 5, the gate counts a wake that is of no follow (`gate.w
    comes. A notice that tells several missions goes whole today when one of them is erased, and keeps the words of an
    item erased since: it is to lose only what is erased. A mission whose file is damaged, unreadable or too large
    says so in its own line alone: a notice is to tell it. A stopped mission tells
-   nothing: an end that comes by its date is to tell first.
+   nothing: an end that comes by its date is to tell first. `tellTogether` (`botState.ts`) drops the `tells` of the
+   notices that it joins, so `namesReport` would not find them and a report would be told twice: out of reach while
+   `Missions.tell` speaks at once, to correct before a report waits for the end of the quiet hours or of a pause.
    *Done when* all the trials pass whole, told once each, with the same restarts.
 6. **The core and the desktop.** The contract, `pluto-core`, the form, the list and the mission's page.
    *Done when* the desktop's tests draw each state below, a mission is made, corrected, paused and erased by hand on

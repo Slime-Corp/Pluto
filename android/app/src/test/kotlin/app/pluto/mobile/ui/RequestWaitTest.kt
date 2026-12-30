@@ -112,7 +112,7 @@ class RequestWaitTest {
         secrets = listOf(key), requests = listOf(report), subagent = null, research = null,
         waits = emptyList(), loaded = true, failure = null, launching = false, gone = false, partial = false,
         loadingHistory = false, historyError = null,
-        online = true, running = true,
+        online = true, running = true, bot = null,
     )
 
     // What a request asks is read once: neither the thread that goes on nor the answer in hand makes it wait again.

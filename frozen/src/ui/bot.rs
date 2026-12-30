@@ -43,7 +43,9 @@ use std::sync::Arc;
 
 use eframe::egui::{self, Id};
 use pluto_core::bot::teller::Teller;
-use pluto_core::bot::{CAPABILITY, Call, Follow, Kind as News, Notice, SUBSCRIBE, State};
+use pluto_core::bot::{
+    self, CAPABILITY, Call, ENDED, Follow, Kind as News, LOST, Notice, SUBSCRIBE, State, UNREADABLE,
+};
 use pluto_core::forge::one_line;
 use pluto_core::server_link::{STABLE, retry_delay};
 use serde_json::{Map, Value, json};
@@ -62,10 +64,6 @@ const PREFIX: &str = "bot:";
 const LIVE: &str = "bot:live";
 /// The answer that lists the models which can read for the Bot, after `PREFIX`.
 const READERS: &str = "readers";
-const LOST: &str =
-    "The connection dropped before the server answered, which may have done it all the same.";
-const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
-const ENDED: &str = "The server stopped telling what its Bot does.";
 /// How long a notice offers to follow again what was just left, in seconds.
 const UNDO: f64 = 10.0;
 
@@ -210,6 +208,15 @@ impl Bot {
         self.calls.values().any(|sent| wanted(&sent.call))
     }
 
+    /// The dialog of the settings takes what is set now for what was not touched there.
+    fn settings_follow(&mut self) {
+        let known = self.state.as_ref();
+        let known = known.and_then(|state| state.settings.as_ref());
+        if let Some((known, dialog)) = known.zip(self.settings.as_mut()) {
+            dialog.follow(known);
+        }
+    }
+
     fn take_state(&mut self, result: &Result<Value, String>) {
         match result.as_ref().map(State::read).map_err(String::as_str) {
             Ok(Some(state)) => {
@@ -221,6 +228,7 @@ impl Bot {
                 self.state = Some(Arc::new(state));
                 self.fresh = true;
                 self.failure = None;
+                self.settings_follow();
             }
             // What was known before stays, with the reason over it. The stream ends with nothing.
             Ok(None) if matches!(result, Ok(Value::Null)) => self.ended(Stream::Ended, ENDED),
@@ -421,7 +429,10 @@ impl App {
                         self.bot.smiles_for = Some(face::A_MOMENT);
                     }
                 }
-                Some(error) => settings.refused(error),
+                Some(error) => {
+                    settings.refused(error);
+                    self.bot.settings_follow();
+                }
             }
             return;
         }
@@ -447,24 +458,9 @@ impl App {
             self.offer_again(call, error);
             return;
         }
-        let (says, within) = (self.bot_says(), self.bot_within());
-        let title = match call {
-            Call::Follow { .. } => format!("Could not follow{named}"),
-            Call::Edit { .. } | Call::ChangeSettings(_) => "Could not save the change".into(),
-            Call::Unfollow { .. } => format!("Could not stop following{named}"),
-            Call::Look { .. } => format!("Could not look now{named}"),
-            Call::SetPaused(true) => format!("Could not pause {within}"),
-            Call::SetPaused(false) => format!("Could not resume {within}"),
-            // The next connection marks them again.
-            Call::MarkRead(_) | Call::MarkOneRead(_) => return,
-            Call::Answer { yes: true, .. } if error == LOST => "It may not have been done".into(),
-            Call::Answer { yes: true, .. } => format!("{says} could not do it"),
-            Call::Answer { yes: false, .. } => "Could not refuse it".into(),
-            // Its dialog was closed.
-            Call::Notebook => return,
-            Call::WriteNotebook { .. } => format!("Could not save {within}'s notebook"),
-            Call::OpenConversation => format!("Could not open the conversation with {within}"),
-            Call::Fewer { .. } => format!("Could not tell {within}"),
+        let state = self.bot.state.clone().unwrap_or_default();
+        let Some(title) = bot::failed(&call, &state, &named, error == LOST) else {
+            return;
         };
         self.toasts
             .add(Toast::new(Kind::Error, title).description(error.clone()));

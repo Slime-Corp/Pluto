@@ -270,6 +270,9 @@ private fun Menu(view: DrawerView) {
         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(shape).background(P.surface),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        view.bot?.let { bot ->
+            MenuRow({ BotFaceView(bot.face, 22.dp, P.surface) }, bot.name, bot.badge) { nav.openPage(Page.Bot) }
+        }
         if (view.chat) {
             MenuRow("folder-closed", "Projects", view.projects.toString()) { nav.openPage(Page.ChatProjects) }
             MenuRow("brain", "Memory") { nav.openPage(Page.Memory) }
@@ -291,7 +294,11 @@ private fun Menu(view: DrawerView) {
 }
 
 @Composable
-private fun MenuRow(icon: String, label: String, count: String? = null, onClick: () -> Unit) {
+private fun MenuRow(icon: String, label: String, count: String? = null, onClick: () -> Unit) =
+    MenuRow({ Icon(icon, P.muted2) }, label, count, onClick)
+
+@Composable
+private fun MenuRow(icon: @Composable () -> Unit, label: String, count: String?, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
@@ -303,7 +310,7 @@ private fun MenuRow(icon: String, label: String, count: String? = null, onClick:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(icon, P.muted2)
+        icon()
         T(label, 17f, weight = FontWeight.Medium, modifier = Modifier.weight(1f), lines = 1)
         if (count != null) T(count, 14f, P.muted)
     }

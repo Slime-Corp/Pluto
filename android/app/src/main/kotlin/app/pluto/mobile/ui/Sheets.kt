@@ -79,6 +79,10 @@ private fun title(sheet: Sheet): String = when (sheet) {
     Sheet.SearchKey -> "Search key"
     Sheet.MonthlySearches -> "Searches a month"
     is Sheet.ProjectSetting -> projectSettingTitle(sheet.field)
+    is Sheet.BotFollow -> botFollowTitle(sheet.id)
+    Sheet.BotThread -> "Thread to follow"
+    Sheet.BotEvery -> "Look every"
+    Sheet.BotModel -> "The model that it may wake"
     is Sheet.TaskMenu -> taskMenuTitle(sheet.id)
     is Sheet.TaskField -> taskFieldTitle(sheet.field)
     is Sheet.License -> licenseTitle(sheet.key)
@@ -183,6 +187,10 @@ private fun SheetBody(sheet: Sheet) {
         is Sheet.AnswerTrace -> AnswerTraceSheet(sheet.thread, sheet.run)
         is Sheet.Research -> ResearchSheet(sheet.id, sheet.pages)
         Sheet.NewChatProject -> NewChatProjectSheet()
+        is Sheet.BotFollow -> BotFollowSheet(sheet.id)
+        Sheet.BotThread -> BotThreadSheet()
+        Sheet.BotEvery -> BotEverySheet()
+        Sheet.BotModel -> BotModelSheet()
         is Sheet.TaskMenu -> TaskMenuSheet(sheet.id)
         is Sheet.TaskField -> TaskFieldSheet(sheet.field)
         is Sheet.MemoryEdit -> MemoryEditSheet(sheet.id)

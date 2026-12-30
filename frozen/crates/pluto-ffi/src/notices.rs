@@ -341,7 +341,9 @@ impl Core {
 
     /// The thread `id` is open on screen.
     pub fn thread_shown(&self, id: String) {
-        self.hub.lock().session.notices.opened(&id);
+        let session = &mut self.hub.lock().session;
+        session.notices.opened(&id);
+        crate::bot::thread_shown(session, &id);
     }
 
     pub fn notifications_enabled(&self) -> bool {

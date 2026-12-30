@@ -88,6 +88,7 @@ class AnswerService : Service() {
         private const val ID = 2
         private const val WAIT = 20_000L
         private const val ALERT = "app.pluto.mobile.alert"
+        private const val PLACE = "app.pluto.mobile.place"
         private const val TITLE = "app.pluto.mobile.title"
         private const val TEXT = "text"
         private const val APPROVE = "approve"
@@ -119,6 +120,7 @@ class AnswerService : Service() {
                 // notification never answers for the newer.
                 .setData(Uri.parse("pluto:alert/${notice.id}"))
                 .putExtra(ALERT, notice.id.toLong())
+                .putExtra(PLACE, notice.place)
                 .putExtra(Notifications.THREAD, notice.threadId)
                 .putExtra(TITLE, notice.title)
             // Android writes the typed text in it.
@@ -129,7 +131,7 @@ class AnswerService : Service() {
             }
             val pending = PendingIntent.getForegroundService(
                 context,
-                Notifications.idOf(notice.threadId),
+                Notifications.idOf(notice.place),
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or written,
             )
@@ -151,6 +153,7 @@ class AnswerService : Service() {
             if (text.isNullOrEmpty() && intent.action in listOf(REPLY, INSTEAD)) return null
             return AlertAnswer(
                 id = intent.getLongExtra(ALERT, 0).toULong(),
+                place = intent.getStringExtra(PLACE),
                 threadId = intent.getStringExtra(Notifications.THREAD),
                 title = intent.getStringExtra(TITLE).orEmpty(),
                 approve = approve,

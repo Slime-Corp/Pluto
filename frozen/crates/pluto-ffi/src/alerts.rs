@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Local, Utc};
 use pluto_core::phone_alerts::{
-    Alert, Alerts, CAPABILITY, Kind, Push, Reply, Sending, Sent, named_missing,
+    Alert, Alerts, CAPABILITY, FromBot, Kind, Push, Reply, Sending, Sent, named_missing,
 };
 use pluto_core::spaces::Space;
 use pluto_core::timeline::parse_time;
@@ -42,7 +42,7 @@ const LATE: Duration = Duration::from_secs(30);
 const TEST_WAIT: Duration = Duration::from_secs(60);
 /// How many alerts are remembered, so that none shows twice: as many as the server keeps.
 const KEPT: usize = 500;
-/// How many threads have a notification at once: Android shows no more than fifty of an app, and
+/// How many notifications there are at once: Android shows no more than fifty of an app, and
 /// drops the next ones without a word (`Notifications.kt` takes the oldest away).
 const SHOWN: usize = 40;
 /// How many alerts the page lists.
@@ -72,11 +72,26 @@ struct Had {
     told: bool,
 }
 
-/// The notification that shows for a thread, or for none.
+/// A notification that shows.
 #[derive(Clone, Debug, PartialEq)]
 struct Shown {
-    thread: Option<String>,
+    /// Where it stands: its thread, or what the Bot says it about (`place_of`); none for what
+    /// concerns Pluto.
+    place: Option<String>,
     id: u64,
+}
+
+/// Where what the Bot says shows.
+fn bot_place(bot: &FromBot) -> String {
+    format!("bot:{}", bot.about)
+}
+
+/// What an alert shares its notification with.
+fn place_of(alert: &Alert) -> Option<String> {
+    match &alert.bot {
+        Some(bot) => Some(bot_place(bot)),
+        None => alert.thread.clone(),
+    }
 }
 
 /// What the file holds.
@@ -137,7 +152,8 @@ impl Kept {
                 .collect::<Vec<_>>(),
             "named": self.named,
             "shown": shown
-                .map(|shown| json!({"thread": shown.thread, "id": shown.id}))
+                // Under the name that it had when only threads had one.
+                .map(|shown| json!({"thread": shown.place, "id": shown.id}))
                 .collect::<Vec<_>>(),
         })
         .to_string()
@@ -175,7 +191,7 @@ impl Kept {
             shown: list("shown")
                 .filter_map(|shown| {
                     Some(Shown {
-                        thread: text(&shown["thread"]),
+                        place: text(&shown["thread"]),
                         id: shown["id"].as_u64()?,
                     })
                 })
@@ -212,14 +228,21 @@ pub struct PhoneAlerts {
     tests: u64,
     answering: Vec<Answering>,
     ended: Vec<AnswerEnd>,
+    /// What the Bot's notifications posted over the app say, which go once it is read there: one for
+    /// each place, its newest.
+    over_app: Vec<FromBot>,
 }
 
 /// A notification to post for an alert.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct AlertNotice {
     pub id: u64,
-    /// The conversation it opens; none for a test or for what concerns Pluto.
+    /// The alerts of the same place replace each other; none for a test and what concerns Pluto.
+    pub place: Option<String>,
+    /// The conversation it opens.
     pub thread_id: Option<String>,
+    /// The Bot's name, when it is the Bot that says it. Without a conversation, its page opens.
+    pub bot: Option<String>,
     pub title: String,
     /// "Waits for your approval to run a command".
     pub say: String,
@@ -244,11 +267,11 @@ pub struct AlertNotice {
 #[derive(Clone, Debug, PartialEq, uniffi::Enum)]
 pub enum PushShown {
     Post {
-        notice: AlertNotice,
+        notice: Box<AlertNotice>,
     },
-    /// The notification of this thread, or of none, no longer has to show.
+    /// The notification of this place no longer has to show.
     Cancel {
-        thread_id: Option<String>,
+        place: Option<String>,
     },
     Nothing,
 }
@@ -257,6 +280,7 @@ pub enum PushShown {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct AlertAnswer {
     pub id: u64,
+    pub place: Option<String>,
     pub thread_id: Option<String>,
     pub title: String,
     /// Approves or declines; none for a text that answers.
@@ -280,6 +304,8 @@ pub struct AlertRow {
     pub id: u64,
     pub thread_id: Option<String>,
     pub title: String,
+    /// The Bot's page is what to open.
+    pub opens_bot: bool,
     /// "Finished", and when.
     pub detail: String,
     /// "Arrived in 2s", "Did not arrive".
@@ -327,6 +353,7 @@ impl PhoneAlerts {
             tests: 0,
             answering: Vec::new(),
             ended: Vec::new(),
+            over_app: Vec::new(),
         }
     }
 
@@ -357,34 +384,43 @@ impl PhoneAlerts {
         true
     }
 
-    /// The notification of `thread` is there no more.
-    fn hid(&mut self, thread: Option<&str>) {
-        self.change(|kept| kept.shown.retain(|shown| shown.thread.as_deref() != thread));
+    /// The notification of `place` is there no more.
+    fn hid(&mut self, place: Option<&str>) {
+        self.change(|kept| kept.shown.retain(|shown| shown.place.as_deref() != place));
+        self.not_over_app(place);
+    }
+
+    /// The notification of `place` says nothing more that is read in the app.
+    fn not_over_app(&mut self, place: Option<&str>) {
+        self.over_app
+            .retain(|bot| Some(bot_place(bot).as_str()) != place);
     }
 
     /// The app is on screen: it took every notification away.
     pub fn cleared(&mut self) {
         self.change(|kept| kept.shown.clear());
+        self.over_app.clear();
     }
 
-    /// Whether the notification of `thread` is of an alert newer than `id`.
-    fn is_replaced(&self, thread: Option<&str>, id: u64) -> bool {
+    /// Whether the notification of `place` is of an alert newer than `id`.
+    fn is_replaced(&self, place: Option<&str>, id: u64) -> bool {
         let mut shown = self.kept.shown.iter();
-        shown.any(|shown| shown.thread.as_deref() == thread && shown.id > id)
+        shown.any(|shown| shown.place.as_deref() == place && shown.id > id)
     }
 
     /// The alert as a notification; none when it is not to show.
     fn show(&mut self, alert: Alert, time: impl FnOnce(&str) -> String) -> Option<AlertNotice> {
+        let place = place_of(&alert);
         // One that comes late does not take the place of a newer one.
-        if self.is_replaced(alert.thread.as_deref(), alert.id) {
+        if self.is_replaced(place.as_deref(), alert.id) {
             return None;
         }
         let shown = Shown {
-            thread: alert.thread.clone(),
+            place: place.clone(),
             id: alert.id,
         };
         self.change(|kept| {
-            kept.shown.retain(|other| other.thread != shown.thread);
+            kept.shown.retain(|other| other.place != shown.place);
             push_within(&mut kept.shown, shown, SHOWN);
         });
         let until = alert.until.as_deref().map(time);
@@ -398,11 +434,13 @@ impl PhoneAlerts {
         };
         Some(AlertNotice {
             id: alert.id,
+            place,
             locked: alert.locked().to_owned(),
             attention: matches!(alert.kind, Kind::Asks | Kind::Limit),
             say,
             folded,
             thread_id: alert.thread,
+            bot: alert.bot.map(|bot| bot.name),
             title: alert.title,
             text: alert.text,
             approve: alert.approve,
@@ -447,7 +485,9 @@ fn to_approve(text: &str) -> String {
 fn about_alerts(title: &str, say: String) -> AlertNotice {
     AlertNotice {
         id: 0,
+        place: None,
         thread_id: None,
+        bot: None,
         title: title.to_owned(),
         folded: say.clone(),
         say,
@@ -622,10 +662,13 @@ impl PhoneAlerts {
     }
 
     fn end(&mut self, Answering { answer, .. }: Answering, error: Option<String>) {
-        let thread = answer.thread_id.as_deref();
-        let replaced = self.is_replaced(thread, answer.id);
-        if error.is_none() && !replaced {
-            self.hid(thread);
+        let place = answer.place.as_deref();
+        let replaced = self.is_replaced(place, answer.id);
+        match (&error, replaced) {
+            (None, false) => self.hid(place),
+            // It says now that the answer was not sent, which is read nowhere else.
+            (Some(_), false) => self.not_over_app(place),
+            (_, true) => {}
         }
         let error = error.map(|error| match (&answer.text, &answer.thread_id) {
             (Some(_), Some(_)) => format!("{error} {TEXT_KEPT}"),
@@ -753,6 +796,7 @@ fn what(kind: &Kind) -> &'static str {
         Kind::Failed => "Failed",
         Kind::Limit => "Usage limit",
         Kind::Test => "Test",
+        Kind::Bot => "The Bot",
         Kind::Unknown(_) => "News",
     }
 }
@@ -845,6 +889,19 @@ impl Core {
         shown
     }
 
+    /// The places of the notifications of what the Bot said while the app was on screen, once it was
+    /// read: they go.
+    pub fn take_read_alerts(&self) -> Vec<String> {
+        let session = &mut self.hub.lock().session;
+        let over_app = session.alerts.over_app.iter();
+        let read = over_app.filter(|bot| crate::bot::has_read(session, bot));
+        let places = read.map(bot_place).collect::<Vec<_>>();
+        for place in &places {
+            session.alerts.hid(Some(place));
+        }
+        places
+    }
+
     /// Whether the app must keep its connection for the notifications: they are on, and no push
     /// service brings them.
     pub fn keeps_connection(&self) -> bool {
@@ -868,8 +925,8 @@ impl Core {
     /// there is not its own.
     pub fn is_answer_replaced(&self, answer: AlertAnswer) -> bool {
         self.read(|app| {
-            let thread = answer.thread_id.as_deref();
-            app.session.alerts.is_replaced(thread, answer.id)
+            let place = answer.place.as_deref();
+            app.session.alerts.is_replaced(place, answer.id)
         })
     }
 
@@ -936,7 +993,8 @@ impl Core {
         self.read(|app| {
             let session = &app.session;
             let state = session.alerts.state.as_ref()?;
-            let is_chat = session.space(&*session.thread(&thread)?) == Space::Chats;
+            let space = session.space(&*session.thread(&thread)?);
+            let is_chat = matches!(space, Space::Chats | Space::Bot);
             (is_chat && session.alerts.push()).then(|| state.chats.contains(&thread))
         })
     }
@@ -998,6 +1056,8 @@ impl Core {
                     .map(|sent| AlertRow {
                         id: sent.id,
                         thread_id: sent.thread.clone(),
+                        // Of what has no conversation, the Bot says all but the tests.
+                        opens_bot: sent.thread.is_none() && sent.kind != Kind::Test,
                         title: sent.title.clone(),
                         detail: match sent.at {
                             Some(at) => format!(
@@ -1052,7 +1112,9 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
             session.alerts.lost_access();
             let say = "The server gives this phone no more access, so alerts have stopped. Open Pluto to sign in again.";
             let notice = about_alerts("Pluto was signed out", say.to_owned());
-            return PushShown::Post { notice };
+            return PushShown::Post {
+                notice: Box::new(notice),
+            };
         }
         Some(Push::Over(id)) => {
             // Told late, the alert itself shows no more.
@@ -1061,10 +1123,8 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
             let Some(shown) = shown.find(|shown| shown.id == id).cloned() else {
                 return PushShown::Nothing;
             };
-            session.alerts.hid(shown.thread.as_deref());
-            return PushShown::Cancel {
-                thread_id: shown.thread,
-            };
+            session.alerts.hid(shown.place.as_deref());
+            return PushShown::Cancel { place: shown.place };
         }
         Some(Push::Alert(alert)) => *alert,
     };
@@ -1072,8 +1132,11 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
         return PushShown::Nothing;
     }
     let is_test = alert.kind == Kind::Test;
-    // On screen and connected, the app shows it already.
-    let on_screen = session.notices.on_screen() && session.net.online();
+    // On screen and connected, the app shows it already; of the Bot's, only once it was read there,
+    // since another page says no more than their number.
+    let in_app = session.notices.on_screen() && session.net.online();
+    let on_screen =
+        in_app && (alert.bot.as_ref()).is_none_or(|bot| crate::bot::has_read(session, bot));
     let is_seen = can_post || (on_screen && !is_test);
     if !is_seen || !session.alerts.had(alert.id, false) {
         return PushShown::Nothing;
@@ -1086,17 +1149,27 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
     {
         session.alerts.test = Some(Test::Came(alert.id));
     }
-    if on_screen {
+    if in_app {
         look(session, REFRESH);
     }
     let format = time_format(session);
     let clock_24h = app.clock_24h;
     let time = |iso: &str| until_time(iso, Utc::now(), &format, clock_24h);
+    let bot = alert.bot.clone();
     match session.alerts.show(alert, time) {
         // Left unanswered there, it becomes a notification of the app's own (`notices.rs`): kept as
         // shown, it goes once it is over.
         Some(_) if on_screen && !is_test => PushShown::Nothing,
-        Some(notice) => PushShown::Post { notice },
+        Some(notice) => {
+            // Without a connection too: it is read there once the app has it again.
+            if let Some(bot) = bot.filter(|_| session.notices.on_screen()) {
+                session.alerts.not_over_app(notice.place.as_deref());
+                push_within(&mut session.alerts.over_app, bot, SHOWN);
+            }
+            PushShown::Post {
+                notice: Box::new(notice),
+            }
+        }
         None => PushShown::Nothing,
     }
 }
@@ -1110,7 +1183,7 @@ mod tests {
 
     fn config() -> Value {
         json!({"settings": {}, "scratchWorkspaceRoot": "/fixture/chats",
-            "environment": {"environmentId": "here", "capabilities": {CAPABILITY: true}}})
+            "environment": {"environmentId": "here", "capabilities": {CAPABILITY: true, "bot": true}}})
     }
     fn endpoint(core: &Core) {
         core.push_endpoint(
@@ -1168,7 +1241,7 @@ mod tests {
     }
     fn posted(core: &Core, push: String) -> Option<AlertNotice> {
         match came(core, push) {
-            PushShown::Post { notice } => Some(notice),
+            PushShown::Post { notice } => Some(*notice),
             _ => None,
         }
     }
@@ -1176,6 +1249,7 @@ mod tests {
     fn answer(id: u64, approve: Option<bool>, text: Option<&str>) -> AlertAnswer {
         AlertAnswer {
             id,
+            place: Some("a".into()),
             thread_id: Some("a".into()),
             title: "Fix the build".into(),
             approve,
@@ -1195,8 +1269,8 @@ mod tests {
         assert!(posted(&core, push(6, json!({}))).is_none());
         let over = |id: u64| json!({"v": 1, "type": "over", "id": id}).to_string();
         assert_eq!(came(&core, over(5)), PushShown::Nothing);
-        let thread_id = Some("a".to_owned());
-        assert_eq!(came(&core, over(7)), PushShown::Cancel { thread_id });
+        let place = Some("a".to_owned());
+        assert_eq!(came(&core, over(7)), PushShown::Cancel { place });
         // Told that it is over before it came.
         assert_eq!(came(&core, over(8)), PushShown::Nothing);
         assert_eq!(came(&core, push(8, json!({}))), PushShown::Nothing);
@@ -1212,8 +1286,63 @@ mod tests {
         assert_eq!(came(&core, push(5, json!({}))), PushShown::Nothing);
         core.set_foreground(false);
         let over = json!({"v": 1, "type": "over", "id": 5}).to_string();
-        let thread_id = Some("a".to_owned());
-        assert_eq!(came(&core, over), PushShown::Cancel { thread_id });
+        let place = Some("a".to_owned());
+        assert_eq!(came(&core, over), PushShown::Cancel { place });
+    }
+
+    #[test]
+    fn what_the_bot_says_has_its_own_places_under_its_name() {
+        let (core, server) = alerted();
+        let says = |id: u64, about: &str, more: Value| {
+            let mut push: Value = serde_json::from_str(&push(id, more)).unwrap();
+            push["bot"] = json!({"name": "Io", "about": about});
+            push.to_string()
+        };
+        // A thread's own request stays beside what the Bot says of that thread.
+        assert!(posted(&core, push(5, json!({}))).is_some());
+        let of_a = json!({"kind": "bot", "say": "It has finished", "answers": {}});
+        let notice = posted(&core, says(6, "follow:a", of_a)).unwrap();
+        assert_eq!(notice.bot.as_deref(), Some("Io"));
+        assert_eq!(notice.place.as_deref(), Some("bot:follow:a"));
+        assert_eq!(notice.thread_id.as_deref(), Some("a"));
+        assert!(!notice.attention);
+        let asks = json!({"threadId": null, "answers": {"approve": true, "decline": true}});
+        let notice = posted(&core, says(7, "ask:1", asks.clone())).unwrap();
+        assert!(notice.attention && notice.decline && !notice.approve);
+        assert_eq!(notice.folded, notice.say);
+        assert_eq!(core.hub.lock().session.alerts.kept.shown.len(), 3);
+
+        // Refused from there, its notification goes alone.
+        let refusal = |id: u64| AlertAnswer {
+            place: Some("bot:ask:1".into()),
+            thread_id: None,
+            ..answer(id, Some(false), None)
+        };
+        core.answer_alert(refusal(7));
+        server.replies(&core, "alerts:answer:7", Ok(Value::Null));
+        let ended = core.take_answers().remove(0);
+        assert_eq!((ended.replaced, ended.error), (false, None));
+        assert_eq!(core.hub.lock().session.alerts.kept.shown.len(), 2);
+        // Another ask, answered on the computer.
+        assert!(posted(&core, says(8, "ask:2", asks)).is_some());
+        let over = json!({"v": 1, "type": "over", "id": 8}).to_string();
+        let place = Some("bot:ask:2".to_owned());
+        assert_eq!(came(&core, over), PushShown::Cancel { place });
+
+        let row = |id: u64, kind: &str, thread: Option<&str>| {
+            json!({"id": id, "kind": kind, "title": "x", "threadId": thread,
+                "state": "sent", "at": "2026-12-28T12:00:00.000Z"})
+        };
+        core.refresh_alerts();
+        let rows = json!([
+            row(1, "asks", None),
+            row(2, "bot", Some("a")),
+            row(3, "test", None)
+        ]);
+        server.replies(&core, REFRESH, Ok(state(true, rows)));
+        let rows = core.alerts_view().alerts;
+        let opens: Vec<bool> = rows.iter().map(|row| row.opens_bot).collect();
+        assert_eq!(opens, [false, false, true]);
     }
 
     /// Android shows the buttons under a folded notification too, which has a single line.
@@ -1263,6 +1392,102 @@ mod tests {
         // Out of the server's reach, the screens do not show what happens there.
         server.hangs_up(&core);
         assert!(posted(&core, push(9, json!({}))).is_some());
+    }
+
+    #[test]
+    fn on_screen_the_bots_news_are_posted_unless_they_were_read_there() {
+        let (core, server) = alerted();
+        core.set_foreground(true);
+        let shows_at = |id: u64, about: &str, at: Value| {
+            let bot = json!({"name": "Io", "about": about});
+            let news =
+                json!({"kind": "bot", "threadId": null, "answers": {}, "bot": bot, "at": at});
+            posted(&core, push(id, news)).is_some()
+        };
+        let shows = |id, about| shows_at(id, about, json!("2026-12-28T12:00:00.000Z"));
+        assert!(shows(5, "follow:f2"), "it came before the Bot's state");
+        let notice = |seq: u64, follow: &str| {
+            json!({"id": seq.to_string(), "seq": seq, "at": "2026-12-28T12:00:00.000Z",
+                "kind": "page", "followId": follow, "title": "A page", "text": "It changed"})
+        };
+        let said = json!({"paused": false, "follows": [], "journal": [], "readThrough": 1,
+            "notices": [notice(1, "f1"), notice(2, "f2")]});
+        server.replies(&core, crate::bot::LIVE, Ok(said));
+        assert!(!shows(6, "follow:f1"), "read on another screen");
+        assert!(shows(7, "follow:f2"));
+        core.bot_seen();
+        assert!(
+            !shows(8, "follow:f2"),
+            "read here, before the server says so"
+        );
+        let later = json!("2026-12-28T12:05:00.000Z");
+        assert!(shows_at(9, "follow:f2", later), "said since, unknown yet");
+        assert!(shows_at(10, "follow:f1", Value::Null), "no one knows when");
+    }
+
+    #[test]
+    fn what_the_bot_said_over_the_app_goes_once_it_is_read_there() {
+        let (core, server) = alerted();
+        core.set_foreground(true);
+        let minute = |minute: u64| format!("2026-12-28T12:0{minute}:00.000Z");
+        let says = |id: u64, about: &str, at: u64| {
+            let bot = json!({"name": "Io", "about": about});
+            let news = json!({"kind": "bot", "threadId": null, "answers": {}, "bot": bot,
+                "at": minute(at)});
+            assert!(posted(&core, push(id, news)).is_some());
+        };
+        let read_through = |seq: u64| {
+            let notice = |seq: u64, follow: &str| {
+                json!({"id": seq.to_string(), "seq": seq, "at": minute(seq), "kind": "page",
+                    "followId": follow, "title": "A page", "text": "It changed"})
+            };
+            let said = json!({"paused": false, "follows": [], "journal": [], "readThrough": seq,
+                "notices": [notice(1, "f1"), notice(2, "f2"), notice(3, "f1")]});
+            server.replies(&core, crate::bot::LIVE, Ok(said));
+        };
+        says(5, "follow:f1", 1);
+        says(6, "follow:f2", 2);
+        says(7, "follow:f1", 3);
+        assert!(core.take_read_alerts().is_empty(), "nothing is read yet");
+        read_through(2);
+        // The first word of f1 is read; the one that took its place is not.
+        assert_eq!(core.take_read_alerts(), ["bot:follow:f2"]);
+        assert!(core.take_read_alerts().is_empty(), "it went already");
+        read_through(3);
+        assert_eq!(core.take_read_alerts(), ["bot:follow:f1"]);
+    }
+
+    #[test]
+    fn an_answer_that_did_not_leave_is_not_taken_away_with_the_news() {
+        let (core, _server) = alerted();
+        let session = &mut core.hub.lock().session;
+        let bot = json!({"name": "Io", "about": "follow:f1"});
+        let push = push(5, json!({"kind": "bot", "bot": bot}));
+        let Some(Push::Alert(alert)) = Push::read(&push) else {
+            panic!("an alert")
+        };
+        session.alerts.over_app.extend(alert.bot);
+        let answer = AlertAnswer {
+            place: Some("bot:follow:f1".into()),
+            ..answer(5, None, Some("Yes"))
+        };
+        let answering = Answering { answer, left: true };
+        let refused = "The Bot is paused.".to_owned();
+        session.alerts.end(answering, Some(refused));
+        assert!(session.alerts.over_app.is_empty());
+    }
+
+    #[test]
+    fn what_the_bot_said_while_the_app_was_connecting_goes_once_read_too() {
+        let (core, server) = alerted();
+        core.set_foreground(true);
+        server.hangs_up(&core);
+        let news = json!({"kind": "bot", "threadId": null, "answers": {},
+            "bot": {"name": "Io", "about": "follow:f1"}, "at": "2026-12-28T12:01:00.000Z"});
+        assert!(posted(&core, push(5, news)).is_some());
+        let over_app = core.hub.lock().session.alerts.over_app.clone();
+        assert_eq!(over_app.len(), 1);
+        assert_eq!(over_app[0].about, "follow:f1");
     }
 
     #[test]
@@ -1557,10 +1782,7 @@ mod tests {
             kept.registered = true;
             kept.signed_out = true;
             kept.named = vec![3, 5];
-            kept.shown = vec![Shown {
-                thread: None,
-                id: 4,
-            }];
+            kept.shown = vec![Shown { place: None, id: 4 }];
         });
         for id in 0..=KEPT as u64 {
             assert!(alerts.had(id, id % 2 == 0));

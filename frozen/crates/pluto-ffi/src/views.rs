@@ -148,6 +148,8 @@ pub struct DrawerView {
     pub tasks: Option<u32>,
     /// The server keeps a Library.
     pub library: bool,
+    /// The Bot; none on a server without one.
+    pub bot: Option<crate::bot::BotRow>,
     pub listed: bool,
     pub selected: Option<String>,
     /// Code: the threads that wait on the user, the others, and those settled.
@@ -239,6 +241,8 @@ pub enum Item {
         changes: Option<Changes>,
         /// What it did, once it ended, in a chat.
         did: Option<AnswerLine>,
+        /// That the Bot wrote it by itself, in its conversation.
+        wrote: Option<crate::bot::BotWrote>,
     },
     /// A fold or a tool group's toggle; `toggle` flips it.
     Fold {
@@ -431,6 +435,8 @@ pub struct ThreadView {
     pub history_error: Option<String>,
     pub online: bool,
     pub running: bool,
+    /// What it shows of the Bot, when it is the conversation with it.
+    pub bot: Option<crate::bot::BotTalk>,
 }
 
 /// A tracked command or request: still waiting, or its failure.
@@ -928,6 +934,7 @@ fn items(
     thread: &str,
     return_line: impl Fn(chrono::DateTime<chrono::Utc>) -> Option<String>,
     did: impl Fn(&str) -> Option<AnswerLine>,
+    wrote: impl Fn(&str) -> Option<crate::bot::BotWrote>,
 ) -> Vec<Item> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
@@ -957,6 +964,11 @@ fn items(
                     .and_then(&did),
                 hash: remember_answer(&key, &message.text, message.run_id.as_deref()),
                 changes: run_changes.and_then(changes),
+                // It is then of no turn.
+                wrote: match message.run_id {
+                    Some(_) => None,
+                    None => wrote(&message.id),
+                },
                 key,
             },
             Row::Plan(plan) => Item::Answer {
@@ -964,6 +976,7 @@ fn items(
                 key,
                 changes: None,
                 did: None,
+                wrote: None,
             },
             Row::TurnFold {
                 run_id,
@@ -1593,6 +1606,7 @@ impl Core {
                     .and_then(|t| t.as_ref().ok())
                     .map(|t| t.len() as u32),
                 library: crate::library::is_kept(s),
+                bot: crate::bot::row(s),
                 listed: s.listed,
                 selected: s.selected.clone(),
                 attention: visible
@@ -1646,7 +1660,10 @@ impl Core {
                 listed: thread.is_some(),
                 title: thread
                     .as_ref()
-                    .map(|t| t.title.clone())
+                    .map(|t| match crate::bot::is_talk(s, t) {
+                        true => crate::bot::name(s),
+                        false => t.title.clone(),
+                    })
                     .unwrap_or_else(|| "New thread".into()),
                 chat: thread.as_ref().is_some_and(|t| s.space(t).is_chat()),
                 day: thread
@@ -1676,7 +1693,11 @@ impl Core {
                         let return_line =
                             |at| crate::times::return_line(Some(at), now, format, app.clock_24h);
                         let did = crate::answer_traces::lines(s, detail);
-                        items(rows, &id, return_line, did)
+                        let wrote = |message: &str| match crate::bot::is_talk(s, thread) {
+                            true => crate::bot::wrote(app, message),
+                            false => None,
+                        };
+                        items(rows, &id, return_line, did, wrote)
                     }
                     _ => Vec::new(),
                 },
@@ -1715,6 +1736,7 @@ impl Core {
                 history_error: detail.as_ref().and_then(|d| d.history.error.clone()),
                 online: s.net.online(),
                 running: thread.as_ref().is_some_and(|t| t.is_running()),
+                bot: thread.as_ref().and_then(|t| crate::bot::talk(s, t)),
             }
         })
     }

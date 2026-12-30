@@ -31,9 +31,9 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 - **Five sessions at once**, each on its own list, one milestone after the other, designed in its own document:
   - **The chat**: CH1 to CH5, done ([The chat](chat.md#milestones)). This list is finished; what follows is
     [below](#the-chat-beyond-ch5).
-  - **The Bot**: BT2, in [seven steps](bot.md#its-steps): the ground, the gate of its wakes, its notebook, its rights,
-    its conversation, what it writes first and its face are done; then the phone (now). PH3, alerts that arrive on the phone, is
-    built and waits for [a week on the owner's](mobile.md#checked-by-hand).
+  - **The Bot**: BT2, done in [seven steps](bot.md#its-steps), on the desktop and the phone. What follows is
+    [below](#the-bot-beyond-bt2). PH3, alerts that arrive on the phone, the Bot's included, is built and waits for
+    [a week on the owner's](mobile.md#checked-by-hand).
   - **The Library**, in three ([The Library](library.md#milestones)): LB1, the kinds and the sheet (done), LB3, images
     (done), then LB5, looks, directions and "Build it" (done); and LB2, the versions, the export, the list of what was
     made and the comments on it (done); LB4, the spreadsheets, 3D objects and videos (done), LB6, local plugins and
@@ -69,8 +69,8 @@ multi-model compare and true at-rest encrypted locked chats stay unified in [C8]
 sources and chosen files, then discovery and reports. The project watch is one test of BT5. Calendar, mail,
 approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
 BT3 is cut into [eight sessions](bot-missions.md#bt3-in-sessions). The first five, on the server alone, are built beside
-the end of BT2 (owner, 2026-12-30): a list read, the mission's file and the judgement (done), then the turn (now). The last three
-wait for BT2's seventh step.
+the end of BT2 (owner, 2026-12-30): a list read, the mission's file and the judgement (done), then the turn (now). The
+last three, on the clients, wait for these alone: BT2 is done.
 
 ## Open milestones
 

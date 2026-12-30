@@ -2,9 +2,9 @@
 
 One agent that never closes: it follows the owner's threads, watches things for them, reminds, and later talks with
 them. **BT1 is built**: on the server in `apps/server/src/bot/` (its `PLUTO.md`, *The Bot*), in the desktop client in
-`frozen/src/ui/bot/` and `pluto-core`'s `bot.rs`. BT2 is under way: [its steps](#its-steps). What a change must respect:
-the rules of [what it may do](rules/the-bot.md),
-of [its rights](rules/the-bots-rights.md) and of [its conversation](rules/the-bots-conversation.md). There is one Bot for each [profile](adr/0123-a-profile-is-a-server-of-its-own.md).
+`frozen/src/ui/bot/` and `pluto-core`'s `bot.rs`. **BT2 is built** too, on both clients: [its steps](#its-steps). What a change must
+respect: the rules of [what it may do](rules/the-bot.md), of [its rights](rules/the-bots-rights.md), of
+[its conversation](rules/the-bots-conversation.md) and of [the phone](rules/the-bot-on-the-phone.md). There is one Bot for each [profile](adr/0123-a-profile-is-a-server-of-its-own.md).
 
 ## The need
 
@@ -31,8 +31,8 @@ trust is lost by stale messages, and by a stop that does not stop.
   day after the one before, is then left silent, with the advice to look for a text. A page that only scripts draw is
   *could not look*. A repository without releases is followed by its tags. Alerts come from the client: closed, it shows
   at its next start what came meanwhile, once. A thread's
-  notice waits up to 6 seconds for the client's own alert, so that one event makes one. Not there: hours of quiet, and
-  anything on the phone.
+  notice waits up to 6 seconds for the client's own alert, so that one event makes one. Hours of quiet and
+  the phone came with BT2.
 - **Measured** ([figures](measurements.md#the-bot)). At rest, the Bot's page asks for no frame of its own; on the server,
   no timer when nothing is followed or while it is paused. Left: two weeks of the owner's alerts, useful, useless, missed.
 
@@ -72,9 +72,10 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 6. **Its face: done.** A name, one of eight colours, eyes that say how it is; the first meeting of a Bot that was never used,
    which offers the quiet hours of 23:00 to 08:00 and chooses no model. How: [its face](rules/the-bots-face.md).
    Drawn and left for uwui: the wink under the pointer, the look that follows what is typed, the face behind the composer.
-7. **The phone: under way.** The conversation, what it follows, its settings, a page shared to it, its notices as alerts.
-   Its thread raises no alert until then: an answer typed under one reaches the thread by a way of its own, which must first
-   ask `BotConversation.beforeMessage`, as a message from a client does.
+7. **The phone: done.** Its page, its conversation, what it follows, its settings but for its notebook, a page shared to it from
+   another application, and its notices as alerts, the app closed too. How: [the Bot on the phone](rules/the-bot-on-the-phone.md);
+   what falls short: [the debt](debt.md). Left, the owner's: the server switched to `pluto-next`, then
+   [the week of alerts](mobile.md#checked-by-hand), whose alerts are now the Bot's too.
 
 ## Later
 

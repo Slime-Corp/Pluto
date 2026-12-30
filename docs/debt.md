@@ -34,7 +34,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   `pluto-fake-model`'s `many_pieces_take_the_paced_time_without_drift` took 660 ms for a paced
   500 ms (15 % allowed) on GitHub's macOS machine on 2026-12-25, on a commit of documents alone;
   in the client, `ui::voice`'s `the_shortcut_is_the_active_threads` and `side_by_side`'s
-  `two_answers_that_grow_together_take_turns` failed once each under many builds. Their bounds
+  `two_answers_that_grow_together_take_turns` failed once each under many builds; a real Chromium did not open
+  `a_site_over_plain_http_opens_after_the_browsers_question` within 30 s in one of GitHub's two runs of a commit, on
+  2026-12-30. Their bounds
   are not loosened: each needs a clock of its own, or a measure that a slow machine cannot bend.
 - The egui client and the Android app keep ADR-0022's rule for an answer's icons (from the hosts of the turn's
   searches, fetches and MCP tools), where [ADR-0072](adr/0072-privacy-secrets-and-the-sandbox.md) wants the exact URL.
@@ -334,6 +336,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   wake and its message leaves no line of that wake but its count. An agent whose settings change, or whose secrets a
   vault still gives, at the very moment an idea is due as the server starts is said to be gone, and that idea is not
   looked for.
+- The Bot on the phone ([step 7 of BT2](bot.md#its-steps)): without a push application, "Stay connected for notifications" tells
+  the threads' alerts and none of the Bot's: that way leaves the app after [the week](mobile.md#checked-by-hand). The thread to
+  follow is chosen among those that the phone has loaded. A form that is not sent, or a page shared while the phone had no
+  connection, is lost when Android stops the app. A page shared while another form is being filled takes its place. An alert says the news as they were when it left: a later correction of the same
+  thing replaces it. Tried on an emulator, with the fake model and a push service of the bench's own: never on a phone, nor
+  through ntfy or Sunup.
 - A mission's list ([session 1 of BT3](bot-missions.md#bt3-in-sessions)), read on made-up pages alone: a page whose cards
   are pictures without words, or the cells of one table, and one that its scripts draw, show no list or the wrong one;
   so may a page with a longer list beside it. "Other towns" below a few real results, in cards of the same shape, count as

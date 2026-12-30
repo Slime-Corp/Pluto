@@ -9,8 +9,9 @@ use eframe::egui::{
 };
 use pluto_core::bot::Call;
 use pluto_core::bot::settings::{Change, Quiet};
+use pluto_core::bot::settings_form::{AT_NIGHT, NO_MODEL_YET, WHO};
 
-use super::settings::{AT_NIGHT, choose_hours, hours_width};
+use super::settings::{choose_hours, hours_width};
 use crate::app::App;
 use crate::theme::{self, Weight, font};
 use crate::ui::chat::read_time_zone;
@@ -20,10 +21,6 @@ use crate::ui::widgets;
 
 const WIDTH: f32 = 420.0;
 const FACE: f32 = 104.0;
-const WHO: &str = "It follows your threads, watches the pages, prices, releases and tests that you \
-                   name, and reminds you.";
-const NO_MODEL: &str =
-    "It wakes no model, and never writes to you first, until you choose one in its settings.";
 const AWAY: &str = "Not connected: it can start once the connection is back.";
 const NOT_HEARD: &str = "Pluto does not hear it for now, and tries again by itself.";
 pub(super) const START: &str = "Start";
@@ -104,7 +101,7 @@ impl App {
                 started = start.show(ui, at.round(), Id::new("bot-start")).clicked();
                 ui.add_space(10.0);
                 match listens {
-                    true => centred(ui, NO_MODEL, small(12.0), 16.0, muted),
+                    true => centred(ui, NO_MODEL_YET, small(12.0), 16.0, muted),
                     false => centred(ui, away, small(12.0), 16.0, theme::warning_foreground()),
                 }
                 ui.add_space(24.0);

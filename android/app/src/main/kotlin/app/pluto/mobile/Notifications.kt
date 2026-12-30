@@ -31,8 +31,9 @@ import app.pluto.core.ThreadNotice
 object Notifications {
     const val THREADS = "threads"
     const val CONNECTION = "connection"
-    // The intent extra naming the thread a notification opens.
+    // The intent extra naming the thread a notification opens, and the one that opens the Bot's page.
     const val THREAD = "app.pluto.mobile.thread"
+    const val BOT = "app.pluto.mobile.bot"
     // As many as the core remembers (`alerts.rs`).
     private const val MOST = 40
     // What stands beside the text of a folded notification: the icon, the arrow
@@ -68,42 +69,46 @@ object Notifications {
             manager.getNotificationChannelCompat(THREADS)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    // Opens Pluto, on `thread` when given.
-    fun open(context: Context, thread: String?): PendingIntent {
+    // Opens Pluto, on `thread` when given, else on the Bot's page for what it says (`bot`). Each
+    // `place` has its own.
+    fun open(context: Context, thread: String?, bot: Boolean = false, place: String? = thread): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        if (thread != null) intent.putExtra(THREAD, thread)
+        if (thread != null) intent.putExtra(THREAD, thread) else if (bot) intent.putExtra(BOT, true)
         return PendingIntent.getActivity(
             context,
-            thread?.hashCode() ?: 0,
+            place?.hashCode() ?: 0,
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 
-    // The notification of `thread`, or that of what concerns Pluto itself.
-    fun idOf(thread: String?): Int = (thread ?: CONNECTION).hashCode()
+    // The notification of `place`, a thread or something of the Bot's, or that of what concerns
+    // Pluto itself.
+    fun idOf(place: String?): Int = (place ?: CONNECTION).hashCode()
 
     // What a push changes. On a locked screen Android shows `locked` alone,
     // when it is set to hide what is sensitive.
     fun show(context: Context, shown: PushShown) {
         when (shown) {
             is PushShown.Post -> post(context, shown.notice)
-            is PushShown.Cancel -> NotificationManagerCompat.from(context).cancel(idOf(shown.threadId))
+            is PushShown.Cancel -> NotificationManagerCompat.from(context).cancel(idOf(shown.place))
             PushShown.Nothing -> {}
         }
     }
 
     fun post(context: Context, notice: AlertNotice) {
         channels(context)
-        val public = builder(context, notice.threadId, "Pluto", notice.locked).build()
-        val notification = builder(context, notice.threadId, notice.title, notice.folded)
+        val opens = open(context, notice.threadId, notice.bot != null, notice.place)
+        val public = builder(context, opens, "Pluto", notice.locked).build()
+        val notification = builder(context, opens, notice.title, notice.folded)
+            .setSubText(notice.bot)
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(notice.say, notice.text).joinToString("\n")))
             .setCategory(if (notice.attention) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
         AnswerService.actions(context, notice).forEach(notification::addAction)
-        notify(context, idOf(notice.threadId), notification)
+        notify(context, idOf(notice.place), notification)
     }
 
     // Whether the command of `notice` is seen whole while the notification is
@@ -118,28 +123,32 @@ object Notifications {
 
     // The answer is on its way: its notification can be answered no more.
     fun sending(context: Context, answer: AlertAnswer) =
-        notify(context, idOf(answer.threadId), builder(context, answer.threadId, answer.title, "Sending your answer…").setSilent(true))
+        notify(context, idOf(answer.place), builder(context, opens(context, answer), answer.title, "Sending your answer…").setSilent(true))
+
+    // Where the notification of `answer` leads: only the Bot's has a place without a thread.
+    private fun opens(context: Context, answer: AlertAnswer) =
+        open(context, answer.threadId, bot = answer.place != null, place = answer.place)
 
     fun answered(context: Context, end: AnswerEnd) {
         val (answer, error) = end.answer to end.error
         if (error == null) {
-            if (!end.replaced) NotificationManagerCompat.from(context).cancel(idOf(answer.threadId))
+            if (!end.replaced) NotificationManagerCompat.from(context).cancel(idOf(answer.place))
         } else {
             // Beside the newer alert of its thread, which waits for its own answer.
-            val id = if (end.replaced) "answer ${answer.id}".hashCode() else idOf(answer.threadId)
+            val id = if (end.replaced) "answer ${answer.id}".hashCode() else idOf(answer.place)
             val style = NotificationCompat.BigTextStyle().bigText(error)
-            notify(context, id, builder(context, answer.threadId, answer.title, error).setStyle(style))
+            notify(context, id, builder(context, opens(context, answer), answer.title, error).setStyle(style))
         }
     }
 
-    private fun builder(context: Context, thread: String?, title: String, text: String) =
+    private fun builder(context: Context, opens: PendingIntent, title: String, text: String) =
         NotificationCompat.Builder(context, THREADS)
             .setSmallIcon(R.drawable.ic_stat_pluto)
             .setContentTitle(title)
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
-            .setContentIntent(open(context, thread))
+            .setContentIntent(opens)
 
     private fun notify(context: Context, id: Int, notification: NotificationCompat.Builder) {
         if (!allowed(context)) return
@@ -163,7 +172,7 @@ object Notifications {
     // replaces the last.
     fun post(context: Context, notices: List<ThreadNotice>) {
         for (notice in notices) {
-            val notification = builder(context, notice.threadId, notice.title, notice.body)
+            val notification = builder(context, open(context, notice.threadId), notice.title, notice.body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(notice.body))
                 .setCategory(if (notice.attention) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
             notify(context, idOf(notice.threadId), notification)
@@ -174,6 +183,9 @@ object Notifications {
     fun clear(context: Context) {
         NotificationManagerCompat.from(context).cancelAll()
     }
+
+    fun clear(context: Context, places: List<String>) =
+        places.forEach { NotificationManagerCompat.from(context).cancel(idOf(it)) }
 
     // Whether the system lets `app` run without battery limits, which keeps
     // its connection through the phone's sleep.

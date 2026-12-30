@@ -61,6 +61,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -140,6 +141,11 @@ fun PlutoApp(model: Model) {
             }
         }
         app.pluto.mobile.ui.SaveMadeFile()
+        // A page shared from another app opens the Bot's form, once the Bot is heard.
+        LaunchedEffect(model.revision) { if (model.core.botFormShared()) model.nav.openBotForm() }
+        // What the Bot said over the app, and that was read since.
+        val context = LocalContext.current
+        LaunchedEffect(model.revision) { Notifications.clear(context, model.core.takeReadAlerts()) }
         val shell = remember(model.revision) { model.core.shell() }
         Box(Modifier.fillMaxSize().background(P.canvas)) {
             when (front(shell.net, shell.launch)) {

@@ -28,6 +28,12 @@ sealed interface Page {
     data class Project(val id: String) : Page
     data object ChatProjects : Page
     data class ChatProject(val id: String) : Page
+    /** The Bot: what it asks, said and follows. */
+    data object Bot : Page
+    data object BotJournal : Page
+    /** What the core's form has it follow. */
+    data object BotForm : Page
+    data object BotSettings : Page
     data object Tasks : Page
     /** The task editor: an existing task's id, or a new task. */
     data class TaskEdit(val id: String?) : Page
@@ -88,6 +94,12 @@ sealed interface Sheet {
     /** The plan of a research, or the addresses that wait in it. */
     data class Research(val id: String, val pages: Boolean) : Sheet
     data object NewChatProject : Sheet
+    /** What can be done with what the Bot follows. */
+    data class BotFollow(val id: String) : Sheet
+    // What its form and its settings choose from.
+    data object BotThread : Sheet
+    data object BotEvery : Sheet
+    data object BotModel : Sheet
     data class TaskMenu(val id: String) : Sheet
     /** A task editor field (`project`, `workspace`, `model`). */
     data class TaskField(val field: String) : Sheet
@@ -262,6 +274,22 @@ class Nav(private val model: Model) {
         }
         place(layer)
         pages.add(page)
+    }
+
+    // The Bot's page: the one under what is shown, when it is there.
+    fun openBot() {
+        if (sheet != null) back()
+        when (Page.Bot) {
+            pages.lastOrNull() -> {}
+            pages.getOrNull(pages.size - 2) -> back()
+            else -> openPage(Page.Bot)
+        }
+    }
+
+    // Its form, filled by the core. One that is open already shows what the core has now.
+    fun openBotForm() {
+        if (sheet != null) back()
+        if (pages.lastOrNull() != Page.BotForm) openPage(Page.BotForm)
     }
 
     fun openSheet(next: Sheet) {
