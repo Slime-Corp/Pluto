@@ -85,6 +85,30 @@ fn a_moment_shows_what_is_said_and_plays_only_when_asked() {
 }
 
 #[test]
+fn a_moment_goes_with_its_sound_when_its_chat_is_left() {
+    type Leave = fn(&mut Desk);
+    let ways: [(&str, Leave); 3] = [
+        ("another chat", |desk| desk.app().select_thread(None)),
+        ("the settings", |desk| desk.app().settings_page = Some(0)),
+        ("another server", |desk| desk.app().forget_server()),
+    ];
+    for (way, leave) in ways {
+        let mut desk = cited();
+        let machine = Machine::new("left");
+        desk.app().read_aloud.play_with(&machine);
+        let key = press(&mut desk);
+        // As samples, longer than the test.
+        given(&mut desk, key, &[7; 4_000_000]);
+        answer_traces::press_text(&mut desk, "Listen");
+        until("its sound", || machine.programs().1 > 0);
+        leave(&mut desk);
+        desk.steps(2);
+        until(way, || machine.programs().1 == 0);
+        assert!(!desk.shows("Any question?"), "{way}");
+    }
+}
+
+#[test]
 fn a_moment_covers_no_other_chat_and_says_why_it_cannot_be_shown() {
     let mut desk = cited();
     let key = press(&mut desk);

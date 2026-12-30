@@ -20,7 +20,7 @@ files are read, by which call, what is kept and when it goes. The code is the se
   copies with no sum to do. Seconds alone are understood too.
 - **A cited moment opens a small window** (owner, 2026-12-30): the sentences said around it, the cited ones marked, and "Listen". It says what was
   heard already, and hears nothing by itself. Another player is not opened: the file may be on another computer.
-- **No sound starts without a press** (owner, 2026-12-30), and it stops with the window. The server sends a minute of it at most, never the
+- **No sound starts without a press** (owner, 2026-12-30), and it stops with the window, which goes with its chat. The server sends a minute of it at most, never the
   file: a phone away from home pays for what it plays.
 - **What is said comes from outside**, as the text of a document does: it gives no order, [the guard](memory.md) holds the chat that heard it, and an
   address said aloud is not given.

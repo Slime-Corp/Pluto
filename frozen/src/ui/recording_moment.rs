@@ -6,7 +6,7 @@ use base64::Engine;
 use eframe::egui::{CornerRadius, Rect, Sense, Ui, Vec2};
 use pluto_core::document_links::moments::{Line, Moment};
 
-use crate::app::App;
+use crate::app::{App, Screen};
 use crate::theme::{self, Weight, font};
 use crate::ui::read_aloud::DICTATED;
 use crate::ui::settings_parts::{Go, Heading, Said, dialog_with, paint_text, wrapped};
@@ -19,6 +19,8 @@ const TEXT: f32 = 14.0;
 const PAD: Vec2 = Vec2::new(8.0, 5.0);
 
 pub(super) struct Shown {
+    /// The chat that cites it.
+    thread: String,
     title: String,
     moment: Moment,
     /// Why its sound is not heard.
@@ -26,8 +28,9 @@ pub(super) struct Shown {
 }
 
 impl Shown {
-    pub(super) fn new(title: String, moment: Moment) -> Self {
+    pub(super) fn new(thread: String, title: String, moment: Moment) -> Self {
         Self {
+            thread,
             title,
             moment,
             failure: None,
@@ -36,6 +39,28 @@ impl Shown {
 }
 
 impl App {
+    /// Whether the window of a moment is open: the shortcuts of what lies under it wait.
+    pub(crate) fn recording_moment_open(&self) -> bool {
+        self.document_pages.moment.is_some()
+    }
+
+    /// Every frame: a moment goes, with its sound, once its chat is not what is on the screen.
+    pub(crate) fn watch_recording_moment(&mut self) {
+        let Some(shown) = &self.document_pages.moment else {
+            return;
+        };
+        let is_open = self.screen == Screen::Main
+            && self.settings_page.is_none()
+            && self.page.is_none()
+            && self
+                .current_thread()
+                .is_some_and(|thread| thread.id == shown.thread);
+        if !is_open {
+            self.document_pages.moment = None;
+            self.read_aloud.stop_excerpt();
+        }
+    }
+
     /// The window of the moment, while it is open.
     pub(crate) fn recording_moment_dialog(&mut self, ui: &mut Ui, screen: Rect) {
         let Some(mut shown) = self.document_pages.moment.take() else {
@@ -74,10 +99,10 @@ impl App {
         });
         match said {
             Some(Said::Close) => {
-                self.read_aloud.stop();
+                self.read_aloud.stop_excerpt();
                 return;
             }
-            Some(Said::Go) if plays => self.read_aloud.stop(),
+            Some(Said::Go) if plays => self.read_aloud.stop_excerpt(),
             Some(Said::Go) => shown.failure = self.listen_to(&shown.moment, ui).err(),
             None => {}
         }

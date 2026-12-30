@@ -119,6 +119,11 @@ impl ReadAloud {
         self.excerpt = None;
     }
 
+    /// Only the excerpt: an answer that is read goes on.
+    pub(super) fn stop_excerpt(&mut self) {
+        self.excerpt = None;
+    }
+
     /// Plays an MP3 from its start, instead of what was heard.
     pub(super) fn play_excerpt(&mut self, mp3: &[u8], ctx: &egui::Context) -> Result<(), String> {
         self.stop();

@@ -520,6 +520,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   - it does not say who speaks, and what a video shows is not read;
   - a slow model on a busy computer hears few minutes a call (Whisper, about four), and the agent has to ask again for a long recording;
   - a file sent from a client is 50 MB at most, T3's own limit, but on a direct connection: a long video is put in the project's folder instead;
+  - two Ogg files joined end to end, as a web radio's recorder may leave them, lose words after the join, and nothing says so;
   - only synthetic voices were tried, on the desktop, and the models of the owner's own dictation were not; nothing was measured on the HP.
 - The files of the chats deleted before 2026-12-30 stay in `.pluto/runs/` of the chats' folder: the owner was not told of them, so
   nothing deletes them by itself. So do those of a chat whose folder the server could not delete after its last try.

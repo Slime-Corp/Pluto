@@ -2589,6 +2589,7 @@ impl eframe::App for App {
         self.watch_access();
         self.watch_diagnostics();
         self.watch_voice(ui.ctx());
+        self.watch_recording_moment();
         self.watch_read_aloud(ui.ctx());
         self.watch_workflows();
         self.watch_bot(ui.ctx());
@@ -2603,8 +2604,10 @@ impl eframe::App for App {
         self.watch_move();
         self.watch_recent_threads(ui.ctx());
         // These dialogs take their keys before the rest of the window.
-        let over_window =
-            self.links.dialog_open() || self.handoffs.dialog_open() || self.layout_dialog_open();
+        let over_window = self.links.dialog_open()
+            || self.handoffs.dialog_open()
+            || self.layout_dialog_open()
+            || self.recording_moment_open();
         if self.screen == Screen::Main {
             self.layout_dialog(ui, rect);
             self.links_dialog(ui, rect);

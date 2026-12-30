@@ -148,7 +148,7 @@ impl App {
         self.toasts.close(opening.notice);
         let open = self.current_thread();
         if open.is_some_and(|thread| thread.id == opening.thread) {
-            self.document_pages.moment = Some(Shown::new(opening.title, moment));
+            self.document_pages.moment = Some(Shown::new(opening.thread, opening.title, moment));
         }
     }
 

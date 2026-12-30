@@ -79,9 +79,12 @@ private class ExcerptPlayer(context: Context, private val sound: ByteArray, priv
 
     fun start() {
         stop()
-        // A call, say, that nothing may cover.
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return failed()
         val next = MediaPlayer()
+        // A call, say, that nothing may cover.
+        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            next.release()
+            return failed()
+        }
         player = next
         plays = true
         next.setAudioAttributes(speech)
