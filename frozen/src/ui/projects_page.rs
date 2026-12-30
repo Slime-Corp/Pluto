@@ -358,8 +358,12 @@ impl App {
         let danger = vec![Row {
             id: "remove-project".into(),
             title: "Remove project".into(),
-            description:
-                "Deletes the project entry and its threads. Files on disk are not touched.".into(),
+            description: if self.is_chats(&project) {
+                "Deletes the project and its chats, with the files that were made there."
+            } else {
+                "Deletes the project entry and its threads. Files on disk are not touched."
+            }
+            .into(),
             status: None,
             layers: false,
             reset: false,

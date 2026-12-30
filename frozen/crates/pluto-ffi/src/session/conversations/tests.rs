@@ -287,6 +287,25 @@ fn a_chat_with_files_is_not_deleted_without_a_question() {
     assert_eq!(files_said(&core), (true, false, Some(unknown.into())));
 }
 
+/// No Python ever ran in a thread of code: nothing is asked, nor said, even without a connection.
+#[test]
+fn a_thread_of_code_says_nothing_of_files() {
+    let (core, server) = listed();
+    let code = json!({"kind": "snapshot", "snapshot": {"snapshotSequence": 9,
+        "projects": [{"id": "p", "title": "Code", "workspaceRoot": "/w/code"}],
+        "threads": [chat("a", "Fix", 11)]}});
+    server.says(&core, Event::Data(Route::Shell, code));
+    core.set_setting_flag("confirmThreadDelete".into(), false);
+    server.requests();
+    core.count_made_files("a".into());
+    let mut requests = server.requests();
+    requests.retain(|(_, method, _)| *method == "chats.madeFiles");
+    assert!(requests.is_empty());
+    server.says(&core, Event::Disconnected("gone".into()));
+    core.count_made_files("a".into());
+    assert_eq!(files_said(&core), (false, false, None));
+}
+
 #[test]
 fn files_of_versions_that_are_not_known_yet_are_not_left_out() {
     let (core, server) = unread();

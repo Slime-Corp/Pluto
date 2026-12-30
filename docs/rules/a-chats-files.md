@@ -20,6 +20,6 @@ What a chat's agent may open of the computer it runs on. The code is the server'
   taken for none. A temporary chat goes without a word, as it says that it leaves nothing.
 - **Files stay while a chat that is not deleted goes on from them**, a fork's, and go with the last of them. What a link leads to is never
   touched, and only the server deletes: a client that deleted by itself would know of neither. It waits for the chat's Python to end,
-  which could put a link in the place of a folder that is being emptied.
+  and holds each folder that it empties rather than its name, in whose place a program could still put a link.
 - **It is proved with the real programs**, by `scripts/chat-agents.mjs --files`: another chat's file, one of the owner's, and a link
   to it, each asked for by each agent. A new way for an agent to open a file is tried there first.
