@@ -15,6 +15,12 @@ pub const LONGEST_TITLE: usize = 120;
 pub const LONGEST_SOUGHT: usize = 200;
 /// How many things it follows at most.
 pub const MOST: usize = 100;
+
+/// Why nothing more can be followed, by the one that `says` names.
+pub fn full(says: &str) -> String {
+    format!("{says} follows {MOST} things at most: stop following one of them first.")
+}
+
 /// How often it may look, in minutes, for the form to choose from. The least and the most that the
 /// server takes are the first and the last; only the tests are looked at more than every quarter of
 /// an hour.

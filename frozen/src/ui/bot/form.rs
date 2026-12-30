@@ -5,7 +5,9 @@
 use chrono::Local;
 use eframe::egui::{Id, Key, Modifiers, Rect, Ui};
 use pluto_core::bot::Kind;
-use pluto_core::bot::draft::{Draft, LONGEST_SOUGHT, LONGEST_TITLE, MOST, REPEATS, When, duration};
+use pluto_core::bot::draft::{
+    Draft, LONGEST_SOUGHT, LONGEST_TITLE, MOST, REPEATS, When, duration, full,
+};
 use pluto_core::forge::one_line;
 
 use super::page::FOLLOW;
@@ -54,30 +56,6 @@ impl Form {
     }
 }
 
-/// What the dialog says of a kind.
-fn about(kind: &Kind) -> &'static str {
-    match kind {
-        Kind::Thread => "The Bot tells you when the thread ends, fails or waits for you.",
-        Kind::Page => {
-            "The Bot looks at a page from time to time, and tells you when what you chose happens."
-        }
-        Kind::Price => {
-            "The Bot looks at a price from time to time, and tells you when it changes, or only \
-             once it is under the one you give."
-        }
-        Kind::Release => {
-            "The Bot tells you when a new version of something is out: a repository on GitHub, or \
-             any feed (Atom or RSS)."
-        }
-        Kind::Tests => {
-            "The Bot tells you when the tests of a repository on GitHub start failing, and when \
-             they pass again."
-        }
-        Kind::Reminder => "The Bot reminds you at the hour you choose, on this computer's clock.",
-        Kind::Summary | Kind::Asks | Kind::Idea | Kind::Unknown(_) => "",
-    }
-}
-
 impl App {
     /// Opens the form for something new, or to change what `draft` holds.
     pub(super) fn open_bot_form(&mut self, draft: Option<Draft>) {
@@ -118,8 +96,7 @@ impl App {
         let says = self.bot_says();
         let edit = format!("Edit what {} follows", self.bot_within());
         let count = self.bot.state.as_ref().map_or(0, |state| state.followed());
-        let full =
-            format!("{says} follows {MOST} things at most: stop following one of them first.");
+        let full = full(&says);
         let notice = match () {
             _ if busy => None,
             _ if !listens => Some("Not connected: this can be sent once the connection is back."),
@@ -132,7 +109,7 @@ impl App {
             id: "bot-form",
             page: kind.word(),
             title: if editing { &edit } else { FOLLOW },
-            about: about(&kind),
+            about: kind.about(),
             width: 520.0,
             closes: !busy,
             covered: open.is_some() || form.threads.is_some(),

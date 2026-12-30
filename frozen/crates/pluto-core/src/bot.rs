@@ -1,6 +1,6 @@
 //! The Bot (docs/bot.md, ADR-0126): what the server says it follows, what it said and what it
 //! looked at, and what a client asks of it. `draft` is the form that has it follow something,
-//! `face` its name and its eyes, `teller` chooses what the desktop is told, `wakes` is the model that reads for it, `asks` what
+//! `settings_form` that of its settings, `face` its name and its eyes, `teller` chooses what the desktop is told, `wakes` is the model that reads for it, `asks` what
 //! waits for the owner's yes, and `notebook` what it noted.
 //!
 //! The server sends the whole state again at each change. What it says comes from pages that anyone
@@ -13,6 +13,7 @@ pub mod draft;
 pub mod face;
 pub mod notebook;
 pub mod settings;
+pub mod settings_form;
 pub mod teller;
 pub mod wakes;
 pub mod wrote;
@@ -36,6 +37,14 @@ use wrote::Wrote;
 pub const CAPABILITY: &str = "bot";
 /// The stream of the whole state.
 pub const SUBSCRIBE: &str = "bot.subscribe";
+
+/// What is said of an answer that cannot be read.
+pub const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
+/// Of a request that was on its way when the connection dropped.
+pub const LOST: &str =
+    "The connection dropped before the server answered, which may have done it all the same.";
+/// Of the state that comes no more.
+pub const ENDED: &str = "The server stopped telling what its Bot does.";
 
 /// How much of what the Bot said is drawn, in characters. It writes a line or two.
 const LONGEST: usize = 4000;
@@ -112,6 +121,32 @@ impl Kind {
             Self::Asks => "Asks you",
             Self::Idea => "Its own idea",
             Self::Unknown(word) => unknown(word),
+        }
+    }
+
+    /// What the form says of it.
+    pub fn about(&self) -> &'static str {
+        match self {
+            Self::Thread => "The Bot tells you when the thread ends, fails or waits for you.",
+            Self::Page => {
+                "The Bot looks at a page from time to time, and tells you when what you chose happens."
+            }
+            Self::Price => {
+                "The Bot looks at a price from time to time, and tells you when it changes, or only \
+                 once it is under the one you give."
+            }
+            Self::Release => {
+                "The Bot tells you when a new version of something is out: a repository on GitHub, or \
+                 any feed (Atom or RSS)."
+            }
+            Self::Tests => {
+                "The Bot tells you when the tests of a repository on GitHub start failing, and when \
+                 they pass again."
+            }
+            Self::Reminder => {
+                "The Bot reminds you at the hour you choose, on this computer's clock."
+            }
+            Self::Summary | Self::Asks | Self::Idea | Self::Unknown(_) => "",
         }
     }
 }
@@ -535,6 +570,31 @@ pub enum Call {
     },
     /// The thread where the owner and the Bot talk, made when there is none (`thread_to_open`).
     OpenConversation,
+}
+
+/// Why `call` was not done, as the title of what is said of it, `named` being what it is about,
+/// after a colon; `None` for what is not worth a word. `lost`: the connection dropped before the
+/// answer.
+pub fn failed(call: &Call, state: &State, named: &str, lost: bool) -> Option<String> {
+    let (says, within) = (state.says(), state.within());
+    Some(match call {
+        Call::Follow { .. } => format!("Could not follow{named}"),
+        Call::Edit { .. } | Call::ChangeSettings(_) => "Could not save the change".into(),
+        Call::Unfollow { .. } => format!("Could not stop following{named}"),
+        Call::Look { .. } => format!("Could not look now{named}"),
+        Call::SetPaused(true) => format!("Could not pause {within}"),
+        Call::SetPaused(false) => format!("Could not resume {within}"),
+        // The next connection marks them again.
+        Call::MarkRead(_) | Call::MarkOneRead(_) => return None,
+        Call::Answer { yes: true, .. } if lost => "It may not have been done".into(),
+        Call::Answer { yes: true, .. } => format!("{says} could not do it"),
+        Call::Answer { yes: false, .. } => "Could not refuse it".into(),
+        // Its dialog was closed.
+        Call::Notebook => return None,
+        Call::WriteNotebook { .. } => format!("Could not save {within}'s notebook"),
+        Call::OpenConversation => format!("Could not open the conversation with {within}"),
+        Call::Fewer { .. } => format!("Could not tell {within}"),
+    })
 }
 
 /// The thread that the answer to [`Call::OpenConversation`] names.
