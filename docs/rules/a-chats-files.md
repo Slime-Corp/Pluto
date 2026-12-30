@@ -17,8 +17,7 @@ What a chat's agent may open of the computer it runs on. The code is the server'
 - **A chat that is deleted takes what its Python made with it, and the owner is told first** (owner, 2026-12-30): how many files
   go, in the question before the deletion. Where they turned that question off, files alone bring it back: a conversation can be
   read before it goes, and files are easily forgotten. A count that fails, or that no connection lets ask for, is said so, and never
-  taken for none. A temporary chat
-  goes without a word, as it says that it leaves nothing.
+  taken for none. A temporary chat goes without a word, as it says that it leaves nothing.
 - **Files stay while a chat that is not deleted goes on from them**, a fork's, and go with the last of them. What a link leads to is never
   touched, and only the server deletes: a client that deleted by itself would know of neither. It waits for the chat's Python to end,
   which could put a link in the place of a folder that is being emptied.
