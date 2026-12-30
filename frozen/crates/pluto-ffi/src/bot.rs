@@ -41,7 +41,7 @@ use crate::{Core, Hub};
 
 /// What the keys of its requests start with.
 pub const PREFIX: &str = "bot:";
-const LIVE: &str = "bot:live";
+pub(crate) const LIVE: &str = "bot:live";
 const READERS: &str = "bot:readers";
 const CALL: &str = "bot:call:";
 
@@ -232,6 +232,7 @@ fn take_state(session: &mut Session, hub: &Arc<Hub>, result: &Result<Value, Stri
             bot.heard_since.get_or_insert_with(Instant::now);
             bot.fresh = true;
             bot.failure = None;
+            settings_follow(bot);
         }
         Err(error) if error == UNKNOWN_REQUEST => {
             let bot = &mut session.bot;
@@ -240,6 +241,14 @@ fn take_state(session: &mut Session, hub: &Arc<Hub>, result: &Result<Value, Stri
             bot.failure = Some("This version of the server cannot say.".into());
         }
         Err(error) => ended(session, hub, error),
+    }
+}
+
+/// The form of the settings, when it is open, takes what is set now for what was not touched there.
+fn settings_follow(bot: &mut TheBot) {
+    let known = bot.state.as_ref().and_then(|state| state.settings.as_ref());
+    if let Some((known, form)) = known.zip(bot.settings.as_mut()) {
+        form.follow(known, &mut bot.forms);
     }
 }
 
@@ -297,7 +306,10 @@ fn came(session: &mut Session, number: u64, result: &Result<Value, String>) {
     let settings = session.bot.settings.as_mut();
     if let Some(settings) = settings.filter(|settings| settings.sending == Some(number)) {
         match failure {
-            Some(error) => settings.refused(error),
+            Some(error) => {
+                settings.refused(error);
+                settings_follow(&mut session.bot);
+            }
             None => session.bot.settings = None,
         }
         return;
@@ -375,6 +387,16 @@ pub fn thread_shown(session: &mut Session, id: &str) {
         // An idea about a thread is not in that thread.
         false => notice.thread.as_deref() == Some(id) && notice.kind != Kind::Idea,
     });
+}
+
+/// Whether the last word of the Bot's `about` something (`Notice::about`) was read, here or elsewhere.
+pub fn has_read(session: &Session, about: &str) -> bool {
+    let bot = &session.bot;
+    let notices = bot.state.iter().flat_map(|state| &state.notices);
+    let last = notices
+        .filter(|notice| notice.about() == about)
+        .max_by_key(|notice| notice.seq);
+    last.is_some_and(|notice| notice.read || bot.marked.contains(&notice.id))
 }
 
 /// Whether `thread` is the conversation with the Bot.

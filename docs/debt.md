@@ -334,7 +334,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - The Bot on the phone ([step 7 of BT2](bot.md#its-steps)): without a push application, "Stay connected for notifications" tells
   the threads' alerts and none of the Bot's: that way leaves the app after [the week](mobile.md#checked-by-hand). The thread to
   follow is chosen among those that the phone has loaded. A form that is not sent, or a page shared while the phone had no
-  connection, is lost when Android stops the app. An alert says the news as they were when it left: a later correction of the same
+  connection, is lost when Android stops the app. A page shared while another form is being filled takes its place. An alert says the news as they were when it left: a later correction of the same
   thing replaces it. Tried on an emulator, with the fake model and a push service of the bench's own: never on a phone, nor
   through ntfy or Sunup.
 - A mission's list ([session 1 of BT3](bot-missions.md#bt3-in-sessions)), read on made-up pages alone: a page whose cards

@@ -7,7 +7,8 @@ Concerns: `frozen/crates/pluto-core/src/phone_alerts.rs`, `frozen/crates/pluto-f
 `android/app/src/main/kotlin/app/pluto/mobile/AnswerService.kt`,
 `android/app/src/main/kotlin/app/pluto/mobile/Notifications.kt`, `android/app/src/debug`, `scripts/fake-push-service.mjs`
 
-The server's half, what rings and when, is in `pluto-server`: the section *The phone's alerts* of its `PLUTO.md`.
+The server's half, what rings and when, is in `pluto-server`: the section *The phone's alerts* of its `PLUTO.md`. What the Bot
+tells comes by the same way, with [rules of its own](the-bot-on-the-phone.md#its-alerts).
 
 ## The way of an alert
 
@@ -37,18 +38,6 @@ The server's half, what rings and when, is in `pluto-server`: the section *The p
   once the other is over.
 - **On screen and connected, an alert is not posted**: the app shows it. A request that came and went unseen is told when
   the owner leaves the app.
-
-## The Bot
-
-- **What the Bot tells and asks rings under its name**, by the same way and with the same care: the locked screen says that there
-  are news of it, and nothing of what. It rings once for each thing, and not for what was read before the alert left.
-- **What it asks can be refused from the notification, and agreed to in the app alone.** Its asks are texts and commands that no folded
-  line holds, and a yes there may write in another thread.
-- **A thread that rings by itself does not ring again because the Bot follows it.** The Bot's word of it rings only where the thread
-  would have been silent. Its quiet hours hold what it says, never the thread's own alerts ([why](the-bot.md#when-it-speaks)).
-- **One notification for each thing followed or asked**, beside those of the conversations: a newer alert of the same thing takes its place.
-- **An answer typed under what it wrote is a message of its conversation**: a pause refuses it in the Bot's words, and it goes to
-  the composer, as [any message there](the-bots-conversation.md).
 
 ## Nothing is lost in silence
 

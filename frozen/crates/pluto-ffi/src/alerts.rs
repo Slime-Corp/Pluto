@@ -1099,8 +1099,11 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
         return PushShown::Nothing;
     }
     let is_test = alert.kind == Kind::Test;
-    // On screen and connected, the app shows it already.
-    let on_screen = session.notices.on_screen() && session.net.online();
+    // On screen and connected, the app shows it already; of the Bot's, only once it was read there,
+    // since another page says no more than their number.
+    let in_app = session.notices.on_screen() && session.net.online();
+    let on_screen =
+        in_app && (alert.bot.as_ref()).is_none_or(|bot| crate::bot::has_read(session, &bot.about));
     let is_seen = can_post || (on_screen && !is_test);
     if !is_seen || !session.alerts.had(alert.id, false) {
         return PushShown::Nothing;
@@ -1113,7 +1116,7 @@ fn push_came(app: &mut crate::App, text: &str, can_post: bool) -> PushShown {
     {
         session.alerts.test = Some(Test::Came(alert.id));
     }
-    if on_screen {
+    if in_app {
         look(session, REFRESH);
     }
     let format = time_format(session);
@@ -1139,7 +1142,7 @@ mod tests {
 
     fn config() -> Value {
         json!({"settings": {}, "scratchWorkspaceRoot": "/fixture/chats",
-            "environment": {"environmentId": "here", "capabilities": {CAPABILITY: true}}})
+            "environment": {"environmentId": "here", "capabilities": {CAPABILITY: true, "bot": true}}})
     }
     fn endpoint(core: &Core) {
         core.push_endpoint(
@@ -1348,6 +1351,32 @@ mod tests {
         // Out of the server's reach, the screens do not show what happens there.
         server.hangs_up(&core);
         assert!(posted(&core, push(9, json!({}))).is_some());
+    }
+
+    #[test]
+    fn on_screen_the_bots_news_are_posted_unless_they_were_read_there() {
+        let (core, server) = alerted();
+        core.set_foreground(true);
+        let shows = |id: u64, about: &str| {
+            let bot = json!({"name": "Io", "about": about});
+            let news = json!({"kind": "bot", "threadId": null, "answers": {}, "bot": bot});
+            posted(&core, push(id, news)).is_some()
+        };
+        assert!(shows(5, "follow:f2"), "it came before the Bot's state");
+        let notice = |seq: u64, follow: &str| {
+            json!({"id": seq.to_string(), "seq": seq, "at": "2026-12-28T12:00:00.000Z",
+                "kind": "page", "followId": follow, "title": "A page", "text": "It changed"})
+        };
+        let said = json!({"paused": false, "follows": [], "journal": [], "readThrough": 1,
+            "notices": [notice(1, "f1"), notice(2, "f2")]});
+        server.replies(&core, crate::bot::LIVE, Ok(said));
+        assert!(!shows(6, "follow:f1"), "read on another screen");
+        assert!(shows(7, "follow:f2"));
+        core.bot_seen();
+        assert!(
+            !shows(8, "follow:f2"),
+            "read here, before the server says so"
+        );
     }
 
     #[test]

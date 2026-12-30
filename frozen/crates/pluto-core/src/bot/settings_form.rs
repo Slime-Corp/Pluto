@@ -94,45 +94,78 @@ pub struct SettingsForm {
 
 impl SettingsForm {
     pub fn new(known: &Settings, projects: Option<Vec<(String, String)>>, time_zone: &str) -> Self {
-        let offered = Quiet::OFFERED.map(|hours| Quiet::new(hours, time_zone));
-        let mut offered = Vec::from(offered);
-        let chosen = known.quiet.as_ref().map(|quiet| {
+        let mut form = Self {
+            name: String::new(),
+            colour: None,
+            face_before: None,
+            offered: Vec::from(Quiet::OFFERED.map(|hours| Quiet::new(hours, time_zone))),
+            chosen: None,
+            quiet_before: None,
+            projects,
+            entrusted: Vec::new(),
+            entrusted_before: Vec::new(),
+            readers: Readers::Asked,
+            wakes: false,
+            model: None,
+            limits: Vec::from(LIMITS),
+            limit: limit_of(None),
+            level: level_of(None),
+            wakes_before: None,
+        };
+        form.follow(known);
+        form
+    }
+
+    /// Takes what is set now, perhaps from another client since the form opened, for all that was
+    /// not touched here: to save must not bring back a trust or a model that was taken away.
+    pub fn follow(&mut self, known: &Settings) {
+        self.follow_face(known.face.clone());
+        let place = known.quiet.as_ref().map(|quiet| {
             let same = |one: &Quiet| one.hours() == quiet.hours();
-            offered.iter().position(same).unwrap_or_else(|| {
-                offered.push(quiet.clone());
-                offered.len() - 1
+            self.offered.iter().position(same).unwrap_or_else(|| {
+                self.offered.push(quiet.clone());
+                self.offered.len() - 1
             })
         });
-        let wakes = known.wakes.clone();
-        let limit = wakes.as_ref().map_or(FIRST_LIMIT, |wakes| wakes.limit);
-        let mut limits = Vec::from(LIMITS);
-        if !limits.contains(&limit) {
-            limits.push(limit);
-            limits.sort_unstable();
+        follow(&mut self.chosen, &self.quiet_before, place);
+        self.quiet_before = place;
+        let was = std::mem::replace(&mut self.entrusted_before, known.entrusted.clone());
+        let chosen = std::mem::replace(&mut self.entrusted, known.entrusted.clone());
+        self.entrusted
+            .retain(|id| !was.contains(id) || chosen.contains(id));
+        let added = chosen.into_iter().filter(|id| !was.contains(id));
+        for id in added {
+            if !self.entrusted.contains(&id) {
+                self.entrusted.push(id);
+            }
         }
-        let face = known.face.clone();
-        Self {
-            name: (face.as_ref())
-                .and_then(|face| face.name.clone())
-                .unwrap_or_default(),
-            colour: face.as_ref().map(|face| face.colour.clone()),
-            face_before: face,
-            offered,
-            chosen,
-            quiet_before: chosen,
-            projects,
-            entrusted: known.entrusted.clone(),
-            entrusted_before: known.entrusted.clone(),
-            readers: Readers::Asked,
-            wakes: wakes.is_some(),
-            model: wakes.clone().map(|wakes| (wakes.instance, wakes.model)),
-            limits,
-            limit,
-            level: match &wakes {
-                Some(wakes) => wakes.level.clone(),
-                None => Some(Level::ALL[0].clone()),
-            },
-            wakes_before: wakes,
+        self.follow_wakes(known.wakes.clone());
+    }
+
+    fn follow_face(&mut self, known: Option<Face>) {
+        let name = |face: &Option<Face>| {
+            let name = face.as_ref().and_then(|face| face.name.clone());
+            name.unwrap_or_default()
+        };
+        let colour = |face: &Option<Face>| face.as_ref().map(|face| face.colour.clone());
+        let before = std::mem::replace(&mut self.face_before, known);
+        let now = &self.face_before;
+        follow(&mut self.name, &name(&before), name(now));
+        follow(&mut self.colour, &colour(&before), colour(now));
+    }
+
+    fn follow_wakes(&mut self, known: Option<Wakes>) {
+        let before = std::mem::replace(&mut self.wakes_before, known);
+        let (was, is) = (before.as_ref(), self.wakes_before.as_ref());
+        follow(&mut self.wakes, &was.is_some(), is.is_some());
+        follow(&mut self.model, &model_of(was), model_of(is));
+        follow(&mut self.limit, &limit_of(was), limit_of(is));
+        follow(&mut self.level, &level_of(was), level_of(is));
+        for limit in [self.limit, limit_of(is)] {
+            if !self.limits.contains(&limit) {
+                self.limits.push(limit);
+                self.limits.sort_unstable();
+            }
         }
     }
 
@@ -278,6 +311,30 @@ impl SettingsForm {
     }
 }
 
+/// `chosen` becomes `now`, unless it was made another than `before`.
+fn follow<T: PartialEq>(chosen: &mut T, before: &T, now: T) {
+    if chosen == before {
+        *chosen = now;
+    }
+}
+
+fn model_of(wakes: Option<&Wakes>) -> Option<(String, String)> {
+    wakes.map(|wakes| (wakes.instance.clone(), wakes.model.clone()))
+}
+
+/// The limit of `wakes`, or the one offered with a first model.
+fn limit_of(wakes: Option<&Wakes>) -> u64 {
+    wakes.map_or(FIRST_LIMIT, |wakes| wakes.limit)
+}
+
+/// When the model of `wakes` writes first, or what is offered with a first one.
+fn level_of(wakes: Option<&Wakes>) -> Option<Level> {
+    match wakes {
+        Some(wakes) => wakes.level.clone(),
+        None => Some(Level::ALL[0].clone()),
+    }
+}
+
 /// `name` on a line that a button has room for.
 fn short(name: &str) -> String {
     let mut name = one_line(name);
@@ -324,4 +381,67 @@ pub fn named_projects<'a>(code: impl Iterator<Item = &'a Project>) -> Vec<(Strin
         .collect();
     named.sort_by_key(|(_, name)| name.to_lowercase());
     named
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wakes(model: &str, limit: u64) -> Option<Wakes> {
+        Some(Wakes {
+            instance: "claude".into(),
+            model: model.into(),
+            limit,
+            level: Some(Level::ALL[1].clone()),
+        })
+    }
+
+    fn set(entrusted: &[&str], wakes: Option<Wakes>) -> Settings {
+        Settings {
+            entrusted: entrusted.iter().map(|&id| id.to_owned()).collect(),
+            wakes,
+            face: Some(Face::default()),
+            quiet: None,
+        }
+    }
+
+    #[test]
+    fn what_was_taken_away_elsewhere_is_not_given_back() {
+        let mut form =
+            SettingsForm::new(&set(&["a", "b"], wakes("opus", 20)), None, "Europe/Paris");
+        form.entrust("b");
+        form.entrust("c");
+        form.limit = LIMITS[0];
+        // Meanwhile the owner no longer trusts it with "a", trusts it with "d", and takes the model back.
+        form.follow(&set(&["b", "d"], None));
+        assert_eq!(form.entrusted, ["d", "c"]);
+        assert!(!form.wakes);
+        let change = form.change().unwrap();
+        assert_eq!(
+            change.entrusted.as_deref(),
+            Some(&["d".to_owned(), "c".to_owned()][..])
+        );
+        assert_eq!(change.wakes, None);
+    }
+
+    #[test]
+    fn what_was_touched_stays_and_the_rest_follows() {
+        let mut form = SettingsForm::new(&set(&[], wakes("opus", 20)), None, "Europe/Paris");
+        form.limit = LIMITS[0];
+        form.name = "Nova".into();
+        let mut now = set(&[], wakes("sonnet", 7));
+        now.quiet = Some(Quiet::new(("01:00", "02:00"), "Europe/Paris"));
+        now.face.as_mut().unwrap().colour = Colour::ALL[2].clone();
+        form.follow(&now);
+        let change = form.change().unwrap();
+        assert_eq!(change.wakes, Some(wakes("sonnet", LIMITS[0])));
+        assert_eq!((&change.quiet, &change.entrusted), (&None, &None));
+        let face = change.face.unwrap();
+        assert_eq!((face.name, face.colour), (Some(Some("Nova".into())), None));
+        assert!(form.limits.contains(&7) && form.limits.is_sorted());
+        // Said again as it is, nothing moves.
+        let chosen = form.chosen;
+        form.follow(&now);
+        assert_eq!((form.chosen, form.name.as_str()), (chosen, "Nova"));
+    }
 }

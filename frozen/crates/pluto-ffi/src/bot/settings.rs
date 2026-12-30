@@ -5,6 +5,7 @@
 
 use pluto_core::bot::Call;
 use pluto_core::bot::face::{self, Colour};
+use pluto_core::bot::settings;
 use pluto_core::bot::settings_form::{
     AT_NIGHT, FIRST, First, NEVER, NO_MODEL, NO_PROJECT, ONLY_READS, Readers, SENT, SettingsForm,
     TRUST, named_projects,
@@ -30,6 +31,20 @@ pub(super) struct Settings {
 }
 
 impl Settings {
+    /// The server says what is set now; `forms` counts the forms that were opened.
+    pub(super) fn follow(&mut self, known: &settings::Settings, forms: &mut u64) {
+        if self.sending.is_some() {
+            return;
+        }
+        let name = self.form.name.clone();
+        self.form.follow(known);
+        // The line where it is typed begins again with it.
+        if self.form.name != name {
+            *forms += 1;
+            self.serial = *forms;
+        }
+    }
+
     /// The server did not take it: it is there to be sent again.
     pub(super) fn refused(&mut self, error: &str) {
         self.sending = None;

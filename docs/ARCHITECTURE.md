@@ -311,7 +311,7 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   and never sent twice by itself.
 - **The conversation with the Bot is a thread like another** in a project that the server makes (`bot.openConversation`), and that
   both clients leave out of their lists by its folder (`pluto-core`'s `spaces.rs`). Its page alone opens it, and on the
-  phone its alerts ([the rules](rules/the-bots-conversation.md)).
+  phone its alerts and what waits there for the owner ([the rules](rules/the-bots-conversation.md)).
 - **On the phone, the Bot is `pluto-ffi`'s `bot.rs`** ([the rules](rules/the-bot-on-the-phone.md)): it follows the same state while
   the phone is connected. Its alerts do not come from it but from the server's pushes, as those of the threads
   (`phoneAlerts/phoneBot.ts` there). `ShareActivity` hands a page that another application shares to the core, which opens

@@ -7,7 +7,7 @@
 use eframe::egui::{Id, Rect, Ui};
 use pluto_core::bot::Call;
 use pluto_core::bot::face;
-use pluto_core::bot::settings::Quiet;
+use pluto_core::bot::settings::{self, Quiet};
 use pluto_core::bot::settings_form::{
     AT_NIGHT, FIRST, First, NEVER, NO_MODEL, NO_PROJECT, ONLY_READS, Readers, SENT, SettingsForm,
     TRUST, named_projects,
@@ -57,6 +57,13 @@ impl Settings {
 
     pub(super) fn waits_for(&self, number: u64) -> bool {
         self.sending == Some(number)
+    }
+
+    /// The server says what is set now: what was not touched here takes it.
+    pub(super) fn follow(&mut self, known: &settings::Settings) {
+        if self.sending.is_none() {
+            self.form.follow(known);
+        }
     }
 
     /// The server did not take it: it is there to be sent again.

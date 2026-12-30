@@ -208,6 +208,15 @@ impl Bot {
         self.calls.values().any(|sent| wanted(&sent.call))
     }
 
+    /// The dialog of the settings takes what is set now for what was not touched there.
+    fn settings_follow(&mut self) {
+        let known = self.state.as_ref();
+        let known = known.and_then(|state| state.settings.as_ref());
+        if let Some((known, dialog)) = known.zip(self.settings.as_mut()) {
+            dialog.follow(known);
+        }
+    }
+
     fn take_state(&mut self, result: &Result<Value, String>) {
         match result.as_ref().map(State::read).map_err(String::as_str) {
             Ok(Some(state)) => {
@@ -219,6 +228,7 @@ impl Bot {
                 self.state = Some(Arc::new(state));
                 self.fresh = true;
                 self.failure = None;
+                self.settings_follow();
             }
             // What was known before stays, with the reason over it. The stream ends with nothing.
             Ok(None) if matches!(result, Ok(Value::Null)) => self.ended(Stream::Ended, ENDED),
@@ -419,7 +429,10 @@ impl App {
                         self.bot.smiles_for = Some(face::A_MOMENT);
                     }
                 }
-                Some(error) => settings.refused(error),
+                Some(error) => {
+                    settings.refused(error);
+                    self.bot.settings_follow();
+                }
             }
             return;
         }

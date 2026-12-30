@@ -255,6 +255,17 @@ pub struct Notice {
     pub message: Option<String>,
 }
 
+impl Notice {
+    /// What it is about, as the server's alerts name it (`phone_alerts::FromBot::about`).
+    pub fn about(&self) -> String {
+        match (&self.ask, &self.follow) {
+            (Some(ask), _) => format!("ask:{ask}"),
+            (None, Some(follow)) => format!("follow:{follow}"),
+            (None, None) => format!("notice:{}", self.id),
+        }
+    }
+}
+
 /// A line of the journal.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Entry {

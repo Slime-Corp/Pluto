@@ -267,3 +267,28 @@ fn settings_refused_stay_to_be_sent_again() {
     core.bot_settings_save();
     assert_eq!((server.requests(), core.bot_settings()), (Vec::new(), None));
 }
+
+#[test]
+fn settings_do_not_give_back_what_was_taken_away_elsewhere() {
+    let mut state = told();
+    state["settings"]["entrusted"] = json!(["gone", "p"]);
+    let (core, server) = hearing(state.clone());
+    core.bot_settings_open(ZONE.into());
+    let serial = core.bot_settings().unwrap().serial;
+    core.bot_settings_set(BotSetting::Quiet, "1".into());
+    core.bot_settings_set(BotSetting::Project, "p".into());
+    state["settings"]["entrusted"] = json!(["p"]);
+    says(&core, &server, state.clone());
+    assert_eq!(core.bot_settings().unwrap().serial, serial);
+    // Its new name is typed over by nobody: the line shows it.
+    state["settings"]["face"]["name"] = json!("Sun");
+    says(&core, &server, state);
+    let settings = core.bot_settings().unwrap();
+    assert_eq!(settings.looks.unwrap().name, "Sun");
+    assert_ne!(settings.serial, serial);
+    server.requests();
+    core.bot_settings_save();
+    let (_, payload) = asked(&server, "bot.changeSettings");
+    assert_eq!(payload["entrusted"], json!([]));
+    assert_eq!(payload.get("face"), None);
+}
