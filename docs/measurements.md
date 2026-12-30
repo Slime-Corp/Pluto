@@ -619,13 +619,13 @@ reads one thread, then writes a message.
 | From a pause to its end, its thread removed | 146 ms | 217 ms | 248 ms |
 
 A mission's list ([session 1 of BT3](bot-missions.md#bt3-in-sessions)), on 2026-12-30, on the owner's desktop with other work beside:
-the longest that a page of 2 MB holds the server without a break, of 44 kinds made to be slow, by
+the longest that a page of 2 MB holds the server without a break, of 62 kinds made to be slow, by
 `hostilePages.pluto.test.ts` with its limit at 0, in the thread's own time.
 
 | What | Figure |
 |---|---:|
-| Items never closed, the slowest | 308 ms |
-| The sixth slowest | 240 ms |
+| What is not a tag ("<" alone), the slowest | 273 ms |
+| The sixth slowest | 175 ms |
 
 How, for the first table: the first three by the trial, from the server's times and a stand-in for `notify-send`; the
 frames of five minutes by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for

@@ -17,14 +17,17 @@ made-up page for each shape of list. Nothing calls it before [BT3's fourth sessi
   a less safe protocol, by a link or a redirect, is refused before it is asked. `www.` is another host too. Refused by
   the owner: the list alone, which omits the charges on 87 % of the French cards measured.
 - **It goes on to the next page while the last one held something new**, five pages and 300 items at most, and says when
-  there is more. A look that was cut starts the next time at the page it missed, then sees the first: the pages between
-  may hold nothing new by then.
+  there is more. The look after one that was cut reads all the pages. Refused: to start again at the page missed, since
+  what the pages hold has moved from one to another by then.
 - **A site that refuses a plain reader is said to refuse it.** Nothing is done to pass for a person.
 - **The server tells the items apart, without a model**: by the list that the page publishes for machines, whose cards
   give the words when it shows them, else by what repeats in it. Refused: a model that cuts the page, at a call a look.
-- **What a page shows under "no result" is from elsewhere**: it has no item, and what it says is kept to be shown.
-- **A page that is no longer that list could not be looked at**: no item where there were some, another path, another
-  shape. Its items did not leave.
+- **What a page shows under "no result" is from elsewhere**: it has no item, and what it says is kept to be shown. "Cart:
+  0 items" in a header, or the words of a closed box, are not the list's.
+- **The page of an item is where its name leads**, never its maker's page, nor an address that does something, such as
+  "add to favourites", which would be asked.
+- **A page that is no longer that list could not be looked at**: no item where there were some, another path, a
+  parameter lost, another shape. Its items did not leave.
 - **An item is gone when its own page says so**: an answer of 404 or 410, a title or a heading, not a word in its text.
 - **Two lines of a card are never joined without a mark**: "Paris 3" beside "780 €" would read as one amount.
 - **A page is read in steps**, none of which holds the server for more than the 377 ms [measured for a
@@ -34,9 +37,10 @@ made-up page for each shape of list. Nothing calls it before [BT3's fourth sessi
 
 - **The same address is the same item**, without its fragment nor what follows it to track, as long as the rest still
   tells the items apart. What changes at each look in an address that otherwise stays is dropped too: LinkedIn's end
-  so. It takes three items whose words stayed: fewer may be items put there again.
+  so. It takes three items whose words stayed, and nearly all of them: the others may be items put there again.
 - **An item shown twice is one**: the same address with the same text, on one page or two.
-- **An address that different items share names none of them**; they are known by their text.
+- **An address that different items share names none of them**; they are known by their text, less how long ago they
+  were put there.
 - **The same text at another address "looks like" the other**, and both show.
 - **A site whose addresses keep nothing from one look to the next cannot be followed.** Refused: to know its items by
   their text, since dates move and would bring them all back as new.
