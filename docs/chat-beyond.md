@@ -55,13 +55,12 @@ own: that would have lost the chats already begun. *Sign in with ChatGPT* had no
 
 1. **PDFs read whole, scans included** (done): one tool for the chats' three agents, OCR of the pages that have no text, one heavy job at a
    time on the server ([rules](rules/a-chats-files.md), [figures](measurements.md#a-chats-pdfs)). What it keeps of a page read from its picture has the
-   place of each line, for the crops of the second session. That of a text layer (`pdftotext -bbox-layout`) is left to it too, which alone
-   needs it.
+   place of each line, by which the second session marks a passage.
 2. **Search in a chat's and a project's documents** (done, 2026-12-30): [what holds](rules/a-chats-files.md). It differs from what
    follows in four ways: the server draws the whole page with its passage marked, where a crop would lose what is around it; the
    words are stemmed by Snowball's own rules, copied into the server (owner), before they are written; nothing is indexed ahead; and
    each document has a database of its own, which leaves with it.
-3. **Sound and video as text with its times.** T3 already has a recogniser of speech on this computer, for dictation, with its models
+3. **Sound and video as text with its times** (taken, 2026-12-30). T3 already has a recogniser of speech on this computer, for dictation, with its models
    and their download (`apps/server/src/speech`): this session starts from it, and adds no other program unless it falls short.
 
 - **Delivers.**
