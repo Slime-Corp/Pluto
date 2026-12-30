@@ -24,7 +24,8 @@ fn listed() -> (std::sync::Arc<Core>, Server) {
 /// The same before the server said which chats are versions of one another.
 fn unread() -> (std::sync::Arc<Core>, Server) {
     let core = core();
-    let config = json!({"settings": {}, "scratchWorkspaceRoot": "/x/scratch"});
+    let config = json!({"settings": {}, "scratchWorkspaceRoot": "/x/scratch",
+        "environment": {"capabilities": {"chatsMadeFiles": true}}});
     let server = online_with(&core, config);
     let mut fork = chat("b", "Tea", 11);
     fork["forkedFrom"] = json!({"type": "run", "threadId": "a", "runId": "a-1"});
@@ -240,4 +241,54 @@ fn a_chat_is_not_deleted_before_its_versions_are_known() {
     links_read(&core, &server);
     core.delete_thread("a".into());
     assert_eq!(sent(&server), told("thread.delete", &["c", "a", "b"]));
+}
+
+/// What Delete says of the files, and whether it asks first with the question turned off.
+fn files_said(core: &Core) -> (bool, bool, Option<String>) {
+    let menu = core.thread_menu("a".into()).unwrap();
+    (menu.confirm_delete, menu.counts_files, menu.files_warning)
+}
+
+#[test]
+fn a_chat_with_files_is_not_deleted_without_a_question() {
+    let (core, server) = listed();
+    core.set_setting_flag("confirmThreadDelete".into(), false);
+    server.requests();
+    assert_eq!(files_said(&core), (false, false, None));
+    let count = |core: &Core, server: &Server| {
+        core.count_made_files("a".into());
+        let mut requests = server.requests();
+        requests.retain(|(_, method, _)| *method == "chats.madeFiles");
+        let (key, _, payload) = requests.pop().expect("they are counted");
+        let mut threads: Vec<_> = payload["threadIds"].as_array().unwrap().clone();
+        threads.sort_by_key(Value::to_string);
+        assert_eq!(threads, ["a", "b", "c"], "with all its versions");
+        key
+    };
+    let key = count(&core, &server);
+    assert_eq!(files_said(&core), (true, true, None));
+    let told = |count: u64| Ok(json!({"count": count, "isMore": false}));
+    server.replies(&core, &key, told(2));
+    let warning = "The 2 files that were made there are deleted too.";
+    assert_eq!(files_said(&core), (true, false, Some(warning.into())));
+    // Another chat's menu says nothing of them.
+    assert_eq!(core.thread_menu("d".into()).unwrap().files_warning, None);
+
+    let key = count(&core, &server);
+    server.replies(&core, &key, told(0));
+    assert_eq!(files_said(&core), (false, false, None));
+    count(&core, &server);
+    server.says(&core, Event::Disconnected("gone".into()));
+    let unknown = "The files that were made there, if any, are deleted too.";
+    assert_eq!(files_said(&core), (true, false, Some(unknown.into())));
+}
+
+#[test]
+fn files_of_versions_that_are_not_known_yet_are_not_left_out() {
+    let (core, server) = unread();
+    core.count_made_files("a".into());
+    let mut requests = server.requests();
+    requests.retain(|(_, method, _)| *method == "chats.madeFiles");
+    assert!(requests.is_empty());
+    assert!(files_said(&core).2.is_some());
 }

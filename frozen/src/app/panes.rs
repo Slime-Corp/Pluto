@@ -856,6 +856,7 @@ impl App {
             read_aloud: _,
             unsaved_settings: _,
             organize: _,
+            deleted_chat_files: _,
             deleted_threads: _,
             projects: _,
             folders: _,

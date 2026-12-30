@@ -89,6 +89,7 @@ fun ThreadMenuSheet(id: String) {
     val nav = model.nav
     val clipboard = LocalClipboardManager.current
     val view = remember(model.revision, id) { core.threadMenu(id) }
+    LaunchedEffect(id) { core.countMadeFiles(id) }
     var done by remember { mutableStateOf("") }
     val outcome = rememberOutcome {
         if (done == "Deleted") core.leaveDeleted(id)
@@ -418,7 +419,10 @@ fun DeleteThreadSheet(id: String) {
         core.toast("Deleted")
     }
     val hasVersions = remember(id) { core.threadMenu(id)?.versions.orEmpty().isNotEmpty() }
+    LaunchedEffect(id) { core.countMadeFiles(id) }
+    val files = remember(model.revision, id) { core.threadMenu(id) }
     SheetConfirm("This deletes the thread and its chat history${if (hasVersions) ", with all its versions" else ""}.")
+    files?.filesWarning?.let { SheetConfirm(it) }
     outcome.error?.let { SheetError(it) }
     SheetActions {
         Btn("Cancel", Modifier.weight(1f)) { nav.back() }
@@ -426,7 +430,7 @@ fun DeleteThreadSheet(id: String) {
             if (outcome.busy) "Deleting…" else "Delete",
             Modifier.weight(1f),
             tone = Tone.Danger,
-            enabled = !outcome.busy,
+            enabled = !outcome.busy && files?.countsFiles != true,
         ) {
             outcome.error = null
             outcome.once { core.deleteThread(id) }

@@ -24,6 +24,7 @@ pub mod clone_address;
 pub mod command_output;
 pub mod commands;
 pub mod context;
+pub mod deleted_chat_files;
 pub mod diagnostics;
 pub mod diff;
 pub mod durable;
