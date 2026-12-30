@@ -1,5 +1,5 @@
 //! Local plugins on the server (`docs/rules/local-plugins.md`): host programs driven beside
-//! Pluto's built-in tools (Blender, OnlyOffice). Built-in modules only, probed on demand, never polled.
+//! Pluto's built-in tools (Blender, OnlyOffice, Typst). Built-in modules only, probed on demand, never polled.
 
 use serde_json::{Value, json};
 
@@ -17,6 +17,8 @@ pub const CLOSE_LIVE: &str = "localPlugins.closeLive";
 pub const BLENDER: &str = "blender";
 /// The plugin that draws the pages of Office files, whose only setting is its path.
 pub const ONLYOFFICE: &str = "onlyoffice";
+/// The plugin that sets documents and reports as PDFs: a path, and what a document starts with.
+pub const TYPST: &str = "typst";
 
 /// Whether the design that `profile` (`.pluto/design.json`) describes is made with Blender: only
 /// such a one opens in it.
@@ -342,7 +344,7 @@ impl State {
 
     /// The plugins that this client has no page for: a later server's.
     pub fn others(&self) -> impl Iterator<Item = &Plugin> {
-        let has_page = |p: &&Plugin| p.id == BLENDER || p.id == ONLYOFFICE;
+        let has_page = |p: &&Plugin| [BLENDER, ONLYOFFICE, TYPST].contains(&&*p.id);
         self.plugins.iter().filter(move |p| !has_page(p))
     }
 

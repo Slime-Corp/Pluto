@@ -47,6 +47,7 @@ impl App {
         let known = Known {
             memory: self.remembered.state(),
             researches: self.researches.of(&thread.id),
+            usages: self.chat_mode.usage.of(&thread.id),
         };
         let revision = self.rows_revision();
         let kept = &self.answer_traces;

@@ -24,6 +24,7 @@
 use std::collections::{HashMap, HashSet};
 
 use eframe::egui::{self, CornerRadius, Pos2, Rect, Sense, Ui, Vec2};
+use pluto_core::chat_usage::Followed;
 use pluto_core::spaces;
 use serde_json::{Value, json};
 
@@ -31,7 +32,8 @@ use crate::app::App;
 use crate::model::{ModelSelection, Project, Thread};
 use crate::theme::{self, Weight, font};
 use crate::ui::bot::face::SMALL;
-use crate::ui::chat_tools::{ChatInUse, KEEP_READY};
+use crate::ui::chat_setup::Begin;
+use crate::ui::chat_tools::{ChatInUse, KEEP_READY, SearchSettings};
 use crate::ui::cite::passage;
 use crate::ui::thread_search::{Match, Seeker, named};
 use crate::ui::widgets;
@@ -113,6 +115,23 @@ pub(crate) struct ChatMode {
     pub(crate) image_return: HashMap<String, (String, ModelSelection)>,
     /// What the server was last told of the chat on screen (`chat_tools`).
     pub(crate) in_use: Option<ChatInUse>,
+    /// What the web search's settings say (`chat_tools`).
+    pub(crate) search: SearchSettings,
+    /// What the answers in sight used (`chat_tools`).
+    pub(crate) usage: Followed,
+    /// The words that the new chat waits for (`chat_setup`).
+    pub(crate) begin: Option<Begin>,
+    /// Personalization was opened before the chats' space was there to read (`memory_settings`).
+    pub(crate) awaits_memory: bool,
+}
+
+impl ChatMode {
+    /// Another server: what the last one told of its chats is not of this one.
+    pub(crate) fn forget_server(&mut self) {
+        self.search = SearchSettings::default();
+        self.usage = Followed::default();
+        self.begin = None;
+    }
 }
 
 /// An excerpt starting shortly before the words of `query`, so the narrow
@@ -504,6 +523,10 @@ impl App {
                 self.chat_mode.spaces[space.index()].pending_draft = false;
                 self.start_draft(Some(project.id));
             }
+        }
+        self.settle_begun_chat();
+        if self.chat_mode.awaits_memory && self.chats_project().is_some() {
+            self.request_memory();
         }
         if !self.connected() {
             return;

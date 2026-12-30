@@ -141,8 +141,8 @@ function send(){
  if(cut()&&(route.reply||['new','make','piece'].includes(route.page)))return toast('Kept here. Send it when your computer answers.',3000)
  const plan=isCode()&&added[old]?.modes.includes('plan'),models0=asked()
  drafts[old]=''
- // Files go with the message, and so do Research and Plan first. Web search stays on.
- if(added[old])added[old]={files:[],modes:added[old].modes.filter(m=>m==='web')}
+ // Files go with the message, and so do Deep research and Plan first.
+ delete added[old]
  if(route.reply){
   const w=waits.find(r=>r.id===route.reply)
   // Answered meanwhile, from its notification or on the computer: what was written is not sent for it.

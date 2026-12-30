@@ -45,6 +45,8 @@ sealed interface Page {
     data object Memory : Page
     /** The alerts that reach the phone, and those that did not. */
     data object Alerts : Page
+    /** Whether an agent can answer, and what chats may use, show and ask. */
+    data object ChatSetup : Page
     /** Read-only view of host local plugins (Settings -> Plugins). */
     data object Plugins : Page
     data object Licenses : Page
@@ -73,6 +75,9 @@ sealed interface Sheet {
     data object Branch : Sheet
     /** A Settings choice by key. */
     data class Setting(val key: String) : Sheet
+    /** The key of what searches the web for chats, and the searches a month that it covers. */
+    data object SearchKey : Sheet
+    data object MonthlySearches : Sheet
     /** A project's New threads default (`model`, `access`, `workspace`). */
     data class ProjectSetting(val project: String, val field: String) : Sheet
     data class RemoveProject(val project: String) : Sheet

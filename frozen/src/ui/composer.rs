@@ -1053,7 +1053,7 @@ impl App {
             }
         };
         // A chat has no runtime or interaction mode to pick; it has the
-        // Research toggle instead (Pluto, `chat_research`).
+        // Deep research toggle instead (Pluto, `chat_research`).
         let chat = self.chat_context(draft);
         // The Bot has its own tools, which are not those.
         let bot = self.bot_context();
@@ -1067,7 +1067,11 @@ impl App {
         } else {
             if research {
                 kinds.push(Block::Research);
-                let label = widgets::text_width(ui, "Research", label_font.clone());
+                let label = widgets::text_width(
+                    ui,
+                    pluto_core::chat_requests::RESEARCH_LABEL,
+                    label_font.clone(),
+                );
                 blocks.push((7.0 + toggle_width(label), 7.0 + ICON_TOGGLE));
             }
             if !bot {
@@ -1974,7 +1978,10 @@ impl App {
                     }
                 }
                 Block::Research => {
-                    entries.push(ticked("Research", self.chat_mode.research));
+                    entries.push(ticked(
+                        pluto_core::chat_requests::RESEARCH_LABEL,
+                        self.chat_mode.research,
+                    ));
                     picks.push(Some(Pick::Research));
                 }
                 Block::Image => {

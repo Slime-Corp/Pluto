@@ -31,32 +31,17 @@ foundation) come before uwui, on desktop and Android together where plain screen
 in Pluto-owned packages, standalone local MCP servers and separate Pluto SQLite files so monthly T3 Code updates stay
 thin ([following T3 Code](rules/following-t3-code.md)).
 
-### CH6 — Clean-up, guided setup, honest usage and search clarity (1 to 2 sessions, both clients)
+### CH6 — Clean-up, guided setup, honest usage and search clarity (done)
 
-- **Delivers.**
-  - **Re-baselined delay budget**: the [roadmap](ROADMAP.md#quality-bar)'s 10 ms budget measures **Pluto's client
-    delay** (input to socket and socket to first pixel); T3's server and provider harnesses stay measured without a
-    budget, and no custom direct-HTTP chat driver is added (propose OpenAI *Sign in with ChatGPT* upstream to T3
-    rather than forking a driver or impersonating T3).
-  - **CH2 leaks and terms audit first**: fix the Codex keyring `AGENTS.md` leak, price and settle OpenCode chat
-    plugin isolation on the 4 GB HP laptop, verify Anthropic Agent SDK compliance for T3's `claude` invocation, and
-    remove or strictly gate the ToS-violating credential probes (`claudeResetCredits.ts`, `antigravityUsageLimits.ts`,
-    [debt](debt.md#the-server)).
-  - **Search behaviour**: web search is always on by default (remove the `+` menu toggle from the uwui mockups
-    `docs/design/desktop/parts/capsule.js` and `docs/design/mobile/parts/plus.js`); no switch
-    turns it off for a chat (owner, 2026-12-29); rename `Research` to **`Deep research`** across both
-    clients and mockups; make the non-native search backend pluggable beyond `chatTools.braveApiKey` with a local
-    monthly query counter and warning before overage.
-  - **Guided setup and honest usage**: a first-run / health check showing installed CLIs, sign-in state, keys and a
-    testable check; two settings (owner, 2026-12-29): per-turn token/cost display, **off by default**, saying
-    *unknown* when the provider hides it, and confirmation before heavy actions such as Deep Research, **on by
-    default**; small reusable prompt templates (including a guided-learning preset); per-thread isolated chat workspaces (`chats/<thread-id>/`)
-    so `code_run` cannot read another chat's files.
-- **T3 footprint & kill condition.** Uses T3's existing provider settings and events; drops any piece T3 ships itself.
-- **Done when.** `scripts/chat-agents.mjs` passes under 5,000 tokens with zero `AGENTS.md` leak; client-side delay is
-  measured ≤ 10 ms; a clean-profile setup run completes without shell edits.
+What holds is in the rules: [what a chat's agent is given](rules/a-chats-agent.md) (the search engines), [a chat's files](rules/a-chats-files.md),
+[what shows under an answer](rules/under-a-chats-answer.md) (what it used), [a research](rules/research.md) (its question before
+it starts) and [the chat beyond CH5](rules/chat-beyond.md) (the delay, the setup, the ways to begin). What falls short is in the
+[debt](debt.md#the-server). Each chat's files stayed in `.pluto/runs/<thread>` rather than move to a folder that would be the agent's
+own: that would have lost the chats already begun. *Sign in with ChatGPT* had not to be proposed to T3, whose own Codex offers it.
 
 ### Typst local plugin (1 session, LB6 foundation)
+
+**Built on 2026-12-30**, as the Library's [LB9](library.md#lb9--pdfs-set-by-the-computers-typst).
 
 - **Delivers.** Host `typst` detected on demand (never bundled in `pluto-server`), executed inside
   `bwrap --unshare-all` with no network, `--root <run-dir>` and no `@preview` auto-download, so Deep Research (CH5)

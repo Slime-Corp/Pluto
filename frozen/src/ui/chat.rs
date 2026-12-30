@@ -211,6 +211,13 @@ impl App {
                 true,
                 &crate::ui::composer::Mode::Normal,
             );
+            // Pluto: how to begin a chat.
+            if self.chat_context(true)
+                && let Some(composer) = self.composer_rect
+            {
+                let under = Pos2::new(column_left, composer.bottom() + 16.0);
+                self.chat_beginnings(ui, under, column);
+            }
         } else if !self.waiting_launch(ui, body) && !self.chat_mode() {
             self.empty_state(ui, body);
         }

@@ -314,6 +314,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ends in the instant when a pause is saved counts, and the journal does not say it. The clock of the computer put ahead
   by a day then back lets the limit be passed once, and a wake dated ahead counts until the server starts again. No
   reading was made by a real model: only by the fake one.
+- OpenCode reads a page or a log for the Bot with the owner's OpenCode plugins running: what one adds goes to the model with the
+  text. A chat keeps them out by the settings of its folder; the reading, which runs in the server's own, does not yet.
+  `scripts/chat-agents.mjs opencode --bot` shows it.
 - The conversation with the Bot ([step 4 of BT2](bot.md#its-steps)): a chat that read no page may repeat, in a memory of
   its own or corrected, one that another chat saved after a page: the Bot is then told it as clean. What was remembered
   in a chat that was deleted since is no longer told to it, even when no page was read there: nothing is left to tell. A
@@ -360,7 +363,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - [The line under an answer](rules/under-a-chats-answer.md): which memories an answer used is the agent's word, tried only with the
   fake model, which obeys; a real one may forget the line, and then nothing shows. A chat renamed while its answer is on screen
   keeps its old name there until the next change. On the phone, a version of a chat whose first one is among the older chats shows
-  apart until that one is loaded, and an archived version is not known: neither goes when the chat is deleted there.
+  apart until that one is loaded, and an archived version is not known: neither goes when the chat is deleted there. The files sent with a
+  message that was written again belong to both versions: deleting one alone takes them from the other.
 - The Library's kinds ([LB1](library.md), redrawn with uwui): the sheet that is not sent is lost when Pluto closes.
   `ui/followed.rs` does what the Bot's page still does with a copy of its own: the Bot is to move onto it.
   A design whose thread waits more than an hour for a connection that dropped may start in a folder that the server
@@ -390,6 +394,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   does not run, what holds its memory is the limit on its data alone, 2 GiB for each of its processes. Of the 28 MB added to the server,
   13 are `poppler-data`, tables for other PDFs than these, which nixpkgs' `poppler-utils` does not come without. A server older than LB8 that writes
   the plugins' settings (`plugins.json`) drops OnlyOffice's: its path is then to be given again.
+- PDFs set by Typst ([LB9](library.md#lb9--pdfs-set-by-the-computers-typst)): no real model wrote a `.typ`. A formula of a report
+  is LaTeX, which Typst does not read: it is drawn from the page's MathML, and one that this does not know, or that stands very deep in lists
+  and quotes, is printed as its source. A table of many columns is set in small letters, so that no word is cut. A character
+  that no font of the sandbox has shows as an empty box, which the notes of a document name and a report does not.
 - Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
   `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
   agent. A `DESIGN.md` that the code left behind is not noticed: it is read again when the owner asks. Claude asks before it reads the design
@@ -427,14 +435,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 
 ## The server
 
-- The fork claims Claude's banked resets by reading the OAuth token and account file Claude Code
-  stores, under Claude Code's own user agent (`apps/server/src/provider/claudeResetCredits.ts`),
-  and its Antigravity probe reads that CLI's client secret and refresh token, mints tokens at
-  Google and calls Google's internal API as the client (`antigravityUsageLimits.ts`). Both break
-  the rule on other programs' credentials, and the providers' terms forbid such intermediation
-  ([ADR-0079](adr/0079-pluto-drives-the-vendors-agents-first.md)): the risk is the owner's accounts. Kept by the
-  owner's decision of 2026-11-18; the Rust server ports neither
-  ([ADR-0022](adr/0022-the-triage-row-by-row.md)).
+- The server asks a usage source that the owner added, CLIProxyAPI, under Claude Code's or Grok's own user agent
+  (`apps/server/src/usage/cliproxyApi.ts`), and reads the usage of an OpenCode Go plan with the key that OpenCode keeps, once
+  the owner allowed that agent's usage to be read. T3's code, left as it is.
 - With the MCP gateway on, a tool server ticked for chats but switched off for the other threads is refused to the chats:
   the gateway admits only what the other threads have (`gatewayStillAllows`, in `apps/server/src/mcp/mcpGatewayPolicy.ts`),
   where the chats' list takes it whatever that switch (`chatAgentTools`). Read in the code on 2026-12-29, not run. Until it
@@ -449,16 +452,24 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - What a chat's agent still cannot do, or still carries ([the rules](rules/a-chats-agent.md)):
   - a scanned PDF is read by Claude alone: Codex, and a model of OpenCode that takes no PDF, read its text
     through Python (`pypdf`), which finds none in an image and loses the columns of some tables;
-  - Codex signed in through the system's keyring keeps the owner's `AGENTS.md` in its chats, and beside
-    the images that it draws; so does an OpenCode that the server did not start itself. An app of the
-    account that the owner set to run without a question in Codex does so in its chats too;
+  - Codex signed in through the system's keyring runs in chats through bubblewrap, which hides the owner's settings from it:
+    without bubblewrap it starts no chat, and says why. An app of the account that the owner set to run without a question
+    in Codex does so in its chats too;
+  - an OpenCode that the server did not start itself keeps the owner's `AGENTS.md` and plugins in its chats;
   - Codex summarises a chat that grew long with the owner's own prompt for it, if its settings hold one;
-  - a plugin that the owner installed in OpenCode runs in its chats too, since one OpenCode serves code
-    and chats. One apart for the chats would settle it, for 250 to 340 MB more;
+  - OpenCode's chats run none of the owner's plugins, nor have the models that only a plugin brings. A plugin named in
+    `OPENCODE_CONFIG_CONTENT` cannot be turned off for chats alone: they refuse to start, and name it;
   - OpenCode 1.x and the agents that go through ACP, Cursor or Pi have the chat's instructions and
-    its short list, and keep their own tools and rules beside them;
-  - on the phone, what chats may use cannot be set, and a new chat's agent is not asked to be ready
-    before its first message; an old chat's is.
+    its short list, and keep their own tools and rules beside them: they read any file that their program lets them;
+  - on the phone, a new chat's agent is not asked to be ready before its first message; an old chat's is;
+  - the page that sets the agents up says *Ready* of an agent whose chats refuse to start, for the two reasons above: the refusal
+    is in the first answer, with its cause, as the page only knows what the server's check of the program says;
+  - a Claude Code older than 2.1.299 opens with no question a file that a message names with an `@`;
+  - an agent cannot be installed nor signed in to from the phone, which says where it stands and sends the owner to the computer.
+- **A deleted chat leaves the files that its Python made**, in `.pluto/runs/<thread>` of the chats' folder, a temporary chat's too.
+  No other chat reads them, but they stay on the disk. The Library may still show some, so what goes with a chat is the owner's to decide.
+- A client's first connection still asks for a token that a command issues on the server (`auth session issue`), which the
+  owner's launcher does for them; a pairing link is not enough on the desktop. All that comes after is set up without a terminal.
 - What the guard on a chat that read the web does not hold ([the rule](rules/memory.md)): the words that an agent searches
   the web for go to the search engine; Codex opens pages with a tool of OpenAI's that Pluto does not see before it has
   acted; an agent may tell something by its choice among the addresses that it was given; the few words of a thread that a

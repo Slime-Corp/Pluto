@@ -1,4 +1,4 @@
-//! Pluto's chat requests (not upstream): the chat composer's Research and
+//! Pluto's chat requests (not upstream): the chat composer's Deep research and
 //! Image toggles lead the message with a context record the server hands to
 //! the agent as it is. The desktop's `chat_research` and `chat_image` and the
 //! mobile app send the same records.
@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::context::format_reference;
 
-pub const RESEARCH_LABEL: &str = "Research";
+pub const RESEARCH_LABEL: &str = "Deep research";
 
 /// What the agent is asked to do with a research message.
 const RESEARCH_REQUEST: &str = "Deep research requested: treat the user's message as a research question and investigate it in depth before answering.
@@ -19,11 +19,11 @@ const RESEARCH_REQUEST: &str = "Deep research requested: treat the user's messag
 
 /// The same where the server keeps the researches (`research`): the owner corrects the plan first, and
 /// the server tells the agent how to carry it out once they start it.
-const PLAN_REQUEST: &str = "Deep research requested. Do not answer the user's message yet: make the plan of a research, which they correct in Pluto before it starts.
+const PLAN_REQUEST: &str = "Deep research requested. Do not answer the user's message yet: make the plan of a research first, which they can correct in Pluto.
 1. If the message is ambiguous in a way that would change the research, ask up to three short questions and stop there.
 2. Otherwise, only if you need it to make the plan, search the web once or twice.
 3. Call research_plan with a short title and three to eight steps, each a question to answer, all in the user's language.
-4. Then say in one short sentence that the plan is ready, and stop. If there is no such tool or it refuses, carry the research out yourself at once: a report in the chat that cites the page of each claim.";
+4. Then do what its answer says. If there is no such tool or it refuses, carry the research out yourself at once: a report in the chat that cites the page of each claim.";
 
 /// The text and context records of a research message: `text` led by the
 /// research chip, and `records` with its record. `planned`: the server has

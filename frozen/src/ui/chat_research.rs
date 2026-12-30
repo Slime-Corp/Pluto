@@ -1,5 +1,5 @@
 //! Deep research in chats (Pluto, not upstream), after the research modes
-//! of ChatGPT, Claude, Le Chat and Kimi: the chat composer's Research
+//! of ChatGPT, Claude, Le Chat and Kimi: the chat composer's Deep research
 //! toggle sends the next message with a `research` context record, shown as
 //! a chip in the bubble, whose payload asks the agent for an in-depth,
 //! sourced report. The server hands record kinds it does not know to the
@@ -25,7 +25,7 @@ impl App {
             && !self.bot_context()
     }
 
-    /// The chat composer's Research toggle at `x`.
+    /// The chat composer's Deep research toggle at `x`.
     /// Returns its right edge.
     pub(crate) fn research_toggle(
         &mut self,

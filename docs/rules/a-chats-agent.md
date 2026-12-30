@@ -1,11 +1,12 @@
 # What a chat's agent is given
 
 Concerns: `frozen/crates/pluto-core/src/chat_tools.rs`, `frozen/src/ui/chat_tools.rs`,
+`frozen/crates/pluto-ffi/src/chat_setup.rs`,
 `frozen/src/ui/chat_mode.rs`, `scripts/chat-agents.mjs`
 
 A chat goes through the same agents as code: Claude Code, Codex, OpenCode. These are the rules on what they are told, what
 they can do and how long they stay. The code is the server's, and how it does it is in its `PLUTO.md`, *What a chat's
-agent is given*. What the chats remember has [its page](memory.md); their images and the providers' terms still have their
+agent is given*. What the chats remember has [its page](memory.md), and [their files](a-chats-files.md) theirs; their images and the providers' terms still have their
 [ADRs](../adr/README.md#topics-without-a-page).
 
 - **A chat starts clean** (owner). Its agent has the chat's instructions in place of those for code, and nothing of what the
@@ -21,10 +22,24 @@ agent is given*. What the chats remember has [its page](memory.md); their images
   every chat, in Settings, Personalization. What is ticked asks before each call, the chat's own tools do not. Refused:
   none of the owner's tools ever, which gives up a mail or a calendar; all of them without the coding rules, which
   keeps every chat heavy.
+- **An agent whose own settings cannot be kept out starts no chat, and says why.** Codex signed in through the system's
+  keyring sees a home without the owner's rules, through bubblewrap; OpenCode's chats wait until it says that the owner's
+  plugins are out of their folder. Refused: a chat that starts all the same with a warning in the log, which nobody reads; a
+  second OpenCode for the chats, 250 to 340 MB more for the same result.
+- **An agent opens the files of its own chat unasked, and no other**: what was sent in it, its project's, what its Python
+  made. For any other, Claude asks, and the rest refuse. A path in a message opens nothing either, since the text may be pasted.
+  Checked with the real programs by `scripts/chat-agents.mjs --files`.
+- **The owner's accounts are reached by their own programs alone.** Pluto starts the official `claude`, `codex` and
+  `opencode`, unmodified, and names itself as T3 does; it offers no sign-in of its own to Claude, and neither reads nor uses
+  Claude's token to claim the resets that an account has saved. Anthropic's terms, read on 2026-12-30, allow a person's own
+  subscription in the unmodified program, and forbid another program to hold its credentials. Look at them again at each
+  update of the server.
 - **What an agent cannot do is written down and said in the chat** (owner). What falls short today is in the
   [debt](../debt.md#the-server).
-- **Claude, Codex and OpenCode search with their own tools, live, without a key; the others with Brave's search and the
-  owner's key** (owner, 2026-12-29). The key never comes before an agent's own search; an agent with neither says that it
+- **Claude, Codex and OpenCode search with their own tools, live, without a key; the others with the engine that the
+  owner chose and their key: Brave, Tavily or Exa** (owner, 2026-12-29). It is always on, with no switch in a chat. The server counts
+  the searches that it makes with a key each month, and the chat says once when they near the number that the owner's plan covers, and
+  once when they pass it: no search is refused for that, the engine's own limit does it. The key never comes before an agent's own search; an agent with neither says that it
   cannot search. OpenCode picks the service that receives the words searched (Exa, Parallel or Firecrawl), a local
   model's too, and asks once whether it may. Refused: Exa alone, through Pluto's own tool, which would hold the choice of
   the service; search on the Claude plan, which spends its quota and sends a local model's questions to Anthropic;

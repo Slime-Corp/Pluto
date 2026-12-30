@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use super::{Runs, Trace};
+use crate::chat_usage::Usages;
 use crate::memory::State;
 use crate::model::{Detail, TurnItem};
 use crate::research::Research;
@@ -15,6 +16,8 @@ use crate::research::Research;
 pub struct Known {
     pub memory: Option<Arc<State>>,
     pub researches: Option<Arc<Vec<Research>>>,
+    /// Where the owner asked to see it.
+    pub usages: Option<Arc<Usages>>,
 }
 
 fn is_same<T>(one: &Option<Arc<T>>, other: &Option<Arc<T>>) -> bool {
@@ -38,10 +41,11 @@ impl Traces {
     pub fn follows(&self, thread: &str, known: &Known) -> bool {
         is_same(&self.known.memory, &known.memory)
             && is_same(&self.known.researches, &known.researches)
+            && is_same(&self.known.usages, &known.usages)
             && self.thread.as_deref() == Some(thread)
     }
 
-    /// Takes the thread, the memory and the researches as they are now.
+    /// Takes the thread, and what is known besides, as they are now.
     pub fn follow(&mut self, detail: &Detail, known: &Known) {
         if !self.follows(detail.id(), known) {
             self.thread = Some(detail.id().to_owned());
@@ -73,8 +77,16 @@ impl Traces {
     }
 
     fn told_now(&self, run: &str, title: impl Fn(&str) -> Option<String>) -> Trace {
-        let Known { memory, researches } = &self.known;
+        let Known {
+            memory,
+            researches,
+            usages,
+        } = &self.known;
         let researches = researches.as_ref().map_or(&[][..], |all| all);
-        self.runs.trace(run, memory.as_deref(), researches, title)
+        let mut trace = self.runs.trace(run, memory.as_deref(), researches, title);
+        if let Some(usage) = usages.as_ref().and_then(|usages| usages.get(run)) {
+            trace.tell_usage(usage);
+        }
+        trace
     }
 }

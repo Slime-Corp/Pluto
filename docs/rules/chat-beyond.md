@@ -3,31 +3,27 @@
 Concerns: `frozen/crates/pluto-core/src/chat_tools.rs`, `frozen/src/ui/chat_mode.rs`,
 `docs/chat-beyond.md`, `docs/plan/c8-what-the-drawings-add.md`
 
-Rules for the chat milestones after CH5, framed on 2026-12-29. Nothing below is built yet; [CH1 to CH5](../chat.md),
+Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../chat.md),
 [what a chat's agent is given](a-chats-agent.md), [what the chats remember](memory.md) and
 [what shows under a chat's answer](under-a-chats-answer.md) stay in force.
+
+- **The delay of a chat that Pluto answers for is its client's: 10 ms** (owner, CH6), from the key to the socket and from the
+  socket to the first frame ([the figures](../measurements.md)). T3's server and the agents' programs are measured without a budget.
+  Refused: a driver of Pluto's own that would speak to the models directly, which does again what OpenCode does and widens
+  each month's update. *Sign in with ChatGPT* is T3's, for the Codex that it manages; Pluto offers none of its own and never passes for T3.
+- **The setup says what each agent lacks, and sends the owner to its maker's own program** (owner, CH6). It never offers a
+  sign-in of its own, says *unknown* rather than guess, and its test sends nothing by itself: it opens a chat with a first
+  message ready. An agent is installed and signed in to on the computer; the phone shows where it stands.
+- **The ways to begin a chat are few, and in the open**: words put in the composer, which the owner reads, completes and sends.
+  Refused: hidden instructions behind a mode, that nobody can correct.
 
 ## Not built yet
 
 - **General-purpose chat on the local PC and Android architecture** (owner, CH6–CH8). Every profile (developer or not)
   is supported on Pluto's local server and phone; public hosting, Windows/macOS/iOS, localized UI and ready-made cloud
   connectors stay out of plan and are listed plainly in [the framing](../chat-beyond.md#what-stays-out-of-a-single-user-local-build).
-- **Keep T3's harnesses and OpenCode; re-baseline the 10 ms budget to Pluto's client** (owner, CH6). Pluto adds no
-  custom direct-HTTP chat driver for models OpenCode reaches; OpenAI *Sign in with ChatGPT* is proposed upstream to T3
-  and never impersonates T3. The 10 ms chat delay budget covers Pluto's client only, while T3's server and harnesses
-  stay measured without a budget ([following T3 Code](following-t3-code.md)). Refused: a custom direct-HTTP driver in
-  Pluto's layer, which duplicates OpenCode and widens monthly T3 updates.
-- **Web search is always on, with no switch for it** (owner, CH6). Remove the `+` menu web-search toggle from the uwui
-  mockups, rename `Research` to `Deep research`, and allow non-Brave search backends with a monthly query counter and
-  warning. Refused: a per-chat Offline / No web search mode, which the owner finds useless.
-- **Isolate each chat's workspace** (owner, CH6). Each thread gets its own folder (`chats/<thread-id>/`) so `code_run`
-  and file reads cannot inspect another chat's documents or locked files.
-- **A chat's usage is shown only to who asks for it, and honestly** (owner, CH6). A setting, off by default since most
-  people do not want to see it, shows per-turn tokens and cost where known and *unknown* otherwise. A second setting,
-  on by default, asks for confirmation before heavy runs such as Deep Research. Remove or gate ToS-violating
-  credential probes and never read another program's credentials.
-- **Rich Canvas editing waits for uwui; Typst and LB2 comments ship now** (owner, LB6/uwui). Selection-targeted inline
-  diffs wait for uwui rather than being built twice in egui; Typst ships as a sandboxed [local plugin](local-plugins.md)
+- **Rich Canvas editing waits for uwui; Typst and LB2 comments are built** (owner, LB6/uwui). Selection-targeted inline
+  diffs wait for uwui rather than being built twice in egui; Typst is a sandboxed [local plugin](local-plugins.md)
   and LB2 comments cover interactive HTML pages.
 - **Progressive local document pipeline, safe for 4 GB RAM** (owner, CH7). Reuse LB8's `poppler-utils` and run
   Tesseract 5 page by page inside `bwrap --unshare-all` for scanned pages only (optional PP-OCRv6 on ≥ 8 GiB hosts),

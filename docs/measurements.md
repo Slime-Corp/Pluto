@@ -428,8 +428,8 @@ opened a few seconds before as the client does:
 
 - The model answers at once here: a real one adds its own delay, most of a second or more.
 - **The server's part** is what it takes to accept the message, about 15 ms, then to pass the first word on, about 30
-  ms. The rest is the agent's own. The roadmap allows Pluto 10 ms in all: T3's server alone takes four times that, and
-  the client's part is not measured.
+  ms. The rest is the agent's own. The roadmap's 10 ms are for
+  [the client alone](#the-clients-own-delay-in-a-chat).
 - **OpenCode unused for 40 s, before the first message**: 1,489 ms when nobody said that the chats were open, 624 ms
   when the client did (one run each). Its server stops after half a minute without use.
 - **Memory held** while a chat is used: Claude Code 110 to 150 MB, Codex 185 to 230 MB, OpenCode's server 250 to 340 MB,
@@ -439,6 +439,28 @@ opened a few seconds before as the client does:
 
 How: `scripts/chat-agents.mjs <agent> --runs=11 --ready`, 25 s for each agent; the times are taken by a client of the protocol
 beside the server, and at the fake model; the memory is the proportional share (`Pss`).
+
+On 2026-12-30, with the tools of a research added since and the owner's plugins kept out: Claude Code 4,379 tokens, Codex 4,073, with
+its sign-in in a file as in the system's keyring, OpenCode 3,620. Nothing of the owner's in any.
+
+### The client's own delay in a chat
+
+On 2026-12-30, on the owner's desktop, at 240 Hz, the release build in a window of 1440 × 900 points on the graphics card, in Yuna
+without a screen: 30 messages of one chat, one after the other. Other sessions were at work, the load at 22 for 16 threads.
+
+| Milliseconds | Median | p95 | Largest |
+|---|---|---|---|
+| From Enter to the message on the socket | 0.8 | 1.1 | 1.2 |
+| From the answer's first word on the socket to the end of the painting of the frame that shows it | 3.5 | 5.0 | 5.8 |
+| Both, for a budget of 10 | 4.3 | 5.8 | 6.7 |
+
+- Most of it is the wait for the next frame, 4.2 ms at most at 240 Hz: a display at 60 Hz would add up to 12 ms more.
+- A run just before, with the load at 35, had the same shape and stalls: 6.2 ms in the middle, 19.6 at p95.
+- What follows the painting, the compositor's part, is not counted, no more than for the start.
+- Not measured on the HP.
+
+How: build `frozen/examples/chat_delay.rs` in release, then, in `nix develop`, `agent-headless --gpu -- node scripts/chat-agents.mjs
+claudeAgent --client=<that program>`, half a minute. A relay between the client and the server notes when each passes.
 
 ### Its answers, beside ChatGPT's
 
@@ -712,6 +734,20 @@ other sessions built, with OnlyOffice 10.0.0 opened once in a throwaway home.
 | `make_file` as Codex sees it, from the call to the answer, the first look included, then without it | 4.9 s, then 2.4 to 2.9 s |
 | Added to the server's package | 28.4 MB, from 2.935 to 2.964 GB: `poppler-data` 13.0, `poppler-utils` 7.3, python-pptx 4.0, python-docx 3.4 |
 | What the words on both files add to the list of tools that an agent receives | 40 bytes, from 72,437 to 72,477 |
+
+## PDFs set by Typst (LB9)
+
+[LB9](library.md#lb9--pdfs-set-by-the-computers-typst), measured on 2026-12-30 on the owner's desktop while other sessions built,
+with Typst 0.15.1 from nixpkgs.
+
+| What | Figure |
+|---|---|
+| A report of three pages set in the sandbox, from its data to the PDF | 0.15 s |
+| A report of 99,014 characters and 60 quotes: its page read again, then the PDF | 0.75 s, then 0.83 s |
+| "PDF (Typst)" asked of a server's package, its first look at Typst included | 0.7 to 1.5 s for one page |
+| `make_file` as Codex sees it, for a document of two pages, its pictures included | 0.6 s |
+| Typst alone on that report | 0.49 s, 114 MB of memory at most, a PDF of 1.4 MB |
+| What the words on `.pdf` add to the list of tools that an agent receives | 72 bytes, from 72,477 to 72,549 |
 
 ## Alerts on the phone
 

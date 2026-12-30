@@ -26,6 +26,7 @@ is in its own repository, whose `PLUTO.md` says what it holds to.
   client says so and never sends it again by itself.
 - **Of two versions side by side, the later is on the right and is the one that stays.** Nothing is saved nor restored
   while two show, since it would not be plain which one.
+- **A PDF in a design's folder is listed only beside the `.typ` of its name**: another is an export that somebody put there.
 - **What an export does not hold is said** before the file is put away. A file is written whole or not at all. On the phone,
   a document of the owner's that was chosen to be replaced is never deleted by a failure, which says that it is not whole;
   one that held nothing goes.

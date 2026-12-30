@@ -2,10 +2,10 @@
 // files are pretended here: nothing opens the camera nor the disk.
 const added={}
 const extras=()=>added[key()]??={files:[],modes:[]}
-const MODES={research:['text-search','Research'],web:['globe','Web search'],plan:['list-todo','Plan first']}
+const MODES={research:['text-search','Deep research'],plan:['list-todo','Plan first']}
 const DEVICE=[['camera','camera','Camera'],['photos','image','Photos'],['files','paperclip','Files']]
 const OWN={
- chat:[['mode:research',...MODES.research],['mode:web',...MODES.web]],
+ chat:[['mode:research',...MODES.research]],
  code:[['mention:file','file-text','A file of the project'],['mention:skill','skill-chip','A skill'],['mention:pr','git-pull-request-arrow','A pull request'],['mode:plan',...MODES.plan]],
  bot:[['followPage','globe','Follow a page'],['followThread','square-terminal','Follow a thread'],['remind','clock','Remind me']]
 }
