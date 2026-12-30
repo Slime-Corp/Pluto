@@ -29,11 +29,12 @@
 //!   structured-output tool is a side request). A side request gets the script's `side_answer`
 //!   and no tool, unless it asks for structured output ([`Conversation::output_schema`]):
 //!   - on Anthropic's API, through a `StructuredOutput` tool, it gets a call of that tool, whose
-//!     arguments fit the tool's schema and hold the `side_answer` in every string, with an empty
-//!     text; its id is `toolu_fake_side_<request>`. Once the request carries a tool result after
-//!     its prompt, the call is answered and the turn ends: the plain `side_answer`, no tool;
+//!     arguments fit the tool's schema and hold the `side_answer` in every string, or are the
+//!     `side_answer` where it is that JSON itself, with an empty text; its id is
+//!     `toolu_fake_side_<request>`. Once the request carries a tool result after its prompt, the
+//!     call is answered and the turn ends: the plain `side_answer`, no tool;
 //!   - on the other APIs it gets, as its text, the compact JSON that fits the schema, the
-//!     `side_answer` being every string ([`crate::structured`]).
+//!     `side_answer` being every string, or that JSON itself ([`crate::structured`]).
 //!
 //!   A main request is never shaped by a format it asks for.
 //!
@@ -783,9 +784,9 @@ fn side_answer(
     let Some(schema) = &conversation.output_schema else {
         return (answer.to_owned(), None);
     };
-    let example = structured::example(schema, answer);
+    let shaped = structured::answer(schema, answer);
     if api != Api::Anthropic {
-        return (json::compact(&example), None);
+        return (json::compact(&shaped), None);
     }
     if !conversation.tool_results.is_empty() {
         // The call was answered: the SDK's turn ends on a plain reply.
@@ -794,7 +795,7 @@ fn side_answer(
     let call = MappedTool {
         call_id: format!("{}_side_{request}", call_id_prefix(api)),
         name: conversation::STRUCTURED_OUTPUT_TOOL.to_owned(),
-        arguments: example,
+        arguments: shaped,
     };
     (String::new(), Some(call))
 }

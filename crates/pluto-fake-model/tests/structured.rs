@@ -10,7 +10,7 @@
 
 use pluto_fake_model::script::Script;
 use pluto_fake_model::server::{CONNECTION_TIMEOUT, Config, Handle, JournalEntry, Kind, spawn};
-use pluto_fake_model::structured::example;
+use pluto_fake_model::structured::{answer, example};
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -127,6 +127,28 @@ fn an_example_fits_its_schema() {
     assert_eq!(example(&json!({}), "t"), json!("t"));
     assert_eq!(example(&json!(true), "t"), json!("t"));
     assert_eq!(example(&json!({"type": "null"}), "t"), Value::Null);
+}
+
+/// A script can give the whole of a structured answer, which no example would: an array with items.
+#[test]
+fn an_answer_that_is_the_json_asked_for_is_given_as_it_is() {
+    let schema = json!({
+        "type": "object",
+        "properties": {"verdicts": {"type": "array", "items": {"type": "string"}}}
+    });
+    let own = r#"{"verdicts": ["suits", "not"]}"#;
+    assert_eq!(answer(&schema, own), json!({"verdicts": ["suits", "not"]}));
+    // Any other text goes in the strings of an example, JSON of another form included.
+    for other in [
+        "A short title",
+        "[1]",
+        "{}",
+        r#"{"verdicts": [], "more": 1}"#,
+    ] {
+        assert_eq!(answer(&schema, other), json!({"verdicts": []}));
+    }
+    assert_eq!(answer(&title_schema(), own)["title"], own);
+    assert_eq!(answer(&json!({}), own), own);
 }
 
 #[test]

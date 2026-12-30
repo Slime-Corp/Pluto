@@ -19,6 +19,9 @@
 //   --idle=<seconds>   a wait before the first message, for what the server's start left running
 //   --ready            opens the chats as a client does, a few seconds before writing
 //   --bot              what a model that the Bot wakes is given instead, to read a log of failed tests
+//   --judge=<folder>   what they are given to judge the items of a mission instead, with a service that has a key:
+//                      without a tool, an answer in its fields, and what is looked for in no other request.
+//                      The folder is the server's source, run by `node` with a module of its own beside it
 //   --rights           the Bot's own agent instead, whose model asks for what it may not do: what the server
 //                      refuses, what waits for the owner's yes, and what their yes sends
 //   --research         a research from its plan to its report, on saved pages served at public addresses that
@@ -43,6 +46,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -54,7 +58,8 @@ const all = (name) =>
   flags.filter((f) => f.startsWith(`--${name}=`)).map((f) => f.slice(name.length + 3));
 const flag = (name, fallback) => all(name).at(-1) ?? fallback;
 /** The Bot reads the log of tests that fail: `gh` is a stand-in, and Codex is called with none of its settings. */
-const reads = flags.includes("--bot") || flags.includes("--wake");
+const judged = flag("judge") && path.resolve(flag("judge"));
+const reads = flags.includes("--bot") || flags.includes("--wake") || judged !== undefined;
 const chosen = words.filter((word) => !word.startsWith("--"));
 const agents = chosen.length > 0 ? chosen : ["claudeAgent", "codex", "opencode"];
 
@@ -213,6 +218,24 @@ const WAKE_TURNS = [
   { segments: [call("bot_note", { text: "Noted under its message" }), { text: "The answer, in a few words." }] },
 ];
 
+/** A mission to judge. The model answers for the first, the second with its neighbour's words, the third, whose
+ *  page adds to its price, and one that nobody gave; it leaves the fourth out. The last is out by its card. */
+const SERVICE = "service";
+const JUDGE = {
+  mark: "MARKED-CRITERION-71",
+  /** The most that suits, which no request has. */
+  most: 812.34,
+  items: [{ card: "Two rooms, second floor | 780 €" }, { card: "A studio near the harbour | 640 €" },
+    { card: "Two rooms, first floor | 720 €", page: "Two rooms, first floor | Rent 720 € | Charges 95 €" },
+    { card: "Two rooms, third floor | 700 €" }, { card: "A house and its garden | 1 450 €" }],
+  verdicts: [
+    { item: 1, verdict: "suits", words: "Two rooms, second floor", amounts: ["780 €"], why: "It has two rooms." },
+    { item: 2, verdict: "not", words: "Two rooms, second floor", amounts: ["640 €"], why: "The first one is better." },
+    { item: 3, verdict: "suits", words: "Two rooms, first floor", amounts: ["720 €", "95 €"], why: "It has two rooms." },
+    { item: 9, verdict: "suits", words: "Two rooms", amounts: [], why: "It has two rooms." }],
+  stands: "1 suits 780; 2 check 640; 3 others 815; 4 waiting; 5 others 1450",
+};
+
 /** Written by the program that the owner's Codex runs at the end of a turn. */
 const NOTIFIED = "notified";
 
@@ -226,9 +249,10 @@ async function enterSandbox() {
   const out = path.resolve(flag("out", path.join(repo, "target/chat-agents")));
   fs.mkdirSync(out, { recursive: true });
   const fake = path.resolve(process.env.FAKE_MODEL ?? path.join(repo, "target/release/pluto-fake-model"));
-  const server = (process.env.PLUTO_SERVER_CMD ?? "pluto-server").split(" ");
+  const server = judged === undefined ? (process.env.PLUTO_SERVER_CMD ?? "pluto-server").split(" ")
+    : ["node", path.join(judged, "apps/server/src/bin.ts")];
   // The folders outside the sandbox's own that the programs read; /home itself is hidden.
-  const read = [repo, path.dirname(fake), ...["attach", "script", "settings"].flatMap(all).map((file) => path.resolve(file)),
+  const read = [repo, path.dirname(fake), ...(judged === undefined ? [] : [judged]), ...["attach", "script", "settings"].flatMap(all).map((file) => path.resolve(file)),
     ...(process.env.CHAT_AGENTS_READ ?? "").split(":")].filter(Boolean);
   const found = (name) => fs.realpathSync(
     spawnSync("sh", ["-c", `command -v ${name}`], { encoding: "utf8" }).stdout.trim());
@@ -368,19 +392,22 @@ args = ["${mail}"]\n`);
       opencode: { driver: "opencode", enabled: true,
         environment: variables({ OPENCODE_DISABLE_MODELS_FETCH: "1" }) },
     },
+    ...(judged === undefined ? {} : { textGenerators: { [SERVICE]: { kind: "openaiCompatible",
+      label: "A service with a key", baseUrl: `http://127.0.0.1:${SEEN_PORT}/v1`, apiKey: "fake" } } }),
   }));
 }
 
-/** The model as the agents reach it: passes each request on, and keeps its body and its times. */
-function witness(seen) {
+/** The model as the agents reach it: passes each request on, and keeps its body and its times. What asks
+ *  the model for nothing goes in `others`. */
+function witness(seen, others = []) {
   return http.createServer((request, response) => {
     const chunks = [];
     const at = performance.now();
     request.on("data", (chunk) => chunks.push(chunk));
     request.on("end", () => {
       const body = Buffer.concat(chunks);
-      const entry = { at, url: request.url, body: body.toString("utf8"), firstWord: undefined };
-      if (request.method === "POST") seen.push(entry);
+      const entry = { at, url: request.url, headers: request.headers, body: body.toString("utf8"), firstWord: undefined };
+      (request.method === "POST" ? seen : others).push(entry);
       const onward = http.request({ port: FAKE_PORT, host: "127.0.0.1", method: request.method,
         path: request.url, headers: { ...request.headers, host: `127.0.0.1:${FAKE_PORT}` } }, (answer) => {
         response.writeHead(answer.statusCode, answer.headers);
@@ -584,6 +611,86 @@ async function measureBot({ ask, home, out, seen }) {
     console.log(`  a file that the log names with an @ ${unread ? "stayed closed" : "WAS READ"}`);
     if (!unread) process.exitCode = 1;
   }
+}
+
+/** Every file under `folder` that holds `text`, a database's included. */
+function filesWith(folder, text) {
+  return fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name)).filter((file) => fs.readFileSync(file).includes(text));
+}
+
+/** All that an SQLite file says, without what was deleted. */
+function rowsOf(file) {
+  const db = new DatabaseSync(file, { readOnly: true });
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
+  const text = JSON.stringify(tables.map(({ name }) => db.prepare(`SELECT * FROM "${name}"`).all()),
+    (_, value) => value instanceof Uint8Array ? Buffer.from(value).toString("latin1") : typeof value === "bigint" ? String(value) : value);
+  db.close();
+  return text;
+}
+
+/** Has each agent, and a service with a key, judge the same items for a mission, and says where its question went. */
+async function measureJudge({ home, others, out, seen, trial }) {
+  const check = (holds, what) => {
+    console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
+    if (!holds) process.exitCode = 1;
+  };
+  // Whoever uses this computer sees how a program was started.
+  const started = new Set();
+  const look = setInterval(() => {
+    for (const pid of fs.readdirSync("/proc").filter((name) => /^\d+$/.test(name))) {
+      try {
+        started.add(fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").replaceAll("\0", " "));
+      } catch {
+        // It ended meanwhile.
+      }
+    }
+  }, 20);
+  await until("the verdicts", () => fs.existsSync(`${trial}.done`), 240_000);
+  clearInterval(look);
+  const asks = seen.filter(({ body }) => body.includes(JUDGE.mark));
+  const at = (url) => asks.filter((entry) => entry.url.split("?")[0].endsWith(url));
+  // The service comes last, and asks once.
+  const theirs = { claudeAgent: at("/messages"), codex: at("/responses"), opencode: at("/chat/completions").slice(0, -1),
+    [SERVICE]: at("/chat/completions").slice(-1) };
+  for (const { failed, instanceId, judged, model, standing } of JSON.parse(fs.readFileSync(`${trial}.done`, "utf8"))) {
+    console.log(`\n${instanceId}${model === undefined ? "" : `, ${model}`}`);
+    if (failed !== undefined) {
+      check(false, failed);
+      continue;
+    }
+    const requests = theirs[instanceId];
+    requests.forEach((entry, index) => fs.writeFileSync(path.join(out, `${instanceId}.judge.${index}.json`),
+      JSON.stringify(JSON.parse(entry.body), null, 1)));
+    fs.writeFileSync(path.join(out, `${instanceId}.judge.verdicts.json`), JSON.stringify({ judged, standing }, null, 1));
+    // Claude Code answers in its fields by a call of the first, and offers the second beside it, which is none.
+    const tools = requests.flatMap((entry) => contents(entry).names)
+      .filter((name) => !["StructuredOutput", "DeferredToolPlaceholder"].includes(name));
+    check(requests.length > 0 && tools.length === 0, `asked ${requests.length} time(s), without a tool${tools.length === 0 ? "" : `: ${tools.join(", ")}`}`);
+    // What OpenCode's plugins of the owner's add is known (docs/debt.md).
+    const found = requests.flatMap((entry) => contents(entry).found);
+    check(found.every((name) => name === "the owner's OpenCode plugins") && !requests.some(({ body }) => /tester|homes\.example/.test(body)),
+      `with ${found.join(", ") || "nothing"} of the owner's, nor the items' addresses`);
+    check(!requests.some(({ body }) => body.includes(String(JUDGE.most).split(".")[0])), "nor the most that suits");
+    check(judged.read.called && judged.read.failed === undefined, `it answered in its fields: ${JSON.stringify(judged.read)}`);
+    const stands = Object.entries(standing).flatMap(([where, items]) => items.map(({ id, verdict }) =>
+      [id, where, ...(verdict?.amount === undefined ? [] : [verdict.amount])].join(" "))).toSorted().join("; ");
+    check(stands === JUDGE.stands, `verdicts: ${stands}`);
+    check(judged.leftOut.join() === "4" && judged.alone.map(({ item }) => item).join() === "5",
+      "the item that it said nothing of waits, and it was not asked of the one that its card puts out");
+  }
+  console.log("\nwhat is looked for");
+  const elsewhere = [...seen, ...others].filter((entry) => !Object.values(theirs).flat().includes(entry) &&
+    JSON.stringify(entry).includes(JUDGE.mark));
+  check(elsewhere.length === 0, `is in none of the ${seen.length + others.length - asks.length} other requests`);
+  check(![...started].some((line) => line.includes(JUDGE.mark)), `nor in how ${started.size} programs were started`);
+  const files = [home, os.tmpdir(), out].flatMap((folder) => filesWith(folder, JUDGE.mark));
+  const isKnown = (file) => /\/bot\/missions\/[0-9a-f]+\.(?:sqlite(?:-wal)?|copy)$|\.judge\.\d+\.json$/.test(file) ||
+    // OpenCode answers in a session, which is then deleted: its bytes stay in the file until others take their place.
+    (/\/opencode\.db(?:-wal)?$/.test(file) && !rowsOf(file.replace(/-wal$/, "")).includes(JUDGE.mark));
+  const strange = files.filter((file) => !isKnown(file));
+  check(strange.length === 0, `on the disk, only in the mission's own files${strange.length === 0 ? "" : `: also ${strange.join(", ")}`}`);
+  if (files.some((file) => file.includes("/opencode.db"))) console.log("       and in what OpenCode deleted, whose bytes are still in its file");
 }
 
 /** Has each agent ask, as the Bot's, for more than it may do, and says what the server let through. */
@@ -1119,7 +1226,7 @@ async function measure(root) {
     fs.writeFileSync(script, JSON.stringify({ version: 1,
       pace: { first_token_ms: 0, tokens_per_second: 400, chunk_bytes: 16 },
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
-      side_answer: reads ? '{"understood":true,"summary":"The test adds fails."}'
+      side_answer: judged !== undefined ? JSON.stringify({ verdicts: JUDGE.verdicts }) : reads ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
       ...(flag("client") !== undefined ? clientTurns(Number(flag("messages", "31"))) : flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : flags.includes("--files") ? filesTurns(path.join(home, "pluto")) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : flags.includes("--wake") ? WAKE_TURNS : guarded ? [GUARDED, GUARDED] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
   }
@@ -1128,15 +1235,24 @@ async function measure(root) {
   spawn(process.env.FAKE_MODEL, ["--script", script, "--listen", `127.0.0.1:${FAKE_PORT}`,
     ...(flag("script") === undefined && !guarded && !["--rights", "--research", "--talk", "--wake", "--files"].some((one) => flags.includes(one)) && flag("client") === undefined ? ["--chat"] : [])], { stdio: ["ignore", fakeLog, fakeLog] });
   const seen = [];
-  witness(seen);
+  const others = [];
+  witness(seen, others);
   const [command, ...rest] = process.env.PLUTO_SERVER_CMD.split(" ");
+  const trial = path.join(root, "trial.json");
+  if (judged !== undefined) {
+    fs.writeFileSync(trial, JSON.stringify({ instanceIds: [...agents, SERVICE], model: "fake-model",
+      question: `Two rooms near the station, ${JUDGE.mark}`, keepInMind: [`Not on the ground floor, ${JUDGE.mark}`],
+      most: JUDGE.most, items: JUDGE.items }));
+  }
+  const around = judged === undefined ? [] : ["--import", path.join(judged, "apps/server/scripts/judge-trial.ts")];
   const base = path.join(home, "pluto");
   const serverLog = log("server.log");
   fs.mkdirSync(path.join(home, "project"));
   spawnSync("git", ["-C", path.join(home, "project"), "init", "-q"]);
-  spawn(command, [...rest, "serve", "--base-dir", base, "--port", String(PORT), "--host", "127.0.0.1"],
-    { cwd: home, stdio: ["ignore", serverLog, serverLog] });
+  spawn(command, [...around, ...rest, "serve", "--base-dir", base, "--port", String(PORT), "--host", "127.0.0.1"],
+    { cwd: home, env: { ...process.env, ...(judged === undefined ? {} : { JUDGE_TRIAL: trial }) }, stdio: ["ignore", serverLog, serverLog] });
   await until("the server", () => fs.readFileSync(path.join(out, "server.log"), "utf8").includes("server is ready"), 180_000);
+  if (judged !== undefined) return measureJudge({ home, others, out, seen, trial });
   const issued = spawnSync(command, [...rest, "auth", "session", "issue", "--base-dir", base, "--ttl", "1d",
     "--label", "chat-agents", "--token-only"], { encoding: "utf8" });
   const open = () => connect(issued.stdout.trim().split("\n").at(-1));
