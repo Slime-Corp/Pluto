@@ -35,6 +35,7 @@
 //   --out=<folder>     where the requests that the model received are kept whole
 // PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
 // binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
+// PLUTO_TYPST a Typst, with which `--research` also asks for the report as a PDF,
 // CHAT_AGENTS_READ more folders to show in the sandbox, such as the server's own source.
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -251,6 +252,7 @@ async function enterSandbox() {
   if (process.env.PLUTO_SANDBOX_PYTHON) {
     fs.symlinkSync(process.env.PLUTO_SANDBOX_PYTHON, path.join(bin, "python3"));
   }
+  if (process.env.PLUTO_TYPST) fs.symlinkSync(process.env.PLUTO_TYPST, path.join(bin, "typst"));
   // Its saved pages are at public addresses, which only the user of an outer sandbox may give its network.
   const isResearch = flags.includes("--research");
   const args = [...(isResearch ? ["--unshare-user", "--uid", "1000", "--gid", "100"] : ["--unshare-net"]), "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
@@ -759,6 +761,16 @@ async function measureResearch({ open, base, out, seen }) {
     const html = await (await fetch(`http://127.0.0.1:${PORT}${page.relativeUrl}`)).text();
     fs.writeFileSync(path.join(out, `${agent}.report.html`), html);
     check(html.includes("<math") && html.includes("<table") && !/<script|<img/.test(html), "its page has the formula and the table, no script, no picture");
+    if (fs.existsSync(path.join(process.env.PATH, "typst"))) {
+      const { files } = await ask("libraryMade.get", { id: report.madeId });
+      check(files[0].exports.includes("typst"), `exports: ${files[0].exports.join(", ")}`);
+      const at = Date.now();
+      const set = await ask("libraryMade.export", { id: report.madeId, to: "typst" });
+      const took = Date.now() - at;
+      const pdf = Buffer.from(await (await fetch(`http://127.0.0.1:${PORT}${set.relativeUrl}`)).arrayBuffer());
+      fs.writeFileSync(path.join(out, `${agent}.report.pdf`), pdf);
+      check(pdf.subarray(0, 5).toString() === "%PDF-", `Typst sets it: ${set.fileName}, ${set.sizeBytes} bytes, in ${took} ms`);
+    }
     ask.close();
   }
   if (failures.length > 0) process.exitCode = 1;

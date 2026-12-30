@@ -180,7 +180,7 @@ out, and Pluto keeps what T3 lacks.
 [ADR-0128](adr/0128-the-pause-comes-after-the-bots-first-step.md)), which the owner stopped on 2026-12-28 ([why](plan/README.md#the-order)).
 
 **Then the pause**, until uwui can draw the client: the server takes T3's stable releases, and the clients fixes only,
-but for the chat (including [CH6 to CH8 and the Typst plugin](chat-beyond.md#milestones-after-ch5)), the Bot
+but for the chat (including [CH6 to CH8](chat-beyond.md#milestones-after-ch5)), the Bot
 (including [all eight milestones after BT2](bot-missions.md#milestones-after-bt2)) and the Library, built meanwhile on
 today's desktop and Android clients ([the plan](PLAN.md#the-chat-the-bot-and-the-library)). The owner accepts drawing
 those screens again to have the complete Bot before uwui.

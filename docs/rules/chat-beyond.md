@@ -22,8 +22,8 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
 - **General-purpose chat on the local PC and Android architecture** (owner, CH6–CH8). Every profile (developer or not)
   is supported on Pluto's local server and phone; public hosting, Windows/macOS/iOS, localized UI and ready-made cloud
   connectors stay out of plan and are listed plainly in [the framing](../chat-beyond.md#what-stays-out-of-a-single-user-local-build).
-- **Rich Canvas editing waits for uwui; Typst and LB2 comments ship now** (owner, LB6/uwui). Selection-targeted inline
-  diffs wait for uwui rather than being built twice in egui; Typst ships as a sandboxed [local plugin](local-plugins.md)
+- **Rich Canvas editing waits for uwui; Typst and LB2 comments are built** (owner, LB6/uwui). Selection-targeted inline
+  diffs wait for uwui rather than being built twice in egui; Typst is a sandboxed [local plugin](local-plugins.md)
   and LB2 comments cover interactive HTML pages.
 - **Progressive local document pipeline, safe for 4 GB RAM** (owner, CH7). Reuse LB8's `poppler-utils` and run
   Tesseract 5 page by page inside `bwrap --unshare-all` for scanned pages only (optional PP-OCRv6 on ≥ 8 GiB hosts),

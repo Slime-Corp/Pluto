@@ -331,6 +331,21 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   wake and its message leaves no line of that wake but its count. An agent whose settings change, or whose secrets a
   vault still gives, at the very moment an idea is due as the server starts is said to be gone, and that idea is not
   looked for.
+- A mission's list ([session 1 of BT3](bot-missions.md#bt3-in-sessions)), read on made-up pages alone: a page whose cards
+  are pictures without words, or the cells of one table, and one that its scripts draw, show no list or the wrong one;
+  so may a page with a longer list beside it. "Other towns" below a few real results, in cards of the same shape, count as
+  results. Old pages whose words follow a link without a box around them keep the link's words alone, and cards
+  without a link are found only by a name such as `card` or `item`. A site that moves both
+  its addresses and its items' words at each look is not said to be one that cannot be followed: all its items are new each
+  time. A list whose items' own addresses hold a word that does something, `/save/12`, gives them no page; one whose
+  address only may, "print" or "vote", is opened when nothing else leads to the item. A price cut by tags, `1` then ` 120 €`,
+  is read `1 | 120 €`. Next pages at `/list/o2`, or by an offset under another path, are not found. One is asked for nothing when an item's
+  pictures say `rel="next"`, and the last page's row of links can stay as an item without a page. An item whose arrow leads to it is left out when its
+  number reads as a page's: `/p/101`, `/list/2`. Cards that stand apart in a section
+  of another class at a later look are left out without a word when others still have the list's. A title that says
+  "garage sold separately" can pass for an item that is gone. What a page says when it found nothing is known in seven
+  languages. The person sees what was read
+  before anything starts; they cannot yet say which list of the page is theirs.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
@@ -369,6 +384,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   does not run, what holds its memory is the limit on its data alone, 2 GiB for each of its processes. Of the 28 MB added to the server,
   13 are `poppler-data`, tables for other PDFs than these, which nixpkgs' `poppler-utils` does not come without. A server older than LB8 that writes
   the plugins' settings (`plugins.json`) drops OnlyOffice's: its path is then to be given again.
+- PDFs set by Typst ([LB9](library.md#lb9--pdfs-set-by-the-computers-typst)): no real model wrote a `.typ`. A formula of a report
+  is LaTeX, which Typst does not read: it is drawn from the page's MathML, and one that this does not know, or that stands very deep in lists
+  and quotes, is printed as its source. A table of many columns is set in small letters, so that no word is cut. A character
+  that no font of the sandbox has shows as an empty box, which the notes of a document name and a report does not.
 - Looks, directions and "Build it" ([LB5](library.md), redrawn with uwui). No real model was asked: that an agent writes a good
   `DESIGN.md`, draws three directions that differ, and compares what it built is written in its instructions and was tried with a fake
   agent. A `DESIGN.md` that the code left behind is not noticed: it is read again when the owner asks. Claude asks before it reads the design

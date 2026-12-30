@@ -41,6 +41,8 @@ own: that would have lost the chats already begun. *Sign in with ChatGPT* had no
 
 ### Typst local plugin (1 session, LB6 foundation)
 
+**Built on 2026-12-30**, as the Library's [LB9](library.md#lb9--pdfs-set-by-the-computers-typst).
+
 - **Delivers.** Host `typst` detected on demand (never bundled in `pluto-server`), executed inside
   `bwrap --unshare-all` with no network, `--root <run-dir>` and no `@preview` auto-download, so Deep Research (CH5)
   and Library Documents produce publication-grade PDFs beside the browser PDF path ([local plugins](rules/local-plugins.md)).
