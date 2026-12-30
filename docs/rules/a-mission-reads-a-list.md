@@ -25,19 +25,21 @@ made-up page for each shape of list. Nothing calls it before [BT3's fourth sessi
 - **What a page shows under "no result" is from elsewhere**: it has no item, and what it says is kept to be shown. "Cart:
   0 items" in a header, or the words of a closed box, are not the list's.
 - **The page of an item is where its name leads**, never its maker's page, nor an address that does something, such as
-  "add to favourites", which would be asked.
+  "add to favourites": it would be asked. An item with no other link has no page.
 - **A page that is no longer that list could not be looked at**: no item where there were some, another path, a
   parameter lost, another shape. Its items did not leave.
 - **An item is gone when its own page says so**: an answer of 404 or 410, a title or a heading, not a word in its text.
 - **Two lines of a card are never joined without a mark**: "Paris 3" beside "780 €" would read as one amount.
 - **A page is read in steps**, none of which holds the server for more than the 377 ms [measured for a
-  watch](../measurements.md#the-bot). The server's tests check it on pages made to be slow.
+  watch](../measurements.md#the-bot). The server's tests check it on pages made to be slow; one that still takes too long
+  is given up, and said so.
 
 ## Which item is which
 
 - **The same address is the same item**, without its fragment nor what follows it to track, as long as the rest still
   tells the items apart. What changes at each look in an address that otherwise stays is dropped too: LinkedIn's end
-  so. It takes three items whose words stayed, and nearly all of them: the others may be items put there again.
+  so. It takes three items whose words stayed, half of the look, and nearly all of them: fewer may be items put there
+  again.
 - **An item shown twice is one**: the same address with the same text, on one page or two.
 - **An address that different items share names none of them**; they are known by their text, less how long ago they
   were put there.
