@@ -115,9 +115,11 @@ impl App {
             (false, true) => "Save",
             (false, false) => "Follow",
         };
+        let says = self.bot_says();
+        let edit = format!("Edit what {} follows", self.bot_within());
         let count = self.bot.state.as_ref().map_or(0, |state| state.followed());
         let full =
-            format!("The Bot follows {MOST} things at most: stop following one of them first.");
+            format!("{says} follows {MOST} things at most: stop following one of them first.");
         let notice = match () {
             _ if busy => None,
             _ if !listens => Some("Not connected: this can be sent once the connection is back."),
@@ -129,11 +131,7 @@ impl App {
         let dialog = Dialog {
             id: "bot-form",
             page: kind.word(),
-            title: if editing {
-                "Edit what the Bot follows"
-            } else {
-                FOLLOW
-            },
+            title: if editing { &edit } else { FOLLOW },
             about: about(&kind),
             width: 520.0,
             closes: !busy,
@@ -143,7 +141,7 @@ impl App {
             buttons: [("Cancel", !busy), (words, listens && !busy)],
         };
         let screen = ui.ctx().content_rect();
-        let sends = listens && !busy && !dialog.covered && return_in_a_line(ui);
+        let sends = listens && !busy && !dialog.covered && return_in(ui, &LINES);
         let mut chooses = None;
         let said = dialog.show(ui, screen, |ui| {
             if busy {
@@ -329,7 +327,7 @@ fn fields(
     ui.add_space(GAP);
     let example = match draft.kind {
         Kind::Thread => "The thread's own title",
-        _ => "The Bot finds one",
+        _ => "It finds one",
     };
     let title = field("bot-title", "Name", example);
     let hint = format!("optional, {LONGEST_TITLE} characters at most");
@@ -351,10 +349,10 @@ const LINES: [&str; 9] = [
     "bot-title",
 ];
 
-/// Whether Return was pressed in one of the lines, which keeps the keyboard.
-fn return_in_a_line(ui: &Ui) -> bool {
+/// Whether Return was pressed in one of `lines`, which keeps the keyboard.
+pub(super) fn return_in(ui: &Ui, lines: &[&str]) -> bool {
     let typed_in = ui.memory(|memory| memory.focused());
-    typed_in.is_some_and(|id| LINES.iter().any(|line| Id::new(line) == id))
+    typed_in.is_some_and(|id| lines.iter().any(|line| Id::new(line) == id))
         && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Enter))
 }
 

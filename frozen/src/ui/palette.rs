@@ -590,9 +590,10 @@ impl App {
                     actions.push(linked);
                 }
                 if self.has_bot() {
-                    let mut bot = Item::new("bot", "Open the Bot", Action::Open(App::open_bot));
+                    let title = format!("Open {}", self.bot_within());
+                    let mut bot = Item::new("bot", &title, Action::Open(App::open_bot));
                     let terms = ["open the bot", "bot follows", "reminders", "journal"];
-                    bot.terms = terms.map(str::to_owned).to_vec();
+                    bot.terms.extend(terms.map(str::to_owned));
                     actions.push(bot);
                 }
                 if self.has_library() {

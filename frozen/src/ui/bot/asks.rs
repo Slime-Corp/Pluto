@@ -116,8 +116,8 @@ pub(super) fn card(
     }
     let said = match stands {
         Stands::Answered => "Being done\u{2026}",
-        Stands::Away => "The Bot is not heard now.",
-        Stands::Waits { paused: true, .. } => "The Bot is paused: resume it to say yes.",
+        Stands::Away => "It is not heard now.",
+        Stands::Waits { paused: true, .. } => "It is paused: resume it to say yes.",
         Stands::Waits { .. } => "",
     };
     if !said.is_empty() {

@@ -6,11 +6,11 @@ use std::time::Duration;
 
 use eframe::egui;
 use pluto_core::bot::Notice;
-use pluto_core::bot::teller::Telling;
+use pluto_core::bot::teller::{Opens, Telling};
 use serde_json::Value;
 
 use crate::app::App;
-use crate::ui::thread_notifications::{Alert, COMPLETION_SOUND, INPUT_SOUND, News};
+use crate::ui::thread_notifications::{Alert, COMPLETION_SOUND, INPUT_SOUND, News, OPEN_THREAD};
 use crate::ui::toasts::Kind;
 use crate::ui::widgets::draw_again_in;
 
@@ -75,6 +75,10 @@ impl App {
         let news = News {
             title: alert.title,
             body: alert.body,
+            action: match alert.opens {
+                Opens::Thread(_) => OPEN_THREAD.to_owned(),
+                Opens::Bot => format!("Open {}", state.within()),
+            },
             opens: alert.opens,
             kind,
             sound,

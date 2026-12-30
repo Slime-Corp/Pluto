@@ -69,8 +69,10 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 5. **It writes first: done.** The three levels; under a message, what woke it, what it read and what it cost; "Fewer like this"
    under an idea. How: [when it writes first](rules/the-bot-writes-first.md); what it costs: [the figures](measurements.md#the-bot).
    Left: how a real model chooses between a message and silence.
-6. **Its face: under way.** Its name, its colour, its eyes; the first meeting, which offers the quiet hours of 23:00 to 08:00.
-7. **The phone**: the conversation, what it follows, its settings, a page shared to it, its notices as alerts.
+6. **Its face: done.** A name, one of eight colours, eyes that say how it is; the first meeting of a Bot that was never used,
+   which offers the quiet hours of 23:00 to 08:00 and chooses no model. How: [its face](rules/the-bots-face.md).
+   Drawn and left for uwui: the wink under the pointer, the look that follows what is typed, the face behind the composer.
+7. **The phone: under way.** The conversation, what it follows, its settings, a page shared to it, its notices as alerts.
    Its thread raises no alert until then: an answer typed under one reaches the thread by a way of its own, which must first
    ask `BotConversation.beforeMessage`, as a message from a client does.
 

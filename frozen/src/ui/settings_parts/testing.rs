@@ -281,7 +281,7 @@ impl Client {
     }
 
     pub fn has_named(&self, name: &str) -> bool {
-        self.harness.query_by_label(name).is_some()
+        self.harness.query_all_by_label(name).next().is_some()
     }
 
     pub fn type_text(&mut self, text: &str) {

@@ -5,6 +5,7 @@
 //! whatever page shows: the row counts what is new, and the alerts come from it. Nothing asks for it
 //! in between, and nothing of the Bot is there on a server that has none (`CAPABILITY`).
 //!
+//! `meeting` is what the page of a Bot that never did anything shows, `face` draws its face.
 //! `page` draws the header and what the Bot said, `lists` what it follows and its journal, `form`
 //! the dialog that has it follow something, `settings` that of its settings, `notebook` that of its
 //! notebook, `asks` what waits for the owner's yes, `conversation` leads to the thread where one
@@ -25,8 +26,10 @@
 mod alerts;
 mod asks;
 mod conversation;
+pub(crate) mod face;
 mod form;
 mod lists;
+mod meeting;
 mod notebook;
 mod page;
 mod parts;
@@ -51,6 +54,7 @@ use crate::ui::context_menu::Item;
 use crate::ui::toasts::{self, Kind, Toast};
 use crate::ui::widgets::draw_again_in;
 use form::Form;
+use meeting::Meeting;
 use notebook::Notebook;
 use settings::Settings;
 
@@ -61,8 +65,7 @@ const READERS: &str = "readers";
 const LOST: &str =
     "The connection dropped before the server answered, which may have done it all the same.";
 const UNREADABLE: &str = "The server's answer is in a form that Pluto cannot read.";
-const ENDED: &str = "The server stopped telling what the Bot does.";
-const NOT_HEARD: &str = "Pluto does not hear the Bot for now. Try again once it does.";
+const ENDED: &str = "The server stopped telling what its Bot does.";
 /// How long a notice offers to follow again what was just left, in seconds.
 const UNDO: f64 = 10.0;
 
@@ -96,6 +99,10 @@ pub(crate) struct Bot {
     form: Option<Form>,
     settings: Option<Settings>,
     notebook: Option<Box<Notebook>>,
+    meeting: Meeting,
+    /// It is to smile for so long, in seconds, then until when, on egui's clock.
+    smiles_for: Option<f64>,
+    smiles_until: Option<f64>,
     /// The messages that it wrote by itself whose origin is open, by their ids.
     whys: HashSet<String>,
     calls: BTreeMap<u64, Sent>,
@@ -256,6 +263,9 @@ impl App {
     /// Every frame: follows the state for as long as the server has a Bot, and says what was read.
     pub(crate) fn watch_bot(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
+        if let Some(long) = self.bot.smiles_for.take() {
+            self.bot.smiles_until = Some(now + long);
+        }
         if !self.has_bot() {
             if self.bot.stream != Stream::Wanted {
                 let typed = self.bot.notebook.take().and_then(Notebook::left);
@@ -329,7 +339,9 @@ impl App {
         if self.bot_listens() {
             self.ask_bot(call);
         } else {
-            self.offer_again(call, NOT_HEARD);
+            let within = self.bot_within();
+            let why = format!("Pluto does not hear {within} for now. Try again once it does.");
+            self.offer_again(call, &why);
         }
     }
 
@@ -403,7 +415,12 @@ impl App {
         let settings = self.bot.settings.as_mut();
         if let Some(settings) = settings.filter(|settings| settings.waits_for(number)) {
             match failure {
-                None => self.bot.settings = None,
+                None => {
+                    self.bot.settings = None;
+                    if matches!(&call, Call::ChangeSettings(change) if change.face.is_some()) {
+                        self.bot.smiles_for = Some(face::A_MOMENT);
+                    }
+                }
                 Some(error) => settings.refused(error),
             }
             return;
@@ -430,23 +447,24 @@ impl App {
             self.offer_again(call, error);
             return;
         }
+        let (says, within) = (self.bot_says(), self.bot_within());
         let title = match call {
             Call::Follow { .. } => format!("Could not follow{named}"),
             Call::Edit { .. } | Call::ChangeSettings(_) => "Could not save the change".into(),
             Call::Unfollow { .. } => format!("Could not stop following{named}"),
             Call::Look { .. } => format!("Could not look now{named}"),
-            Call::SetPaused(true) => "Could not pause the Bot".into(),
-            Call::SetPaused(false) => "Could not resume the Bot".into(),
+            Call::SetPaused(true) => format!("Could not pause {within}"),
+            Call::SetPaused(false) => format!("Could not resume {within}"),
             // The next connection marks them again.
             Call::MarkRead(_) | Call::MarkOneRead(_) => return,
             Call::Answer { yes: true, .. } if error == LOST => "It may not have been done".into(),
-            Call::Answer { yes: true, .. } => "The Bot could not do it".into(),
+            Call::Answer { yes: true, .. } => format!("{says} could not do it"),
             Call::Answer { yes: false, .. } => "Could not refuse it".into(),
             // Its dialog was closed.
             Call::Notebook => return,
-            Call::WriteNotebook { .. } => "Could not save the Bot's notebook".into(),
-            Call::OpenConversation => "Could not open the conversation with the Bot".into(),
-            Call::Fewer { .. } => "Could not tell the Bot".into(),
+            Call::WriteNotebook { .. } => format!("Could not save {within}'s notebook"),
+            Call::OpenConversation => format!("Could not open the conversation with {within}"),
+            Call::Fewer { .. } => format!("Could not tell {within}"),
         };
         self.toasts
             .add(Toast::new(Kind::Error, title).description(error.clone()));
@@ -455,7 +473,12 @@ impl App {
     /// Says what the server did, when the page may not be there to show it.
     fn bot_did(&mut self, call: &Call, about: Option<&Follow>, named: &str) {
         let title = match call {
-            Call::Follow { .. } => format!("The Bot follows{named}"),
+            // The first meeting, or a yes that was done.
+            Call::ChangeSettings(_) | Call::Answer { yes: true, .. } => {
+                self.bot.smiles_for = Some(face::HAPPY);
+                return;
+            }
+            Call::Follow { .. } => format!("{} follows{named}", self.bot_says()),
             Call::Unfollow { .. } => format!("No longer follows{named}"),
             _ => return,
         };
@@ -510,7 +533,7 @@ impl App {
         let follow = state.and_then(|state| state.follow_of_thread(thread));
         let item = match follow {
             Some(_) => Item::new("bot-unfollow", "Stop following"),
-            None => Item::new("bot-follow", "Follow with the Bot"),
+            None => Item::new("bot-follow", format!("Follow with {}", self.bot_within())),
         };
         let asked = self.bot.is_asking(|call| match (call, follow) {
             (Call::Unfollow { id }, Some(follow)) => *id == follow.id,

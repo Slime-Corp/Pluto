@@ -4,6 +4,7 @@
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 
+use super::face::{Face, FaceChange};
 use super::wakes::Wakes;
 use crate::forge::filled;
 use crate::timeline::parse_time;
@@ -11,6 +12,8 @@ use crate::timeline::parse_time;
 /// `BotSettings`, as far as this version knows them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings {
+    /// None for a server whose Bot has none.
+    pub face: Option<Face>,
     pub quiet: Option<Quiet>,
     /// None: no model is ever called.
     pub wakes: Option<Wakes>,
@@ -21,6 +24,7 @@ pub struct Settings {
 /// What to change of them: what is `None` stays as it is, `Some(None)` turns it off.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Change {
+    pub face: Option<FaceChange>,
     pub quiet: Option<Option<Quiet>>,
     pub wakes: Option<Option<Wakes>>,
     /// All of them, in place of those before.
@@ -35,6 +39,9 @@ impl Change {
     /// As the contract writes it.
     pub(super) fn written(&self) -> Value {
         let mut change = json!({});
+        if let Some(face) = &self.face {
+            change["face"] = face.written();
+        }
         if let Some(quiet) = &self.quiet {
             change["quiet"] = quiet.as_ref().map_or(Value::Null, Quiet::written);
         }
@@ -70,6 +77,7 @@ impl Settings {
         value.as_object()?;
         let entrusted = value["entrusted"].as_array().into_iter().flatten();
         Some(Self {
+            face: Face::read(&value["face"]),
             quiet: Quiet::read(&value["quiet"]),
             wakes: Wakes::read(&value["wakes"]),
             entrusted: entrusted.filter_map(filled).collect(),

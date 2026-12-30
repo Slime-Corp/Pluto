@@ -618,6 +618,9 @@ reads one thread, then writes a message.
 | Tokens of the whole wake, sent | 12.4K | 15.6K | 12.4K |
 | From a pause to its end, its thread removed | 146 ms | 217 ms | 248 ms |
 
+Its face ([step 6](bot.md#its-steps)), on 2026-12-30, the release client in Yuna at 60 Hz with a disposable server: 0 frames in 10 s on
+its page, once its eyes are still. They move for 0.2 s when what they say changes.
+
 How, for the first table: the first three by the trial, from the server's times and a stand-in for `notify-send`; the
 frames of five minutes by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for
 the day of writings.
