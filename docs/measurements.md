@@ -650,6 +650,22 @@ the longest that a page of 2 MB holds the server without a break, of 71 kinds ma
 | The sixth slowest | 235 ms |
 | Memory of the process at most, for 500,000 links in 2 MB; a bare one takes 54 MB | 370 MB |
 
+A mission's file ([session 2 of BT3](bot-missions.md#bt3-in-sessions)), the same day and place, by the server's
+`apps/server/scripts/measure-mission.ts`: a year of two new items every three hours in a list of thirty, 5,840, each page opened and
+judged.
+
+| What | Figure |
+|---|---:|
+| The file after a year; its copy as much | 28.5 MB |
+| Written in its journal at each look, and as much in the file once a day | 223 kB |
+| A look with two new items, their pages and verdicts: median, at most | 6 to 12 ms, 16 to 30 ms |
+| A look with none: median, at most | 4 to 6 ms, 6 to 15 ms |
+| Then sure to be on the disk, without holding the server: median, at most | 1 to 5 ms, 14 to 474 ms |
+| Opening it | 2 to 11 ms |
+| The copy of the day and its check; what it holds the server at most | 191 to 859 ms; 2 to 19 ms |
+| Writing it anew once an item was erased, before another copy | 425 to 464 ms |
+| Memory for twenty such files, open and read | 24 MB |
+
 Its face ([step 6](bot.md#its-steps)), on 2026-12-30, the release client in Yuna at 60 Hz with a disposable server: 0 frames in 10 s on
 its page, once its eyes are still. They move for 0.2 s when what they say changes.
 
