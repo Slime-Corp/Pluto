@@ -42,7 +42,7 @@ made-up page for each shape of list. Nothing calls it before [BT3's fourth sessi
 - **An address that different items share names none of them**; they are known by their text, less how long ago they
   were put there.
 - **The same text at another address "looks like" the other**, and both show.
-- **A site whose addresses keep nothing from one look to the next cannot be followed.** Refused: to know its items by
+- **A site whose addresses keep nothing from one look to the next cannot be followed**, once three items show it. Refused: to know its items by
   their text, since dates move and would bring them all back as new.
 
 ## Not built yet
