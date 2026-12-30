@@ -4,6 +4,7 @@ package app.pluto.mobile.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ fun DocumentPages(thread: String) {
     val model = LocalModel.current
     val scope = rememberCoroutineScope()
     val decoding = remember { mutableStateOf<Job?>(null) }
+    DisposableEffect(model.core) { onDispose { model.core.leaveDocumentPage() } }
     LaunchedEffect(model.revision) {
         val page = model.core.takeDocumentPage(thread) ?: return@LaunchedEffect
         // The page pressed last is the one that shows.

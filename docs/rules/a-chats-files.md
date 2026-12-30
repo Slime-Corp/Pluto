@@ -30,7 +30,7 @@ What a chat's agent may open of the computer it runs on. The code is the server'
   do not: a damaged one, or one of another version, is made anew, and no migration is ever written for them. Refused: one file for all, where
   SQLite leaves words of what is deleted, and which takes a minute to clean of a long document; an index beside each document, since
   [the connectors](chat-beyond.md) must write nothing in the folders that they read.
-- **A document is read by the call that searches it**, for 40 seconds at most, and the answer says what is left. Nothing is read ahead, nor between
+- **A document is read by the call that searches it**, for 40 seconds and the page begun, and the answer says what is left. Nothing is read ahead, nor between
   two calls: a computer with nothing to do does nothing.
 - **A page that an answer cites opens as its picture, the passage marked** (owner, 2026-12-30), from the text of the answer and from
   [the line under it](under-a-chats-answer.md), in the viewer of images. The server draws it when it is asked, for a document of that chat

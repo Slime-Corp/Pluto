@@ -502,7 +502,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   - a stem is a rule, not a dictionary: `travail` does not find `travaux`, nor `œil` `yeux`; a word badly read from a picture is not found; a language written
     without spaces is found only by the whole run of its signs;
   - it looks for words, not for what they mean, and the agent has to try others;
-  - a PDF that is long to read keeps the first search waiting up to 40 seconds, and the agent has to ask again for the rest;
+  - a PDF that is long to read keeps the first search waiting 40 seconds and the page begun, and the agent has to ask again for the rest;
   - a page whose reading failed is said missed, and a document given up after three tries: both are read again only once the file changes or Tesseract
     does, even where the computer was at fault, too busy for a while;
   - each search first looks whether the documents of every chat are still there, a millisecond for each;

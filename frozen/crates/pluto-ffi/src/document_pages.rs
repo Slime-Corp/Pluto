@@ -108,6 +108,12 @@ impl Core {
         let shown = self.hub.lock().session.document_pages.shown.take();
         shown.filter(|(of, _)| *of == thread).map(|(_, page)| page)
     }
+
+    /// The thread is out of sight: the page that it asked for would open late, over something else.
+    pub fn leave_document_page(&self) {
+        let pages = &mut self.hub.lock().session.document_pages;
+        (pages.opening, pages.shown) = (None, None);
+    }
 }
 
 #[cfg(test)]
@@ -160,6 +166,19 @@ mod tests {
         server.replies(&core, &key, Ok(page.clone()));
         assert_eq!(core.take_document_page("other".into()), None);
         assert_eq!(core.take_document_page("k".into()), None);
+
+        // Nor once its chat was left, when that chat is seen again.
+        for comes_before in [true, false] {
+            let (key, ..) = press();
+            if comes_before {
+                server.replies(&core, &key, Ok(page.clone()));
+            }
+            core.leave_document_page();
+            if !comes_before {
+                server.replies(&core, &key, Ok(page.clone()));
+            }
+            assert_eq!(core.take_document_page("k".into()), None);
+        }
 
         // The page pressed last is the one that shows.
         let (first, ..) = press();
