@@ -1589,6 +1589,22 @@ fn a_chat_project_gone_names_its_chats_too() {
     assert_eq!(sent["expectedThreadIds"], json!(["chapter", "epilogue"]));
 }
 
+/// Its chats' files go with it, which the question about a project of code denies.
+#[test]
+fn a_chat_project_removed_in_its_settings_does_not_say_that_files_stay() {
+    let mut client = Client::new();
+    client.app().open_project_settings("novel");
+    client.harness.run_steps(3);
+    client
+        .assert_shows(&["Deletes the project and its chats, with the files that were made there."]);
+    client.tab_to("Remove project");
+    client.press(Key::Enter);
+    client.assert_shows(&[
+        "Delete project \"Novel\"?",
+        "Its chats, instructions and memory are deleted with it.",
+    ]);
+}
+
 #[test]
 fn no_folder_is_taken_while_the_server_looks() {
     // Added: nothing is sent, and the button says what comes.

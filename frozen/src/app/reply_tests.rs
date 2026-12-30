@@ -16,6 +16,7 @@ mod agents_pages;
 mod announcements;
 mod chats;
 mod command_outputs;
+mod deleted_chat_files;
 mod deleted_threads;
 mod designs_in_blender;
 mod desk;

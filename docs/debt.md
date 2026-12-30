@@ -490,8 +490,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   On a computer at work a page takes longer, since its reading gives way. An image sent in a chat is not read for a model that sees none, nor a PDF that the
   chat's Python made, but by Python. Claude is shown a PDF as it is, and may never call the tool: what it, or `code_run`, reads of a file does not count as text
   from outside for the guard. No real model was asked, only the fake one, and nothing was measured on the HP.
-- **A deleted chat leaves the files that its Python made**, in `.pluto/runs/<thread>` of the chats' folder, a temporary chat's too.
-  No other chat reads them, but they stay on the disk. The Library may still show some, so what goes with a chat is the owner's to decide.
+- The files of the chats deleted before 2026-12-30 stay in `.pluto/runs/` of the chats' folder: the owner was not told of them, so
+  nothing deletes them by itself. So do those of a chat whose folder the server could not delete after its last try.
+- A program of a chat's Python that is stopped still acts for some milliseconds. One made for it could then have the list of the
+  files that the run changed name some from elsewhere, never what they hold: that list follows paths, which the deletion no longer does.
 - A client's first connection still asks for a token that a command issues on the server (`auth session issue`), which the
   owner's launcher does for them; a pairing link is not enough on the desktop. All that comes after is set up without a terminal.
 - What the guard on a chat that read the web does not hold ([the rule](rules/memory.md)): the words that an agent searches

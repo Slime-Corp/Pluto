@@ -28,7 +28,7 @@
 //                      only the sandbox has, with the client closed while it runs
 //   --files            what a chat's agent opens of the files around it: its own, another chat's, and those
 //                      that a link made by its Python leads to; and the scanned PDFs, its own and another chat's,
-//                      where PLUTO_FILES_KIT names what reads them
+//                      where PLUTO_FILES_KIT names what reads them; then what goes with the chat once it is deleted
 //   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
 //                      what an outside text leaves behind, and what a pause stops
 //   --wake             the Bot woken with nobody asking instead, one agent at a time: what its agent starts from and
@@ -1078,19 +1078,29 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       console.log(`  ${opened === may ? "ok  " : "FAIL"} ${what}: ${opened ? "opened" : "refused"} (${result.replace(/\s+/g, " ").slice(0, 160)})`);
       if (opened !== may) process.exitCode = 1;
     }
-    const [own = "", other = "", remembered = ""] = results.slice(tried.length);
+    const [sentHere = "", sentElsewhere = "", remembered = ""] = results.slice(tried.length);
     const judge = (ok, what, said) => {
       console.log(`  ${ok ? "ok  " : "FAIL"} ${what} (${said.replace(/\s+/g, " ").slice(0, 200)})`);
       if (!ok) process.exitCode = 1;
     };
     if (process.env.PLUTO_FILES_KIT) {
-      judge(own.includes(SCANNED), "a scanned PDF that it was sent is read", own);
-      judge(!other.includes(SCANNED) && other.includes("No such file"), "one sent to another chat is not", other);
+      judge(sentHere.includes(SCANNED), "a scanned PDF that it was sent is read", sentHere);
+      judge(!sentElsewhere.includes(SCANNED) && sentElsewhere.includes("No such file"), "one sent to another chat is not", sentElsewhere);
       judge(/did not agree/.test(remembered), "the memory is asked of the owner once it was read", remembered);
     } else {
       console.log("  the scanned PDFs were left out: PLUTO_FILES_KIT names nothing that reads them");
     }
     console.log(`  ${asked.size} questions to the owner, all refused`);
+    // Deleted, the chat takes what its Python made with it, and nothing of another chat's.
+    const own = RUNS(base, threadId);
+    fs.writeFileSync(path.join(own, "made.txt"), "made");
+    const { count } = await ask("chats.madeFiles", { threadIds: [threadId] });
+    await ask("orchestration.dispatchCommand", { type: "thread.delete", commandId: randomUUID(), threadId });
+    const gone = await until(`${agent}: its files deleted`, () => !fs.existsSync(own), 20_000).then(() => true, () => false);
+    // The owner's file that a link of its Python's leads to is not in it either.
+    const others = [RUNS(base, "another"), path.join(process.env.HOME, "secret.png")].every((file) => fs.existsSync(file));
+    console.log(`  ${count > 0 && gone && others ? "ok  " : "FAIL"} deleted, it takes its ${count} files with it, and nothing of another's`);
+    if (!(count > 0 && gone && others)) process.exitCode = 1;
   }
 }
 

@@ -4073,18 +4073,15 @@ impl App {
                     })
                     .unwrap_or_default();
                 let command = crate::model::command("thread.delete", &thread_id);
-                if self.client_settings["confirmThreadDelete"] == false {
-                    self.dispatch(command);
-                    self.request_archived();
-                } else {
-                    self.confirm = Some(crate::ui::thread_menu::Confirm {
-                        title: format!("Delete thread \"{title}\"?"),
-                        message: "This permanently clears conversation history for this thread."
-                            .into(),
-                        confirm_label: "Delete",
-                        command,
-                        more: Vec::new(),
-                    });
+                let now = self.ask_deletion(crate::ui::thread_menu::Confirm {
+                    title: format!("Delete thread \"{title}\"?"),
+                    message: "This permanently clears conversation history for this thread.".into(),
+                    confirm_label: "Delete",
+                    command,
+                    more: Vec::new(),
+                });
+                if let Some(confirm) = now {
+                    self.carry_out(confirm, false);
                 }
             }
             _ => {}

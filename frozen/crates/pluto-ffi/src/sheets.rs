@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use pluto_core::deleted_chat_files;
 use pluto_core::model::{ModelSelection, Thread};
 use serde_json::{Value, json};
 
@@ -57,14 +58,58 @@ pub struct ThreadMenuView {
     pub settled: bool,
     /// Fork thread shows for a code thread that ran.
     pub can_fork: bool,
-    /// `confirmThreadDelete`: Delete asks first.
+    /// Delete asks first: `confirmThreadDelete`, or files that go with the chat.
     pub confirm_delete: bool,
+    /// The server is counting them (`count_made_files`).
+    pub counts_files: bool,
+    /// What Delete says of them.
+    pub files_warning: Option<String>,
     /// The versions of the chat, the first made first; none when it is the only one.
     pub versions: Vec<ChatVersion>,
     /// What has the Bot follow it, or stop; none on a server without a Bot.
     pub bot: Option<crate::bot::BotThreadItem>,
     /// It is the conversation with the Bot: it has no version, and stays where it is.
     pub of_bot: bool,
+}
+
+/// What the keys that ask for the count of a chat's files start with; its id follows.
+const MADE_FILES: &str = "made-files:";
+
+/// The files that go with the chat whose menu was opened last.
+pub(crate) struct MadeFiles {
+    thread: String,
+    counting: bool,
+    warning: Option<String>,
+}
+
+fn deletes_files(session: &Session) -> bool {
+    let environment = &session.state.config["environment"];
+    environment["capabilities"][deleted_chat_files::CAPABILITY] == true
+}
+
+/// Hears the count; true when `key` asked for one.
+pub(crate) fn files_counted(
+    session: &mut Session,
+    key: &str,
+    result: &Result<Value, String>,
+) -> bool {
+    let Some(thread) = key.strip_prefix(MADE_FILES) else {
+        return false;
+    };
+    let files = session.made_files.as_mut();
+    if let Some(files) = files.filter(|files| files.thread == thread) {
+        files.counting = false;
+        files.warning = deleted_chat_files::warning(result);
+    }
+    true
+}
+
+/// The connection is gone, and with it the count: it is said not to be known.
+pub(crate) fn files_lost(session: &mut Session) {
+    if let Some(files) = session.made_files.as_mut().filter(|files| files.counting) {
+        files.counting = false;
+        files.warning = Some(deleted_chat_files::unknown());
+    }
 }
 
 /// A version of a chat: what goes on from another writing of one of its messages.
@@ -388,6 +433,9 @@ impl Core {
             let chat = s.space(&thread).is_chat();
             let versions = s.versions_of(&id);
             let of_bot = crate::bot::is_talk(s, &thread);
+            let files = s.made_files.as_ref().filter(|files| files.thread == id);
+            let counts_files = files.is_some_and(|files| files.counting);
+            let files_warning = files.and_then(|files| files.warning.clone());
             Some(ThreadMenuView {
                 title: match of_bot {
                     true => crate::bot::name(s),
@@ -397,7 +445,11 @@ impl Core {
                 pinned: versions.iter().any(|version| version.pinned_at.is_some()),
                 settled: thread.settled_override.as_deref() == Some("settled"),
                 can_fork: !chat && thread.latest_run_id.is_some(),
-                confirm_delete: s.prefs.flag("confirmThreadDelete"),
+                confirm_delete: s.prefs.flag("confirmThreadDelete")
+                    || counts_files
+                    || files_warning.is_some(),
+                counts_files,
+                files_warning,
                 versions: match of_bot {
                     true => Vec::new(),
                     false => version_rows(&versions, &id),
@@ -436,6 +488,43 @@ impl Core {
                 "title": format!("{} fork", thread.title),
             })))
         })
+    }
+
+    /// Has the server count the files that go with a chat and its versions, for its menu and the
+    /// question before it is deleted.
+    pub fn count_made_files(&self, id: String) {
+        self.update(|app, _| {
+            let session = &mut app.session;
+            let thread = session.state.threads.get(&id);
+            let is_chat = thread.is_some_and(|thread| session.space(thread).is_chat());
+            if !is_chat || !deletes_files(session) {
+                session.made_files = None;
+                return;
+            }
+            // The files of versions that are not known would be left out of the count.
+            if !session.net.online() || versions_are_unread(session) {
+                session.made_files = Some(MadeFiles {
+                    thread: id,
+                    counting: false,
+                    warning: Some(deleted_chat_files::unknown()),
+                });
+                return;
+            }
+            let versions = session.versions_of(&id);
+            let versions = versions.iter().map(|version| version.id.as_str());
+            let payload = deleted_chat_files::request(versions, None);
+            let same = session.made_files.take().filter(|files| files.thread == id);
+            session.made_files = Some(MadeFiles {
+                thread: id.clone(),
+                counting: true,
+                warning: same.and_then(|files| files.warning),
+            });
+            session.request(
+                format!("{MADE_FILES}{id}"),
+                deleted_chat_files::READ,
+                payload,
+            );
+        });
     }
 
     /// Deletes a thread, a chat with all its versions; the key to follow.

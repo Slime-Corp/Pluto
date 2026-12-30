@@ -209,6 +209,8 @@ pub struct Session {
     sought: Option<conversations::Sought>,
     /// The versions of the chat deleted last.
     pub deleted_chat: Vec<String>,
+    /// What goes with the chat whose menu was opened last.
+    pub(crate) made_files: Option<crate::sheets::MadeFiles>,
     /// What was asked of the threads that the list leaves out.
     older: older::Older,
     last_place: last_place::LastPlace,
@@ -276,6 +278,7 @@ impl Session {
             deleted: HashSet::new(),
             sought: None,
             deleted_chat: Vec::new(),
+            made_files: None,
             older: older::Older::default(),
             last_place: Default::default(),
         }
@@ -660,6 +663,7 @@ impl Session {
         crate::answer_traces::lost(self);
         crate::research::lost(self);
         crate::chat_setup::lost(self);
+        crate::sheets::files_lost(self);
         crate::chat_spaces::lost(self);
         // An image that the server had not given is asked for again by the screen that shows it. One
         // from elsewhere is still on its way.
@@ -1451,6 +1455,7 @@ impl Session {
             || crate::remembered::answered(self, &key, &result)
             || crate::research::answered(self, &key, &result)
             || crate::chat_setup::answered(self, &key, &result)
+            || crate::sheets::files_counted(self, &key, &result)
             || crate::library::answered(self, &key, &result)
             || crate::plugins::answered(self, &key, &result)
             || crate::chat_spaces::answered(self, &key, &result)
