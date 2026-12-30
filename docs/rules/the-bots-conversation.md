@@ -1,7 +1,7 @@
 # The conversation with the Bot
 
 Concerns: `frozen/src/ui/bot/conversation.rs`, `frozen/crates/pluto-core/src/spaces.rs`, `frozen/src/ui/chat_mode.rs`,
-`scripts/chat-agents.mjs`
+`frozen/crates/pluto-ffi/src/bot/talk.rs`, `scripts/chat-agents.mjs`
 
 One writes to the Bot in a single thread, which its page opens. How the server holds it is in `pluto-server`: *Its
 conversation*, in its `PLUTO.md`. The rest about the Bot: [what it may do](the-bot.md) and [its rights](the-bots-rights.md).

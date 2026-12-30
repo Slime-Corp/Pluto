@@ -38,6 +38,18 @@ The server's half, what rings and when, is in `pluto-server`: the section *The p
 - **On screen and connected, an alert is not posted**: the app shows it. A request that came and went unseen is told when
   the owner leaves the app.
 
+## The Bot
+
+- **What the Bot tells and asks rings under its name**, by the same way and with the same care: the locked screen says that there
+  are news of it, and nothing of what. It rings once for each thing, and not for what was read before the alert left.
+- **What it asks can be refused from the notification, and agreed to in the app alone.** Its asks are texts and commands that no folded
+  line holds, and a yes there may write in another thread.
+- **A thread that rings by itself does not ring again because the Bot follows it.** The Bot's word of it rings only where the thread
+  would have been silent. Its quiet hours hold what it says, never the thread's own alerts ([why](the-bot.md#when-it-speaks)).
+- **One notification for each thing followed or asked**, beside those of the conversations: a newer alert of the same thing takes its place.
+- **An answer typed under what it wrote is a message of its conversation**: a pause refuses it in the Bot's words, and it goes to
+  the composer, as [any message there](the-bots-conversation.md).
+
 ## Nothing is lost in silence
 
 - **An alert that never came is named when Pluto opens** (owner). The phone tells the server which it had. It waits half a

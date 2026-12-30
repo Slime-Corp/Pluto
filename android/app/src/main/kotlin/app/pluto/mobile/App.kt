@@ -140,6 +140,8 @@ fun PlutoApp(model: Model) {
             }
         }
         app.pluto.mobile.ui.SaveMadeFile()
+        // A page shared from another app opens the Bot's form, once the Bot is heard.
+        LaunchedEffect(model.revision) { if (model.core.botFormShared()) model.nav.openBotForm() }
         val shell = remember(model.revision) { model.core.shell() }
         Box(Modifier.fillMaxSize().background(P.canvas)) {
             when (front(shell.net, shell.launch)) {

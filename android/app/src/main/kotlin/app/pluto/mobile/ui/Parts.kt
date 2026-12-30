@@ -190,9 +190,14 @@ fun Seg(options: List<Pair<String, String>>, value: String, modifier: Modifier =
 /// `.choices`: options that wrap as chips (value, label).
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Choices(options: List<Pair<String, String>>, value: String, onPick: (String) -> Unit) {
+fun Choices(
+    options: List<Pair<String, String>>,
+    value: String,
+    modifier: Modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+    onPick: (String) -> Unit,
+) {
     FlowRow(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+        modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -19,7 +19,7 @@ class PlaceOfTest {
         worktree = false, items = listOf(Item.Note("a", ""), Item.Note("b", ""), Item.Note("c", "")),
         sending = sending, approvals = emptyList(), questions = emptyList(), secrets = emptyList(),
         requests = emptyList(), subagent = null, research = research, waits = waits, loaded = true, failure = null,
-        launching = false, gone = false, partial = false, loadingHistory = false, historyError = null, online = true, running = false,
+        launching = false, gone = false, partial = false, loadingHistory = false, historyError = null, online = true, running = false, bot = null,
     )
 
     @Test

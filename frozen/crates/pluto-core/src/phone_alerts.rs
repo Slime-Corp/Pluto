@@ -33,6 +33,7 @@ words! {
         Failed = "failed",
         Limit = "limit",
         Test = "test",
+        Bot = "bot",
     }
 }
 words! {
@@ -65,8 +66,9 @@ pub struct Alert {
     pub kind: Kind,
     /// The server that sent it.
     pub environment: String,
-    /// The conversation to open.
+    /// The conversation to open; without one, what the Bot says opens its page.
     pub thread: Option<String>,
+    pub bot: Option<FromBot>,
     pub title: String,
     pub say: String,
     pub text: Option<String>,
@@ -75,6 +77,15 @@ pub struct Alert {
     pub approve: bool,
     pub decline: bool,
     pub reply: Option<Reply>,
+}
+
+/// That the Bot says it, whatever its kind.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FromBot {
+    /// As the owner calls it.
+    pub name: String,
+    /// What it is about: a newer alert of the same takes its place.
+    pub about: String,
 }
 
 /// What came through the push service.
@@ -105,6 +116,15 @@ impl Push {
     }
 }
 
+impl FromBot {
+    fn read(value: &Value) -> Option<Self> {
+        Some(Self {
+            name: one_line(&filled(&value["name"])?),
+            about: filled(&value["about"])?,
+        })
+    }
+}
+
 impl Alert {
     fn read(push: &Value) -> Option<Self> {
         let raw = filled(&push["text"]);
@@ -119,11 +139,13 @@ impl Alert {
             kind: Kind::of(push["kind"].as_str()?),
             environment: push["environmentId"].as_str()?.to_owned(),
             thread: filled(&push["threadId"]),
+            bot: FromBot::read(&push["bot"]),
             title: one_line(push["title"].as_str()?),
             say: one_line(push["say"].as_str()?),
             text,
             until: filled(&push["until"]),
-            approve: answers["approve"] == true && is_whole,
+            // What the Bot asks is agreed to in the app alone.
+            approve: answers["approve"] == true && is_whole && push["bot"].is_null(),
             decline: answers["decline"] == true,
             reply: match answers["reply"].as_str() {
                 Some("answer") => Some(Reply::Answer),
@@ -137,6 +159,8 @@ impl Alert {
     /// What a locked screen shows: that something waits, and nothing of what.
     pub fn locked(&self) -> &'static str {
         match self.kind {
+            Kind::Bot => "News from your Bot",
+            Kind::Asks if self.bot.is_some() => "Your Bot needs you",
             Kind::Asks => "An agent needs you",
             Kind::Finished => "An agent has finished",
             Kind::Failed | Kind::Limit => "An agent has stopped",
@@ -345,6 +369,20 @@ mod tests {
             assert!(!alert.approve, "{more}");
             assert!(alert.decline);
         }
+    }
+
+    #[test]
+    fn what_the_bot_says_is_under_its_name_and_never_approved_from_outside() {
+        let from = json!({"name": "Io", "about": "ask:1"});
+        let asks = read(json!({"threadId": null, "bot": from}));
+        let bot = asks.bot.clone().unwrap();
+        assert_eq!((&*bot.name, &*bot.about), ("Io", "ask:1"));
+        assert_eq!((asks.approve, asks.decline), (false, true));
+        assert_eq!(asks.locked(), "Your Bot needs you");
+        let news = read(json!({"kind": "bot", "bot": from}));
+        assert_eq!(news.locked(), "News from your Bot");
+        // Nothing would tell its place among the notifications.
+        assert_eq!(read(json!({"bot": {"name": "Io"}})).bot, None);
     }
 
     #[test]

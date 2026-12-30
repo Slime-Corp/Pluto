@@ -1,6 +1,7 @@
 # The Bot's face, its name and the first meeting
 
-Concerns: `frozen/crates/pluto-core/src/bot/face.rs`, `frozen/src/ui/bot/face.rs`, `frozen/src/ui/bot/meeting.rs`
+Concerns: `frozen/crates/pluto-core/src/bot/face.rs`, `frozen/src/ui/bot/face.rs`, `frozen/src/ui/bot/meeting.rs`,
+`android/app/src/main/kotlin/app/pluto/mobile/ui/BotFace.kt`
 
 As drawn: `docs/design/desktop/parts/bot.js`. How the server keeps it is in `pluto-server`: *Its face* and *The first
 meeting*, in its `PLUTO.md`. The rest about the Bot: [what it may do](the-bot.md).

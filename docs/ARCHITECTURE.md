@@ -310,8 +310,12 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   asked before the state comes again, Undo and "Try again" included; a request cut on its way is said,
   and never sent twice by itself.
 - **The conversation with the Bot is a thread like another** in a project that the server makes (`bot.openConversation`), and that
-  both clients leave out of their lists by its folder (`pluto-core`'s `spaces.rs`). Its page alone opens it
-  ([the rules](rules/the-bots-conversation.md)).
+  both clients leave out of their lists by its folder (`pluto-core`'s `spaces.rs`). Its page alone opens it, and on the
+  phone its alerts ([the rules](rules/the-bots-conversation.md)).
+- **On the phone, the Bot is `pluto-ffi`'s `bot.rs`** ([the rules](rules/the-bot-on-the-phone.md)): it follows the same state while
+  the phone is connected. Its alerts do not come from it but from the server's pushes, as those of the threads
+  (`phoneAlerts/phoneBot.ts` there). `ShareActivity` hands a page that another application shares to the core, which opens
+  the form on it.
 - **[The Library](library.md)'s kinds are the server's** ([the rules](rules/the-librarys-kinds.md)). The desktop follows them
   while it is connected (`libraryKinds.subscribe`, the whole state at each change, `ui/followed.rs`), the phone once
   its Library was opened. A design is asked in three steps: the server prepares its folder and its project
@@ -392,7 +396,7 @@ The screens of `frozen/src/ui/`, by group:
 | `pasted_secrets.rs` | Finds the keys in a pasted text, and writes and reads the references to their files |
 | `spaces.rs` | The split between code projects and the chat space |
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
-| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); its quiet hours and the projects entrusted to it (`settings.rs`); what waits for a yes (`asks.rs`); its notebook (`notebook.rs`); the model that it wakes and when it writes first (`wakes.rs`); why it wrote (`wrote.rs`); its name, its colour and how its eyes are (`face.rs`); what is still to tell the desktop (`teller.rs`) |
+| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); its quiet hours and the projects entrusted to it (`settings.rs`); its settings as both clients change them (`settings_form.rs`); what waits for a yes (`asks.rs`); its notebook (`notebook.rs`); the model that it wakes and when it writes first (`wakes.rs`); why it wrote (`wrote.rs`); its name, its colour and how its eyes are (`face.rs`); what is still to tell the desktop (`teller.rs`) |
 | `memory.rs` (and `memory/`) | What the chats remember of the owner as the server says it, and what is asked of it: what the form writes (`written.rs`), what another assistant said (`brought.rs`), the files it is taken away in (`taken.rs`) |
 | `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); who draws an image (`drawers.rs`); a kind of the owner's own (`draft.rs`) |
 | `library_drawn.rs` | What came of an image: its file, who drew it, or why there is none |

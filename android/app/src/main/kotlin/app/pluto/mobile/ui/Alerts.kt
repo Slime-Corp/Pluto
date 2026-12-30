@@ -86,8 +86,12 @@ fun AlertsPage() {
                         alert.title,
                         detail = "${alert.detail} · ${alert.outcome}",
                         danger = alert.lost,
-                        chevron = thread != null,
-                        onClick = thread?.let { { model.nav.openPage(Page.Thread(it)) } },
+                        chevron = thread != null || alert.opensBot,
+                        onClick = when {
+                            thread != null -> ({ model.nav.openPage(Page.Thread(thread)) })
+                            alert.opensBot -> ({ model.nav.openBot() })
+                            else -> null
+                        },
                     )
                 }
             }

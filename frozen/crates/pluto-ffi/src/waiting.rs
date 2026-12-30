@@ -1,5 +1,6 @@
 //! What waits for the owner (`pluto_core::waiting_list`), above both places, Chat and Code.
 
+use pluto_core::spaces::Space;
 use pluto_core::timeline::parse_time;
 use pluto_core::waiting_list::{self, Ask};
 
@@ -40,9 +41,9 @@ fn rows(app: &App) -> Vec<WaitingRow> {
     for asked in waiting_list::rows(threads) {
         let conversation = waiting_list::conversation(threads, asked.thread);
         let space = s.space(conversation);
-        // A temporary chat of the computer's would be deleted once left here; the Bot's conversation
-        // is not on the phone yet.
-        if !space.is_listed() {
+        // A temporary chat of the computer's would be deleted once left here.
+        let of_bot = space == Space::Bot;
+        if !space.is_listed() && !of_bot {
             continue;
         }
         let kind = match asked.ask {
@@ -66,7 +67,10 @@ fn rows(app: &App) -> Vec<WaitingRow> {
             thread: asked.thread.id.clone(),
             kind,
             asks,
-            title: conversation.title.clone(),
+            title: match of_bot {
+                true => crate::bot::name(s),
+                false => conversation.title.clone(),
+            },
             subagent: (conversation.id != asked.thread.id).then(|| asked.thread.title.clone()),
             project: project.filter(|_| !space.is_chat()).map(badge),
             since: asked
@@ -157,6 +161,16 @@ mod tests {
                 demo.clone(),
                 "5m",
             ),
+            // Its page leads to it, and no list: what it asks would go unseen.
+            (
+                "bot",
+                WaitKind::Approval,
+                "Command approval",
+                "Bot",
+                None,
+                None,
+                "5m",
+            ),
             (
                 "chat",
                 WaitKind::Answer,
@@ -212,7 +226,7 @@ mod tests {
             "thread": asking("chat", "c", None)});
         server.says(&core, Event::Data(Route::Shell, answered));
         let left: Vec<_> = core.waiting().into_iter().map(|row| row.thread).collect();
-        assert_eq!(left, ["below", "limited"]);
+        assert_eq!(left, ["below", "bot", "limited"]);
     }
 
     #[test]

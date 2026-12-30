@@ -124,7 +124,7 @@ fun ThreadView(id: String, page: Boolean) {
         Column(Modifier.fillMaxSize().safeBars().imePadding()) {
             Header(id, view, page)
             Timeline(id, view, ready, Modifier.weight(1f))
-            Composer(Target.Thread(id), "Send a follow-up")
+            Composer(Target.Thread(id), view.bot?.prompt ?: "Send a follow-up")
             WorkspaceLine(view)
         }
     }
@@ -143,7 +143,11 @@ private fun Header(id: String, view: ThreadView, page: Boolean) {
             T(view.title, 16f, weight = FontWeight.SemiBold, lines = 1, line = 1.4f)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val project = view.project
-                if (view.chat) {
+                val bot = view.bot
+                if (bot != null) {
+                    BotFaceView(bot.face, 16.dp, P.canvas)
+                    T(bot.about, 13f, P.muted, lines = 1)
+                } else if (view.chat) {
                     T("${view.day} · ${view.modelLabel}", 13f, P.muted, lines = 1)
                 } else if (project != null) {
                     ProjectBadge(project, BadgeMeta)
@@ -302,7 +306,11 @@ private fun Timeline(id: String, view: ThreadView, ready: Boolean, modifier: Mod
                 }
             }
             val failure = view.failure
+            val bot = view.bot
             when {
+                bot != null && view.loaded && view.items.isEmpty() && view.sending.isEmpty() -> item(key = "state") {
+                    EmptyPage(bot.blank.value, bot.blank.label)
+                }
                 view.gone -> item(key = "state") {
                     ThreadState("This thread is not available", "It was deleted, or it belongs to another server.", "Back to the draft", true) { nav.goHome() }
                 }
@@ -414,9 +422,12 @@ private fun TimelineItem(thread: String, item: Item, now: Long) {
         is Item.Answer -> Column {
             // Asked again only when the answer changed (it streams).
             val blocks = remember(item.key, item.hash) { model.core.answerBlocks(item.key) }
+            // It answers nothing: it stands apart from what is above.
+            if (item.wrote != null) Spacer(height = 16.dp)
             Markdown(blocks, item.key)
             item.changes?.let { ChangesCard(thread, it) }
             item.did?.let { AnswerLineRow(thread, it) }
+            item.wrote?.let { BotWroteRow(it) }
         }
         is Item.Fold -> {
             val turn by animateFloatAsState(if (item.expanded) 90f else 0f, tween(200), label = "fold")

@@ -16,6 +16,7 @@ mod answer_traces;
 mod asks;
 mod attachments;
 mod badge;
+mod bot;
 mod catalog;
 mod chat_spaces;
 mod compose;
@@ -50,6 +51,7 @@ mod waiting;
 
 pub use answer_traces::AnswerLine;
 pub use badge::Badge;
+pub use bot::*;
 pub use compose::Target;
 pub use library::DesignChoice;
 pub use markdown::{Block, BlockKind, Span};

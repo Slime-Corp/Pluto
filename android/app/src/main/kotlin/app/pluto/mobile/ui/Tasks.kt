@@ -253,7 +253,7 @@ fun TaskFieldSheet(field: String) {
 
 // A field of the editor (`.inbox`, `.inbox.area` for several lines).
 @Composable
-private fun FormField(
+internal fun FormField(
     value: String,
     onValue: (String) -> Unit,
     placeholder: String = "",
@@ -261,6 +261,7 @@ private fun FormField(
     number: Boolean = false,
     center: Boolean = false,
     width: Dp? = null,
+    keyboard: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
 ) {
     var focused by remember { mutableStateOf(false) }
     val border by animateColorAsState(if (focused) P.accent else P.input, tween(150), label = "field")
@@ -287,7 +288,7 @@ private fun FormField(
             keyboardOptions = if (number) {
                 KeyboardOptions(keyboardType = KeyboardType.Number)
             } else {
-                KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                keyboard
             },
             decorationBox = { field ->
                 if (value.isEmpty() && placeholder.isNotEmpty()) T(placeholder, size, P.muted, lines = if (area) Int.MAX_VALUE else 1)

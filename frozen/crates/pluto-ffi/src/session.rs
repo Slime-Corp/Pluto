@@ -173,6 +173,8 @@ pub struct Session {
     pub made: crate::library_made::Things,
     /// What the Library does of a design beside showing it (`library_design.rs`).
     pub design: crate::library_design::Designs,
+    /// The Bot (`bot.rs`).
+    pub bot: crate::bot::TheBot,
     /// The places of the chats being made.
     pub chat_spaces: crate::chat_spaces::ChatSpaces,
     /// What the open chat's answers did.
@@ -253,6 +255,7 @@ impl Session {
             plugins: Default::default(),
             made: Default::default(),
             design: Default::default(),
+            bot: Default::default(),
             chat_spaces: Default::default(),
             answer_traces: Default::default(),
             research: Default::default(),
@@ -651,6 +654,7 @@ impl Session {
         crate::library::lost(self);
         crate::library_made::lost(self);
         crate::library_design::lost(self);
+        crate::bot::lost(self);
         crate::answer_traces::lost(self);
         crate::research::lost(self);
         crate::chat_spaces::lost(self);
@@ -746,6 +750,7 @@ impl Session {
                     crate::plugins::connected(self);
                     crate::remembered::connected(self);
                     crate::library_made::connected(self);
+                    crate::bot::connected(self);
                     crate::research::follow(self);
                     self.open_last_place();
                     crate::alerts::connected(self);
@@ -844,6 +849,12 @@ impl Session {
                 if key.starts_with(crate::library_made::PREFIX) =>
             {
                 crate::library_made::answered(self, hub, &key, &Err(message));
+            }
+            Event::Data(Route::Rpc(key), value) if key.starts_with(crate::bot::PREFIX) => {
+                crate::bot::answered(self, hub, &key, &Ok(value));
+            }
+            Event::Failed(Route::Rpc(key), message) if key.starts_with(crate::bot::PREFIX) => {
+                crate::bot::answered(self, hub, &key, &Err(message));
             }
             Event::Data(Route::Rpc(key), value)
                 if key.starts_with(crate::library_design::PREFIX) =>

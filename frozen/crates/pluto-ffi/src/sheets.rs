@@ -61,6 +61,10 @@ pub struct ThreadMenuView {
     pub confirm_delete: bool,
     /// The versions of the chat, the first made first; none when it is the only one.
     pub versions: Vec<ChatVersion>,
+    /// What has the Bot follow it, or stop; none on a server without a Bot.
+    pub bot: Option<crate::bot::BotThreadItem>,
+    /// It is the conversation with the Bot: it has no version, and stays where it is.
+    pub of_bot: bool,
 }
 
 /// A version of a chat: what goes on from another writing of one of its messages.
@@ -383,14 +387,23 @@ impl Core {
             let thread = s.thread(&id)?;
             let chat = s.space(&thread).is_chat();
             let versions = s.versions_of(&id);
+            let of_bot = crate::bot::is_talk(s, &thread);
             Some(ThreadMenuView {
-                title: thread.title.clone(),
+                title: match of_bot {
+                    true => crate::bot::name(s),
+                    false => thread.title.clone(),
+                },
                 chat,
                 pinned: versions.iter().any(|version| version.pinned_at.is_some()),
                 settled: thread.settled_override.as_deref() == Some("settled"),
                 can_fork: !chat && thread.latest_run_id.is_some(),
                 confirm_delete: s.prefs.flag("confirmThreadDelete"),
-                versions: version_rows(&versions, &id),
+                versions: match of_bot {
+                    true => Vec::new(),
+                    false => version_rows(&versions, &id),
+                },
+                bot: crate::bot::thread_item(s, &thread),
+                of_bot,
             })
         })
     }

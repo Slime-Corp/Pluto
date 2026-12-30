@@ -146,7 +146,9 @@ Image chats, temporary chats, Continue), launched with
 the Library, Code's Needs you, Threads with project, branch and state,
 Settled, Chat's chats by day, live search, in Chat's messages too, Settings and New, the edge swipe
 and pull to refresh); the Library's kinds and the page that asks for one, what
-agents made with its versions and what it is saved as;
+agents made with its versions and what it is saved as; [the Bot](docs/bot.md), on a server that has it (what it said, asks and
+follows, its journal, the form that adds or changes a follow, the conversation with it, its first meeting and its
+settings, but for its notebook), and a page that another app shares, which opens that form;
 the thread view (the core timeline: user bubbles with their context
 chips and images, work folds and rows, markdown, plans, the changed-files
 card, live work, Working for, earlier turns, and the images Codex generated
@@ -182,7 +184,7 @@ pushes them through an app of the phone that receives for the others, ntfy or Su
 A command shown whole is approved from the notification, a request declined or answered, a finished
 thread sent a message; that needs the phone to reach the computer, and what could not leave says so.
 The page tests them, counts those of the week, and Pluto names at its opening those that never came.
-A chat alerts once its switch is on (its menu). [What holds](docs/rules/phone-alerts.md).
+A chat alerts once its switch is on (its menu). What the Bot tells and asks rings the same way, under its name. [What holds](docs/rules/phone-alerts.md).
 
 Without such an app, "Stay connected for notifications" tells the same while Pluto is in the
 background: a foreground service keeps the connection open meanwhile, and a row asks Android to lift
