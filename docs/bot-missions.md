@@ -92,13 +92,13 @@ follow (`gate.work`).
    item's words, for an item that was not given, or missing, comes to what the rules say. A marked criterion is found
    in no request but the model's. In the same change, [the Bot's rule](rules/the-bot.md#what-wakes-a-model) on who
    reads outside is narrowed to its other readings.
-4. **The turn: under way.** Look, then judge: what goes first, the limits, a corrected item or question, a pause, an end, an
+4. **The turn: done** (2026-12-30). Look, then judge: what goes first, the limits, a corrected item or question, a pause, an end, an
    outage. With it, for the tests alone, a list served on the computer that can be changed, and a fake model that
    gives verdicts.
    *Done when* the busy list, the interrupted reading, the bad neighbour and the change of mind, of the [trials of
    BT3](#the-trials-of-bt3), leave the right verdicts in the file with a clock that is moved, each also with a restart
    after every step.
-5. **The telling.** Reports and notices, the quiet hours, a sleep, a list that can no longer be read, the end that
+5. **The telling: under way.** Reports and notices, the quiet hours, a sleep, a list that can no longer be read, the end that
    comes. A notice that tells several missions goes whole today when one of them is erased, and keeps the words of an
    item erased since: it is to lose only what is erased. A mission whose file is damaged, unreadable or too large
    says so in its own line alone: a notice is to tell it. A stopped mission tells

@@ -18,13 +18,31 @@ fn design(engine: &str) -> Desk {
     let mut desk = Desk::new();
     desk.app().state.config["environment"]["capabilities"]["localPlugins"] = json!(true);
     desk.steps(2);
-    let profile = json!({"version": 1, "engine": {"id": engine}}).to_string();
-    let answered = Route::Rpc(format!("design-profile:{FOLDER}"));
-    desk.receive(Event::Data(answered, json!({"contents": profile})));
+    made_with(&mut desk, engine);
     windows_are(&mut desk, json!([]));
     desk.app().open_design(None);
     desk.steps(4);
     desk
+}
+
+/// The server answers with what the folder's profile says.
+fn made_with(desk: &mut Desk, engine: &str) {
+    let profile = json!({"version": 1, "engine": {"id": engine}}).to_string();
+    let answered = Route::Rpc(format!("design-profile:{FOLDER}"));
+    desk.receive(Event::Data(answered, json!({"contents": profile})));
+    desk.steps(3);
+}
+
+fn profile_fails(desk: &mut Desk) {
+    let asked = Route::Rpc(format!("design-profile:{FOLDER}"));
+    desk.receive(Event::Failed(asked, "too slow".into()));
+    desk.steps(3);
+}
+
+fn profile_reads(desk: &mut Desk) -> usize {
+    let requests = desk.requests().into_iter();
+    let key = format!("design-profile:{FOLDER}");
+    requests.filter(|(asked, _, _)| *asked == key).count()
 }
 
 fn windows_are(desk: &mut Desk, windows: Value) {
@@ -115,4 +133,65 @@ fn a_window_whose_opening_was_lost_can_be_asked_again() {
     desk.requests();
     click(&mut desk, "Open in Blender");
     assert_eq!(asked(&mut desk).len(), 1);
+}
+
+#[test]
+fn a_profile_that_could_not_be_read_is_read_again_once_connected() {
+    let mut desk = Desk::new();
+    desk.app().state.config["environment"]["capabilities"]["localPlugins"] = json!(true);
+    desk.app().open_design(None);
+    desk.steps(4);
+    desk.requests();
+    profile_fails(&mut desk);
+    // Not at each frame: the next answer would be the same.
+    assert_eq!(profile_reads(&mut desk), 0);
+
+    desk.receive(Event::Disconnected("gone".into()));
+    desk.steps(3);
+    // Nobody can answer yet.
+    assert_eq!(profile_reads(&mut desk), 0);
+    desk.connect();
+    desk.steps(3);
+    assert_eq!(profile_reads(&mut desk), 1);
+    made_with(&mut desk, "blender");
+    windows_are(&mut desk, json!([]));
+    assert!(button(&desk, "Open in Blender").is_some());
+
+    // One that was read is not read again.
+    desk.drop_connection();
+    assert_eq!(profile_reads(&mut desk), 0);
+}
+
+#[test]
+fn a_profile_whose_answer_was_lost_is_read_again() {
+    let mut desk = Desk::new();
+    desk.steps(4);
+    desk.requests();
+    desk.drop_connection();
+    assert_eq!(profile_reads(&mut desk), 1);
+}
+
+#[test]
+fn one_just_made_stays_a_design_until_its_profile_is_read() {
+    let mut desk = Desk::new();
+    desk.app().mark_design_project(FOLDER);
+    profile_fails(&mut desk);
+    assert!(desk.app().studio_active());
+    desk.drop_connection();
+    assert!(desk.app().studio_active());
+    assert_eq!(profile_reads(&mut desk), 1);
+    // This time, the answer is lost with the connection.
+    desk.drop_connection();
+    assert!(desk.app().studio_active());
+    assert_eq!(profile_reads(&mut desk), 1);
+    made_with(&mut desk, "blender");
+    assert!(desk.app().is_blender_design(FOLDER));
+}
+
+#[test]
+fn one_no_longer_made_with_blender_loses_the_button() {
+    let mut desk = design("blender");
+    assert!(button(&desk, "Open in Blender").is_some());
+    made_with(&mut desk, "threejs");
+    assert_eq!(button(&desk, "Open in Blender"), None);
 }

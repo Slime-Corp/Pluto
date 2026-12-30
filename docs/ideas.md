@@ -99,6 +99,18 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
 - **The agents' skills listed, and hidden one by one.** T3 v0.1.17 holds the setting
   (`disabledSkills`) and the call that lists them, without a screen for either. Settings → Tools is
   where it would go.
+- **A design begun, and Blender's window used, from any session** (asked for from a session of code on a game, 2026-12-30; for the
+  owner to place). An agent cannot begin a design: neither `t3_project_create` nor `t3_thread_launch` takes a kind, a use or an
+  engine. `blender_live` answers only in a design's folder, and only the client opens the window (`localPlugins.openLive`). So the
+  owner made the design by hand, and its session knew nothing of the scene that the first one had worked on. Three parts, each of use
+  without the others:
+  - an agent begins a design (kind, use, engine, folder, brief) as it launches a thread;
+  - `blender_live` serves an ordinary session too, on a folder of design tied to it;
+  - an agent asks for the window, which the owner opens in one press: this changes a [rule of the
+    owner's](rules/local-plugins.md), "The window is one that Pluto opens".
+  Two things to settle with it. A design made at the root of a repository of code puts `.pluto/design.json` there, untracked, and gives the window the
+  whole repository but `.git` and `.pluto`: a folder of its own would be safer. And a design's instructions want a script (`.py`) as the source of a
+  model, where the owner may want the `.blend` that they shape by hand.
 - **Connectors and local plugins set aside on 2026-12-29**, to revisit after [CH6 to CH8](chat-beyond.md):
   - **RenderDoc (Vulkan debugging)**: optional lightweight helper (beside the future SlimeEngine plugin, or as a small
     local plugin for SlimeEngine, uwui and Yuna) capturing `.rdc` frames via `renderdoccmd` and inspecting passes,

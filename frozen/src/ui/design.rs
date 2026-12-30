@@ -87,6 +87,10 @@ pub(crate) struct DesignState {
     projects: HashMap<String, Option<Option<Made>>>,
     /// Those of them that are made with Blender.
     blender: HashSet<String>,
+    /// Those whose profile is asked or could not be read, as when there is none.
+    unread: HashSet<String>,
+    /// Those to ask again, now that the server may answer otherwise.
+    ask_again: HashSet<String>,
     /// Threads already opened in the studio layout once.
     studio_threads: HashSet<String>,
     /// The studio's chat width, as the user dragged it (0 until then).
@@ -119,6 +123,11 @@ impl DesignState {
             studio_chat: self.studio_chat,
             ..Self::default()
         };
+    }
+
+    /// The connection dropped: the profiles that were not read are asked again when next needed.
+    pub(crate) fn connection_lost(&mut self) {
+        self.ask_again.extend(self.unread.drain());
     }
 
     /// The page's browser is gone.
@@ -294,6 +303,7 @@ impl App {
     }
 
     fn ask_design_profile(&mut self, cwd: &str) {
+        self.design.unread.insert(cwd.to_owned());
         self.send_request(
             format!("design-profile:{cwd}"),
             "projects.readFile",
@@ -315,14 +325,14 @@ impl App {
     pub(crate) fn made_here(&mut self) -> Option<Made> {
         let cwd = self.workspace_cwd()?;
         self.current_thread()?;
-        match self.design.projects.get(&cwd) {
-            Some(known) => known.flatten(),
-            None => {
-                self.design.projects.insert(cwd.clone(), None);
-                self.ask_design_profile(&cwd);
-                None
-            }
+        let known = self.design.projects.get(&cwd).copied();
+        let is_wanted = known.is_none() || self.design.ask_again.contains(&cwd);
+        if is_wanted && self.connected() {
+            self.design.ask_again.remove(&cwd);
+            self.design.projects.entry(cwd.clone()).or_default();
+            self.ask_design_profile(&cwd);
         }
+        known.flatten().flatten()
     }
 
     /// Opens a design project's thread in the studio layout the first time
@@ -351,16 +361,20 @@ impl App {
     /// The design requests' answers; true when `key` was one of them.
     pub(crate) fn design_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
         if let Some(cwd) = key.strip_prefix("design-profile:") {
-            // One just made stays a design when its profile could not be read.
-            if result.is_err() && matches!(self.design.projects.get(cwd), Some(Some(Some(_)))) {
+            let Ok(value) = result else {
+                // One just made stays a design.
+                let known = self.design.projects.entry(cwd.to_owned()).or_default();
+                *known = Some(known.flatten());
                 return true;
-            }
-            let profile = result.as_ref().ok();
-            let profile = profile.and_then(|value| value["contents"].as_str());
+            };
+            let profile = value["contents"].as_str();
             let made = profile.and_then(pluto_core::library_drawn::made);
             if profile.is_some_and(pluto_core::local_plugins::is_made_with_blender) {
                 self.design.blender.insert(cwd.to_owned());
+            } else {
+                self.design.blender.remove(cwd);
             }
+            self.design.unread.remove(cwd);
             self.design.projects.insert(cwd.to_owned(), Some(made));
             return true;
         }

@@ -679,8 +679,8 @@ judged.
 
 | What | Figure |
 |---|---:|
-| The file after a year; its copy as much | 28.5 MB |
-| Written in its journal at each look, and as much in the file once a day | 223 kB |
+| The file after a year, since session 4; its copy as much | 28.8 MB |
+| Written in its journal at each look, and as much in the file once a day | 229 kB |
 | A look with two new items, their pages and verdicts: median, at most | 6 to 12 ms, 16 to 30 ms |
 | A look with none: median, at most | 4 to 6 ms, 6 to 15 ms |
 | Then sure to be on the disk, without holding the server: median, at most | 1 to 5 ms, 14 to 474 ms |
