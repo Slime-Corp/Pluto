@@ -284,11 +284,21 @@ impl App {
             .collect()
     }
 
-    /// Marks a workspace as a design project (it was just made one).
+    /// Marks a workspace as a design project (it was just made one), and asks what makes it: its
+    /// profile alone says whether that is Blender.
     pub(crate) fn mark_design_project(&mut self, cwd: &str) {
         self.design
             .projects
             .insert(cwd.to_owned(), Some(Some(Made::Pages)));
+        self.ask_design_profile(cwd);
+    }
+
+    fn ask_design_profile(&mut self, cwd: &str) {
+        self.send_request(
+            format!("design-profile:{cwd}"),
+            "projects.readFile",
+            json!({"cwd": cwd, "relativePath": ".pluto/design.json"}),
+        );
     }
 
     pub(crate) fn is_blender_design(&self, cwd: &str) -> bool {
@@ -309,11 +319,7 @@ impl App {
             Some(known) => known.flatten(),
             None => {
                 self.design.projects.insert(cwd.clone(), None);
-                self.send_request(
-                    format!("design-profile:{cwd}"),
-                    "projects.readFile",
-                    json!({"cwd": cwd, "relativePath": ".pluto/design.json"}),
-                );
+                self.ask_design_profile(&cwd);
                 None
             }
         }
@@ -345,6 +351,10 @@ impl App {
     /// The design requests' answers; true when `key` was one of them.
     pub(crate) fn design_result(&mut self, key: &str, result: &Result<Value, String>) -> bool {
         if let Some(cwd) = key.strip_prefix("design-profile:") {
+            // One just made stays a design when its profile could not be read.
+            if result.is_err() && matches!(self.design.projects.get(cwd), Some(Some(Some(_)))) {
+                return true;
+            }
             let profile = result.as_ref().ok();
             let profile = profile.and_then(|value| value["contents"].as_str());
             let made = profile.and_then(pluto_core::library_drawn::made);
