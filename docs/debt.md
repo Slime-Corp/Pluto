@@ -406,14 +406,6 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   on the screen: "Open in Blender" then starts from the last file saved. The copies of a window all stay until
   they weigh 2 GiB together, and those that hold the owner's work after that too: on heavy scenes they can take many GB, and only
   a full disk stops them. On such a scene, what they changed in a text, a marker or the current frame alone is not known as theirs.
-- The desktop shows no "Open in Blender" on a design begun since it started, until it is started again (read in the code, 2026-12-30, not
-  run): `mark_design_project` writes that the folder is a design, so its `.pluto/design.json`, which alone says that it is made with
-  Blender, is never asked for. The tests of `designs_in_blender.rs` give that answer themselves: the one to write starts from "New design".
-- "Open in Blender" fails where the server's service is kept from the screen (met by the owner, 2026-12-30): "No Wayland display is
-  available to this server". The service is so on purpose, so that no program of an agent reaches the screen by accident, and
-  `waylandOf` (`blenderLive.ts`) looks for the screen in the two variables that are taken from it. They are not to be given back
-  to the service, whose agents would all have them: the window alone is to find the screen, still behind `wayland_guard.py`. No test runs
-  with the variables of such a service.
 - Videos and sounds ([LB7](library.md#lb7--blender-3d-video-and-audio)). Nobody listened to one: the checks read figures, and a voice
   was tried with a stand-in alone, never with a service or a local model. The phone cannot ask for a voice: its app reads aloud
   with the phone's own. The voice's characters are counted, not its price, which no service says beforehand. An agent that the owner lets run
