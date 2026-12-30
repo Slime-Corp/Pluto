@@ -4,7 +4,7 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 
 What a [mission](bot-missions.md) writes on the server's disk, who owns it, and what happens when it is damaged, too
 large or read by another version. What it does with it: [how it reads a list](a-mission-reads-a-list.md), [how it
-judges and tells](a-mission-judges-and-tells.md).
+judges](a-mission-judges.md), [what it tells](a-mission-tells.md).
 
 How the server does it: *The file of a mission* in `pluto-server`'s `PLUTO.md`. Nobody can make a mission before [BT3's
 sixth session](../bot-missions.md#bt3-in-sessions).
@@ -41,7 +41,7 @@ sixth session](../bot-missions.md#bt3-in-sessions).
 - **To erase a mission takes the file, its copies, its notices and its lines of the Bot's journal.** Its wakes go on
   counting, without its name. A file is never made by opening it: a turn under way cannot bring back what was erased.
   An item erased leaves a mark without words, so that no look finds it anew; the file and its copy are written again.
-  What a notice said of it stays, and so may a damaged file set aside, which is named.
+  Its lines leave the notices first. A damaged file set aside may still have it, and is named.
 
 ## Versions
 
@@ -77,7 +77,6 @@ With [BT3's next sessions](../bot-missions.md#bt3-in-sessions):
 
 - **The form says how many readings the first look needs**, and how many are left for the whole Bot.
 - **Items that wait for a page's turn say so.**
-- **Three days before its end it says so**, and a gesture extends it. Until then it ends without a word.
 - **The clients are sent a line for each mission**; its items and its journal are asked for, 50 at a time. An earlier
   one shows a mission's notice alone.
 - **A file of an earlier version is copied, then changed in one transaction.** Version 1 changes freely until a person

@@ -35,7 +35,7 @@ comes next: [The Bot](../bot.md); [when it writes first](the-bot-writes-first.md
 - **Who sums up a text from outside knows nothing of the owner.** The server fetches it, and one call without a tool
   answers two fixed fields; not the follow's title, nor its address. An address in the summary is dropped: the text put
   it there. One reading alone knows more: who judges for a mission is told [what the person looks
-  for](a-mission-judges-and-tells.md#how-it-judges), and nothing else of theirs.
+  for](a-mission-judges.md#how-it-judges), and nothing else of theirs.
 - **Only an agent that can be kept from every tool is offered**: Claude Code, Codex, OpenCode 2, and the services with a
   key or on the computer. That is proved by the real programs, `scripts/chat-agents.mjs --bot` and `--judge`, at each update of one of
   them: a model's own description gave Codex eleven tools that no setting took away.
@@ -47,7 +47,8 @@ comes next: [The Bot](../bot.md); [when it writes first](the-bot-writes-first.md
 - **In the quiet hours only reminders come**, one that was missed included: the owner chose their moment. The rest waits
   for the end of the hours and comes in one message; of a thread, of tests and of a price only the last word is told, and
   only while it is so: an approval given in the night is not asked for in the morning. The Bot goes on looking, and its
-  page says how much waits. The desktop and the phone alert what the Bot tells, so they are quiet too.
+  page says how much waits; [the missions' news](a-mission-tells.md#when-it-speaks) are a message apart, not counted there.
+  The desktop and the phone alert what the Bot tells, so they are quiet too.
 - **The quiet hours are off until the owner turns them on.** [The first meeting](the-bots-face.md) offers 23:00 to 08:00;
   a Bot already at work never sees it, or its alerts would become late without a word.
 - **They are the Bot's alone.** The alerts of the agents that wait, on the phone and on the desktop, have their own rules

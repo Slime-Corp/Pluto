@@ -6,7 +6,7 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 ## Not built yet
 
 The [cases and checks](../bot-missions.md) describe the work after BT2. BT3 has its pages: how a mission [reads a
-list](a-mission-reads-a-list.md), [judges and tells](a-mission-judges-and-tells.md), and [what it keeps](what-a-mission-keeps.md). Until each part ships, the
+list](a-mission-reads-a-list.md), [judges](a-mission-judges.md), [tells](a-mission-tells.md), and [what it keeps](what-a-mission-keeps.md). Until each part ships, the
 [Bot's current rules](the-bot.md) apply. A mission gives no right to a watch or a chat.
 
 - **BT3 through BT10 ship before uwui on both clients** (owner). Rebuilding the screens later is worth
