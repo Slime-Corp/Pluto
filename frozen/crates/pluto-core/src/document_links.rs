@@ -116,8 +116,8 @@ pub fn page_link(href: &str) -> Option<PageLink> {
 pub(crate) fn cited(text: &str) -> Vec<PageLink> {
     let mut found = Vec::new();
     for piece in crate::answer_traces::outside_code(text) {
-        for (at, opening) in piece.match_indices("](") {
-            let rest = &piece[at + opening.len()..];
+        // Each address ends before the next one: a text of links that never end is gone through once.
+        for rest in piece.split("](").skip(1) {
             let end = match rest.strip_prefix('<') {
                 Some(_) => rest.find('>'),
                 None => rest.find(|c: char| c.is_whitespace() || c == ')'),
@@ -177,6 +177,16 @@ mod tests {
         assert_eq!(pages, [3, 4]);
         let many = "[x](a.pdf#page=1)".repeat(1_000);
         assert_eq!(cited(&many).len(), MAX);
+    }
+
+    #[test]
+    fn links_that_never_end_take_no_time() {
+        let started = std::time::Instant::now();
+        for never in ["](", "](<", "](a.pdf#page=1"] {
+            assert_eq!(cited(&never.repeat(500_000)), []);
+        }
+        // Gone through again from each link, it takes minutes.
+        assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
     }
 
     #[test]

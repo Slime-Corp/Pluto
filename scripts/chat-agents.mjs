@@ -1102,6 +1102,10 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
     const own = RUNS(base, threadId);
     fs.writeFileSync(path.join(own, "made.txt"), "made");
     const { count } = await ask("chats.madeFiles", { threadIds: [threadId] });
+    // The search keeps the words of each document in a file of its own, which the deletion reaches after the history.
+    const indexes = path.join(base, "userdata/documents");
+    const known = () => fs.existsSync(indexes) && fs.readdirSync(indexes).some((name) => fs.readFileSync(path.join(indexes, name)).includes(SCANNED));
+    const knew = known();
     await ask("orchestration.dispatchCommand", { type: "thread.delete", commandId: randomUUID(), threadId });
     const gone = await until(`${agent}: its files deleted`, () => !fs.existsSync(own), 20_000).then(() => true, () => false);
     // The owner's file that a link of its Python's leads to is not in it either.
@@ -1109,13 +1113,9 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
     console.log(`  ${count > 0 && gone && others ? "ok  " : "FAIL"} deleted, it takes its ${count} files with it, and nothing of another's`);
     if (!(count > 0 && gone && others)) process.exitCode = 1;
     if (process.env.PLUTO_FILES_KIT) {
-      // Its words are in the search's own file, which the deletion reaches after the history.
-      const index = path.join(base, "userdata/documents/search.sqlite");
-      const known = () => fs.readFileSync(index).includes(SCANNED);
-      const knew = known();
       const forgotten = await until(`${agent}: the words of its documents forgotten`, () => !fs.existsSync(scans[0]) && !known(), 20_000)
         .then(() => true, () => false);
-      judge(forgotten, "and the words of its documents", `known just after the deletion: ${knew}`);
+      judge(knew && forgotten, "and the words of its documents", `known before: ${knew}`);
     }
   }
 }

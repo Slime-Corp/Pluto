@@ -495,7 +495,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
     without spaces is found only by the whole run of its signs;
   - it looks for words, not for what they mean, and the agent has to try others;
   - a PDF that is long to read keeps the first search waiting up to 40 seconds, and the agent has to ask again for the rest;
-  - a page whose reading failed is said missed, and read again only once its file changes or Tesseract does;
+  - a page whose reading failed is said missed, and a document given up after three tries: both are read again only once the file changes or Tesseract
+    does, even where the computer was at fault, too busy for a while;
+  - each search first looks whether the documents of every chat are still there, a millisecond for each;
   - only the first 1,000 files of a chat are looked at, and only those at the top of its project's folder;
   - outside PDFs, a passage is quoted without its page, slide or chapter;
   - what T3 leaves on the disk of a project that is deleted keeps its words in the index, since its files stay too.

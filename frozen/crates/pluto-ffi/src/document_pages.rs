@@ -14,10 +14,18 @@ pub const PREFIX: &str = "document-page:";
 
 #[derive(Default)]
 pub struct DocumentPages {
-    /// The request of the page that was pressed last, and its title. A newer one takes its place.
-    opening: Option<(String, String)>,
-    shown: Option<DocumentPage>,
+    /// The page that was pressed last. A newer one takes its place.
+    opening: Option<Opening>,
+    /// And its thread.
+    shown: Option<(String, DocumentPage)>,
     sent: u64,
+}
+
+struct Opening {
+    /// Of its request.
+    key: String,
+    thread: String,
+    title: String,
 }
 
 /// A page to show, as the server drew it.
@@ -47,14 +55,18 @@ fn open(session: &mut Session, thread: &str, link: &PageLink) {
         return session.show_toast(session.not_sent());
     }
     session.show_toast(format!("Opening {title}"));
-    session.document_pages.opening = Some((key, title));
+    session.document_pages.opening = Some(Opening {
+        key,
+        thread: thread.to_owned(),
+        title,
+    });
     session.document_pages.shown = None;
 }
 
 /// Hears the page asked by `key`.
 pub fn answered(session: &mut Session, key: &str, result: &Result<Value, String>) {
     let pages = &mut session.document_pages;
-    let Some((_, title)) = pages.opening.take_if(|(asked, _)| asked == key) else {
+    let Some(opening) = pages.opening.take_if(|opening| opening.key == key) else {
         return;
     };
     let picture = result.as_ref().map_err(|why| sentence(why));
@@ -64,7 +76,10 @@ pub fn answered(session: &mut Session, key: &str, result: &Result<Value, String>
         bytes.ok_or_else(|| "The server's answer cannot be read.".into())
     });
     match picture {
-        Ok(picture) => pages.shown = Some(DocumentPage { title, picture }),
+        Ok(picture) => {
+            let title = opening.title;
+            pages.shown = Some((opening.thread, DocumentPage { title, picture }));
+        }
         Err(why) => session.show_toast(format!("Could not open the page: {why}")),
     }
 }
@@ -88,9 +103,10 @@ impl Core {
         true
     }
 
-    /// The page to show, once.
-    pub fn take_document_page(&self) -> Option<DocumentPage> {
-        self.hub.lock().session.document_pages.shown.take()
+    /// The page to show over `thread`, once. One that another thread asked for is dropped: it was left.
+    pub fn take_document_page(&self, thread: String) -> Option<DocumentPage> {
+        let shown = self.hub.lock().session.document_pages.shown.take();
+        shown.filter(|(of, _)| *of == thread).map(|(_, page)| page)
     }
 }
 
@@ -136,14 +152,20 @@ mod tests {
             title: "lease.pdf, page 3".into(),
             picture: b"PNG".into(),
         };
-        assert_eq!(core.take_document_page(), Some(shown));
-        assert_eq!(core.take_document_page(), None);
+        assert_eq!(core.take_document_page("k".into()), Some(shown));
+        assert_eq!(core.take_document_page("k".into()), None);
+
+        // Nor over another chat, opened meanwhile.
+        let (key, ..) = press();
+        server.replies(&core, &key, Ok(page.clone()));
+        assert_eq!(core.take_document_page("other".into()), None);
+        assert_eq!(core.take_document_page("k".into()), None);
 
         // The page pressed last is the one that shows.
         let (first, ..) = press();
         let (second, ..) = press();
         server.replies(&core, &first, Ok(page));
-        assert_eq!(core.take_document_page(), None);
+        assert_eq!(core.take_document_page("k".into()), None);
         server.replies(
             &core,
             &second,

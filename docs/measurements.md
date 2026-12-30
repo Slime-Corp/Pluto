@@ -501,9 +501,9 @@ desktop at work (a load of 10 to 30), Tesseract 5 with French and English, on ma
 | Its memory at most, the server's part included | 639 to 662 MiB, no swap |
 | The same again, from what was kept | 0.14 to 0.17 s |
 | Stopped after 6 s | 2 to 4 pages kept, no process left |
-| The same scan searched for the first time, its pages read and indexed | 66 s in 2 calls, the longest 38.5 s; 688 MiB at most, no swap |
-| Stopped after 6 s | 4 pages kept, no process left |
-| Another search in it | 9 ms |
+| The same scan searched for the first time, its pages read and indexed | 66 to 73 s in 2 calls, the longest 38.5 s; 688 to 733 MiB at most, no swap |
+| Stopped after 6 s | 3 to 4 pages kept, no process left |
+| Another search in it | 4 to 9 ms |
 | The index of its 50 pages | 1 MiB |
 | Added to the server's package | 61 MB |
 | A chat's first message, both tools included: Claude Code, Codex, OpenCode | 4,689, 4,265 and 3,953 tokens |

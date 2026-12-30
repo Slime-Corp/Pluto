@@ -1968,11 +1968,17 @@ impl Core {
             None => return Vec::new(),
         };
         let sources = answer_sources(self, run_id.as_deref());
+        let in_chat = {
+            let session = &self.hub.lock().session;
+            let thread = session.state.detail.as_deref().map(|detail| detail.id());
+            let thread = thread.and_then(|id| session.thread(id));
+            thread.is_some_and(|thread| session.space(&thread).is_chat())
+        };
         let mut answers = answers();
         let Some(answer) = answers.get_mut(&key) else {
             return Vec::new();
         };
-        let mut blocks = markdown::blocks(&answer.text);
+        let mut blocks = markdown::blocks(&answer.text, in_chat);
         for block in &mut blocks {
             if let BlockKind::Image {
                 src,

@@ -536,6 +536,9 @@ impl Passage {
 
 /// The passages whose pages `answer` links to, or all of them when it links to none.
 fn behind(passages: Vec<Passage>, answer: &str) -> Vec<Passage> {
+    if passages.is_empty() {
+        return passages;
+    }
     let cited = document_links::cited(answer);
     let is_cited = |passage: &Passage| {
         let page = passage.page.as_ref();
@@ -666,7 +669,9 @@ impl Calls {
                 for passage in found.filter_map(Passage::read) {
                     // Two searches often find the same.
                     let same = |known: &Passage| {
-                        known.document == passage.document && known.extract == passage.extract
+                        known.document == passage.document
+                            && known.page == passage.page
+                            && known.extract == passage.extract
                     };
                     if !self.passages.iter().any(same) {
                         self.passages.push(passage);

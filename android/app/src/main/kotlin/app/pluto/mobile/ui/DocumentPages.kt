@@ -5,6 +5,7 @@ package app.pluto.mobile.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalUriHandler
@@ -12,6 +13,7 @@ import androidx.compose.ui.platform.UriHandler
 import app.pluto.mobile.LocalModel
 import app.pluto.mobile.Viewed
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -30,15 +32,18 @@ fun PageLinks(thread: String, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalUriHandler provides links, content)
 }
 
-// Shows the page that was asked for once it came.
+// Shows the page that `thread` asked for once it came, while the thread is in sight.
 @Composable
-fun DocumentPages() {
+fun DocumentPages(thread: String) {
     val model = LocalModel.current
     val scope = rememberCoroutineScope()
+    val decoding = remember { mutableStateOf<Job?>(null) }
     LaunchedEffect(model.revision) {
-        val page = model.core.takeDocumentPage() ?: return@LaunchedEffect
+        val page = model.core.takeDocumentPage(thread) ?: return@LaunchedEffect
+        // The page pressed last is the one that shows.
+        decoding.value?.cancel()
         // Beyond this effect, which the next change stops.
-        scope.launch {
+        decoding.value = scope.launch {
             val image = withContext(Dispatchers.Default) { decodeImage(page.picture) }
             if (image == null) model.core.toast("This page cannot be shown")
             else model.viewer = Viewed(image, page.picture, page.title)

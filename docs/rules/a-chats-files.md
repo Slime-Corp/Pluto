@@ -26,8 +26,9 @@ What a chat's agent may open of the computer it runs on. The code is the server'
   e-books and plain texts. A spreadsheet stays with Python, which counts in it. A plural finds its singular and a word its accents, in
   French and in English, by [Snowball](https://snowballstem.org)'s own rules, copied into the server (owner, 2026-12-30). Refused: SQLite's stemmer,
   which knows English alone; an extension of SQLite in C.
-- **The words searched are in one file of Pluto's own, apart from T3's database.** It holds nothing that the documents do not: a damaged one, or
-  one of another version, is made anew, and no migration is ever written for it. Refused: an index beside each document, since
+- **The words searched are in files of Pluto's own, one for each document, apart from T3's database.** They hold nothing that the documents
+  do not: a damaged one, or one of another version, is made anew, and no migration is ever written for them. Refused: one file for all, where
+  SQLite leaves words of what is deleted, and which takes a minute to clean of a long document; an index beside each document, since
   [the connectors](chat-beyond.md) must write nothing in the folders that they read.
 - **A document is read by the call that searches it**, for 40 seconds at most, and the answer says what is left. Nothing is read ahead, nor between
   two calls: a computer with nothing to do does nothing.
@@ -35,7 +36,7 @@ What a chat's agent may open of the computer it runs on. The code is the server'
   [the line under it](under-a-chats-answer.md), in the viewer of images. The server draws it when it is asked, for a document of that chat
   alone, and nothing keeps it. A document without pages has its passage quoted, and no picture.
 - **What was read of a document leaves with it.** Pages read from pictures are kept beside it, for its own content alone; they go when it is
-  deleted, with its chat or by itself, and so do its words in the index: nothing of them stays in the file.
+  deleted, with its chat or by itself, and so does its index.
 - **The text of a document comes from outside**: it gives no order, and [the guard](memory.md) holds the chat that read it or searched
   in it. An address that it holds is not given: opening it asks the owner.
 - **A chat that is deleted takes what its Python made with it, and the owner is told first** (owner, 2026-12-30): how many files

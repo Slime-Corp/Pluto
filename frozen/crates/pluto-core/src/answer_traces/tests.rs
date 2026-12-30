@@ -779,6 +779,7 @@ fn the_passages_that_an_answer_cites_are_told_with_their_pages() {
         passage(3, "4-9", "The notice is one month."),
         passage(3, "10-14", "The rent is due."),
         passage(5, "1-2", "The keys."),
+        passage(7, "1-2", "The keys."),
         json!({"document": "files/notes.md", "extract": "Ask for the keys."}),
         json!({"document": "files/notes.md"}),
     ];
@@ -808,12 +809,17 @@ fn the_passages_that_an_answer_cites_are_told_with_their_pages() {
     // Without its lines, or by its whole path.
     let (texts, _) = of("See [page 3](/srv/attachments/chat-1-pdf.pdf#page=3).");
     assert_eq!(texts, [notice, rent]);
+    // The same words stand on two pages: the one that is cited shows.
+    let (_, trace) = of("See [page 7](chat-1-pdf.pdf#page=7).");
+    let opens = document_links::page_link("chat-1-pdf.pdf#page=7&lines=1-2").map(Opens::Page);
+    assert_eq!(trace.steps.len(), 1);
+    assert_eq!(trace.steps[0].opens, opens);
     // It cites none: what was found, once each. Only a PDF has a page to show.
     let (texts, trace) = of("One month.");
-    assert_eq!(texts.len(), 4);
-    assert_eq!(texts[3], "notes.md: \u{201c}Ask for the keys.\u{201d}");
-    assert_eq!(trace.steps[3].opens, None);
-    assert_eq!(trace.line().as_deref(), Some("Found 4 passages"));
+    assert_eq!(texts.len(), 5);
+    assert_eq!(texts[4], "notes.md: \u{201c}Ask for the keys.\u{201d}");
+    assert_eq!(trace.steps[4].opens, None);
+    assert_eq!(trace.line().as_deref(), Some("Found 5 passages"));
 
     let failed = with(search(), "status", json!("failed"));
     let trace = trace_of(vec![failed, answered("So.")], None);

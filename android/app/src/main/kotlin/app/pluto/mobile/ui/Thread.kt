@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,6 +116,7 @@ fun ThreadView(id: String, page: Boolean) {
     }
     // The line under an answer says what became of the memories.
     LaunchedEffect(id, view.chat) { if (view.chat) core.watchMemory() }
+    if (view.chat && seen) key(id) { DocumentPages(id) }
     // Nor does anybody read a request under a sheet or an image, which leave some of it in sight.
     val open = seen && nav.sheet == null && model.viewer == null
     val asked = remember(id, view, open) { if (open) asked(id, view) else null }

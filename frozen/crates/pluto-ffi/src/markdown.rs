@@ -2,8 +2,10 @@
 //! `markdown.rs` rendered the same parse as HTML): paragraphs, headings,
 //! list items with their marker and depth, quotes, code, rules and tables,
 //! each with styled spans. The text comes from an agent, so any HTML in it
-//! is shown as text, and only `http(s)` and `mailto` links stay links.
+//! is shown as text, and only `http(s)` and `mailto` links stay links, with
+//! those to a page of a document in a chat.
 
+use pluto_core::document_links::page_link;
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 
 #[derive(Clone, Debug, Default, PartialEq, uniffi::Record)]
@@ -130,7 +132,9 @@ impl Builder {
     }
 }
 
-pub fn blocks(markdown: &str) -> Vec<Block> {
+/// The blocks of an answer. With `pages`, a link to a page of a document is one too: a chat's, which
+/// opens it (`document_pages.rs`).
+pub fn blocks(markdown: &str, pages: bool) -> Vec<Block> {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
@@ -187,7 +191,9 @@ pub fn blocks(markdown: &str) -> Vec<Block> {
                 Tag::Strong => b.style.bold = b.style.bold.saturating_add(1),
                 Tag::Strikethrough => b.style.strike = b.style.strike.saturating_add(1),
                 Tag::Link { dest_url, .. } => {
-                    b.style.link.push(safe_url(&dest_url));
+                    let page = || page_link(&dest_url).map(|page| page.address());
+                    let page = || pages.then(page).flatten();
+                    b.style.link.push(safe_url(&dest_url).or_else(page));
                 }
                 // The text before it stays its paragraph; the image gets
                 // its own row.
@@ -583,6 +589,27 @@ fn char_literal(chars: &[(usize, char)], i: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn blocks(markdown: &str) -> Vec<Block> {
+        super::blocks(markdown, false)
+    }
+
+    #[test]
+    fn a_page_of_a_document_is_a_link_in_a_chat_alone() {
+        let text = "See [page 3](files/le%20bail.pdf#page=3&lines=4-9), [a file](files/bail.pdf).";
+        let links = |pages: bool| {
+            let blocks = super::blocks(text, pages);
+            let BlockKind::Paragraph = &blocks[0].kind else {
+                panic!("{blocks:?}");
+            };
+            let spans = blocks[0].spans.iter();
+            spans
+                .filter_map(|span| span.link.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(links(true), ["files/le%20bail.pdf#page=3&lines=4-9"]);
+        assert_eq!(links(false), [""; 0]);
+    }
 
     #[test]
     fn code_colors_comments_strings_keywords_and_calls() {
