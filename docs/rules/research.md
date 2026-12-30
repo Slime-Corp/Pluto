@@ -25,7 +25,8 @@ the server looks for each quote on its page. The server's half, with its limits,
   started, another takes its place or it is hidden, and quotes until they were all looked for. The rest goes once the research is over,
   or once the chat went on to something else; what is left to do stays under the answer.
 - **The report is a page of [the Library](what-agents-made.md)**: its versions, its export, its comments and how it opens are theirs. It
-  runs nothing and loads nothing, no picture either.
+  runs nothing and loads nothing, no picture either. Its export has one form more where the computer has Typst, "PDF (Typst)",
+  which [the server sets](local-plugins.md) with the same quotes and what was found of each.
 - **Its end rings the phone as any other** ([the alerts](phone-alerts.md)), and always: the owner went away because it is long.
 - **A server without the capability `research`** gets the request of before, whose report is the answer itself.
 - **It is proved with the real programs**, on the fake model and saved pages, by `scripts/chat-agents.mjs --research`: a right quote,

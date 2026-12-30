@@ -6,7 +6,7 @@ Concerns: `frozen/crates/pluto-core/src/local_plugins.rs`, `frozen/crates/pluto-
 `frozen/src/ui/library.rs`, `frozen/src/ui/settings.rs`,
 `android/app/src/main/kotlin/app/pluto/mobile/ui/Plugins.kt`, `docs/library.md`
 
-Programs of the server's computer that `pluto-server` drives: Blender and OnlyOffice first, then SlimeEngine and others that
+Programs of the server's computer that `pluto-server` drives: Blender, OnlyOffice and Typst first, then SlimeEngine and others that
 the owner uses. How the server does it, its limits and its tests are in its `PLUTO.md`, *Local plugins*.
 
 - **One small foundation on the server** (owner). Its plugins are built in and show under Settings → Plugins; nothing loads
@@ -43,11 +43,11 @@ the owner uses. How the server does it, its limits and its tests are in its `PLU
   nothing of them, and offers the same choice.
 - **A 3D render is under 3D, not under Image.** Blender computes it: it names no model, unlike [the images that agents draw](the-librarys-images.md).
 - **OnlyOffice only shows** what Python made: [its rules](office-files.md).
+- **Typst sets PDFs, beside the browser's, which stays** (owner). It is the computer's own, never in the server's package. It
+  runs in `bwrap --unshare-all`: without network, with the design's folder as its root, which no link leaves, and
+  with no package, neither downloaded nor of the computer's. A document starts as a web page unless the settings or the sheet say Typst; without
+  Typst nothing else changes, and what asks for it says why it is not there.
+- **A research's report is set by the server, not by an agent.** It is read from the page that the server wrote, and handed to
+  one template as data: no word of a report runs as Typst. Refused: a `.typ` written by the model, which could change
+  what the quotes say, and would cost another run.
 - **Blender's videos** follow this page, and [that of sounds and videos](sounds-and-videos.md).
-
-## Not built yet
-
-- **Typst PDF plugin on the LB6 foundation** (owner, after LB6). Where the host has `typst` installed (never bundled in
-  `pluto-server`), a local plugin runs `typst compile` inside `bwrap --unshare-all` with **no network**,
-  `--root <run-dir>` and no `@preview` auto-download so Deep Research (CH5) and Library Documents produce clean PDFs
-  beside the browser export ([the chat beyond CH5](../chat-beyond.md#typst-local-plugin-1-session-lb6-foundation)).

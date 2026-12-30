@@ -13,7 +13,7 @@ use crate::app::App;
 use crate::theme::{self, Weight, font};
 use crate::ui::diagnostics_settings::DIAGNOSTICS_PAGE;
 use crate::ui::links_settings::LINKS_TARGET;
-use crate::ui::plugins_settings::{BLENDER_TARGET, ONLYOFFICE_TARGET, PLUGINS_PAGE};
+use crate::ui::plugins_settings::{BLENDER_TARGET, ONLYOFFICE_TARGET, PLUGINS_PAGE, TYPST_TARGET};
 use crate::ui::project_folders::REPOSITORIES_TARGET;
 use crate::ui::projects_page::PROJECT_PAGE;
 use crate::ui::providers::TEXT_GENERATORS;
@@ -193,6 +193,7 @@ impl App {
             LINKS_TARGET => pluto_core::peer_links::offered(&self.state.config),
             BLENDER_TARGET => self.has_local_plugins(),
             ONLYOFFICE_TARGET => self.has_plugin(pluto_core::local_plugins::ONLYOFFICE),
+            TYPST_TARGET => self.has_plugin(pluto_core::local_plugins::TYPST),
             READ_ALOUD => pluto_core::read_aloud::offered(&self.state.config),
             REPOSITORIES_TARGET => place.is_some_and(|project| self.lists_folders(project)),
             LAYOUT_TARGET => place.is_some_and(|project| self.shows_layout(project)),
@@ -660,6 +661,12 @@ const BEFORE: &[Item] = &[
         "OnlyOffice",
         PLUGINS_PAGE,
         "local plugins office word powerpoint excel docx pptx xlsx document slides spreadsheet preview path library",
+    ),
+    setting(
+        TYPST_TARGET,
+        "Typst",
+        PLUGINS_PAGE,
+        "local plugins pdf document report research typesetting paper print engine path library",
     ),
     Item {
         id: "storage-worktrees",

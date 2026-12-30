@@ -697,6 +697,20 @@ other sessions built, with OnlyOffice 10.0.0 opened once in a throwaway home.
 | Added to the server's package | 28.4 MB, from 2.935 to 2.964 GB: `poppler-data` 13.0, `poppler-utils` 7.3, python-pptx 4.0, python-docx 3.4 |
 | What the words on both files add to the list of tools that an agent receives | 40 bytes, from 72,437 to 72,477 |
 
+## PDFs set by Typst (LB9)
+
+[LB9](library.md#lb9--pdfs-set-by-the-computers-typst), measured on 2026-12-30 on the owner's desktop while other sessions built,
+with Typst 0.15.1 from nixpkgs.
+
+| What | Figure |
+|---|---|
+| A report of three pages set in the sandbox, from its data to the PDF | 0.15 s |
+| A report of 99,014 characters and 60 quotes: its page read again, then the PDF | 0.75 s, then 0.83 s |
+| "PDF (Typst)" asked of a server's package, its first look at Typst included | 0.7 to 1.5 s for one page |
+| `make_file` as Codex sees it, for a document of two pages, its pictures included | 0.6 s |
+| Typst alone on that report | 0.49 s, 114 MB of memory at most, a PDF of 1.4 MB |
+| What the words on `.pdf` add to the list of tools that an agent receives | 72 bytes, from 72,477 to 72,549 |
+
 ## Alerts on the phone
 
 [PH3](mobile.md), on 2026-12-28, on the owner's desktop with other work beside: the packaged server of the branch
