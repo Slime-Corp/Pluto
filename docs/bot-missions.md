@@ -67,9 +67,8 @@ never enrol the person in a new mission by itself.
 
 Framed on 2026-12-29 with the owner, who chose how far it reads, that doubts are told, one file for each mission,
 twenty readings a day and three months. The rules: [how a mission reads a list](rules/a-mission-reads-a-list.md),
-[judges and tells](rules/a-mission-judges-and-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). The
-first five, on the server alone, are built beside the end of BT2 (owner, 2026-12-30). Sessions 6 to 8, on the clients,
-wait for them alone: [BT2](bot.md#its-steps) is done, on the desktop and the phone. A session each, one after the other, on
+[judges](rules/a-mission-judges.md) and [tells](rules/a-mission-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). The
+first five, on the server alone, are done; sessions 6 to 8 are on the clients. A session each, one after the other, on
 `pluto-next`. Before each, compare the rules with what BT2 left: since its step 5, the gate counts a wake that is of no
 follow (`gate.work`).
 
@@ -98,15 +97,10 @@ follow (`gate.work`).
    *Done when* the busy list, the interrupted reading, the bad neighbour and the change of mind, of the [trials of
    BT3](#the-trials-of-bt3), leave the right verdicts in the file with a clock that is moved, each also with a restart
    after every step.
-5. **The telling: under way.** Reports and notices, the quiet hours, a sleep, a list that can no longer be read, the end that
-   comes. A notice that tells several missions goes whole today when one of them is erased, and keeps the words of an
-   item erased since: it is to lose only what is erased. A mission whose file is damaged, unreadable or too large
-   says so in its own line alone: a notice is to tell it. A stopped mission tells
-   nothing: an end that comes by its date is to tell first. `tellTogether` (`botState.ts`) drops the `tells` of the
-   notices that it joins, so `namesReport` would not find them and a report would be told twice: out of reach while
-   `Missions.tell` speaks at once, to correct before a report waits for the end of the quiet hours or of a pause.
+5. **The telling: done** (2026-12-30). Reports and notices, the quiet hours, a sleep, a list that can no longer be read, the end that
+   comes, and what stops a mission said by a notice, not by its line alone.
    *Done when* all the trials pass whole, told once each, with the same restarts.
-6. **The core and the desktop.** The contract, `pluto-core`, the form, the list and the mission's page. To decide with
+6. **The core and the desktop: under way.** The contract, `pluto-core`, the form, the list and the mission's page. To decide with
    the owner before the form: whether the amount at most has its currency, since today any is compared with it.
    *Done when* the desktop's tests draw each state below, a mission is made, corrected, paused and erased by hand on
    the fixture server, with session 4's list and model, a page at rest asks for no frame, and a client of BT2 shows a

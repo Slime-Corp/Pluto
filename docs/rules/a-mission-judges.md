@@ -1,10 +1,11 @@
-# How a mission judges and tells
+# How a mission judges
 
 Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/bot`, `frozen/src/ui/bot`,
 `docs/bot-missions.md`, `scripts/chat-agents.mjs`
 
-What becomes of the items that BT3's mission [read on a list](a-mission-reads-a-list.md). What holds for every
-mission: [the Bot's missions](bot-missions.md). Its limits: [what a mission keeps](what-a-mission-keeps.md#limits).
+What becomes of the items that BT3's mission [read on a list](a-mission-reads-a-list.md), before [it tells
+them](a-mission-tells.md). What holds for every mission: [the Bot's missions](bot-missions.md). Its limits: [what a
+mission keeps](what-a-mission-keeps.md#limits).
 
 How: `pluto-server`, *How a mission judges* and *The turns of a mission* of its `PLUTO.md`. Nobody can make a
 mission before [BT3's sixth session](../bot-missions.md#bt3-in-sessions).
@@ -51,20 +52,9 @@ mission before [BT3's sixth session](../bot-missions.md#bt3-in-sessions).
 
 All of it comes with [BT3's sessions](../bot-missions.md#bt3-in-sessions).
 
-- **A mission whose model is no longer the Bot's, or is gone, asks for another.** Until then it waits without a word.
-  The form says who pays and where the question goes. Without a model, none starts.
-
-### What it tells
-
-- **An item is told as there only if the same turn saw it**, on the list or on its own page. Otherwise it is told with
-  when it was last seen, also when the list can no longer be read.
-- **What suits and what is not known, in one message** (owner): a good offer badly described is not missed.
-- **Once for each item**, and again only when it comes to suit. One that the person refused is never told again.
-- **It never falls silent because a list changes often.** When five pages held nothing known, some may have passed
-  unseen: it says between which hours, and proposes a shorter pace.
-- **In the quiet hours it goes on looking and tells nothing.** At their end, and after a sleep, the missions' news
-  come in one message of their own, once their turns are over, ten minutes later at most. It wakes no agent of the
-  Bot's.
+- **The model of a mission is chosen again on its page.** Until then [it says](a-mission-tells.md#what-it-says-of-itself)
+  that nothing judges, and no screen can change that. The form says who pays and where the question goes. Without a
+  model, none starts.
 
 ### What the person corrects
 

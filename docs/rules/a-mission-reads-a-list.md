@@ -4,8 +4,8 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 `docs/bot-missions.md`
 
 The first mission, BT3: a person gives the address of a public list and says what they look for. What holds for every
-mission: [the Bot's missions](bot-missions.md). What follows the reading: [how it judges and
-tells](a-mission-judges-and-tells.md). Where it is kept, and its limits: [what a mission
+mission: [the Bot's missions](bot-missions.md). What follows the reading: [how it judges](a-mission-judges.md) and [what it
+tells](a-mission-tells.md). Where it is kept, and its limits: [what a mission
 keeps](what-a-mission-keeps.md).
 
 The server does it: how is in `pluto-server`, the sections *What a mission reads* and *The turns of a mission* of its
@@ -64,7 +64,7 @@ It comes with [BT3's next sessions](../bot-missions.md#bt3-in-sessions).
 - **It shows what it read before it starts**: the page's title, how many items, three of them. Nothing is followed,
   and no model called, before the person's yes. Of 17 real lists, 2 were read wrong, and a search without a result
   showed other towns' flats.
-- **After three looks at a page that is no longer that list** the mission says so and shows what it reads now: the person
-  says whether this is still their list, be it empty.
+- **After three looks at a page that is no longer that list** the mission shows what it reads now, be it empty, beside
+  [the question](a-mission-tells.md#what-it-says-of-itself) whether it still is.
 - **An item known already keeps its verdict and its refusal when another comes to share its address.** Until then, one
   whose words change as well is a new one.

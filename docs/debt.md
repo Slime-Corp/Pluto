@@ -382,6 +382,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   ten of the items that waited are judged one by one, which costs as many readings. A call that a stop of the server cut is made again and counts
   twice. Two missions of one site that is slow to answer hold back those of the other sites, a hundred seconds at most for each look. A
   provider that answers only once in hours may have an item given up that it would have read. When the disk refuses the file of one mission, its turns fail every fifteen minutes, and the server's log alone says why.
+- What a mission tells ([session 5 of BT3](bot-missions.md#bt3-in-sessions)): run for days on a moved clock, never through a real
+  night nor a real sleep. When a damaged file gives its place to its copy, items found since are numbered anew: to erase one can then take the
+  line of another out of an old notice, or leave there what an earlier one said. A mission whose file cannot be read says so again once two hundred notices came after.
+  When more than ten missions speak at once, each names what stops it first, and what else it has to say of itself may only be counted.
+  Past twenty lines a message counts the items without naming them, and an address of over five hundred characters is left out of it. A mission that the person stopped tells nothing of what it had found, which is in its file.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
