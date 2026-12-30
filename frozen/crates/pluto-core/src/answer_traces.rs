@@ -524,13 +524,13 @@ impl Passage {
         })
     }
 
-    /// "Lease.pdf, page 3: “The notice is…”", or "Talk.mp3: “[12:34] The notice is…”"
+    /// "Lease.pdf, page 3: “The notice is…”", or "Talk.mp3, 12:34: “The notice is…”"
     fn told(&self, attached: impl Fn(&str) -> Option<String>) -> String {
         let name = document_name(&self.document, attached);
         let page = match &self.place {
             Some(Place::Page(link)) => format!(", page {}", link.page),
-            // Its words have their times.
-            Some(Place::Moment(_)) | None => String::new(),
+            Some(Place::Moment(link)) => format!(", {}", document_links::moments::clock(link.from)),
+            None => String::new(),
         };
         let extract = one_line(&self.extract);
         format!("{name}{page}: \u{201c}{extract}\u{201d}")

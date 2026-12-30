@@ -843,8 +843,8 @@ fn a_recording_is_told_by_its_minutes_and_a_cited_moment_by_its_passage() {
         json!({"document": "files/talk.mp3", "link": link, "extract": extract})
     };
     let found = [
-        passage("1:05,1:40", "[1:05] The refund."),
-        passage("3:10,3:30", "[3:10] The notice."),
+        passage("1:05,1:40", "The refund."),
+        passage("3:10,3:30", "The notice."),
     ];
     let search = called(
         "document_search",
@@ -854,7 +854,7 @@ fn a_recording_is_told_by_its_minutes_and_a_cited_moment_by_its_passage() {
     // The agent names the sentence, inside of the passage.
     let answer = answered("In May, at [1:21](files/talk.mp3#t=1:21).");
     let trace = trace_of(vec![search, answer], None);
-    let refund = "talk.mp3: \u{201c}[1:05] The refund.\u{201d}";
+    let refund = "talk.mp3, 1:05: \u{201c}The refund.\u{201d}";
     assert_eq!(told(&trace), [("Found", refund, false)]);
     let opens = document_links::place_link("files/talk.mp3#t=1:05,1:40").map(Opens::Place);
     assert_eq!(trace.steps[0].opens, opens);
