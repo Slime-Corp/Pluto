@@ -331,6 +331,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   wake and its message leaves no line of that wake but its count. An agent whose settings change, or whose secrets a
   vault still gives, at the very moment an idea is due as the server starts is said to be gone, and that idea is not
   looked for.
+- A mission's list ([session 1 of BT3](bot-missions.md#bt3-in-sessions)), read on made-up pages alone: a page whose cards
+  are pictures without words, or the cells of one table, and one that its scripts draw, show no list or the wrong one;
+  so may a page with a longer list beside it. "Other towns" below a few real results, in cards of the same shape, count as
+  results. What a page says when it found nothing is known in seven languages. The person sees what was read
+  before anything starts; they cannot yet say which list of the page is theirs.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),

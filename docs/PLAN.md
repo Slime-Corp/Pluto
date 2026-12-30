@@ -64,12 +64,12 @@ multi-model compare and true at-rest encrypted locked chats stay unified in [C8]
 ## The Bot beyond BT2
 
 **BT3 through BT10 follow BT2 before uwui**, on desktop and phone together (owner, 2026-12-29).
-[Framed, none built](bot-missions.md#milestones-after-bt2). First a question about one source, then several
+[Framed, BT3 under way](bot-missions.md#milestones-after-bt2). First a question about one source, then several
 sources and chosen files, then discovery and reports. The project watch is one test of BT5. Calendar, mail,
 approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
 BT3 is cut into [eight sessions](bot-missions.md#bt3-in-sessions). The first five, on the server alone, are built beside
-the end of BT2 (owner, 2026-12-30): a list read (now), then the mission's file. The sixth waits for BT2's sixth step, the
-last two for its seventh.
+the end of BT2 (owner, 2026-12-30): a list read (done), then the mission's file (now). The sixth waits for BT2's sixth
+step, the last two for its seventh.
 
 ## Open milestones
 
