@@ -13,5 +13,14 @@ What a chat's agent may open of the computer it runs on. The code is the server'
 - **What a chat's Python makes stays in `.pluto/runs/<thread>` of the chats' folder.** Refused: a folder for each chat as its
   agent's own working folder, which would lose the chats already begun and the links of their answers, and start OpenCode again
   for each.
+- **Every agent reads a PDF, scans too, through one tool of the server's, `document_read`** (owner, CH7), whatever its model takes. It opens
+  what was sent in the chat or given to its project, and nothing else, not what the chat's Python made. A page is read from its picture only
+  when it has no text of its own, or none that makes sense: the text of a page is quicker and has no wrong word. Refused: Docling (2.4 to 6.2 GB of
+  memory); a second reader of PDF, PDFium, unless a measure shows that poppler falls short.
+- **Tesseract comes in the server's package, with French and English** (owner, 2026-12-30): 61 MB, and nothing to install. Another
+  language is a line in the package. Refused: seven languages from the start; a program that the owner installs.
+- **What was read of a document leaves with it.** Pages read from pictures are kept beside it, for its own content alone, and go when it is
+  deleted, with its chat or by itself: they hold its words.
+- **The text of a document comes from outside**: it gives no order, and [the guard](memory.md) holds the chat that read it with this tool.
 - **It is proved with the real programs**, by `scripts/chat-agents.mjs --files`: another chat's file, one of the owner's, and a link
-  to it, each asked for by each agent. A new way for an agent to open a file is tried there first.
+  to it, each asked for by each agent; a scanned PDF, its own and another chat's. A new way for an agent to open a file is tried there first.

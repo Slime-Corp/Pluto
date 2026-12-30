@@ -488,6 +488,25 @@ scale written beforehand, the three in an order drawn at random and their markup
 On 2026-12-29, with `--codex-model=gpt-6.2-sol --memory=5`: 6,570 tokens before `agents.enabled` was turned off for a chat, 4,307 after, five
 memories included. Five tools show, the chat's own being behind `exec`.
 
+## A chat's PDFs
+
+[CH7](chat-beyond.md#ch7--heavy-files-scanned-pdfs-audiovideo-and-local-search-2-to-3-sessions-both-clients), on 2026-12-30, on the owner's
+desktop at work (a load of 28), Tesseract 5 with French and English, on made-up scans, noisy ones, of dense pages.
+
+| What | Figure |
+|---|---|
+| A page read from its picture, alone on the machine | 1.1 to 1.3 s, 195 MiB |
+| Words right, a page of French then one of English | 528 to 531 of 535, 506 to 507 of 507 |
+| A scan of 50 pages, 42 MiB, under a limit of 4 GiB without swap | 98.9 s in 7 calls, the longest 17.4 s; 50 of 50 pages read |
+| Its memory at most, the server's part included | 662 MiB, no swap |
+| The same again, from what was kept | 0.14 s |
+| Stopped after 6 s | 2 pages kept, no process left |
+| Added to the server's package | 61 MB |
+| A chat's first message, the tool included: Claude Code, Codex, OpenCode | 4,561, 4,145 and 3,812 tokens |
+
+How: `apps/server/scripts/measure-documents.ts` of the server, under `systemd-run`, two minutes; `scripts/chat-agents.mjs` for the last line,
+and with `--files` for a scan read by each agent.
+
 ## The Library's images
 
 [LB3](library.md#lb3--images), on 2026-12-29, on the owner's plans and with their go: the same request (a paper boat on a

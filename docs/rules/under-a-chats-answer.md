@@ -9,7 +9,7 @@ One line under a finished answer says what it used, made and kept; opened, it gi
 `PLUTO.md`, *The memory* and *What a chat's agent is given*.
 
 - **It says what happened, never what the agent claims**, but for one thing: which memories the answer rests on. Pages, searches,
-  calculations, files and chats read come from the tools that ran; what was kept, from the memory's own list of changes.
+  calculations, files, documents and chats read come from the tools that ran; what was kept, from the memory's own list of changes.
 - **The agent names the memories that its answer rests on**, in a last line that no client shows and the server takes out of
   what searches, notifications and other agents get. All those that a chat is told would say nothing: there may be a hundred. So
   the line may forget one. A memory forgotten since is shown as gone.
