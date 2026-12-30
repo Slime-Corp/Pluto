@@ -692,7 +692,9 @@ fn a_document_is_told_by_the_name_that_its_owner_gave_it() {
             // Read again.
             document(sent, 13, 20, 14..=20),
             document("files/rules.pdf", 9, 10, []),
-            document("files/rules.pdf", 4, 4, [4]),
+            // The same file, by its whole path.
+            document("/server/chats/work/files/rules.pdf", 4, 4, [4]),
+            document("./files/rules.pdf", 4, 4, [4]),
             document("/server/userdata/attachments/other-2-pdf.pdf", 1, 1, [1]),
             answered("So."),
         ],

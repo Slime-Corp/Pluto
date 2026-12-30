@@ -508,6 +508,14 @@ impl Document {
         self.pages.values().filter(|page| **page == how).count()
     }
 
+    /// Where it is in its project, or its name among the attached files, however the agent wrote its path.
+    fn place(path: &str) -> &str {
+        let given = path.rsplit_once("/files/").map(|(_, place)| place);
+        given
+            .or_else(|| path.strip_prefix("files/"))
+            .unwrap_or_else(|| path.rsplit('/').next().unwrap_or_default())
+    }
+
     /// What it is called: by the message that brought it, or by its place in the project.
     fn name(&self, attached: impl Fn(&str) -> Option<String>) -> String {
         let file = self.path.rsplit('/').next().unwrap_or_default();
@@ -640,7 +648,10 @@ impl Calls {
             pages.filter_map(Value::as_u64).collect()
         };
         let (pictures, missed) = (among("fromPictures"), among("missed"));
-        let at = self.documents.iter().position(|known| known.path == path);
+        let at = self
+            .documents
+            .iter()
+            .position(|known| Document::place(&known.path) == Document::place(&path));
         let at = at.unwrap_or_else(|| {
             let pages = BTreeMap::new();
             self.documents.push(Document { path, pages });
