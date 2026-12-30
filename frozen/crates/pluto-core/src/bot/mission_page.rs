@@ -1,0 +1,554 @@
+//! What an open mission shows beside its line: what was asked of it, its items by where they stand, its
+//! journal, and what its page shows now when that is no longer the list.
+//!
+//! The server gives fifty rows at a time, and a version that is another one after each change. An open
+//! section is asked for again when the version is another than the one that it was read at, as far as
+//! it had been read, and what is known stays in view until all of that came. One request at a time for
+//! each section: a mission at work changes often.
+
+use serde_json::Value;
+
+use super::mission::{Ask, Asked, Batch, Entry, Item, ListRead, Mission, Standing};
+use super::{LOST, UNREADABLE};
+
+/// The most rows that a section goes on to: a longer one would only be slow.
+const MOST_BATCHES: usize = 20;
+
+/// Rows on their way: those that came so far, and the version that they were asked at.
+#[derive(Clone, Debug, PartialEq)]
+struct Coming<T> {
+    version: u64,
+    rows: Vec<T>,
+    batches: usize,
+}
+
+/// A section: its rows as they were last read whole.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shelf<T> {
+    pub is_open: bool,
+    pub rows: Vec<T>,
+    /// Others can be shown.
+    pub has_more: bool,
+    /// Why it could not be read again.
+    pub failure: Option<String>,
+    /// The version that `rows` or `failure` came at.
+    read_at: Option<u64>,
+    /// How many batches of fifty the person asked for.
+    wanted: usize,
+    coming: Option<Coming<T>>,
+    asking: bool,
+}
+
+impl<T: Clone> Shelf<T> {
+    fn new(is_open: bool) -> Self {
+        Self {
+            is_open,
+            rows: Vec::new(),
+            has_more: false,
+            failure: None,
+            read_at: None,
+            wanted: 1,
+            coming: None,
+            asking: false,
+        }
+    }
+
+    /// Nothing of it came yet.
+    pub fn is_unread(&self) -> bool {
+        self.read_at.is_none() && self.rows.is_empty()
+    }
+
+    /// Whether the person waits for the rows that they asked for.
+    pub fn goes_on(&self) -> bool {
+        self.coming
+            .as_ref()
+            .is_some_and(|coming| coming.batches > 0)
+    }
+
+    /// The row before which to ask, `id` being that of one; `None` when nothing is to be asked now.
+    fn next(&mut self, version: u64, id: impl Fn(&T) -> u64) -> Option<Option<u64>> {
+        if !self.is_open || self.asking {
+            return None;
+        }
+        if self.coming.is_none() && self.read_at != Some(version) {
+            self.coming = Some(Coming {
+                version,
+                rows: Vec::new(),
+                batches: 0,
+            });
+        }
+        let coming = self.coming.as_ref()?;
+        self.asking = true;
+        Some(coming.rows.last().map(id))
+    }
+
+    fn take(&mut self, batch: Result<Batch<T>, &str>) {
+        self.asking = false;
+        let Some(mut coming) = self.coming.take() else {
+            return;
+        };
+        let batch = match batch {
+            Ok(batch) => batch,
+            // It is asked for again with the next connection.
+            Err(LOST) => return,
+            Err(why) => {
+                self.failure = Some(why.to_owned());
+                self.read_at = Some(coming.version);
+                return;
+            }
+        };
+        coming.batches += 1;
+        // An empty one would have the same asked for over and over.
+        let goes_on = batch.has_more && !batch.rows.is_empty();
+        coming.rows.extend(batch.rows);
+        if goes_on && coming.batches < self.wanted {
+            self.coming = Some(coming);
+            return;
+        }
+        self.read_at = Some(coming.version);
+        self.has_more = goes_on && coming.batches < MOST_BATCHES;
+        self.rows = coming.rows;
+        self.failure = None;
+    }
+
+    fn go_further(&mut self) {
+        if !self.has_more || self.coming.is_some() {
+            return;
+        }
+        if let Some(version) = self.read_at {
+            self.coming = Some(Coming {
+                version,
+                rows: self.rows.clone(),
+                batches: self.wanted,
+            });
+        }
+        self.wanted += 1;
+    }
+
+    /// What was read may be old, and the versions of another run of the server say nothing of it.
+    fn cut(&mut self) {
+        (self.read_at, self.coming, self.failure) = (None, None, None);
+    }
+}
+
+/// What the page of a mission shows now, once it is no longer its list.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Shown {
+    /// Nothing asks for it.
+    #[default]
+    Unasked,
+    Asked,
+    Read(ListRead),
+    Failed(String),
+}
+
+/// An open mission.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Page {
+    pub id: String,
+    asked: Shelf<Asked>,
+    sections: Vec<(Standing, Shelf<Item>)>,
+    journal: Shelf<Entry>,
+    shown: Shown,
+}
+
+impl Page {
+    /// What the person has to look at is open.
+    pub fn new(id: &str) -> Self {
+        let is_open = |standing: &Standing| {
+            matches!(
+                standing,
+                Standing::Suits | Standing::Check | Standing::Unjudged
+            )
+        };
+        let sections = Standing::ALL.map(|standing| {
+            let shelf = Shelf::new(is_open(&standing));
+            (standing, shelf)
+        });
+        Self {
+            id: id.to_owned(),
+            asked: Shelf::new(true),
+            sections: sections.into(),
+            journal: Shelf::new(false),
+            shown: Shown::Unasked,
+        }
+    }
+
+    pub fn asked(&self) -> Option<&Asked> {
+        self.asked.rows.first()
+    }
+
+    /// Why what was asked could not be read, when it is not known.
+    pub fn failure(&self) -> Option<&str> {
+        self.asked.failure.as_deref()
+    }
+
+    pub fn sections(&self) -> &[(Standing, Shelf<Item>)] {
+        &self.sections
+    }
+
+    pub fn journal(&self) -> &Shelf<Entry> {
+        &self.journal
+    }
+
+    pub fn shown(&self) -> &Shown {
+        &self.shown
+    }
+
+    fn section(&mut self, standing: &Standing) -> Option<&mut Shelf<Item>> {
+        let mut sections = self.sections.iter_mut();
+        sections.find_map(|(one, shelf)| (one == standing).then_some(shelf))
+    }
+
+    pub fn toggle(&mut self, standing: &Standing) {
+        if let Some(shelf) = self.section(standing) {
+            shelf.is_open = !shelf.is_open;
+        }
+    }
+
+    pub fn toggle_journal(&mut self) {
+        self.journal.is_open = !self.journal.is_open;
+    }
+
+    /// Fifty more of a section.
+    pub fn go_further(&mut self, standing: &Standing) {
+        if let Some(shelf) = self.section(standing) {
+            shelf.go_further();
+        }
+    }
+
+    pub fn go_further_in_the_journal(&mut self) {
+        self.journal.go_further();
+    }
+
+    /// Has what could not be read asked for again.
+    pub fn retry(&mut self) {
+        let again = |failure: &Option<String>, read_at: &mut Option<u64>| {
+            if failure.is_some() {
+                *read_at = None;
+            }
+        };
+        again(&self.asked.failure, &mut self.asked.read_at);
+        again(&self.journal.failure, &mut self.journal.read_at);
+        for (_, shelf) in &mut self.sections {
+            again(&shelf.failure, &mut shelf.read_at);
+        }
+    }
+
+    /// Has what the page of the mission shows now read again.
+    pub fn look_again(&mut self) {
+        if self.shown != Shown::Asked {
+            self.shown = Shown::Unasked;
+        }
+    }
+
+    /// The connection dropped, after its requests were said to be lost.
+    pub fn cut(&mut self) {
+        self.asked.cut();
+        self.journal.cut();
+        for (_, shelf) in &mut self.sections {
+            shelf.cut();
+        }
+        if self.shown == Shown::Asked {
+            self.shown = Shown::Unasked;
+        }
+    }
+
+    /// What is to be asked now, `mission` being its line in the state: each is to be sent, once.
+    pub fn asks(&mut self, mission: &Mission) -> Vec<Ask> {
+        let mut asks = Vec::new();
+        if !mission.can_be_read() {
+            return asks;
+        }
+        let (id, version) = (&self.id, mission.version);
+        if self.asked.next(version, |_| 0).is_some() {
+            asks.push(Ask::Asked(id.clone()));
+        }
+        for (standing, shelf) in &mut self.sections {
+            if let Some(before) = shelf.next(version, |item| item.id) {
+                asks.push(Ask::Items {
+                    id: id.clone(),
+                    standing: standing.clone(),
+                    before,
+                });
+            }
+        }
+        if let Some(before) = self.journal.next(version, |entry| entry.id) {
+            asks.push(Ask::Journal {
+                id: id.clone(),
+                before,
+            });
+        }
+        match (mission.asks_about_its_page(), &self.shown) {
+            (true, Shown::Unasked) => {
+                self.shown = Shown::Asked;
+                asks.push(Ask::Page(id.clone()));
+            }
+            (false, Shown::Read(_) | Shown::Failed(_)) => self.shown = Shown::Unasked,
+            _ => {}
+        }
+        asks
+    }
+
+    /// Takes the answer to one of [`Self::asks`]; that of another mission's is dropped.
+    pub fn take(&mut self, ask: &Ask, result: &Result<Value, String>) {
+        if ask.mission() != Some(&self.id) {
+            return;
+        }
+        let result = result.as_ref().map_err(String::as_str);
+        match ask {
+            Ask::Asked(_) => {
+                let read = result.and_then(|answer| Asked::read(answer).ok_or(UNREADABLE));
+                self.asked.take(read.map(|asked| Batch {
+                    rows: vec![asked],
+                    has_more: false,
+                }));
+            }
+            Ask::Items { standing, .. } => {
+                let read = result.and_then(|answer| Batch::<Item>::read(answer).ok_or(UNREADABLE));
+                if let Some(shelf) = self.section(standing) {
+                    shelf.take(read);
+                }
+            }
+            Ask::Journal { .. } => {
+                let read = result.and_then(|answer| Batch::<Entry>::read(answer).ok_or(UNREADABLE));
+                self.journal.take(read);
+            }
+            Ask::Page(_) => {
+                self.shown = match result.map(ListRead::read) {
+                    Ok(Some(read)) => Shown::Read(read),
+                    Ok(None) => Shown::Failed(UNREADABLE.into()),
+                    Err(LOST) => Shown::Unasked,
+                    Err(why) => Shown::Failed(why.to_owned()),
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::super::State;
+    use super::*;
+
+    fn mission(version: u64, halt: &str) -> Mission {
+        let line = json!({"id": "m", "title": "Flat", "state": "active", "version": version,
+            "halt": {"kind": halt}, "counts": {"suits": 120}});
+        let line = if halt.is_empty() {
+            json!({"id": "m", "title": "Flat", "state": "active", "version": version,
+                "counts": {"suits": 120}})
+        } else {
+            line
+        };
+        let state = State::read(&json!({ "missions": [line] })).expect("a state");
+        state.missions.expect("missions").remove(0)
+    }
+
+    /// The batch before `before` of a list whose newest item is `newest`.
+    fn items(newest: u64, before: Option<u64>) -> Result<Value, String> {
+        let from = before.map_or(newest, |before| before - 1);
+        let ids: Vec<u64> = (1..=from).rev().take(50).collect();
+        let has_more = ids.last().is_some_and(|last| *last > 1);
+        let items: Vec<Value> = ids
+            .iter()
+            .map(|id| json!({"id": id, "standing": "suits", "text": format!("Flat {id}")}))
+            .collect();
+        Ok(match has_more {
+            true => json!({"items": items, "hasMore": true}),
+            false => json!({ "items": items }),
+        })
+    }
+
+    fn answer(page: &mut Page, asks: &[Ask], newest: u64) {
+        for ask in asks {
+            let answer = match ask {
+                Ask::Items {
+                    standing: Standing::Suits,
+                    before,
+                    ..
+                } => items(newest, *before),
+                Ask::Items { .. } => Ok(json!({"items": []})),
+                Ask::Journal { .. } => Ok(json!({"lines": [{"id": 1, "what": "looked",
+                    "at": "2026-12-30T10:00:00Z", "detail": "3 read, 3 new"}]})),
+                Ask::Page(_) => Ok(json!({"url": "https://a.example/", "count": 2, "first": []})),
+                _ => Ok(json!({"url": "https://a.example/", "question": "Two rooms",
+                    "keepInMind": [], "everyMinutes": 60, "readings": 20, "read": 3,
+                    "model": {"instanceId": "i", "model": "m"},
+                    "endsAt": "2027-03-30T10:00:00Z"})),
+            };
+            page.take(ask, &answer);
+        }
+    }
+
+    /// Answers all that is asked until nothing is.
+    fn settle(page: &mut Page, mission: &Mission, newest: u64) -> usize {
+        for asked in 0..100 {
+            let asks = page.asks(mission);
+            if asks.is_empty() {
+                return asked;
+            }
+            answer(page, &asks, newest);
+        }
+        panic!("it never stops asking");
+    }
+
+    fn suits(page: &Page) -> &Shelf<Item> {
+        &page.sections()[0].1
+    }
+
+    #[test]
+    fn what_is_open_is_asked_for_once_and_again_when_it_changed() {
+        let mut page = Page::new("m");
+        let first = mission(1, "");
+        let asks = page.asks(&first);
+        let methods: Vec<_> = asks.iter().map(Ask::method).collect();
+        let items = "bot.missionItems";
+        assert_eq!(methods, ["bot.mission", items, items, items]);
+        assert_eq!(page.asks(&first), [], "each is on its way");
+        assert!(suits(&page).is_unread());
+        answer(&mut page, &asks, 3);
+        assert_eq!(settle(&mut page, &first, 3), 0);
+        assert_eq!(suits(&page).rows.len(), 3);
+        assert_eq!(page.asked().map(|asked| asked.readings), Some(20));
+        assert_eq!(settle(&mut page, &mission(2, ""), 4), 1);
+        assert_eq!(suits(&page).rows.len(), 4);
+        page.toggle_journal();
+        let asks = page.asks(&mission(2, ""));
+        assert_eq!(asks.len(), 1, "what is known is not asked for again");
+        answer(&mut page, &asks, 4);
+        assert_eq!(page.journal().rows[0].says, "3 read, 3 new");
+        // Closed, it is not kept up to date.
+        page.toggle_journal();
+        let asks = page.asks(&mission(3, ""));
+        assert!(!asks.iter().any(|ask| matches!(ask, Ask::Journal { .. })));
+    }
+
+    #[test]
+    fn fifty_more_come_under_the_others_and_stay_when_it_changes() {
+        let mut page = Page::new("m");
+        let first = mission(1, "");
+        settle(&mut page, &first, 120);
+        assert_eq!(suits(&page).rows.len(), 50);
+        assert!(suits(&page).has_more);
+        page.go_further(&Standing::Suits);
+        page.go_further(&Standing::Suits);
+        assert!(suits(&page).goes_on());
+        assert_eq!(
+            settle(&mut page, &first, 120),
+            1,
+            "the second press is the first"
+        );
+        assert_eq!(suits(&page).rows.len(), 100);
+        page.go_further(&Standing::Suits);
+        settle(&mut page, &first, 120);
+        let ids: Vec<u64> = suits(&page).rows.iter().map(|item| item.id).collect();
+        assert_eq!(ids, (1..=120).rev().collect::<Vec<_>>());
+        assert!(!suits(&page).has_more);
+        // A new one comes: what is in view stays until all of it was read again.
+        let changed = mission(2, "");
+        let asks = page.asks(&changed);
+        answer(&mut page, &asks, 121);
+        assert_eq!(suits(&page).rows.len(), 120);
+        settle(&mut page, &changed, 121);
+        assert_eq!(suits(&page).rows.len(), 121);
+    }
+
+    #[test]
+    fn a_change_while_it_is_read_has_it_read_again() {
+        let mut page = Page::new("m");
+        let asks = page.asks(&mission(1, ""));
+        assert_eq!(page.asks(&mission(2, "")), []);
+        answer(&mut page, &asks, 3);
+        assert_eq!(settle(&mut page, &mission(2, ""), 5), 1);
+        assert_eq!(suits(&page).rows.len(), 5);
+    }
+
+    #[test]
+    fn a_failure_is_said_and_not_insisted_on() {
+        let mut page = Page::new("m");
+        let first = mission(1, "");
+        for ask in page.asks(&first) {
+            page.take(&ask, &Err("The disk is full".into()));
+        }
+        assert_eq!(page.asks(&first), []);
+        assert_eq!(page.failure(), Some("The disk is full"));
+        assert_eq!(suits(&page).failure.as_deref(), Some("The disk is full"));
+        page.retry();
+        settle(&mut page, &first, 3);
+        assert_eq!((page.failure(), &suits(&page).failure), (None, &None));
+        // An answer that cannot be read is a failure too, and what was known stays.
+        for ask in page.asks(&mission(2, "")) {
+            page.take(&ask, &Ok(json!("no answer")));
+        }
+        assert_eq!(suits(&page).failure.as_deref(), Some(UNREADABLE));
+        assert_eq!((suits(&page).rows.len(), page.asked().is_some()), (3, true));
+    }
+
+    /// Another run of the server counts its versions from the start.
+    #[test]
+    fn a_new_connection_has_all_that_is_open_asked_for_again() {
+        let mut page = Page::new("m");
+        let first = mission(1, "");
+        settle(&mut page, &first, 3);
+        let asks = page.asks(&mission(2, ""));
+        for ask in &asks {
+            page.take(ask, &Err(LOST.into()));
+        }
+        page.cut();
+        assert_eq!(page.failure(), None, "it is asked again");
+        assert_eq!(suits(&page).rows.len(), 3, "what is known stays");
+        assert_eq!(settle(&mut page, &first, 4), 1);
+        assert_eq!(suits(&page).rows.len(), 4);
+    }
+
+    #[test]
+    fn what_the_page_shows_now_is_asked_for_once_while_the_question_stands() {
+        let mut page = Page::new("m");
+        let is_page = |asks: &[Ask]| {
+            asks.iter()
+                .filter(|ask| matches!(ask, Ask::Page(_)))
+                .count()
+        };
+        let asking = mission(1, "other");
+        let asks = page.asks(&asking);
+        assert_eq!(is_page(&asks), 1);
+        assert_eq!(page.shown(), &Shown::Asked);
+        answer(&mut page, &asks, 1);
+        assert!(matches!(page.shown(), Shown::Read(read) if read.count == 2));
+        assert_eq!(is_page(&page.asks(&mission(2, "other"))), 0);
+        page.look_again();
+        let asks = page.asks(&asking);
+        assert_eq!(is_page(&asks), 1);
+        page.take(&Ask::Page("m".into()), &Err("It answered 500".into()));
+        assert_eq!(page.shown(), &Shown::Failed("It answered 500".into()));
+        page.asks(&mission(3, ""));
+        assert_eq!(page.shown(), &Shown::Unasked, "the question is answered");
+    }
+
+    #[test]
+    fn nothing_is_asked_of_a_file_that_cannot_be_read() {
+        let state = json!({"missions": [{"id": "m", "state": "unreadable", "version": 1,
+            "halt": {"kind": "file", "why": "It is damaged."}}]});
+        let state = State::read(&state).expect("a state");
+        let mission = &state.missions.expect("missions")[0];
+        assert_eq!(Page::new("m").asks(mission), []);
+    }
+
+    /// The answer about a mission that was left is not another's.
+    #[test]
+    fn another_missions_answer_is_dropped() {
+        let mut page = Page::new("m");
+        page.asks(&mission(1, ""));
+        let before = page.clone();
+        let other = Ask::Items {
+            id: "n".into(),
+            standing: Standing::Suits,
+            before: None,
+        };
+        page.take(&other, &items(9, None));
+        assert_eq!(page, before);
+    }
+}

@@ -8,6 +8,7 @@ mod asks;
 mod conversation;
 mod face;
 mod form;
+mod missions;
 mod notebook;
 mod reach;
 mod settings;

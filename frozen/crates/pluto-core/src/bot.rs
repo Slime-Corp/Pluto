@@ -1,7 +1,8 @@
 //! The Bot (docs/bot.md, ADR-0126): what the server says it follows, what it said and what it
 //! looked at, and what a client asks of it. `draft` is the form that has it follow something,
 //! `settings_form` that of its settings, `face` its name and its eyes, `teller` chooses what the desktop is told, `wakes` is the model that reads for it, `asks` what
-//! waits for the owner's yes, and `notebook` what it noted.
+//! waits for the owner's yes, `notebook` what it noted, and `mission` a question that it follows a list for
+//! (`docs/bot-missions.md`), with `mission_page` and `mission_draft`.
 //!
 //! The server sends the whole state again at each change. What it says comes from pages that anyone
 //! may write: a title is drawn on one line, a character that would not show is named, and only a
@@ -11,6 +12,9 @@
 pub mod asks;
 pub mod draft;
 pub mod face;
+pub mod mission;
+pub mod mission_draft;
+pub mod mission_page;
 pub mod notebook;
 pub mod settings;
 pub mod settings_form;
@@ -28,6 +32,7 @@ use crate::forge::{filled, one_line, words};
 use crate::timeline::parse_time;
 use crate::undrawn::named;
 use asks::Ask;
+use mission::Mission;
 use notebook::Notebook;
 use settings::{Change, Settings, Waits};
 use wakes::{Reading, Woken};
@@ -205,6 +210,8 @@ pub struct State {
     pub talks: bool,
     /// What it wrote there when nobody asked, the oldest first.
     pub wrote: Vec<Wrote>,
+    /// The first made first; `None` for a server that knows of none.
+    pub missions: Option<Vec<Mission>>,
     pub follows: Vec<Follow>,
     /// The newest last.
     pub notices: Vec<Notice>,
@@ -253,6 +260,8 @@ pub struct Notice {
     pub url: Option<String>,
     /// What the Bot wrote of it in the conversation, by the message's id.
     pub message: Option<String>,
+    /// The missions that a summary tells of, by their ids.
+    pub missions: Vec<String>,
 }
 
 impl Notice {
@@ -314,15 +323,17 @@ impl State {
                 .flatten()
                 .filter_map(Wrote::read)
                 .collect(),
+            missions: Mission::list(&value["missions"]),
             follows,
             notices,
             journal,
         })
     }
 
-    /// It follows and asks nothing, and has nothing to show of what it once did.
+    /// It follows and asks nothing, has no mission, and has nothing to show of what it once did.
     pub fn is_blank(&self) -> bool {
         self.asks().is_empty()
+            && self.missions().is_empty()
             && self.follows.is_empty()
             && self.notices.is_empty()
             && self.journal.is_empty()
@@ -331,6 +342,22 @@ impl State {
     /// What waits for the owner's yes, or is being done after it.
     pub fn asks(&self) -> &[Ask] {
         self.asks.as_deref().unwrap_or_default()
+    }
+
+    pub fn missions(&self) -> &[Mission] {
+        self.missions.as_deref().unwrap_or_default()
+    }
+
+    pub fn mission(&self, id: &str) -> Option<&Mission> {
+        self.missions().iter().find(|mission| mission.id == id)
+    }
+
+    /// The mission that `notice` tells of, when it is of one alone that is still there.
+    pub fn mission_of(&self, notice: &Notice) -> Option<&Mission> {
+        match &notice.missions[..] {
+            [id] => self.mission(id),
+            _ => None,
+        }
     }
 
     /// The number of the last notice; 0 before the first one.
@@ -348,8 +375,18 @@ impl State {
         self.follows.iter().filter(|one| !one.has_ended()).count()
     }
 
-    /// "Follows 5 things".
+    /// "Follows 5 things", "Follows nothing now, 2 missions".
     pub fn summary(&self) -> String {
+        let follows = self.follows_said();
+        let missions = self.missions().iter().filter(|one| !one.has_ended());
+        match missions.count() {
+            0 => follows,
+            1 => format!("{follows}, 1 mission"),
+            count => format!("{follows}, {count} missions"),
+        }
+    }
+
+    fn follows_said(&self) -> String {
         match self.followed() {
             0 if self.follows.is_empty() => "Follows nothing yet".into(),
             0 => "Follows nothing now".into(),
@@ -392,6 +429,11 @@ impl State {
 
     /// Where `notice` comes from: "Page, example.org".
     pub fn source(&self, notice: &Notice) -> String {
+        match notice.missions.len() {
+            0 => {}
+            1 => return "Mission".into(),
+            _ => return "Missions".into(),
+        }
         let follow = notice.follow.as_deref().and_then(|id| self.follow(id));
         let place = follow.and_then(Follow::place);
         let place = place.or_else(|| host(notice.url.as_deref()?));
@@ -496,6 +538,10 @@ impl Notice {
             thread: filled(&value["threadId"]),
             url: url.map(String::from),
             message: filled(&value["messageId"]),
+            missions: {
+                let missions = value["missions"].as_array().into_iter().flatten();
+                missions.filter_map(filled).collect()
+            },
             kind,
         }
     }
@@ -581,6 +627,8 @@ pub enum Call {
     },
     /// The thread where the owner and the Bot talk, made when there is none (`thread_to_open`).
     OpenConversation,
+    /// Of a mission.
+    Mission(mission::Ask),
 }
 
 /// Why `call` was not done, as the title of what is said of it, `named` being what it is about,
@@ -605,6 +653,7 @@ pub fn failed(call: &Call, state: &State, named: &str, lost: bool) -> Option<Str
         Call::WriteNotebook { .. } => format!("Could not save {within}'s notebook"),
         Call::OpenConversation => format!("Could not open the conversation with {within}"),
         Call::Fewer { .. } => format!("Could not tell {within}"),
+        Call::Mission(ask) => ask.failed()?.into(),
     })
 }
 
@@ -628,6 +677,7 @@ impl Call {
             Self::WriteNotebook { .. } => "bot.writeNotebook",
             Self::OpenConversation => "bot.openConversation",
             Self::Fewer { .. } => "bot.fewer",
+            Self::Mission(ask) => ask.method(),
         }
     }
 
@@ -665,6 +715,7 @@ impl Call {
             }
             Self::Notebook | Self::OpenConversation => {}
             Self::WriteNotebook { text, version } => payload = Notebook::written(text, version),
+            Self::Mission(ask) => payload = ask.payload(),
         }
         payload
     }
@@ -735,6 +786,41 @@ mod tests {
                     "outcome": "changed", "detail": "Failing on Windows"},
             ],
         })
+    }
+
+    /// An earlier server says nothing of missions, and nothing of them shows.
+    #[test]
+    fn missions_come_with_the_state() {
+        let mut told = told();
+        let state = State::read(&told).expect("a state");
+        assert_eq!(state.missions, None);
+        assert!(!state.summary().contains("mission"));
+        let counts = json!({"suits": 1});
+        told["missions"] = json!([
+            {"id": "m1", "title": "Flat", "state": "active", "version": 1, "counts": counts},
+            {"id": "m2", "title": "Bike", "state": "ended", "version": 1, "counts": counts}]);
+        told["notices"] = json!([
+            {"id": "a", "seq": 1, "title": "Flat", "kind": "page", "missions": ["m1"]},
+            {"id": "b", "seq": 2, "title": "Two", "kind": "page", "missions": ["m1", "m2", 3]},
+            {"id": "c", "seq": 3, "title": "Gone", "kind": "page", "missions": ["m9"]}]);
+        let state = State::read(&told).expect("a state");
+        assert!(
+            state.summary().ends_with(", 1 mission"),
+            "{}",
+            state.summary()
+        );
+        let of = |place: usize| state.mission_of(&state.notices[place]);
+        assert_eq!(of(0).map(|mission| &*mission.id), Some("m1"));
+        assert_eq!((of(1), of(2)), (None, None));
+        let sources: Vec<_> = state.notices.iter().map(|one| state.source(one)).collect();
+        assert_eq!(sources, ["Mission", "Missions", "Mission"]);
+        let alone = State::read(&json!({"missions": told["missions"]})).expect("a state");
+        assert!(!alone.is_blank());
+        assert!(
+            State::read(&json!({"missions": []}))
+                .expect("a state")
+                .is_blank()
+        );
     }
 
     #[test]
