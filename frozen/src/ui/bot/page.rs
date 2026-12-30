@@ -9,6 +9,7 @@ use pluto_core::bot::{Call, Notice as Said, State};
 
 use super::asks::{self, Stands};
 use super::conversation::TALK;
+use super::face::SMALL;
 use super::notebook::NOTEBOOK;
 use super::parts::{DAY, Line, Listing, by_day, day_line, day_name, kind_icon, small, words};
 use super::settings::SETTINGS as BOT_SETTINGS;
@@ -65,9 +66,13 @@ impl App {
         let top = rect.top() + theme::TOPBAR_HEIGHT;
         let bar = Rect::from_min_max(rect.min, Pos2::new(rect.right(), top));
         let body = Rect::from_min_max(Pos2::new(rect.left(), top), rect.max);
-        hairline(ui, rect.left(), rect.right(), top - 1.0);
-        self.bot_header(ui, bar, narrow);
+        // The first meeting says who it is, and has nothing to do in a header yet.
+        if !self.bot.state.as_ref().is_some_and(|state| state.unmet) {
+            hairline(ui, rect.left(), rect.right(), top - 1.0);
+            self.bot_header(ui, bar, narrow);
+        }
         match self.bot.state.clone() {
+            Some(state) if state.unmet => self.bot_meeting(ui, rect),
             Some(state) => {
                 let body = self.bot_banners(ui, body, &state);
                 self.bot_known(ui, body, &state, narrow);
@@ -147,13 +152,21 @@ impl App {
         }
         let medium = font(14.0, Weight::Medium);
         let left = self.titlebar_left(bar);
-        let title = widgets::text_width(ui, "Bot", medium.clone()).ceil();
+        let place = Pos2::new(left, bar.center().y - SMALL / 2.0).round();
+        let place = Rect::from_min_size(place, Vec2::splat(SMALL));
+        let face = self.bot_face(ui.ctx());
+        face.paint(ui, ui.id().with("bot-face"), place, theme::background());
+        let left = place.right() + 8.0;
+        let name = self.bot_name();
+        // A long name leaves its room to the buttons.
+        let title = widgets::text_width(ui, &name, medium.clone()).ceil();
+        let title = title.min((right - 8.0 - left).max(0.0));
         let at = Pos2::new(left, bar.center().y - 10.0);
         words(
             ui,
             "bot-title",
             at,
-            "Bot",
+            &name,
             (medium, theme::foreground()),
             title + 1.0,
             1,
@@ -162,7 +175,10 @@ impl App {
             let at = Pos2::new(left + title + 10.0, bar.center().y - 8.0);
             let room = right - 8.0 - at.x;
             let look = small(theme::muted_foreground());
-            words(ui, "bot-follows", at, &state.summary(), look, room, 1);
+            // Less than a word would be a lone "…".
+            if room >= 40.0 {
+                words(ui, "bot-follows", at, &state.summary(), look, room, 1);
+            }
         }
     }
 
@@ -171,9 +187,10 @@ impl App {
         let mut notices = Vec::new();
         if !self.connected() {
             let text = format!(
-                "{} is not connected. This is what the Bot last said; it can be asked again once \
+                "{} is not connected. This is what {} last said; it can be asked again once \
                  the connection is back.",
-                self.environment_label()
+                self.environment_label(),
+                state.within()
             );
             let color = theme::muted_foreground();
             notices.push(("wifi-off", color, text, None));
@@ -183,20 +200,24 @@ impl App {
             notices.push(("triangle-alert", color, text, Some(TRY_AGAIN)));
         }
         if state.paused {
-            let text =
-                "Paused: the Bot looks at nothing and tells you nothing until you resume it.";
+            let text = format!(
+                "Paused: {} looks at nothing and tells you nothing until you resume it.",
+                state.within()
+            );
             let color = theme::muted_foreground();
-            notices.push(("pause", color, text.to_owned(), None));
+            notices.push(("pause", color, text, None));
         } else if let Some(waits) = &state.waits {
             let hour = widgets::hour_minute(waits.until.with_timezone(&Local));
             let color = theme::muted_foreground();
             notices.push(("clock", color, waits.said(&hour), None));
         }
         if self.notifications_are_off() {
-            let text =
-                "Notifications are off: what the Bot finds shows here, and not on your desktop.";
+            let text = format!(
+                "Notifications are off: what {} finds shows here, and not on your desktop.",
+                state.within()
+            );
             let color = theme::muted_foreground();
-            notices.push(("info", color, text.to_owned(), Some(SETTINGS)));
+            notices.push(("info", color, text, Some(SETTINGS)));
         }
         if notices.is_empty() {
             return body;
@@ -284,7 +305,7 @@ impl App {
         };
         let blank = Blank {
             icon: "bot",
-            title: "The Bot follows nothing yet",
+            title: &format!("{} follows nothing yet", self.bot_says()),
             text: CAN,
             buttons,
         };

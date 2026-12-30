@@ -147,7 +147,11 @@ impl App {
         } else {
             "bot"
         };
-        (side_title(thread), icon, overview::activity_of(thread))
+        let title = match self.is_bot_thread(thread) {
+            true => self.bot_name(),
+            false => side_title(thread),
+        };
+        (title, icon, overview::activity_of(thread))
     }
 
     /// The tab's surface: the thread `id`, on the pane kept for it.

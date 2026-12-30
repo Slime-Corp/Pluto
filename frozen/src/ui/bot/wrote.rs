@@ -13,8 +13,6 @@ use crate::theme::{self, Weight, font};
 use crate::ui::settings_parts::{BUTTON, Button, Look, show_focus};
 use crate::ui::widgets;
 
-const BY_ITSELF: &str = "The Bot wrote this by itself";
-const IDEA: &str = "An idea of the Bot's own";
 const OPEN: &str = "Open the thread";
 const FEWER: &str = "Fewer like this";
 const NOTED: &str = "Noted: fewer ideas like this";
@@ -40,7 +38,11 @@ impl App {
         ui.push_id(("bot-wrote", id), |ui| {
             ui.add_space(8.0);
             let is_open = self.bot.whys.contains(id);
-            if line(ui, wrote, is_open, width, self.now) {
+            let what = match wrote.idea {
+                true => format!("An idea of {}'s own", state.within()),
+                false => format!("{} wrote this by itself", state.says()),
+            };
+            if line(ui, wrote, &what, is_open, width, self.now) {
                 if !self.bot.whys.remove(id) {
                     self.bot.whys.insert(id.to_owned());
                 }
@@ -95,8 +97,14 @@ impl App {
 
 /// "The Bot wrote this by itself · Why", whether it is open, and when it was written. Returns whether
 /// it was pressed.
-fn line(ui: &mut Ui, wrote: &Wrote, is_open: bool, width: f32, now: DateTime<Utc>) -> bool {
-    let what = if wrote.idea { IDEA } else { BY_ITSELF };
+fn line(
+    ui: &mut Ui,
+    wrote: &Wrote,
+    what: &str,
+    is_open: bool,
+    width: f32,
+    now: DateTime<Utc>,
+) -> bool {
     let said = format!("{what} \u{b7} Why");
     let look = font(12.0, Weight::Medium);
     let (row, _) = ui.allocate_exact_size(Vec2::new(width, 24.0), Sense::hover());

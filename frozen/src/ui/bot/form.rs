@@ -143,7 +143,7 @@ impl App {
             buttons: [("Cancel", !busy), (words, listens && !busy)],
         };
         let screen = ui.ctx().content_rect();
-        let sends = listens && !busy && !dialog.covered && return_in_a_line(ui);
+        let sends = listens && !busy && !dialog.covered && return_in(ui, &LINES);
         let mut chooses = None;
         let said = dialog.show(ui, screen, |ui| {
             if busy {
@@ -351,10 +351,10 @@ const LINES: [&str; 9] = [
     "bot-title",
 ];
 
-/// Whether Return was pressed in one of the lines, which keeps the keyboard.
-fn return_in_a_line(ui: &Ui) -> bool {
+/// Whether Return was pressed in one of `lines`, which keeps the keyboard.
+pub(super) fn return_in(ui: &Ui, lines: &[&str]) -> bool {
     let typed_in = ui.memory(|memory| memory.focused());
-    typed_in.is_some_and(|id| LINES.iter().any(|line| Id::new(line) == id))
+    typed_in.is_some_and(|id| lines.iter().any(|line| Id::new(line) == id))
         && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Enter))
 }
 

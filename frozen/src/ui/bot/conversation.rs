@@ -40,10 +40,10 @@ impl App {
     }
 
     /// What the empty composer of the conversation says.
-    pub(crate) fn bot_prompt(&self) -> &'static str {
+    pub(crate) fn bot_prompt(&self) -> String {
         match self.bot_is_paused() {
-            true => "The Bot is paused: resume it to write to it",
-            false => "Write to the Bot",
+            true => format!("{} is paused: resume it to write to it", self.bot_says()),
+            false => format!("Write to {}", self.bot_within()),
         }
     }
 
@@ -58,8 +58,8 @@ impl App {
         let pause = place(page.left());
         let paused = self.bot_is_paused();
         let (icon, label) = match paused {
-            true => ("play", "Resume the Bot"),
-            false => ("pause", "Pause the Bot"),
+            true => ("play", format!("Resume {}", self.bot_within())),
+            false => ("pause", format!("Pause {}", self.bot_within())),
         };
         let asked = self
             .bot
@@ -71,7 +71,7 @@ impl App {
         if !may {
             held.disable();
         }
-        if icon_button(&mut held, pause, "pause", icon, 16.0, muted, label).clicked() {
+        if icon_button(&mut held, pause, "pause", icon, 16.0, muted, &label).clicked() {
             self.ask_bot(Call::SetPaused(!paused));
         }
         if icon_button(ui, page, "bot-page", "bot", 16.0, muted, PAGE).clicked() {

@@ -1,4 +1,4 @@
-//! The dialog of what the owner sets of the Bot: its quiet hours, the projects entrusted to it, the
+//! The dialog of what the owner sets of the Bot: its name and its colour, its quiet hours, the projects entrusted to it, the
 //! model that it may wake, when that one writes first, and its limit for a day. A choice is sent as the dialog is saved, and
 //! stays there until the server took it.
 //!
@@ -7,23 +7,28 @@
 //! or gone. No model is chosen for the owner.
 
 use eframe::egui::{Id, Rect, Ui};
+use pluto_core::bot::face::{self, Colour, Face};
 use pluto_core::bot::settings::{Change, Quiet};
 use pluto_core::bot::wakes::{self, FIRST_LIMIT, LIMITS, Level, Reader, Wakes, Woken};
 use pluto_core::bot::{Call, settings::Settings as Known};
 use pluto_core::forge::one_line;
 use serde_json::{Value, json};
 
+use super::face::colours;
+use super::form::return_in;
 use super::{PREFIX, READERS, UNREADABLE};
 use crate::app::App;
 use crate::model::{ModelSelection, Project};
 use crate::protocol::UNKNOWN_REQUEST;
-use crate::theme;
+use crate::theme::{self, Weight, font};
 use crate::ui::chat::read_time_zone;
 use crate::ui::scheduled_tasks::parts::{
-    CONTROL, Dialog, GAP, Said, label, line, note, toggles, trigger, warning,
+    CONTROL, Dialog, Field, GAP, Said, label, labeled, line, note, toggles, trigger, warning,
 };
+use crate::ui::widgets;
 
 pub(super) const SETTINGS: &str = "Bot settings";
+const NAME_LINE: &str = "bot-name";
 const QUIET: &str = "bot-quiet";
 const NEVER: &str = "Never";
 const WAKES: &str = "bot-wakes";
@@ -31,14 +36,15 @@ const MODEL_MENU: &str = "bot-model";
 const LIMIT: &str = "bot-limit";
 const LEVEL: &str = "bot-level";
 const ENTRUSTED: &str = "bot-entrusted";
-const ABOUT: &str = "When it may tell you things, what it may do, and the model that it may wake.";
+const ABOUT: &str = "How it shows itself, when it may tell you things, what it may do, and the model that \
+                     it may wake.";
 const TRUST: &str = "There the Bot writes to threads, those in Full access too, and starts some without \
                      asking you, 20 a day at most. It still asks for a command, and once it has read \
                      a text from outside. A project that is private for your chats stays hidden from \
                      it.";
 /// How much of a project's name is on its button, in characters.
 const NAME: usize = 32;
-const AT_NIGHT: &str =
+pub(super) const AT_NIGHT: &str =
     "Then the Bot tells you reminders alone. The rest comes when they end, in one message.";
 const NO_MODEL: &str = "Choose who pays for it. Until then, the Bot tells you what changed without a \
                         model, and never writes to you first.";
@@ -62,6 +68,11 @@ enum Readers {
 }
 
 pub(super) struct Settings {
+    /// As it is typed.
+    name: String,
+    /// `None` for a server that gives the Bot no face.
+    colour: Option<Colour>,
+    face_before: Option<Face>,
     /// The hours to choose from: those that a client offers, and the owner's when they are others.
     offered: Vec<Quiet>,
     /// By its place among `offered`; none is never.
@@ -107,7 +118,13 @@ impl Settings {
             limits.push(limit);
             limits.sort_unstable();
         }
+        let face = known.face.clone();
         Self {
+            name: (face.as_ref())
+                .and_then(|face| face.name.clone())
+                .unwrap_or_default(),
+            colour: face.as_ref().map(|face| face.colour.clone()),
+            face_before: face,
             offered,
             chosen,
             quiet_before: chosen,
@@ -197,23 +214,57 @@ impl Settings {
         let wakes = self.wanted()?;
         let quiet = self.chosen.map(|place| self.offered[place].clone());
         Ok(Change {
+            face: self.wanted_face()?,
             quiet: (self.chosen != self.quiet_before).then_some(quiet),
             wakes: (wakes != self.wakes_before).then_some(wakes),
             entrusted: (self.entrusted != self.entrusted_before).then(|| self.entrusted.clone()),
         })
     }
 
+    /// How the Bot shows itself, for a server that lets the owner choose. Returns its first control.
+    fn face(&mut self, ui: &mut Ui) -> Option<Id> {
+        let colour = self.colour.as_mut()?;
+        let name = Field {
+            id: Id::new(NAME_LINE),
+            name: "Name",
+            example: face::NAME,
+            secret: false,
+        };
+        let hint = format!("optional, {} characters at most", face::LONGEST_NAME);
+        let before = self.name.len();
+        labeled(ui, name.name, &hint, &name, &mut self.name);
+        ui.add_space(GAP);
+        label(ui, "Colour", "");
+        let clicked = colours(ui, "bot-colour", colour);
+        if clicked.is_some() || self.name.len() != before {
+            self.problem = None;
+        }
+        if let Some(clicked) = clicked {
+            *colour = clicked;
+        }
+        ui.add_space(GAP);
+        Some(name.id)
+    }
+
+    /// What the owner chose of its face, when it is another than before.
+    fn wanted_face(&self) -> Result<Option<Face>, &'static str> {
+        let (Some(before), Some(colour)) = (&self.face_before, &self.colour) else {
+            return Ok(None);
+        };
+        let name = self.name.trim();
+        if name.chars().count() > face::LONGEST_NAME {
+            return Err("A name has 24 characters at most.");
+        }
+        let face = Face {
+            name: (!name.is_empty() && name != face::NAME).then(|| name.to_owned()),
+            colour: colour.clone(),
+        };
+        Ok((face != *before).then_some(face))
+    }
+
     fn quiet_hours(&mut self, ui: &mut Ui) {
         label(ui, "Quiet hours", "");
-        let names: Vec<String> = self.offered.iter().map(Quiet::label).collect();
-        let mut choices: Vec<_> = names
-            .iter()
-            .enumerate()
-            .map(|(place, name)| (name.as_str(), self.chosen == Some(place), true))
-            .collect();
-        choices.push((NEVER, self.chosen.is_none(), true));
-        if let Some(clicked) = toggles(ui, QUIET, 10.0, &choices) {
-            self.chosen = (clicked < self.offered.len()).then_some(clicked);
+        if choose_hours(ui, QUIET, &self.offered, &mut self.chosen) {
             self.problem = None;
         }
         ui.add_space(6.0);
@@ -368,6 +419,39 @@ impl Settings {
     }
 }
 
+/// Of the words of an hour on both sides.
+const PAD: f32 = 10.0;
+
+/// The quiet hours `offered`, and never. Whether another one was chosen, by its place.
+pub(super) fn choose_hours(
+    ui: &mut Ui,
+    id: &str,
+    offered: &[Quiet],
+    chosen: &mut Option<usize>,
+) -> bool {
+    let names: Vec<String> = offered.iter().map(Quiet::label).collect();
+    let mut choices: Vec<_> = names
+        .iter()
+        .enumerate()
+        .map(|(place, name)| (name.as_str(), *chosen == Some(place), true))
+        .collect();
+    choices.push((NEVER, chosen.is_none(), true));
+    let Some(clicked) = toggles(ui, id, PAD, &choices) else {
+        return false;
+    };
+    *chosen = (clicked < offered.len()).then_some(clicked);
+    true
+}
+
+/// How wide [`choose_hours`] is on one line.
+pub(super) fn hours_width(ui: &Ui, offered: &[Quiet]) -> f32 {
+    let names = offered.iter().map(Quiet::label).chain([NEVER.to_owned()]);
+    let medium = font(13.0, Weight::Medium);
+    let widths =
+        names.map(|name| (widgets::text_width(ui, &name, medium.clone()) + 2.0 * PAD).ceil() + 4.0);
+    widths.sum::<f32>().ceil()
+}
+
 /// `name` on a line that a button has room for.
 fn short(name: &str) -> String {
     let mut name = one_line(name);
@@ -466,12 +550,14 @@ impl App {
             ],
         };
         let screen = ui.ctx().content_rect();
+        let sends = listens && !busy && !picking && left.is_none() && return_in(ui, &[NAME_LINE]);
         let woken = self.bot.state.as_ref().and_then(|state| state.woken);
         let mut anchor = None;
         let said = dialog.show(ui, screen, |ui| {
             if busy {
                 ui.disable();
             }
+            let first = settings.face(ui);
             settings.quiet_hours(ui);
             settings.trust(ui);
             // A server that cannot say what a model costs offers none.
@@ -479,12 +565,13 @@ impl App {
                 ui.add_space(GAP);
                 anchor = settings.model(ui, woken, &mut open);
             }
-            Some(Id::new((QUIET, 0_usize)))
+            first.or(Some(Id::new((QUIET, 0_usize))))
         });
         self.open_menu = open;
         if let Some(anchor) = anchor {
             self.bot_model_picker(ui, anchor, &mut settings);
         }
+        let said = said.or(sends.then_some(Said::Button(1)));
         match (said, change) {
             (Some(Said::Close | Said::Button(0)), _) => return,
             (Some(Said::Button(_)), Ok(change)) if change.is_none() => return,

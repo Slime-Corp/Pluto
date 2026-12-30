@@ -4,7 +4,7 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 `frozen/src/ui/bot`
 
 The Bot runs on the server; how is in `pluto-server`: the section *The Bot* of its `PLUTO.md`. What it is for and what
-comes next: [The Bot](../bot.md); [when it writes first](the-bot-writes-first.md). These rules come from [ADR-0126](../adr/0126-the-bot-in-two-steps.md).
+comes next: [The Bot](../bot.md); [when it writes first](the-bot-writes-first.md); [its face](the-bots-face.md). These rules come from [ADR-0126](../adr/0126-the-bot-in-two-steps.md).
 
 ## What it does
 
@@ -45,8 +45,8 @@ comes next: [The Bot](../bot.md); [when it writes first](the-bot-writes-first.md
   for the end of the hours and comes in one message; of a thread, of tests and of a price only the last word is told, and
   only while it is so: an approval given in the night is not asked for in the morning. The Bot goes on looking, and its
   page says how much waits. The desktop alerts what the Bot tells, so it is quiet too.
-- **The quiet hours are off until the owner turns them on.** The drawing has 23:00 to 08:00 at first: that is for the
-  first meeting, not for a Bot already at work, whose alerts would become late without a word.
+- **The quiet hours are off until the owner turns them on.** [The first meeting](the-bots-face.md) offers 23:00 to 08:00;
+  a Bot already at work never sees it, or its alerts would become late without a word.
 - **They are the Bot's alone.** The alerts of the agents that wait, on the phone and on the desktop, have their own rules
   ([the phone's](phone-alerts.md)).
 - **They follow the wall of the time zone in which they were chosen**, changes of time included, as a reminder does.

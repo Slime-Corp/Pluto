@@ -1,0 +1,264 @@
+//! The Bot's face: the name and the colour that the owner gave it, and what its eyes say of how it
+//! is. Drawn in `docs/design/desktop/parts/bot.js`; each app paints it with these.
+
+use serde_json::{Value, json};
+
+use super::State;
+use crate::forge::{filled, one_line, words};
+
+/// What it is called until the owner names it.
+pub const NAME: &str = "Bot";
+/// The longest name that the server takes, in characters.
+pub const LONGEST_NAME: usize = 24;
+
+words! {
+    /// Of its face. One that this version does not know is drawn white, and kept.
+    Colour {
+        White = "white",
+        Black = "black",
+        Yellow = "yellow",
+        Orange = "orange",
+        Pink = "pink",
+        Violet = "violet",
+        Blue = "blue",
+        Green = "green",
+    }
+}
+
+impl Colour {
+    /// In the order that they are offered.
+    pub const ALL: [Self; 8] = [
+        Self::White,
+        Self::Black,
+        Self::Yellow,
+        Self::Orange,
+        Self::Pink,
+        Self::Violet,
+        Self::Blue,
+        Self::Green,
+    ];
+
+    pub fn label(&self) -> &str {
+        match self {
+            Self::White => "White",
+            Self::Black => "Black",
+            Self::Yellow => "Yellow",
+            Self::Orange => "Orange",
+            Self::Pink => "Pink",
+            Self::Violet => "Violet",
+            Self::Blue => "Blue",
+            Self::Green => "Green",
+            Self::Unknown(word) => word,
+        }
+    }
+
+    /// Of the moon, in sRGB.
+    pub fn ball(&self) -> [u8; 3] {
+        match self {
+            Self::White | Self::Unknown(_) => [0xf2, 0xf4, 0xf8],
+            Self::Black => [0x45, 0x47, 0x4c],
+            Self::Yellow => [0xff, 0xd2, 0x1f],
+            Self::Orange => [0xfc, 0x98, 0x4c],
+            Self::Pink => [0xf8, 0x93, 0xbc],
+            Self::Violet => [0xb9, 0x95, 0xf6],
+            Self::Blue => [0x67, 0xb0, 0xf9],
+            Self::Green => [0x67, 0xd2, 0x83],
+        }
+    }
+
+    /// Of its eyes, in sRGB.
+    pub fn eyes(&self) -> [u8; 3] {
+        match self {
+            Self::Black => [0xff; 3],
+            _ => [0x16; 3],
+        }
+    }
+}
+
+/// `BotFace`: what the owner chose of it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Face {
+    /// None: it is called [`NAME`].
+    pub name: Option<String>,
+    pub colour: Colour,
+}
+
+impl Default for Face {
+    fn default() -> Self {
+        Self {
+            name: None,
+            colour: Colour::White,
+        }
+    }
+}
+
+impl Face {
+    /// `None` when the server says nothing of it: its Bot has none.
+    pub(super) fn read(value: &Value) -> Option<Self> {
+        value.as_object()?;
+        Some(Self {
+            name: filled(&value["name"])
+                .map(|name| one_line(&name))
+                .filter(|name| !name.is_empty() && name != NAME),
+            colour: filled(&value["colour"]).map_or(Colour::White, |word| Colour::of(&word)),
+        })
+    }
+
+    /// As the contract writes it.
+    pub(super) fn written(&self) -> Value {
+        let mut face = json!({ "colour": self.colour.word() });
+        if let Some(name) = &self.name {
+            face["name"] = json!(name);
+        }
+        face
+    }
+}
+
+/// How it is, which its eyes say.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mood {
+    /// Nothing asks for the owner.
+    Watch,
+    /// Something waits to be read or answered.
+    Tell,
+    /// It is paused, or not met yet.
+    Sleep,
+    /// It answers.
+    Think,
+    /// For a moment, after what the owner did.
+    Joy,
+}
+
+impl State {
+    fn own_name(&self) -> Option<&str> {
+        self.settings.as_ref()?.face.as_ref()?.name.as_deref()
+    }
+
+    /// "Bot", or the name that the owner gave it.
+    pub fn name(&self) -> &str {
+        self.own_name().unwrap_or(NAME)
+    }
+
+    /// The same at the head of a sentence: "The Bot".
+    pub fn says(&self) -> &str {
+        self.own_name().unwrap_or("The Bot")
+    }
+
+    /// The same within a sentence: "the Bot".
+    pub fn within(&self) -> &str {
+        self.own_name().unwrap_or("the Bot")
+    }
+
+    pub fn colour(&self) -> Colour {
+        let face = self.settings.as_ref().and_then(|own| own.face.as_ref());
+        face.map_or(Colour::White, |face| face.colour.clone())
+    }
+
+    /// `answers`: a turn of its conversation is under way.
+    pub fn mood(&self, answers: bool) -> Mood {
+        let waits = self.asks().iter().any(|ask| !ask.doing);
+        match () {
+            () if self.paused || self.unmet => Mood::Sleep,
+            () if answers => Mood::Think,
+            () if waits || self.unread() > 0 => Mood::Tell,
+            () => Mood::Watch,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bot::Call;
+    use crate::bot::settings::Change;
+
+    fn state(value: Value) -> State {
+        State::read(&value).expect("a state")
+    }
+
+    fn with_face(face: Value) -> State {
+        state(json!({"settings": {"face": face}}))
+    }
+
+    #[test]
+    fn the_name_and_the_colour_are_read_and_said() {
+        let named = with_face(json!({"name": "Nova", "colour": "violet"}));
+        assert_eq!(
+            (named.name(), named.says(), named.within(), named.colour()),
+            ("Nova", "Nova", "Nova", Colour::Violet)
+        );
+        for face in [json!({}), json!({"name": " "}), json!({"name": "Bot"})] {
+            let first = with_face(face);
+            assert_eq!(
+                (first.name(), first.says(), first.within(), first.colour()),
+                ("Bot", "The Bot", "the Bot", Colour::White)
+            );
+        }
+    }
+
+    #[test]
+    fn a_server_that_gives_it_no_face_is_told_from_one_that_does() {
+        let face = |value: Value| state(value).settings.and_then(|own| own.face);
+        assert_eq!(face(json!({"settings": {}})), None);
+        assert_eq!(
+            face(json!({"settings": {"face": {}}})),
+            Some(Face::default())
+        );
+        assert_eq!(state(json!({})).name(), "Bot");
+    }
+
+    #[test]
+    fn a_colour_of_a_later_server_is_kept_and_drawn_white() {
+        let later = with_face(json!({"colour": "teal"}));
+        assert_eq!(later.colour().ball(), Colour::White.ball());
+        let face = later.settings.and_then(|own| own.face).expect("a face");
+        assert_eq!(face.written(), json!({"colour": "teal"}));
+    }
+
+    #[test]
+    fn what_is_chosen_is_sent_whole() {
+        let change = Change {
+            face: Some(Face {
+                name: Some("Nova".into()),
+                colour: Colour::Pink,
+            }),
+            ..Change::default()
+        };
+        assert!(!change.is_none());
+        let sent = Call::ChangeSettings(change).payload();
+        assert_eq!(sent, json!({"face": {"name": "Nova", "colour": "pink"}}));
+    }
+
+    #[test]
+    fn every_colour_offered_is_one_of_the_contract() {
+        for colour in Colour::ALL {
+            assert_eq!(Colour::of(colour.word()), colour);
+        }
+    }
+
+    #[test]
+    fn its_eyes_say_how_it_is() {
+        let notice = json!({"id": "n", "seq": 1, "kind": "page", "title": "A page"});
+        let ask = json!({"id": "a", "act": {"type": "note", "text": "x"}, "why": "w"});
+        for (value, answers, mood) in [
+            (json!({}), false, Mood::Watch),
+            (json!({}), true, Mood::Think),
+            (json!({"notices": [notice]}), false, Mood::Tell),
+            (
+                json!({"notices": [notice], "readThrough": 1}),
+                false,
+                Mood::Watch,
+            ),
+            (json!({"asks": [ask]}), false, Mood::Tell),
+            (json!({"notices": [notice]}), true, Mood::Think),
+            (
+                json!({"notices": [notice], "paused": true}),
+                true,
+                Mood::Sleep,
+            ),
+            (json!({"unmet": true}), false, Mood::Sleep),
+        ] {
+            assert_eq!(state(value.clone()).mood(answers), mood, "{value}");
+        }
+    }
+}

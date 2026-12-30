@@ -302,7 +302,7 @@ mod tests {
             Call::ChangeSettings(Change {
                 quiet,
                 wakes,
-                entrusted: None,
+                ..Change::default()
             })
             .payload()
         };
