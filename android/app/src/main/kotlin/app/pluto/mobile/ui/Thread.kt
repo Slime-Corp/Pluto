@@ -424,7 +424,7 @@ private fun TimelineItem(thread: String, item: Item, now: Long) {
             val blocks = remember(item.key, item.hash) { model.core.answerBlocks(item.key) }
             // It answers nothing: it stands apart from what is above.
             if (item.wrote != null) Spacer(height = 16.dp)
-            Markdown(blocks, item.key)
+            PageLinks(thread) { Markdown(blocks, item.key) }
             item.changes?.let { ChangesCard(thread, it) }
             item.did?.let { AnswerLineRow(thread, it) }
             item.wrote?.let { BotWroteRow(it) }

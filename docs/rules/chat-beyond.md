@@ -30,9 +30,8 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
 - **Rich Canvas editing waits for uwui; Typst and LB2 comments are built** (owner, LB6/uwui). Selection-targeted inline
   diffs wait for uwui rather than being built twice in egui; Typst is a sandboxed [local plugin](local-plugins.md)
   and LB2 comments cover interactive HTML pages.
-- **The rest of the local document pipeline, safe for 4 GB RAM** (owner, CH7), after [the reading of PDFs](a-chats-files.md):
-  timestamped local STT for audio/video, and SQLite FTS5 with Snowball French/English stemming in a separate
-  Pluto-owned SQLite DB (zero T3 schema changes), with PNG page-crop citation previews until uwui's PDF viewer.
+- **The rest of the local document pipeline, safe for 4 GB RAM** (owner, CH7), after [the reading of documents and the search in
+  them](a-chats-files.md): sound and video as text with its times, on this computer.
   Local embeddings (`sqlite-vec`) stay opt-in until measured on the 4 GB HP laptop.
 - **Bidirectional `ChatGuard` before any connector** (owner, CH8). Reading any external, connector, search or imported
   text taints the chat and requires explicit owner approval with the exact payload before private reads (memory, other

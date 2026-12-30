@@ -121,7 +121,7 @@ are in the [measurements](measurements.md#a-chats-agent), what falls short in th
 
 - **Files tried with each agent.** Claude reads a PDF as it is. A spreadsheet and an Office document are read by all three,
   their text beside the file or through Python. Codex, and a model of OpenCode that takes no PDF, read its text through
-  `pypdf` (owner, 2026-12-29), but not a scanned one.
+  `pypdf` (owner, 2026-12-29), but not a scanned one. Since CH7 a tool of the server's [reads and searches them](rules/a-chats-files.md).
   pandas and matplotlib draw a chart in all three.
 - **Its answers compared**, with the owner's go: at least as good as ChatGPT's, and better than Pluto's before
   ([the notes](measurements.md#its-answers-beside-chatgpts)).

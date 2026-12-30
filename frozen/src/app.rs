@@ -282,6 +282,8 @@ pub struct App {
     /// Groups, tags and snooze options, and the sidebar's rows (`ui/organize.rs`).
     pub(crate) organize: crate::ui::organize::Organize,
     pub(crate) deleted_chat_files: crate::ui::deleted_chat_files::DeletedChatFiles,
+    /// The page of a document that is about to open (`ui/document_page.rs`).
+    pub(crate) document_pages: crate::ui::document_page::DocumentPages,
     pub(crate) deleted_threads: crate::ui::deleted_threads::DeletedThreads,
     /// Adding projects and moving threads between them (`ui/project_requests.rs`).
     pub(crate) projects: crate::ui::project_requests::ProjectRequests,
@@ -996,6 +998,7 @@ impl App {
             tools: Default::default(),
             organize: Default::default(),
             deleted_chat_files: Default::default(),
+            document_pages: Default::default(),
             deleted_threads: crate::ui::deleted_threads::DeletedThreads::read(
                 &read_ui_state(options.client_settings_path.as_deref())["seenThreads"],
             ),
@@ -1435,6 +1438,7 @@ impl App {
             self.researches_lost();
             self.chat_tools_lost();
             self.deleted_chat_files_lost();
+            self.document_page_lost();
             self.design_lost();
             self.pull_requests_lost();
             self.issues_lost();
@@ -2626,6 +2630,7 @@ impl eframe::App for App {
                 self.sync_vcs_watch();
                 // The image preview takes its keys before the rest of the
                 // window; its layer stays on top.
+                self.show_document_page(ui.ctx());
                 self.lightbox_dialog(ui, rect);
                 self.video_dialog(ui, rect);
                 if !over_window {
@@ -3025,6 +3030,7 @@ impl App {
             || self.research_result(&key, &result)
             || self.chat_tools_result(&key, &result)
             || self.deleted_chat_files_result(&key, &result)
+            || self.document_page_result(&key, &result)
             || self.pull_request_result(&key, &result)
             || self.issue_result(&key, &result)
             || self.server_settings_result(&key, &result)

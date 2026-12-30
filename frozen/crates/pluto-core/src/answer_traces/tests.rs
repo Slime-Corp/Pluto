@@ -767,3 +767,56 @@ fn the_pages_of_a_document_that_were_missed_are_said() {
         )]
     );
 }
+
+#[test]
+fn the_passages_that_an_answer_cites_are_told_with_their_pages() {
+    let sent = "chat-1-pdf.pdf";
+    let passage = |page: u32, lines: &str, extract: &str| {
+        json!({"document": sent, "page": page, "link": format!("{sent}#page={page}&lines={lines}"),
+            "extract": extract})
+    };
+    let found = [
+        passage(3, "4-9", "The notice is one month."),
+        passage(3, "10-14", "The rent is due."),
+        passage(5, "1-2", "The keys."),
+        json!({"document": "files/notes.md", "extract": "Ask for the keys."}),
+        json!({"document": "files/notes.md"}),
+    ];
+    let search = || {
+        called(
+            "document_search",
+            json!({"query": "notice"}),
+            json!({"chatTool": {"found": found}}),
+        )
+    };
+    let attached = || {
+        let files = json!([{"id": "chat-1-pdf", "name": "Lease.pdf"}]);
+        with(asked("m"), "attachments", files)
+    };
+    let of = |answer: &str| {
+        let trace = trace_of(vec![attached(), search(), search(), answered(answer)], None);
+        let texts: Vec<_> = trace.steps.iter().map(|step| step.text.clone()).collect();
+        (texts, trace)
+    };
+    let notice = "Lease.pdf, page 3: \u{201c}The notice is one month.\u{201d}";
+    let rent = "Lease.pdf, page 3: \u{201c}The rent is due.\u{201d}";
+    let (texts, trace) = of("One month, see [page 3](chat-1-pdf.pdf#page=3&lines=4-9).");
+    assert_eq!(texts, [notice]);
+    assert_eq!(trace.line().as_deref(), Some("Found a passage"));
+    let opens = document_links::page_link("chat-1-pdf.pdf#page=3&lines=4-9").map(Opens::Page);
+    assert_eq!(trace.steps[0].opens, opens);
+    // Without its lines, or by its whole path.
+    let (texts, _) = of("See [page 3](/srv/attachments/chat-1-pdf.pdf#page=3).");
+    assert_eq!(texts, [notice, rent]);
+    // It cites none: what was found, once each. Only a PDF has a page to show.
+    let (texts, trace) = of("One month.");
+    assert_eq!(texts.len(), 4);
+    assert_eq!(texts[3], "notes.md: \u{201c}Ask for the keys.\u{201d}");
+    assert_eq!(trace.steps[3].opens, None);
+    assert_eq!(trace.line().as_deref(), Some("Found 4 passages"));
+
+    let failed = with(search(), "status", json!("failed"));
+    let trace = trace_of(vec![failed, answered("So.")], None);
+    let missed = "The documents could not be searched";
+    assert_eq!(told(&trace), [("Missed", missed, false)]);
+}

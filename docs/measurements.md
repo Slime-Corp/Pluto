@@ -501,11 +501,15 @@ desktop at work (a load of 10 to 30), Tesseract 5 with French and English, on ma
 | Its memory at most, the server's part included | 639 to 662 MiB, no swap |
 | The same again, from what was kept | 0.14 to 0.17 s |
 | Stopped after 6 s | 2 to 4 pages kept, no process left |
+| The same scan searched for the first time, its pages read and indexed | 66 s in 2 calls, the longest 38.5 s; 688 MiB at most, no swap |
+| Stopped after 6 s | 4 pages kept, no process left |
+| Another search in it | 9 ms |
+| The index of its 50 pages | 1 MiB |
 | Added to the server's package | 61 MB |
-| A chat's first message, the tool included: Claude Code, Codex, OpenCode | 4,561, 4,145 and 3,812 tokens |
+| A chat's first message, both tools included: Claude Code, Codex, OpenCode | 4,689, 4,265 and 3,953 tokens |
 
 How: `apps/server/scripts/measure-documents.ts` of the server, under `systemd-run`, two minutes; `scripts/chat-agents.mjs` for the last line,
-and with `--files` for a scan read by each agent.
+and with `--files` for a scan read and searched by each agent.
 
 ## The Library's images
 

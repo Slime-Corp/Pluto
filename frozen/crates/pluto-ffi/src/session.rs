@@ -179,6 +179,7 @@ pub struct Session {
     pub chat_spaces: crate::chat_spaces::ChatSpaces,
     /// What the open chat's answers did.
     pub answer_traces: crate::answer_traces::AnswerTraces,
+    pub document_pages: crate::document_pages::DocumentPages,
     pub research: crate::research::Researches,
     pub setup: crate::chat_setup::ChatSetup,
     pub prefs: Prefs,
@@ -261,6 +262,7 @@ impl Session {
             bot: Default::default(),
             chat_spaces: Default::default(),
             answer_traces: Default::default(),
+            document_pages: Default::default(),
             research: Default::default(),
             setup: Default::default(),
             prefs,
@@ -661,6 +663,7 @@ impl Session {
         crate::library_design::lost(self);
         crate::bot::lost(self);
         crate::answer_traces::lost(self);
+        crate::document_pages::lost(self);
         crate::research::lost(self);
         crate::chat_setup::lost(self);
         crate::sheets::files_lost(self);
@@ -884,6 +887,16 @@ impl Session {
                 if key.starts_with(crate::answer_traces::PREFIX) =>
             {
                 crate::answer_traces::answered(self, hub, &key, &Err(message));
+            }
+            Event::Data(Route::Rpc(key), value)
+                if key.starts_with(crate::document_pages::PREFIX) =>
+            {
+                crate::document_pages::answered(self, &key, &Ok(value));
+            }
+            Event::Failed(Route::Rpc(key), message)
+                if key.starts_with(crate::document_pages::PREFIX) =>
+            {
+                crate::document_pages::answered(self, &key, &Err(message));
             }
             Event::Data(Route::Rpc(key), value) if crate::alerts::asked(&key) => {
                 self.pending.remove(&key);

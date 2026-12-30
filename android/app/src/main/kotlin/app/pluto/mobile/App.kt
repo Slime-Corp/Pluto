@@ -154,6 +154,7 @@ fun PlutoApp(model: Model) {
                 Front.Unreachable -> Unreachable()
                 Front.Session -> Session(shell.net)
             }
+            app.pluto.mobile.ui.DocumentPages()
             app.pluto.mobile.ui.Viewer()
             Toast(shell.toast)
         }

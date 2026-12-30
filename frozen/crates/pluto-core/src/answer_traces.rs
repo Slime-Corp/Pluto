@@ -16,8 +16,10 @@ use serde_json::{Map, Value};
 
 pub use kept::{Known, Traces};
 pub use sources::Source;
+pub(crate) use sources::outside_code;
 
 use crate::chat_usage::Usage;
+use crate::document_links::{self, PageLink};
 use crate::forge::{capitalized, filled, one_line};
 use crate::memory::{Change, Entry, Origin, State};
 use crate::model::{Detail, TurnItem};
@@ -50,6 +52,8 @@ pub enum Kind {
     Read,
     /// A document of the chat's or of its project's.
     Document,
+    /// A passage that a search in the documents gave.
+    Found,
     WorkedOut,
     Made,
     /// The report of a research.
@@ -83,6 +87,8 @@ pub enum Opens {
     Chat(String),
     /// A file of the server's machine, by its path.
     File(String),
+    /// A page of a PDF, with the lines of a passage.
+    Page(PageLink),
     /// What the Library names so.
     Made(String),
     /// The addresses that wait in the research of this id.
@@ -97,6 +103,7 @@ impl Kind {
         match self {
             Self::Remembered => "Remembered",
             Self::Read | Self::Document => "Read",
+            Self::Found => "Found",
             Self::WorkedOut => "Worked out",
             Self::Made => "Made",
             Self::Wrote => "Wrote",
@@ -118,6 +125,7 @@ impl Kind {
             Self::Remembered => "used your memory".into(),
             Self::Read => things("read", "an older chat", "older chats"),
             Self::Document => things("read", "a document", "documents"),
+            Self::Found => things("found", "a passage", "passages"),
             Self::WorkedOut => things("made", "a calculation", "calculations"),
             Self::Made => things("made", "a file", "files"),
             Self::Wrote => things("wrote", "a report", "reports"),
@@ -282,7 +290,7 @@ impl Runs {
                 _ => {}
             }
         }
-        let mut steps = calls.steps(title, |file| self.attached.get(file).cloned());
+        let mut steps = calls.steps(&answer, title, |file| self.attached.get(file).cloned());
         if let Some(memory) = memory {
             self.memories(run, items, memory, &named, &mut steps);
         }
@@ -498,6 +506,66 @@ enum Page {
     Picture,
 }
 
+/// What a search in the documents gave.
+struct Passage {
+    /// The document, as the server names it.
+    document: String,
+    /// Of a PDF.
+    page: Option<PageLink>,
+    extract: String,
+}
+
+impl Passage {
+    fn read(found: &Value) -> Option<Self> {
+        Some(Self {
+            document: filled(&found["document"])?,
+            page: found["link"].as_str().and_then(document_links::page_link),
+            extract: filled(&found["extract"])?,
+        })
+    }
+
+    /// "Lease.pdf, page 3: “The notice is…”"
+    fn told(&self, attached: impl Fn(&str) -> Option<String>) -> String {
+        let name = document_name(&self.document, attached);
+        let page = self.page.as_ref();
+        let page = page.map_or(String::new(), |link| format!(", page {}", link.page));
+        let extract = one_line(&self.extract);
+        format!("{name}{page}: \u{201c}{extract}\u{201d}")
+    }
+}
+
+/// The passages whose pages `answer` links to, or all of them when it links to none.
+fn behind(passages: Vec<Passage>, answer: &str) -> Vec<Passage> {
+    let cited = document_links::cited(answer);
+    let is_cited = |passage: &Passage| {
+        let page = passage.page.as_ref();
+        page.is_some_and(|page| {
+            let same = |link: &PageLink| {
+                link.page == page.page && Document::place(&link.path) == Document::place(&page.path)
+            };
+            // The agent may leave the lines out.
+            cited
+                .iter()
+                .any(|link| same(link) && (link.lines.is_none() || link.lines == page.lines))
+        })
+    };
+    if passages.iter().any(is_cited) {
+        passages.into_iter().filter(is_cited).collect()
+    } else {
+        passages
+    }
+}
+
+/// What a document is called: by the message that brought it, or by its place in the project.
+pub(crate) fn document_name(path: &str, attached: impl Fn(&str) -> Option<String>) -> String {
+    let file = path.rsplit('/').next().unwrap_or_default();
+    let id = file.split('.').next().unwrap_or_default();
+    let given = path.starts_with("files/") || path.contains("/files/");
+    attached(id)
+        .or_else(|| given.then(|| file.to_owned()))
+        .map_or_else(|| "a document".into(), |name| one_line(&name))
+}
+
 const DOCUMENT_MISSED: &str = "A document could not be read";
 
 /// More than a call ever gives: a stranger range is not one of ours.
@@ -514,16 +582,6 @@ impl Document {
         path.strip_prefix("files/")
             .or_else(|| path.rsplit_once("/files/").map(|(_, place)| place))
             .unwrap_or_else(|| path.rsplit('/').next().unwrap_or_default())
-    }
-
-    /// What it is called: by the message that brought it, or by its place in the project.
-    fn name(&self, attached: impl Fn(&str) -> Option<String>) -> String {
-        let file = self.path.rsplit('/').next().unwrap_or_default();
-        let id = file.split('.').next().unwrap_or_default();
-        let given = self.path.starts_with("files/") || self.path.contains("/files/");
-        attached(id)
-            .or_else(|| given.then(|| file.to_owned()))
-            .map_or_else(|| "a document".into(), |name| one_line(&name))
     }
 
     /// Its pages that were read, as "4, 9–10"; none when all of them were missed.
@@ -563,7 +621,7 @@ impl Document {
             1 => "; 1 page could not be read".into(),
             count => format!("; {count} pages could not be read"),
         };
-        let name = self.name(attached);
+        let name = document_name(&self.path, attached);
         Some(format!("{name}, {pages} {ranges}{pictures}{missed}"))
     }
 }
@@ -576,6 +634,7 @@ struct Calls {
     /// What was looked for in the older chats.
     looked: Vec<String>,
     documents: Vec<Document>,
+    passages: Vec<Passage>,
     worked_out: Vec<String>,
     files: Vec<String>,
     /// What failed, and what a later success makes up for.
@@ -602,6 +661,18 @@ impl Calls {
                 self.looked.extend(input.get("query").and_then(filled));
             }
             Some("document_read") => self.read_document(&input, &trace["read"]),
+            Some("document_search") => {
+                let found = trace["found"].as_array().into_iter().flatten();
+                for passage in found.filter_map(Passage::read) {
+                    // Two searches often find the same.
+                    let same = |known: &Passage| {
+                        known.document == passage.document && known.extract == passage.extract
+                    };
+                    if !self.passages.iter().any(same) {
+                        self.passages.push(passage);
+                    }
+                }
+            }
             Some("code_run") => {
                 let printed = filled(&trace["printed"]).map(|line| one_line(&line));
                 let files = trace["files"].as_array().into_iter().flatten();
@@ -670,6 +741,7 @@ impl Calls {
 
     fn steps(
         self,
+        answer: &str,
         title: impl Fn(&str) -> Option<String>,
         attached: impl Fn(&str) -> Option<String>,
     ) -> Vec<Step> {
@@ -692,6 +764,13 @@ impl Calls {
             steps.push(match document.told(&attached) {
                 Some(told) => Step::new(Kind::Document, told),
                 None => Step::new(Kind::Missed, DOCUMENT_MISSED.into()),
+            });
+        }
+        for passage in behind(self.passages, answer) {
+            let text = passage.told(&attached);
+            steps.push(Step {
+                opens: passage.page.map(Opens::Page),
+                ..Step::new(Kind::Found, text)
             });
         }
         let worked_out = self.worked_out.into_iter();
@@ -737,6 +816,10 @@ fn subject(item: &TurnItem, tool: Option<&T3Tool>) -> (String, String) {
                 Document::place(&asked("path").unwrap_or_default())
             ),
             DOCUMENT_MISSED.into(),
+        ),
+        Some("document_search") => (
+            "documents".into(),
+            "The documents could not be searched".into(),
         ),
         Some("code_run") => ("calculation".into(), "A calculation failed".into()),
         Some("t3_thread_read") => (
