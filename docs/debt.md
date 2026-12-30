@@ -380,7 +380,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   and not in its card, such as its charges, is never seen: the page is not opened again. After a clock that was days ahead is put right, the readings that it dated later
   count against the limits until those days have passed. After an outage, up to
   ten of the items that waited are judged one by one, which costs as many readings. A call that a stop of the server cut is made again and counts
-  twice. When the disk refuses the file of one mission, its turns fail every fifteen minutes, and the server's log alone says why.
+  twice. Two missions of one site that is slow to answer hold back those of the other sites, a hundred seconds at most for each look. A
+  provider that answers only once in hours may have an item given up that it would have read. When the disk refuses the file of one mission, its turns fail every fifteen minutes, and the server's log alone says why.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),
