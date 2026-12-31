@@ -302,7 +302,7 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   during a cut, makes one alert, and what was told is not told again at the next start. When the
   server starts its numbers again (its data was put back, its Bot is off, its list could not be read),
   what is new is known by the server's time. While the window has the focus, what the page shows is
-  marked as read all together, and what was said of a thread on the screen one by one; an alert that is
+  marked as read all together, and what was said of a thread or of a mission on the screen one by one; an alert that is
   opened, and the button of a notice, mark theirs too. Nothing is marked twice on one connection. When
   the state stops coming, the row says "Not heard" and the client asks for it again after a second or two,
   then less and less often, up to every five minutes; at once on a new connection, and only then of a

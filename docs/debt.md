@@ -404,8 +404,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - What was found as BT3 closed, and stays. A server from before the missions that writes the same version of the Bot's file (none was
   installed on the owner's machine) drops the names by which its lines are a mission's: after a return to it and forward, erasing that
   mission leaves its words in them, and its readings of the day start again. The title of an erased mission stays among the alerts sent to
-  the phones (`phoneAlerts.json`) for eight days, and until another alert comes. A server that starts with its clock ahead of a
-  mission's last day ends it for good.
+  the phones (`phoneAlerts.json`) for eight days, and until another alert comes. A clock put ahead of a
+  mission's last day ends it for good, and so does the Bot resumed after that day, when it was paused as a whole.
 - The desktop client's tests start the real `notify-send`: run in a session that has a notification service, they show made-up
   notifications to the person, and its processes stay until each is closed. Until they are kept from it, run them with
   `DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/bus`.
