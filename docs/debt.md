@@ -590,7 +590,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   keeps its title and its address; the page that an entry leads to, which the agent opens as any other; the enclosures of a podcast, and the categories. An entry without a date, or with one more than a day ahead, comes after
   all those that have one. An entry found more than ten minutes ago may have left its feed when it is read, which is said. A change of the list, or a server that starts again, has them all read again at the next question.
   Redirects are followed each time, and the first address kept. A feed that needs a password is refused; one whose address holds a key is kept with it in the server's settings, as readable as they are.
-  No agent is told that address, nor that of an entry which is written from it (`post/2`, `#3`), so that one is cited by its feed's name; what the feed itself writes in its texts stays.
+  No agent is told that address, nor that of an entry which is written from it (`post/2`, `#3`), so that one is cited by its feed's name; what the feed itself writes stays, in its texts
+  as in the whole address of an entry. What was read for a call that was stopped stays in memory until the next one.
+  On the desktop, the field of a connector forgets an address that was refused.
   That the feeds were asked for, at most every ten minutes but for those two cases, is all that a site can learn of a chat.
 - What a page or a document gave a chat counts for the guard once its history shows the call, a moment later than the answer; what a note gave counts at once.
 - What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it

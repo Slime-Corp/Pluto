@@ -29,7 +29,7 @@ library, and the RSS and Atom feeds that they follow. The code that reads is the
   is named, never opened: its path is in the library, which a shared one lets others write.
 - **Feeds never ask** (owner, 2026-12-31), not even for an agent whose searches Pluto does not see: anybody may read what they say. For the guard an entry is a page:
   a text from outside, whose addresses are given, and nothing of the owner's. So their names are not protected, and no private one is to be
-  connected. Its address, which may hold a key, is never told to an agent.
+  connected. No agent is told its address, which may hold a key.
 - **What a chat looks for in the feeds decides nothing of what leaves**: the call that needs them asks for them all, and none is asked for again for ten minutes, whether it
   answered or not. Refused: asking for one as it is read, which tells its site what a stranger's text chose.
 - **A feed is asked for at public addresses alone** (owner, CH8), checked again as the connection opens and at each redirect, five at most; within 5 MiB, as sent and
