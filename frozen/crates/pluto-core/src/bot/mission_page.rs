@@ -811,7 +811,10 @@ mod tests {
         assert_eq!(asked.url, "https://homes.example/plans");
         assert_eq!(asked.question, "Copies kept, By phone, 15 €");
         let pace = asked.pace(mission.counts.expect("the counts"));
-        assert_eq!(pace, "Every day, 0 items read, 1 of 20 readings in 24 hours");
+        assert_eq!(
+            pace,
+            "Every day, 0 items read, 1 of 20 readings in 24 hours"
+        );
         assert_eq!(suits(&page).rows, []);
         assert!(!page.journal().rows.is_empty());
         let Shown::Read(news) = page.shown() else {

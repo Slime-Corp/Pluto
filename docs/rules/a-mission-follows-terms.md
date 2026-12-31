@@ -44,7 +44,7 @@ the owner runs, and no screen shows it before sessions 7 and 8. Until then [a wa
 - **A message for what touches the question** (owner, 2026-12-31): a benefit lost, a price moved. The rest is in the mission, without a message.
   Refused by the owner: to tell all, where slogans change each month; a digest each week, which is late.
 - **Both sides are shown, dated by the looks**: "last read on 3 March: 10 users; first read on 4 March: 5 users". Never "since": between two
-  looks nobody knows. A row that is new, or gone, right after "Not included:" is told with that line.
+  looks nobody knows. A row that is new, gone or moved under "Not included:" is told with that line, however far below.
 - **A change goes from what the person last read of a row to what it says now**, however many looks were between: one that goes and comes back untold is nothing. Each is judged for
   itself: a call that failed, or that the allowance refused, leaves its change waiting, in view, and holds up no other.
 - **The head of a table that stands over several, its prices, is told once**, with how many other places say it. A heading that has another name is one change, not one for each row under it.

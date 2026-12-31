@@ -36,10 +36,10 @@ may show verdicts, costs or lists that move this order: read what they found bef
    name), each tick that its page gives words to is seen when it is turned, and the others are counted; sections and rows put in another order come to no change or to one that says that the row moved;
    and no page of 2 MB holds the server for more than the 377 ms of [a mission's list](measurements.md#the-bot). The six rows in ten are measured again:
    [they hold](measurements.md#the-bot).
-4. **Terms, followed.** Their tables, the look an hour later, the call, the two dated sides, the message.
+4. **Terms, followed** (done, 2026-12-31). Their tables, the look an hour later, the call, the two dated sides, the message.
    *Done when* *The lost benefit*, *The redesign* and *The site that tries two pages* pass, with the same restarts, and a client of BT3 shows a mission of terms
    without a fault.
-5. **The private text and the list of what one has.** The call that draws sentences, their agreement, the numbers in place of reasons, the names matched, the
+5. **The private text and the list of what one has** (taken, 2026-12-31). The call that draws sentences, their agreement, the numbers in place of reasons, the names matched, the
    sides shown, the taking back.
    *Done when* *The private marker*, *The dependency list* and *Taken back* pass, and `scripts/chat-agents.mjs` shows that Claude Code, Codex,
    OpenCode 2 and a service with a key draw sentences without a tool, on the fake model.
