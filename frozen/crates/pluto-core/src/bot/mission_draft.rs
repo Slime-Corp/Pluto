@@ -284,6 +284,11 @@ impl Draft {
         whole(&self.address) == whole(&asked.url)
     }
 
+    /// Whether the address that is typed now is `url`, as it was sent.
+    pub(super) fn is_at(&self, url: &str) -> bool {
+        address(&self.address, "page with the list").is_ok_and(|address| address == url)
+    }
+
     /// The mission of this new form was made by a yes whose answer was lost, when the form was as `said`: it
     /// becomes the form that changes that mission, with what was typed since. Returns whether something was
     /// also changed elsewhere since, into something else than what is here.

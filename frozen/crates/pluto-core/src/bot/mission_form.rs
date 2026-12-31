@@ -3,13 +3,15 @@
 //! goes in two steps: what is asked, then what the page shows, who judges it and who pays; nothing is kept,
 //! and no model asked, before the yes to the second. `mission_draft` holds what was typed and its limits.
 //!
-//! A client draws `Shows`, calls `follow` each time that something changed, and sends what `send` gives.
+//! A client draws `Shows`, calls `follow` each time that something changed, and sends what `send` gives. What
+//! was typed goes into `draft`, but not while a request is on its way, and only the name once the page was read.
 
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 
-use super::mission::{Ask, Asked, Judge, ListRead, Mission, made};
+use super::mission::{Ask, Judge, ListRead, Mission, made};
 use super::mission_draft::{Draft, MOST_MISSIONS};
+use super::mission_page::Page;
 use super::wakes::{Reader, Wakes};
 use super::{LOST, State, UNREADABLE};
 
@@ -67,8 +69,8 @@ impl Judges {
     }
 
     /// Whether they are to be asked for now, which is then taken for done: once, and once more when the model
-    /// of `wakes`, the Bot's, is of an agent that was not there.
-    pub fn ask(&mut self, wakes: Option<&Wakes>) -> bool {
+    /// of `wakes`, the Bot's, is of an agent that was not there. Nothing is while the Bot does not listen.
+    pub fn ask(&mut self, wakes: Option<&Wakes>, listens: bool) -> bool {
         let instance = wakes.map(|wakes| wakes.instance.clone());
         if let (Readers::Known(readers), Some(instance)) = (&self.readers, &instance)
             && !readers.iter().any(|reader| reader.instance == *instance)
@@ -76,7 +78,7 @@ impl Judges {
         {
             self.readers = Readers::Unasked;
         }
-        if self.readers != Readers::Unasked {
+        if self.readers != Readers::Unasked || !listens {
             return false;
         }
         self.readers = Readers::Asked;
@@ -150,11 +152,10 @@ pub struct Around<'a> {
     pub state: Option<&'a State>,
     /// Something can be asked of the Bot now.
     pub listens: bool,
+    /// Who judges, as the person is shown it: a yes is to that one.
     pub judge: &'a Judged,
-    /// What [`MissionForm::follow`] last said.
-    pub heard: Heard,
-    /// Why what the mission asks could not be read (`mission_page::Page::failure`).
-    pub failure: Option<&'a str>,
+    /// The page that is open, of the form's mission or of another.
+    pub page: Option<&'a Page>,
 }
 
 /// All that the form says beside its fields.
@@ -185,8 +186,11 @@ pub enum Sends {
     Ask(Ask),
     /// Nothing was changed: the form closes.
     Nothing,
-    /// What was typed is over a limit, which the form says.
+    /// It cannot be sent now, or what was typed is over a limit: the form says which.
     Refused,
+    /// The address was being typed: the keyboard is to leave it, then the form to follow its mission, which
+    /// may be of that address.
+    LeavesTheAddress,
 }
 
 /// What comes of the answer to its request.
@@ -215,6 +219,8 @@ pub struct MissionForm {
     meanwhile: Option<&'static str>,
     /// What was there at the first yes, which may have been heard whatever the answer.
     said: Option<Draft>,
+    /// What [`Self::follow`] last said.
+    heard: Heard,
     /// The answer to a yes was lost: it may have been heard. One that is refused was not.
     is_unanswered: bool,
     problem: Option<String>,
@@ -230,6 +236,7 @@ impl MissionForm {
             was_old: false,
             meanwhile: None,
             said: None,
+            heard: Heard::Nothing,
             is_unanswered: false,
             problem: None,
             sending: None,
@@ -253,11 +260,29 @@ impl MissionForm {
 
     /// Takes what is asked now of the mission that it changes, for what was not touched here. A new one whose
     /// mission is there all the same, the answer to its yes being lost, becomes the form that changes it.
-    /// `mission` is that of [`Self::mission`], and `asked` what its page knows of it.
+    /// `mission` is that of [`Self::mission`], and `page` the one that is open. Once it is as typed, it stays so.
     pub fn follow<Z: TimeZone>(
         &mut self,
         mission: Option<&Mission>,
-        asked: Option<&Asked>,
+        page: Option<&Page>,
+        is_typing_the_address: bool,
+        now: DateTime<Utc>,
+        zone: &Z,
+    ) -> Heard {
+        if self.heard != Heard::AsTyped {
+            self.heard = self.hears(mission, page, is_typing_the_address, now, zone);
+        }
+        self.heard
+    }
+
+    pub fn heard(&self) -> Heard {
+        self.heard
+    }
+
+    fn hears<Z: TimeZone>(
+        &mut self,
+        mission: Option<&Mission>,
+        page: Option<&Page>,
         is_typing_the_address: bool,
         now: DateTime<Utc>,
         zone: &Z,
@@ -266,7 +291,8 @@ impl MissionForm {
             return Heard::Nothing;
         };
         let editing = self.draft.editing().is_some();
-        let Some(asked) = asked else {
+        let page = page.filter(|page| page.id == mission.id);
+        let Some(asked) = page.and_then(Page::asked) else {
             return match () {
                 () if editing => Heard::Nothing,
                 () if mission.can_be_read() => Heard::Unsure,
@@ -303,6 +329,7 @@ impl MissionForm {
     fn is_for_another(&mut self, why: &'static str) {
         self.draft.is_for_another();
         (self.said, self.is_unanswered) = (None, false);
+        self.heard = Heard::Nothing;
         self.meanwhile = Some(why);
     }
 
@@ -321,9 +348,11 @@ impl MissionForm {
             state,
             listens,
             judge,
-            heard,
-            failure,
+            page,
         } = *around;
+        let heard = self.heard;
+        let page = page.filter(|page| page.id == self.draft.id());
+        let failure = page.and_then(Page::failure);
         let step = self.step();
         let sending = self.sending.is_some();
         let unsure = heard == Heard::Unsure;
@@ -397,15 +426,16 @@ impl MissionForm {
         }
     }
 
-    /// What [`Does::Send`] asks of the server, by the model that `judge` says.
-    pub fn send<Z: TimeZone>(
-        &mut self,
-        heard: Heard,
-        judge: &Judged,
-        now: DateTime<Utc>,
-        zone: &Z,
-    ) -> Sends {
-        if heard == Heard::Another {
+    /// What [`Does::Send`] asks of the server, `around` being what the person was shown.
+    pub fn send<Z: TimeZone>(&mut self, around: &Around, now: DateTime<Utc>, zone: &Z) -> Sends {
+        let shows = self.shows(around);
+        if shows.does != Does::Send || !shows.can_press {
+            return Sends::Refused;
+        }
+        if self.heard == Heard::Typing {
+            return Sends::LeavesTheAddress;
+        }
+        if self.heard == Heard::Another {
             self.is_for_another(OTHER_MADE);
         }
         // The page may show something else by now: the yes is to what was just read.
@@ -414,7 +444,7 @@ impl MissionForm {
             self.read = None;
         }
         let draft = &self.draft;
-        let ask = match (self.step(), judge) {
+        let ask = match (self.step(), around.judge) {
             (Step::Edit, _) => draft.change(now, zone),
             (Step::Read, Judged::By(judge)) => {
                 let model = (&*judge.instance, &*judge.model);
@@ -441,7 +471,8 @@ impl MissionForm {
         }
     }
 
-    /// The answer to its request `ask`, which came at `now`.
+    /// The answer to `ask`, which came at `now` for the request `sending`: that of a form that was left is not
+    /// this one's.
     pub fn answered(
         &mut self,
         ask: &Ask,
@@ -450,8 +481,10 @@ impl MissionForm {
     ) -> Answered {
         self.sending = None;
         match (ask, result) {
-            (Ask::ReadList { .. }, Ok(answer)) => {
+            (Ask::ReadList { url, .. }, Ok(answer)) => {
                 match ListRead::read(answer, now) {
+                    // The yes would be to a page that was not shown.
+                    Some(_) if !self.draft.is_at(url) => {}
                     Some(read) => {
                         self.draft.take(&read);
                         self.read = Some(read);
@@ -476,5 +509,250 @@ impl MissionForm {
                 Answered::Refused
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::Duration;
+    use serde_json::json;
+
+    use super::super::mission::Judge;
+    use super::*;
+
+    fn now() -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, 30, 10, 0, 0).unwrap()
+    }
+
+    /// A form with all that a new mission needs.
+    fn typed() -> MissionForm {
+        let mut draft = Draft::new(now().naive_utc());
+        draft.address = "flats.example/lyon".into();
+        draft.question = "Two rooms".into();
+        MissionForm::new(draft)
+    }
+
+    fn judge() -> Judged {
+        Judged::By(Judge {
+            instance: "claude".into(),
+            model: "haiku".into(),
+            says: "Haiku, Claude".into(),
+            pays: String::new(),
+            terms: String::new(),
+            refusal: None,
+        })
+    }
+
+    /// The Bot with the missions of `ids`.
+    fn holding(ids: &[&str]) -> State {
+        let line = |id: &&str| {
+            json!({"id": id, "title": "Flats in Lyon", "state": "active", "version": 1,
+            "counts": {}})
+        };
+        let missions: Vec<Value> = ids.iter().map(line).collect();
+        State::read(&json!({ "missions": missions })).expect("a state")
+    }
+
+    /// The page of the mission `id`, which asks `question` about the list `url`.
+    fn page(id: &str, url: &str, question: &str) -> Page {
+        let mut page = Page::new(id);
+        let state = holding(&[id]);
+        let asked = json!({"version": 1, "url": url, "question": question, "keepInMind": [],
+            "everyMinutes": 60, "readings": 20, "read": 0,
+            "model": {"instanceId": "claude", "model": "haiku"}, "endsAt": "2027-03-30T23:59:59.000Z"});
+        for ask in page.asks(state.mission(id).expect("it")) {
+            if let Ask::Asked(_) = ask {
+                page.take(&ask, &Ok(asked.clone()), now());
+            }
+        }
+        page
+    }
+
+    struct Client {
+        form: MissionForm,
+        state: State,
+        judge: Judged,
+        page: Option<Page>,
+        listens: bool,
+    }
+
+    impl Client {
+        fn new(form: MissionForm) -> Self {
+            Self {
+                form,
+                state: holding(&[]),
+                judge: judge(),
+                page: None,
+                listens: true,
+            }
+        }
+
+        fn around(&self) -> Around<'_> {
+            Around {
+                state: Some(&self.state),
+                listens: self.listens,
+                judge: &self.judge,
+                page: self.page.as_ref(),
+            }
+        }
+
+        fn shows(&self) -> Shows {
+            self.form.shows(&self.around())
+        }
+
+        fn follow(&mut self, is_typing: bool) -> Heard {
+            let mission = self.form.mission(&self.state).cloned();
+            let page = self.page.as_ref();
+            (self.form).follow(mission.as_ref(), page, is_typing, now(), &Utc)
+        }
+
+        fn send(&mut self) -> Sends {
+            let mut form = self.form.clone();
+            let sends = form.send(&self.around(), now(), &Utc);
+            self.form = form;
+            sends
+        }
+
+        /// Sends what the button asks, and takes what came of it.
+        fn sends(&mut self, result: Result<Value, String>) -> Ask {
+            let sends = self.send();
+            let Sends::Ask(ask) = sends else {
+                panic!("nothing is sent: {sends:?}, {:?}", self.shows());
+            };
+            self.form.sending = Some(1);
+            self.form.answered(&ask, &result, now());
+            ask
+        }
+
+        /// The page was read, and the yes to it lost.
+        fn loses_a_yes(&mut self) -> Ask {
+            self.sends(list());
+            self.sends(Err(LOST.into()))
+        }
+    }
+
+    fn list() -> Result<Value, String> {
+        Ok(json!({"url": "https://flats.example/lyon", "title": "Flats in Lyon", "count": 3}))
+    }
+
+    #[test]
+    fn nothing_is_sent_that_the_form_does_not_offer() {
+        let mut client = Client::new(typed());
+        client.listens = false;
+        assert_eq!(client.send(), Sends::Refused);
+        client.listens = true;
+        client.sends(list());
+        client.judge = Judged::Loading;
+        assert_eq!(client.send(), Sends::Refused, "nobody was shown");
+        client.judge = judge();
+        assert!(matches!(client.send(), Sends::Ask(Ask::Make(_))));
+        client.form.sending = Some(2);
+        assert_eq!(
+            client.send(),
+            Sends::Refused,
+            "a second press makes no other"
+        );
+    }
+
+    /// A yes is to what the page showed: neither of nothing, nor of another address.
+    #[test]
+    fn a_yes_is_to_the_page_that_was_shown() {
+        let mut client = Client::new(typed());
+        client.sends(Ok(json!({"url": "https://flats.example/", "count": 0})));
+        assert_eq!(client.send(), Sends::Refused, "there is no list");
+        let mut client = Client::new(typed());
+        let Sends::Ask(ask) = client.send() else {
+            panic!("the page is not read");
+        };
+        client.form.sending = Some(1);
+        client.form.draft.address = "else.example".into();
+        client.form.answered(&ask, &list(), now());
+        assert_eq!(client.form.step(), Step::New);
+        // Long after it was shown, it is read again first.
+        let mut client = Client::new(typed());
+        client.sends(list());
+        let mut form = client.form.clone();
+        let later = now() + Duration::minutes(11);
+        let again = form.send(&client.around(), later, &Utc);
+        assert!(matches!(again, Sends::Ask(Ask::ReadList { .. })));
+    }
+
+    /// Read by a client twice in a row, the form still closes.
+    #[test]
+    fn a_yes_that_was_heard_is_said_until_the_form_closes() {
+        let mut client = Client::new(typed());
+        client.loses_a_yes();
+        let id = client.form.draft.id().to_owned();
+        client.state = holding(&[&id]);
+        assert_eq!(client.follow(false), Heard::Unsure);
+        assert_eq!(
+            client.send(),
+            Sends::Refused,
+            "what it is now is not known yet"
+        );
+        client.page = Some(page(&id, "https://flats.example/lyon", "Two rooms"));
+        assert_eq!(client.follow(false), Heard::AsTyped);
+        assert_eq!(client.follow(false), Heard::AsTyped);
+    }
+
+    #[test]
+    fn the_page_of_another_mission_says_nothing_of_this_one() {
+        let mut client = Client::new(typed());
+        client.loses_a_yes();
+        let id = client.form.draft.id().to_owned();
+        client.state = holding(&[&id, "other"]);
+        client.page = Some(page("other", "https://bikes.example/", "A cargo bike"));
+        assert_eq!(client.follow(false), Heard::Unsure);
+        client.form.draft.title = "Mine".into();
+        client.page = Some(page(&id, "https://flats.example/lyon", "Two rooms"));
+        assert_eq!(client.follow(false), Heard::Nothing);
+        assert_eq!(client.shows().step, Step::Edit);
+        client.page = Some(page("other", "https://bikes.example/", "A cargo bike"));
+        client.follow(false);
+        assert_eq!(client.form.draft.question, "Two rooms");
+    }
+
+    /// The first list is followed since a yes whose answer was lost, and the address is now of another.
+    #[test]
+    fn another_address_makes_one_other_mission() {
+        let mut client = Client::new(typed());
+        client.loses_a_yes();
+        let first = client.form.draft.id().to_owned();
+        client.form.go_back();
+        client.form.draft.address = "bikes.example".into();
+        client.state = holding(&[&first]);
+        client.page = Some(page(&first, "https://flats.example/lyon", "Two rooms"));
+        assert_eq!(client.follow(true), Heard::Another);
+        client.form.draft.address = "flats.example/lyon".into();
+        assert_eq!(client.follow(true), Heard::Typing);
+        assert_eq!(client.send(), Sends::LeavesTheAddress);
+        client.form.draft.address = "bikes.example".into();
+        client.follow(false);
+        assert!(matches!(client.send(), Sends::Ask(Ask::ReadList { .. })));
+        client.form.sending = Some(2);
+        let second = client.form.draft.id().to_owned();
+        assert_ne!(second, first);
+        assert_eq!(client.send(), Sends::Refused);
+        assert_eq!(client.form.draft.id(), second);
+    }
+
+    #[test]
+    fn who_can_judge_is_asked_for_once_and_again_for_an_agent_that_was_not_there() {
+        let wakes = |instance: &str| {
+            let set = json!({"settings": {"wakes": {"instanceId": instance, "model": "haiku", "limit": 20}}});
+            let state = State::read(&set).expect("a state");
+            state.settings.and_then(|set| set.wakes).expect("a model")
+        };
+        let (claude, other) = (wakes("claude"), wakes("other"));
+        let mut judges = Judges::default();
+        assert!(!judges.ask(Some(&claude), false), "nothing would hear it");
+        assert!(judges.ask(Some(&claude), true));
+        assert!(!judges.ask(Some(&claude), true));
+        judges.take(&Ok(json!({"readers": [{"instanceId": "claude"}]})));
+        assert!(matches!(judges.judged(Some(&claude)), Judged::By(_)));
+        // It is not said to be gone before that is known, connected or not.
+        assert!(!judges.ask(Some(&other), false));
+        assert_eq!(judges.judged(Some(&other)), Judged::Loading);
+        assert!(judges.ask(Some(&other), true));
     }
 }

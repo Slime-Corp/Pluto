@@ -68,7 +68,8 @@ impl App {
     /// Asks which models can judge, when that is to be asked.
     pub(super) fn ask_for_judges(&mut self) {
         let wakes = self.bot_wakes().cloned();
-        if self.bot_listens() && self.bot.judges.ask(wakes.as_ref()) {
+        let listens = self.bot_listens();
+        if self.bot.judges.ask(wakes.as_ref(), listens) {
             self.send_request(format!("{PREFIX}{READERS}"), wakes::READERS, json!({}));
         }
     }
@@ -97,6 +98,16 @@ impl App {
         }
     }
 
+    /// What is around the form, `judge` being who judges.
+    fn around_mission<'a>(&'a self, judge: &'a Judged) -> Around<'a> {
+        Around {
+            state: self.bot.state.as_deref(),
+            listens: self.bot_listens(),
+            judge,
+            page: self.bot.mission.as_ref().map(|open| &open.page),
+        }
+    }
+
     pub(super) fn mission_form_dialog(&mut self, ui: &mut Ui) {
         // The settings were opened from it.
         if self.bot.settings.is_some() {
@@ -115,14 +126,7 @@ impl App {
         }
         self.ask_for_judges();
         let judge = self.judge();
-        let page = self.bot.mission.as_ref().map(|open| &open.page);
-        let shows = form.shows(&Around {
-            state: self.bot.state.as_deref(),
-            listens: self.bot_listens(),
-            judge: &judge,
-            heard,
-            failure: page.and_then(|page| page.failure()),
-        });
+        let shows = form.shows(&self.around_mission(&judge));
         // The yes is to what is there to be read, the model and its price too.
         let asked = (form.read.is_some(), format!("{:?}{judge:?}", form.read));
         let ready = takes_presses(ui.ctx(), "bot-mission-read", asked) || form.read.is_none();
@@ -181,14 +185,14 @@ impl App {
                         open.page.retry();
                     }
                 }
-                // The press took the keyboard from the address: the form takes what the mission is.
-                Does::Send if heard == Heard::Typing => {
-                    ui.memory_mut(|memory| memory.surrender_focus(Id::new(ADDRESS)));
-                    ui.ctx().request_repaint();
-                }
-                Does::Send => match form.send(heard, &judge, self.now, &Local) {
+                Does::Send => match form.send(&self.around_mission(&judge), self.now, &Local) {
                     Sends::Nothing => return,
                     Sends::Refused => {}
+                    // The form takes what the mission is in the next frame.
+                    Sends::LeavesTheAddress => {
+                        ui.memory_mut(|memory| memory.surrender_focus(Id::new(ADDRESS)));
+                        ui.ctx().request_repaint();
+                    }
                     Sends::Ask(ask) => {
                         self.ask_bot(Call::Mission(ask));
                         form.sending = Some(self.bot.sent);
@@ -211,9 +215,8 @@ impl App {
             }
         }
         let page = self.bot.mission.as_ref().map(|open| &open.page);
-        let asked = page.and_then(|page| page.asked());
         let is_typing = ctx.memory(|memory| memory.has_focus(Id::new(ADDRESS)));
-        form.follow(mission.as_ref(), asked, is_typing, self.now, &Local)
+        form.follow(mission.as_ref(), page, is_typing, self.now, &Local)
     }
 
     /// The form that changes `mission`, once what was asked of it is known.
