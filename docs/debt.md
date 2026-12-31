@@ -390,7 +390,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - A mission as a client changes it ([session 6 of BT3](bot-missions.md#bt3-in-sessions)): when a damaged file gives its place to its copy, the
   versions of what is asked are counted again from there. A form left open on another device since before may then name a version that is
   that of another change, and undo it. The currency of an amount is sought around it in the same text: one that the item's page
-  alone names is not known of its card, whose bare "$" is then taken for the chosen one.
+  alone names is not known of its card, whose bare "$" is then taken for the chosen one. So is one that only a word of slang says, or a
+  country in another block, such as "$800 | $900 | Toronto, Canada". On the other side, a surface right after a code
+  ("$800 USD 45 m²") and several prices under one "Prices in USD" are to check.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),

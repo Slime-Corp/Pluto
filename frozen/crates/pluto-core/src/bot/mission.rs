@@ -106,7 +106,13 @@ impl Amount {
     /// Whether the server compared the two: one of them may have only the sign that several share.
     fn compares_with(&self, other: &Self) -> bool {
         let (one, other) = (&*self.currency, &*other.currency);
-        one == other || one == sign(other) || other == sign(one)
+        // Dollars of a country that is not said are any but Mexico's, whose "$" are pesos (`DOLLARS` there).
+        let are_dollars = |one, other| one == "dollars" && sign(other) == "$" && other != "MXN";
+        one == other
+            || one == sign(other)
+            || other == sign(one)
+            || are_dollars(one, other)
+            || are_dollars(other, one)
     }
 
     pub(super) fn read(value: &Value) -> Option<Self> {

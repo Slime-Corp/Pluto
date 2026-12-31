@@ -98,6 +98,8 @@ pub(super) struct MissionForm {
     meanwhile: Option<&'static str>,
     /// What was there at the first yes, which may have been heard whatever the answer.
     said: Option<Draft>,
+    /// The answer to a yes was lost: it may have been heard. One that is refused was not.
+    is_unanswered: bool,
     problem: Option<String>,
     /// The list of the currencies, while it is open: they are too many for a menu.
     currencies: Option<Choices>,
@@ -147,6 +149,7 @@ impl App {
             was_old: false,
             meanwhile: None,
             said: None,
+            is_unanswered: false,
             problem: None,
             currencies: None,
             sending: None,
@@ -211,6 +214,12 @@ impl App {
             (_, Ok(_)) => return,
             (_, Err(why)) => {
                 form.problem = Some(why.clone());
+                if matches!(ask, Ask::Make(_)) {
+                    form.is_unanswered |= why == LOST;
+                    if !form.is_unanswered {
+                        form.said = None;
+                    }
+                }
                 // It may be refused for want of what the page could not read.
                 if let Some(open) = &mut self.bot.mission {
                     open.page.retry();
@@ -365,7 +374,8 @@ impl App {
                     let now = self.now;
                     if heard == Heard::Another {
                         form.draft.is_for_another();
-                        (form.said, form.meanwhile) = (None, Some(OTHER_MADE));
+                        (form.said, form.is_unanswered) = (None, false);
+                        form.meanwhile = Some(OTHER_MADE);
                     }
                     let is_old = form.read.as_ref().is_some_and(|read| read.is_old(now));
                     if is_old {
@@ -425,7 +435,8 @@ impl App {
                 _ if form.said.as_ref() == Some(&form.draft) => Heard::AsTyped,
                 _ => {
                     form.draft.is_for_another();
-                    (form.said, form.meanwhile) = (None, Some(SPOILT));
+                    (form.said, form.is_unanswered) = (None, false);
+                    form.meanwhile = Some(SPOILT);
                     Heard::Nothing
                 }
             };

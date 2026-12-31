@@ -600,6 +600,39 @@ fn what_another_device_changed_after_a_lost_yes_is_not_undone() {
     assert!(client.mentions("Three rooms"), "{:?}", client.texts());
 }
 
+/// A yes that was refused is none: what is compared is the one that may have been heard.
+#[test]
+fn going_back_to_the_words_of_a_refused_yes_is_a_change() {
+    let mut client = agreeing(WIDE, holding(json!([])), list(3));
+    client.click("Follow this list");
+    let (key, _) = asked(&mut client, "bot.makeMission");
+    client.answer(&key, Err("This could not be saved. Is the disk full?"));
+    client.click("Back");
+    client.click_named("What you look for");
+    client.press(Key::End);
+    client.type_text(" lift");
+    client.click("Read the page");
+    let (key, _) = asked(&mut client, "bot.readList");
+    client.answer(&key, Ok(list(3)));
+    client.read();
+    client.click("Follow this list");
+    let (_, making) = asked(&mut client, "bot.makeMission");
+    assert_eq!(making["question"], "Two rooms lift");
+    client.lose_connection();
+    client.click("Back");
+    client.click_named("What you look for");
+    client.press(Key::End);
+    for _ in " lift".chars() {
+        client.press(Key::Backspace);
+    }
+    client.reconnect();
+    made_of(&mut client, &making, |_| ());
+    assert!(client.mentions("whose answer was lost") && !client.mentions("changed elsewhere"));
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeMission");
+    assert_eq!(input["question"], "Two rooms");
+}
+
 /// An address that is on its way from one to another is not taken for the first.
 #[test]
 fn an_address_being_typed_is_left_to_be_typed() {

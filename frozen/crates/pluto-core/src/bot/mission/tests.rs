@@ -465,3 +465,15 @@ fn the_model_that_judges_is_told_with_who_pays() {
         "it is never asked without a word of who pays"
     );
 }
+
+#[test]
+fn dollars_are_compared_with_those_of_any_country_and_never_with_pesos() {
+    let amount = |currency: &str| Amount {
+        amount: 800.0,
+        currency: currency.into(),
+    };
+    let compares = |one, other| amount(one).compares_with(&amount(other));
+    assert!(compares("dollars", "US$") && compares("CA$", "dollars"));
+    assert!(!compares("dollars", "MXN") && !compares("dollars", "€"));
+    assert!(compares("$", "MXN") && !compares("US$", "CA$"));
+}
