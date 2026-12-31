@@ -1,20 +1,20 @@
-//! The dialog that has the Bot follow a list for the person, or changes what a mission asks. A new one
-//! goes in two steps: what is asked, then what the page shows, who judges it and who pays; nothing is
-//! kept, and no model asked, before the yes to the second. What was typed stays until the server took it
-//! (`pluto_core::bot::mission_draft` says the limits first, and the server has the last word).
+//! The dialog that has the Bot follow a list for the person, or changes what a mission asks.
+//! `pluto_core::bot::mission_form` holds what is open and says what is to be sent; here it is drawn.
 //!
 //! The model is the Bot's: without one no mission starts, and the form leads to the Bot's settings, which
 //! open over it.
 
 use chrono::Local;
 use eframe::egui::{Context, Id, Pos2, Rect, Ui, Vec2};
+use pluto_core::bot::Call;
 use pluto_core::bot::draft::{LONGEST_TITLE, duration};
-use pluto_core::bot::mission::{Ask, Judge, ListRead, Mission, SENT, made};
-use pluto_core::bot::mission_draft::{
-    Draft, LONGEST_QUESTION, LONGEST_SENTENCE, MOST_MISSIONS, MOST_SENTENCES,
+use pluto_core::bot::mission::{Ask, ListRead, Mission, SENT};
+use pluto_core::bot::mission_draft::{Draft, LONGEST_QUESTION, LONGEST_SENTENCE, MOST_SENTENCES};
+pub(super) use pluto_core::bot::mission_form::NEW_MISSION;
+use pluto_core::bot::mission_form::{
+    Answered, Around, Does, Heard, Judged, MissionForm, NO_MODEL, Sends, Step,
 };
-use pluto_core::bot::wakes::{self, Reader};
-use pluto_core::bot::{Call, LOST, UNREADABLE};
+use pluto_core::bot::wakes::{self, Wakes};
 use serde_json::{Value, json};
 
 use super::form::return_in;
@@ -29,7 +29,6 @@ use crate::ui::scheduled_tasks::parts::{
     toggles, trigger, warning,
 };
 
-pub(super) const NEW_MISSION: &str = "New mission";
 const ADDRESS: &str = "bot-mission-address";
 const QUESTION: &str = "bot-mission-question";
 const AMOUNT: &str = "bot-mission-amount";
@@ -40,100 +39,12 @@ const CURRENCY: &str = "bot-mission-currency";
 const EVERY: &str = "bot-mission-every";
 /// The lines that are typed in.
 const LINES: [&str; 4] = [ADDRESS, AMOUNT, DAY, TITLE];
-const ABOUT: &str = "The Bot reads a public list for you, a model judges what is on it, and you are told of \
-                     what suits.";
-const NO_MODEL: &str = "The Bot has no model, and nothing would judge what is found. Choose one in its \
-                        settings, with who pays for it.";
-const CHANGED: &str = "This mission was changed elsewhere meanwhile. What you wrote here replaces it, and the rest is \
-                       as it is now.";
-const MADE: &str = "The Bot follows this list since your yes, whose answer was lost. What you wrote after it is \
-                    not saved yet.";
-const OTHER_MADE: &str = "The Bot follows the first list since your yes, whose answer was lost. This address is \
-                          for another mission.";
-const SPOILT: &str = "The Bot made this mission, whose answer was lost, and cannot read it any more. To say yes \
-                      again makes another one.";
-const READ_AGAIN: &str = "It was read again: what its page showed was more than ten minutes old.";
-const READ_IT_AGAIN: &str = "Read it again";
-const ANEW: &str = "What is still on the list will be judged again, which takes readings.";
 
-/// The models that can judge, as the server last said them.
-#[derive(Clone, Debug, Default)]
-pub(super) enum Readers {
-    #[default]
-    Unasked,
-    Asked,
-    Known(Vec<Reader>),
-    Failed(String),
-}
-
-impl Readers {
-    pub(super) fn take(&mut self, result: &Result<Value, String>) {
-        *self = match result.as_ref().map(Reader::list) {
-            Ok(Some(readers)) => Self::Known(readers),
-            Ok(None) => Self::Failed(UNREADABLE.into()),
-            Err(why) if why == LOST => Self::Unasked,
-            Err(why) => Self::Failed(why.clone()),
-        };
-    }
-}
-
-/// Which model would judge, as far as it is known.
-#[derive(Clone, Debug, PartialEq)]
-pub(super) enum Judged {
-    /// The Bot has none.
-    Nobody,
-    Loading,
-    Failed(String),
-    By(Judge),
-}
-
-pub(super) struct MissionForm {
-    draft: Draft,
-    /// What the page shows, once it was read: the person is asked whether that is the list.
-    pub(super) read: Option<ListRead>,
-    /// It was read again since the person agreed to what it showed long ago.
-    was_old: bool,
-    /// What became of its mission since the form opened, to be said: another client changed it, or a yes
-    /// whose answer was lost made it.
-    meanwhile: Option<&'static str>,
-    /// What was there at the first yes, which may have been heard whatever the answer.
-    said: Option<Draft>,
-    /// The answer to a yes was lost: it may have been heard. One that is refused was not.
-    is_unanswered: bool,
-    problem: Option<String>,
+/// The form, and what the window shows over it.
+pub(super) struct OpenForm {
+    pub(super) form: MissionForm,
     /// The list of the currencies, while it is open: they are too many for a menu.
     currencies: Option<Choices>,
-    /// The number of its request on its way.
-    sending: Option<u64>,
-}
-
-impl MissionForm {
-    pub(super) fn waits_for(&self, number: u64) -> bool {
-        self.sending == Some(number)
-    }
-}
-
-/// Whether a new form was heard, though no answer came.
-#[derive(Clone, Copy, PartialEq)]
-enum Heard {
-    Nothing,
-    /// Its mission is there, and what was asked of it is not known yet.
-    Unsure,
-    /// Its mission is there, and there is nothing more to say of it than its page does.
-    AsTyped,
-    /// Its mission is there. The address may still become another: it is being typed.
-    Typing,
-    /// Its mission is there, and the form has the address of another.
-    Another,
-}
-
-/// What the dialog shows, for its content to be read from its top as that changes.
-fn step(form: &MissionForm) -> &'static str {
-    match (&form.read, form.draft.editing()) {
-        (Some(_), _) => "read",
-        (None, Some(_)) => "edit",
-        (None, None) => "new",
-    }
 }
 
 impl App {
@@ -141,92 +52,60 @@ impl App {
         let new = || Draft::new(self.now.with_timezone(&Local).naive_local());
         let draft = draft.unwrap_or_else(new);
         self.open_menu = None;
-        // An agent may have signed out since they were asked for.
-        self.bot.readers = Readers::Unasked;
-        self.bot.mission_form = Some(Box::new(MissionForm {
-            draft,
-            read: None,
-            was_old: false,
-            meanwhile: None,
-            said: None,
-            is_unanswered: false,
-            problem: None,
+        self.bot.judges.forget();
+        self.bot.mission_form = Some(Box::new(OpenForm {
+            form: MissionForm::new(draft),
             currencies: None,
-            sending: None,
         }));
     }
 
-    /// The agent of the Bot's model.
-    fn bots_instance(&self) -> Option<String> {
+    /// The model that the Bot may wake.
+    fn bot_wakes(&self) -> Option<&Wakes> {
         let settings = self.bot.state.as_ref()?.settings.as_ref()?;
-        Some(settings.wakes.as_ref()?.instance.clone())
+        settings.wakes.as_ref()
     }
 
-    /// Asks once which models can judge, and once more when the Bot's is of an agent that was not there.
+    /// Asks which models can judge, when that is to be asked.
     pub(super) fn ask_for_judges(&mut self) {
-        let instance = self.bots_instance();
-        if let (Readers::Known(readers), Some(instance)) = (&self.bot.readers, &instance)
-            && !readers.iter().any(|reader| reader.instance == *instance)
-            && self.bot.readers_for.as_ref() != Some(instance)
-        {
-            self.bot.readers = Readers::Unasked;
-        }
-        if matches!(self.bot.readers, Readers::Unasked) && self.bot_listens() {
-            self.bot.readers = Readers::Asked;
-            self.bot.readers_for = instance;
+        let wakes = self.bot_wakes().cloned();
+        let listens = self.bot_listens();
+        if self.bot.judges.ask(wakes.as_ref(), listens) {
             self.send_request(format!("{PREFIX}{READERS}"), wakes::READERS, json!({}));
         }
     }
 
     pub(super) fn judge(&self) -> Judged {
-        let state = self.bot.state.as_ref();
-        let settings = state.and_then(|state| state.settings.as_ref());
-        let Some(wakes) = settings.and_then(|settings| settings.wakes.as_ref()) else {
-            return Judged::Nobody;
-        };
-        match &self.bot.readers {
-            Readers::Unasked | Readers::Asked => Judged::Loading,
-            Readers::Failed(why) => Judged::Failed(why.clone()),
-            Readers::Known(readers) => Judged::By(Judge::of(wakes, readers)),
-        }
+        self.bot.judges.judged(self.bot_wakes())
     }
 
     /// The answer to the request that the form waits for.
     pub(super) fn mission_form_answered(&mut self, ask: &Ask, result: &Result<Value, String>) {
-        let Some(mut form) = self.bot.mission_form.take() else {
+        let Some(open) = &mut self.bot.mission_form else {
             return;
         };
-        form.sending = None;
-        match (ask, result) {
-            (Ask::ReadList { .. }, Ok(answer)) => match ListRead::read(answer, self.now) {
-                Some(read) => {
-                    form.draft.take(&read);
-                    form.read = Some(read);
-                }
-                None => form.problem = Some(UNREADABLE.into()),
-            },
-            (Ask::Make(_), Ok(answer)) => {
-                if let Some(id) = made(answer) {
-                    self.open_mission(&id);
-                }
-                return;
-            }
-            (_, Ok(_)) => return,
-            (_, Err(why)) => {
-                form.problem = Some(why.clone());
-                if matches!(ask, Ask::Make(_)) {
-                    form.is_unanswered |= why == LOST;
-                    if !form.is_unanswered {
-                        form.said = None;
-                    }
-                }
-                // It may be refused for want of what the page could not read.
+        match open.form.answered(ask, result, self.now) {
+            Answered::Stays => {}
+            Answered::Refused => {
                 if let Some(open) = &mut self.bot.mission {
                     open.page.retry();
                 }
             }
+            Answered::Closes => self.bot.mission_form = None,
+            Answered::Made(id) => {
+                self.bot.mission_form = None;
+                self.open_mission(&id);
+            }
         }
-        self.bot.mission_form = Some(form);
+    }
+
+    /// What is around the form, `judge` being who judges.
+    fn around_mission<'a>(&'a self, judge: &'a Judged) -> Around<'a> {
+        Around {
+            state: self.bot.state.as_deref(),
+            listens: self.bot_listens(),
+            judge,
+            page: self.bot.mission.as_ref().map(|open| &open.page),
+        }
     }
 
     pub(super) fn mission_form_dialog(&mut self, ui: &mut Ui) {
@@ -234,233 +113,110 @@ impl App {
         if self.bot.settings.is_some() {
             return;
         }
-        let Some(mut form) = self.bot.mission_form.take() else {
+        let Some(mut open) = self.bot.mission_form.take() else {
             return;
         };
-        let heard = match self.follow_mission(ui.ctx(), &mut form) {
-            Heard::AsTyped => return,
-            heard => heard,
-        };
-        if let Some(currencies) = &mut form.currencies {
+        let OpenForm { form, currencies } = &mut *open;
+        let heard = self.follow_mission(ui.ctx(), form);
+        if heard == Heard::AsTyped {
+            return;
+        }
+        if let Some(currencies) = currencies {
             currencies.keys(ui);
         }
         self.ask_for_judges();
         let judge = self.judge();
-        let unsure = heard == Heard::Unsure;
-        let (listens, sending) = (self.bot_listens(), form.sending.is_some());
-        let busy = sending || unsure;
-        let editing = form.draft.editing().is_some();
-        let missions = self.bot.state.as_ref();
-        let missions = missions.map_or(&[][..], |state| state.missions());
-        let going_on = missions.iter().filter(|one| !one.has_ended()).count();
-        let full =
-            format!("The Bot has {MOST_MISSIONS} missions at most. End one to make another.");
-        let both = format!("{} {ANEW}", form.meanwhile.unwrap_or_default());
+        let shows = form.shows(&self.around_mission(&judge));
         // The yes is to what is there to be read, the model and its price too.
         let asked = (form.read.is_some(), format!("{:?}{judge:?}", form.read));
         let ready = takes_presses(ui.ctx(), "bot-mission-read", asked) || form.read.is_none();
-        let away = "Not connected: this can be sent once the connection is back.";
-        let is_a_list = form.read.as_ref().is_none_or(ListRead::is_a_list);
-        let can_judge = matches!(&judge, Judged::By(judge) if judge.refusal.is_none());
-        let notice = match () {
-            _ if sending => None,
-            _ if !listens => Some(away),
-            _ if unsure => None,
-            _ if editing => match (form.meanwhile, form.draft.asks_anew()) {
-                (Some(_), true) => Some(both.as_str()),
-                (None, true) => Some(ANEW),
-                (meanwhile, false) => meanwhile,
-            },
-            _ if judge == Judged::Nobody => Some(NO_MODEL),
-            _ if going_on >= MOST_MISSIONS => Some(full.as_str()),
-            _ if !is_a_list => {
-                Some("There is nothing to follow on this page. Give another address.")
-            }
-            _ if form.read.is_some() && form.was_old => Some(READ_AGAIN),
-            _ if heard == Heard::Another => Some(OTHER_MADE),
-            _ => form.meanwhile,
-        };
-        let failure = self.bot.mission.as_ref().filter(|_| unsure);
-        let failure = failure.and_then(|open| open.page.failure());
-        let failure =
-            failure.map(|why| format!("The mission is made, but could not be read. {why}"));
-        let may = listens && !busy;
-        let last = match (editing, &form.read) {
-            _ if failure.is_some() => (READ_IT_AGAIN, listens),
-            _ if unsure => ("Loading\u{2026}", false),
-            (true, _) if busy => ("Saving\u{2026}", false),
-            (true, _) => ("Save", may),
-            (false, _) if judge == Judged::Nobody => ("Choose a model", may),
-            (false, None) if busy => ("Reading the page\u{2026}", false),
-            (false, None) => ("Read the page", may && going_on < MOST_MISSIONS),
-            (false, Some(_)) if busy => ("Sending\u{2026}", false),
-            (false, Some(_)) if matches!(judge, Judged::Failed(_)) => ("Try again", may),
-            (false, Some(_)) => ("Follow this list", may && ready && is_a_list && can_judge),
-        };
-        let reading = busy && !editing && form.read.is_none();
-        let problem = failure.or_else(|| form.problem.clone());
-        let mut open = self.open_menu.take();
+        let is_yes = shows.step == Step::Read && shows.does == Does::Send;
+        let mut menu = self.open_menu.take();
         let dialog = Dialog {
             id: "bot-mission-form",
-            page: step(&form),
-            title: match step(&form) {
-                "read" => "Is this your list?",
-                "edit" => "Change the mission",
-                _ => NEW_MISSION,
+            page: match shows.step {
+                Step::Read => "read",
+                Step::Edit => "edit",
+                Step::New => "new",
             },
-            about: match step(&form) {
-                "read" => {
-                    "This is what its page shows now. Nothing is followed before you say yes."
-                }
-                "edit" => "What you leave as it is stays.",
-                _ => ABOUT,
-            },
+            title: shows.title,
+            about: shows.about,
             width: 560.0,
-            // A page may be long to come: it is only read.
-            closes: !sending || reading,
-            covered: open.is_some() || form.currencies.is_some(),
-            notice,
-            problem: problem.as_deref(),
+            closes: shows.can_close,
+            covered: menu.is_some() || currencies.is_some(),
+            notice: shows.notice.as_deref(),
+            problem: shows.problem.as_deref(),
             buttons: [
-                match form.read {
-                    Some(_) if !unsure => ("Back", !busy),
-                    _ => ("Cancel", !sending || reading),
+                match shows.step {
+                    Step::Read if heard != Heard::Unsure => ("Back", shows.can_go_back),
+                    _ => ("Cancel", shows.can_close),
                 },
-                last,
+                (shows.button, shows.can_press && (ready || !is_yes)),
             ],
         };
         let screen = ui.ctx().content_rect();
-        let sends = last.1 && !dialog.covered && return_in(ui, &LINES);
+        let sends = dialog.buttons[1].1 && !dialog.covered && return_in(ui, &LINES);
         let mut chooses = None;
         let said = dialog.show(ui, screen, |ui| {
-            if sending {
-                // What was typed now would go with the form once it is taken.
+            if shows.is_sending {
                 ui.disable();
             }
             Some(match form.read.clone() {
                 Some(read) => agreement(ui, &mut form.draft, &read, &judge),
-                None => fields(ui, &mut form.draft, &mut open, &mut chooses),
+                None => fields(ui, &mut form.draft, &mut menu, &mut chooses),
             })
         });
-        self.open_menu = open;
+        self.open_menu = menu;
         if let Some(place) = chooses {
-            form.currencies = match form.currencies.take() {
+            *currencies = match currencies.take() {
                 Some(_) => None,
                 None => Some(Choices::onwards_from(place, Id::new(CURRENCY))),
             };
         }
-        choose_currency(ui, &mut form);
+        choose_currency(ui, &mut form.draft, currencies);
         match said.or(sends.then_some(Said::Button(1))) {
-            Some(Said::Close) => return,
-            Some(Said::Button(0)) if form.read.is_some() && !unsure => {
-                form.read = None;
-                form.problem = None;
-            }
-            Some(Said::Button(0)) => return,
-            Some(Said::Button(_)) => match (last.0, &judge) {
-                ("Choose a model", _) => self.open_bot_settings(),
-                (READ_IT_AGAIN, _) => {
+            Some(Said::Button(0)) if shows.can_go_back => form.go_back(),
+            Some(Said::Close | Said::Button(0)) => return,
+            Some(Said::Button(_)) => match shows.does {
+                Does::ChooseModel => self.open_bot_settings(),
+                Does::AskJudges => self.bot.judges.forget(),
+                Does::ReadMission => {
                     if let Some(open) = &mut self.bot.mission {
                         open.page.retry();
                     }
                 }
-                // The press took the keyboard from the address: the form takes what the mission is.
-                _ if heard == Heard::Typing => {
-                    ui.memory_mut(|memory| memory.surrender_focus(Id::new(ADDRESS)));
-                    ui.ctx().request_repaint();
-                }
-                ("Try again", _) => self.bot.readers = Readers::Unasked,
-                (_, judge) => {
-                    let now = self.now;
-                    if heard == Heard::Another {
-                        form.draft.is_for_another();
-                        (form.said, form.is_unanswered) = (None, false);
-                        form.meanwhile = Some(OTHER_MADE);
+                Does::Send => match form.send(&self.around_mission(&judge), self.now, &Local) {
+                    Sends::Nothing => return,
+                    Sends::Refused => {}
+                    // The form takes what the mission is in the next frame.
+                    Sends::LeavesTheAddress => {
+                        ui.memory_mut(|memory| memory.surrender_focus(Id::new(ADDRESS)));
+                        ui.ctx().request_repaint();
                     }
-                    let is_old = form.read.as_ref().is_some_and(|read| read.is_old(now));
-                    if is_old {
-                        form.read = None;
+                    Sends::Ask(ask) => {
+                        self.ask_bot(Call::Mission(ask));
+                        form.sending = Some(self.bot.sent);
                     }
-                    let draft = &form.draft;
-                    let ask = match (editing, &form.read, judge) {
-                        (true, ..) => draft.change(now, &Local),
-                        (false, Some(_), Judged::By(judge)) => {
-                            let model = (&*judge.instance, &*judge.model);
-                            draft.make(model, now, &Local).map(Some)
-                        }
-                        _ => draft.read(now, &Local).map(Some),
-                    };
-                    match ask {
-                        // Nothing was changed.
-                        Ok(None) => return,
-                        Ok(Some(ask)) => {
-                            if matches!(ask, Ask::Make(_)) && form.said.is_none() {
-                                form.said = Some(form.draft.clone());
-                            }
-                            self.ask_bot(Call::Mission(ask));
-                            form.sending = Some(self.bot.sent);
-                            form.problem = None;
-                            form.was_old = is_old;
-                        }
-                        Err(problem) => form.problem = Some(problem),
-                    }
-                }
+                },
             },
             None => {}
         }
-        self.bot.mission_form = Some(form);
+        self.bot.mission_form = Some(open);
     }
 
-    /// The form takes what is asked now of the mission that it changes, for what was not touched there. A new
-    /// one whose mission is there all the same, the answer to its yes being lost, becomes the form that
-    /// changes it. What is asked of a mission is known by its page, which opens for that.
+    /// Has the form follow its mission, whose page opens for that: what is asked of one is known by it.
     fn follow_mission(&mut self, ctx: &Context, form: &mut MissionForm) -> Heard {
-        let editing = form.draft.editing().is_some();
         let state = self.bot.state.as_ref();
-        let mission = state.and_then(|state| state.mission(form.draft.id()));
-        let Some(mission) = mission.filter(|_| editing || form.sending.is_none()) else {
-            return Heard::Nothing;
-        };
-        let mission = mission.clone();
-        let open = self.bot.mission.as_ref();
-        if open.is_none_or(|open| open.page.id != mission.id) {
-            self.open_mission(&mission.id);
+        let mission = state.and_then(|state| form.mission(state)).cloned();
+        if let Some(mission) = &mission {
+            let open = self.bot.mission.as_ref();
+            if open.is_none_or(|open| open.page.id != mission.id) {
+                self.open_mission(&mission.id);
+            }
         }
         let page = self.bot.mission.as_ref().map(|open| &open.page);
-        let Some(asked) = page.and_then(|page| page.asked()) else {
-            return match () {
-                _ if editing => Heard::Nothing,
-                _ if mission.can_be_read() => Heard::Unsure,
-                // Its page says why, and there is nothing to change in it.
-                _ if form.said.as_ref() == Some(&form.draft) => Heard::AsTyped,
-                _ => {
-                    form.draft.is_for_another();
-                    (form.said, form.is_unanswered) = (None, false);
-                    form.meanwhile = Some(SPOILT);
-                    Heard::Nothing
-                }
-            };
-        };
-        if editing {
-            if form.draft.follow(&mission, asked, &Local) {
-                form.meanwhile = Some(CHANGED);
-            }
-            return Heard::Nothing;
-        }
-        if !form.draft.is_of(asked) {
-            return Heard::Another;
-        }
-        if ctx.memory(|memory| memory.has_focus(Id::new(ADDRESS))) {
-            return Heard::Typing;
-        }
-        let said = form.said.take().unwrap_or_else(|| form.draft.clone());
-        let differs = form.draft.was_made(&said, &mission, asked, &Local);
-        (form.read, form.problem) = (None, None);
-        if form.draft.change(self.now, &Local) == Ok(None) {
-            return Heard::AsTyped;
-        }
-        form.meanwhile = Some(if differs { CHANGED } else { MADE });
-        Heard::Nothing
+        let is_typing = ctx.memory(|memory| memory.has_focus(Id::new(ADDRESS)));
+        form.follow(mission.as_ref(), page, is_typing, self.now, &Local)
     }
 
     /// The form that changes `mission`, once what was asked of it is known.
@@ -490,12 +246,12 @@ fn name(ui: &mut Ui, draft: &mut Draft) -> Id {
 }
 
 /// The list of the currencies, over the form.
-fn choose_currency(ui: &mut Ui, form: &mut MissionForm) {
-    let Some(mut choices) = form.currencies.take() else {
+fn choose_currency(ui: &mut Ui, draft: &mut Draft, open: &mut Option<Choices>) {
+    let Some(mut choices) = open.take() else {
         return;
     };
     let sought = choices.query().trim().to_lowercase();
-    let known = form.draft.currencies().into_iter();
+    let known = draft.currencies().into_iter();
     let known = known.filter(|(_, name)| name.to_lowercase().contains(&sought));
     let (currencies, rows): (Vec<String>, Vec<Choice>) = known
         .map(|(currency, name)| {
@@ -517,7 +273,7 @@ fn choose_currency(ui: &mut Ui, form: &mut MissionForm) {
         Chose::Closed => return,
         Chose::Row(row) => {
             if let Some(currency) = currencies.get(row) {
-                form.draft.currency = currency.clone();
+                draft.currency = currency.clone();
             }
             choices.release(ui);
             return;
@@ -525,7 +281,7 @@ fn choose_currency(ui: &mut Ui, form: &mut MissionForm) {
         Chose::Typed => ui.ctx().request_repaint(),
         Chose::Nothing | Chose::Back => {}
     }
-    form.currencies = Some(choices);
+    *open = Some(choices);
 }
 
 /// What is asked, from the top down. Returns the first field, where the keyboard begins; `chooses` is
