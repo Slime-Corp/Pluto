@@ -29,10 +29,11 @@ may show verdicts, costs or lists that move this order: read what they found bef
 2. **The shortlist.** What the person keeps, followed; dated rows; what is unanswered; notes; the marks of likeness, the items united
    and parted; the pages forgotten.
    *Done when* *Two sites*, *The kept flat*, *The twin* and *The new building* pass, and a year of three lists stays under the 100 MB of a mission, copy included.
-3. **Terms, read and compared** (taken on 2026-12-31, beside session 1). Rows under their headings, ticks as words, two versions compared, a rewritten page known for one. No model, no turn.
+3. **Terms, read and compared** (done on 2026-12-31, on the branch of these sessions). Rows under their headings, ticks as words, two versions compared, a rewritten page known for one. No model, no turn.
    *Done when*, on made-up pages of each shape met (a table, a grid of blocks, a list for each plan, hidden words, labels, icons without a
    name), each tick that its page gives words to is seen when it is turned, and the others are counted; sections and rows put in another order come to no change or to one that says that the row moved;
-   and no page of 2 MB holds the server for more than the 377 ms of [a mission's list](measurements.md#the-bot). The six rows in ten are measured again.
+   and no page of 2 MB holds the server for more than the 377 ms of [a mission's list](measurements.md#the-bot). The six rows in ten are measured again:
+   [they hold](measurements.md#the-bot).
 4. **Terms, followed.** Their tables, the look an hour later, the call, the two dated sides, the message.
    *Done when* *The lost benefit*, *The redesign* and *The site that tries two pages* pass, with the same restarts, and a client of BT3 shows a mission of terms
    without a fault.
