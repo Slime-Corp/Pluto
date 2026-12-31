@@ -9,11 +9,79 @@
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
-use super::mission::{Ask, Asked, Batch, Entry, Item, ListRead, Mission, Standing};
+use super::mission::{Ask, Asked, Batch, Counts, Entry, Item, ListRead, Mission, Standing, State};
 use super::{LOST, UNREADABLE};
 
 /// The most rows that a section goes on to: a longer one would only be slow.
 const MOST_BATCHES: usize = 20;
+
+pub const KEEP: &str = "Yes, this is my list";
+pub const OTHER: &str = "The page may have moved its list, or shows another one. Until you say so, nothing on it is \
+                         read. This is what it shows now:";
+pub const MODEL: &str =
+    "The Bot has another model than the one that you agreed to. This one can take its place:";
+pub const TOO_MANY: &str = "Only the newest 1,000 are shown.";
+/// What is said once [`Page::keep`] has the page read again.
+pub const READ_AGAIN: &str = "What its page showed was read more than ten minutes ago. It is read again: say yes to what it shows now.";
+
+/// What cannot be taken back, and is asked about first.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Final {
+    End,
+    Erase,
+    /// An item, by its number and its title.
+    EraseItem(u64, String),
+}
+
+impl Final {
+    /// The question, for the mission `title`.
+    pub fn title(&self, title: &str) -> String {
+        match self {
+            Self::End => "End this mission?".into(),
+            Self::Erase => format!("Erase \u{201c}{title}\u{201d}?"),
+            Self::EraseItem(..) => "Erase this item?".into(),
+        }
+    }
+
+    /// What it does.
+    pub fn about(&self) -> String {
+        match self {
+            Self::End => {
+                "It looks no more, for good. What it found stays here until you erase it.".into()
+            }
+            Self::Erase => {
+                "What was asked, what it found and what it told you are erased from the server. This cannot \
+                 be undone."
+                    .into()
+            }
+            Self::EraseItem(_, title) => format!(
+                "\u{201c}{title}\u{201d} is erased, with what was read and said of it. It is not shown again, \
+                 even while the list has it."
+            ),
+        }
+    }
+
+    /// The word of the yes to it.
+    pub fn button(&self) -> &'static str {
+        match self {
+            Self::End => "End it",
+            Self::Erase | Self::EraseItem(..) => "Erase it",
+        }
+    }
+
+    /// What the yes asks of the server, for the mission `id`.
+    pub fn ask(self, id: &str) -> Ask {
+        let id = id.to_owned();
+        match self {
+            Self::End => Ask::Set {
+                id,
+                state: State::Ended,
+            },
+            Self::Erase => Ask::Erase(id),
+            Self::EraseItem(item, _) => Ask::EraseItem { id, item },
+        }
+    }
+}
 
 /// Rows on their way: those that came so far, and the version that they were asked at.
 #[derive(Clone, Debug, PartialEq)]
@@ -195,8 +263,24 @@ impl Page {
         self.asked.failure.as_deref()
     }
 
-    pub fn sections(&self) -> &[(Standing, Shelf<Item>)] {
-        &self.sections
+    /// The items by where they stand, how many there are, by `counts`, and what a part says when it is empty.
+    /// The parts that are empty most of the time are left out until they hold something.
+    pub fn parts(
+        &self,
+        counts: Counts,
+    ) -> impl Iterator<Item = (&Standing, u64, &'static str, &Shelf<Item>)> {
+        self.sections.iter().filter_map(move |(standing, shelf)| {
+            let count = counts.of(standing);
+            let is_seldom = matches!(standing, Standing::Unjudged | Standing::Waiting);
+            if is_seldom && count == 0 && shelf.rows.is_empty() {
+                return None;
+            }
+            let none = match standing {
+                Standing::Suits => "Nothing yet.",
+                _ => "Nothing.",
+            };
+            Some((standing, count, none, shelf))
+        })
     }
 
     pub fn journal(&self) -> &Shelf<Entry> {
@@ -427,7 +511,7 @@ mod tests {
     }
 
     fn suits(page: &Page) -> &Shelf<Item> {
-        &page.sections()[0].1
+        &page.sections[0].1
     }
 
     #[test]

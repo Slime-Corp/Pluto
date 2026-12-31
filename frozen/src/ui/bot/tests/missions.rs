@@ -1094,7 +1094,9 @@ fn a_long_part_goes_on_when_it_is_asked_to() {
     );
     client.answer(&key, Ok(many(950)));
     let open = client.app().bot.mission.as_ref().expect("its page");
-    assert_eq!(open.page.sections()[0].1.rows.len(), 100);
+    let mut parts = open.page.parts(Default::default());
+    let (.., suits) = parts.next().expect("what suits");
+    assert_eq!(suits.rows.len(), 100);
 }
 
 /// Nothing moves on a page that says all that it knows, whichever stands.

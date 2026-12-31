@@ -11,7 +11,9 @@ use pluto_core::bot::mission::{
     Amount, Ask, Asked, Entry, Item, Mission, Standing, State as Going,
 };
 use pluto_core::bot::mission_form::Judged;
-use pluto_core::bot::mission_page::{Page, Shelf, Shown};
+use pluto_core::bot::mission_page::{
+    Final, KEEP, MODEL, OTHER, Page, READ_AGAIN, Shelf, Shown, TOO_MANY,
+};
 use pluto_core::bot::{Call, State};
 
 use super::mission_form::{flowing, shown, who_judges};
@@ -32,14 +34,6 @@ const HEADING: f32 = 40.0;
 const ICON_BUTTON: f32 = 28.0;
 const BACK: &str = "Back to the Bot";
 const TRY_AGAIN: &str = "Try again";
-const KEEP: &str = "Yes, this is my list";
-const OTHER: &str = "The page may have moved its list, or shows another one. Until you say so, nothing on it is \
-                     read. This is what it shows now:";
-const MODEL: &str =
-    "The Bot has another model than the one that you agreed to. This one can take its place:";
-
-const TOO_MANY: &str = "Only the newest 1,000 are shown.";
-const READ_AGAIN: &str = "What its page showed was read more than ten minutes ago. It is read again: say yes to what it shows now.";
 
 /// The mission that is open.
 pub(super) struct OpenMission {
@@ -47,14 +41,6 @@ pub(super) struct OpenMission {
     /// The state named it: until then, it is one that was just made.
     known: bool,
     confirming: Option<Final>,
-}
-
-/// What cannot be taken back.
-#[derive(Clone, Debug, PartialEq)]
-enum Final {
-    End,
-    Erase,
-    EraseItem(u64, String),
 }
 
 /// A part of the page that opens and closes.
@@ -421,47 +407,17 @@ impl App {
         let Some(what) = open.confirming.clone() else {
             return;
         };
-        let (title, about, label) = match &what {
-            Final::End => (
-                "End this mission?".to_owned(),
-                "It looks no more, for good. What it found stays here until you erase it.".to_owned(),
-                "End it",
-            ),
-            Final::Erase => (
-                format!("Erase \u{201c}{}\u{201d}?", mission.title),
-                "What was asked, what it found and what it told you are erased from the server. This cannot \
-                 be undone."
-                    .to_owned(),
-                "Erase it",
-            ),
-            Final::EraseItem(_, title) => (
-                "Erase this item?".to_owned(),
-                format!(
-                    "\u{201c}{title}\u{201d} is erased, with what was read and said of it. It is not shown again, \
-                     even while the list has it."
-                ),
-                "Erase it",
-            ),
-        };
+        let title = what.title(&mission.title);
         let screen = ui.ctx().content_rect();
-        let Some(said) = confirm(ui, screen, &title, &about, label) else {
+        let Some(said) = confirm(ui, screen, &title, &what.about(), what.button()) else {
             return;
         };
         open.confirming = None;
         if said == Said::Close {
             return;
         }
-        let id = mission.id.clone();
-        let ask = match what {
-            Final::End => Ask::Set {
-                id,
-                state: Going::Ended,
-            },
-            Final::Erase => Ask::Erase(id),
-            Final::EraseItem(item, _) => Ask::EraseItem { id, item },
-        };
         if listens {
-            self.ask_bot(Call::Mission(ask));
+            self.ask_bot(Call::Mission(what.ask(&mission.id)));
         } else {
             let text = "Not connected: nothing was erased nor ended. Try again once the connection is back.";
             self.notify(crate::ui::toasts::Kind::Warning, text);
@@ -519,21 +475,9 @@ fn rows<'a>(page: &'a Page, mission: &Mission, now: DateTime<Utc>) -> Vec<Row<'a
         rows.push(Row::Longer(end));
     }
     let counts = mission.counts.unwrap_or_default();
-    for (standing, shelf) in page.sections() {
+    for (standing, count, none, shelf) in page.parts(counts) {
         let part = Part::Items(standing);
-        let count = counts.of(standing);
-        // The parts that are empty most of the time show once they hold something.
-        if count == 0
-            && shelf.rows.is_empty()
-            && matches!(standing, Standing::Unjudged | Standing::Waiting)
-        {
-            continue;
-        }
         rows.push(Row::Heading(part, shelf.is_open, Some(count)));
-        let none = match standing {
-            Standing::Suits => "Nothing yet.",
-            _ => "Nothing.",
-        };
         fill(&mut rows, part, shelf, none, |item| {
             Row::Item(standing, item)
         });
@@ -642,21 +586,10 @@ impl Drawing<'_> {
         say(ui, "pace", &asked.pace(counts), small(muted), 3);
         let look = (font(14.0, Weight::Regular), theme::foreground());
         say(ui, "question", &asked.question, look, 12);
-        if !asked.keep_in_mind.is_empty() {
-            let mind = format!("To keep in mind: {}", asked.keep_in_mind.join(" \u{b7} "));
+        if let Some(mind) = asked.in_mind() {
             say(ui, "in-mind", &mind, small(muted), 8);
         }
-        let ends = asked.ends_at.with_timezone(&Local).format("%-d %B %Y");
-        let verb = if self.mission.has_ended() {
-            "Was to end"
-        } else {
-            "Ends"
-        };
-        let most = match &asked.most {
-            Some(most) => format!("{} at most \u{b7} ", most.said()),
-            None => String::new(),
-        };
-        let terms = format!("{most}{verb} on {ends} \u{b7} Judged by {}", asked.model);
+        let terms = asked.terms(self.mission.has_ended(), &Local);
         say(ui, "terms", &terms, small(muted), 3);
         y += 4.0;
         let button = Button::new("Open the list", Look::Outline).icon("external-link");
@@ -776,12 +709,7 @@ impl Drawing<'_> {
         end: DateTime<Utc>,
         act: &mut Option<Act>,
     ) -> f32 {
-        let day = |time: DateTime<Utc>| time.with_timezone(&Local).format("%-d %B %Y").to_string();
-        let ends = self.mission.ends_at.map(day).unwrap_or_default();
-        let text = format!(
-            "This mission ends on {ends}. It can go on until {}.",
-            day(end)
-        );
+        let text = self.mission.ends_soon(end, &Local);
         let look = (font(13.0, Weight::Regular), theme::foreground());
         let mut height = 8.0;
         height += words(
@@ -832,11 +760,11 @@ impl Drawing<'_> {
                 suits,
             })
         };
-        if !item.suits() && item.corrected != Some(true) {
+        if item.can_be_kept() {
             let button = Button::new("This one suits", Look::Outline).named(&keep);
             buttons.push((button.enabled(may), correct(true)));
         }
-        if item.standing != Standing::Others && item.corrected != Some(false) {
+        if item.can_be_refused() {
             let button = Button::new("Not this one", Look::Outline).named(&refuse);
             buttons.push((button.enabled(may), correct(false)));
         }
