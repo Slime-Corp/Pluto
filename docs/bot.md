@@ -79,5 +79,5 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 
 ## Later
 
-Mail and calendar, read by a program apart, under a user of its own, which cannot send. Whether the assistant on the
+Mail and calendar are [set aside](ideas.md) (owner, 2026-12-31). Whether the assistant on the
 screen ([Stage D](on-screen.md)) is this same Bot, with a voice and eyes, is decided when that stage opens.

@@ -30,11 +30,11 @@ The [steps after BT3](../bot-missions.md#milestones-after-bt2) bring these; unti
 BT4 has its pages: [several lists](a-mission-follows-several-lists.md), [the shortlist](a-mission-keeps-a-shortlist.md),
 [terms](a-mission-follows-terms.md), [private texts](a-mission-and-private-texts.md), [what one has](a-mission-and-what-one-has.md).
 
-- **BT3 through BT10 ship before uwui on both clients** (owner), though the screens are built again.
+- **BT3 to BT5 and BT8 to BT10 ship before uwui on both clients** (owner), though the screens are built again.
 - **A person can entrust the Bot with a result** (owner, 2026-12-29). It can research, keep a selection
   current, prepare work and carry out authorised steps through to a verifiable outcome. A project watch
   is one use among many.
-- **Start with the Web and chosen files, then calendar and mail** (owner). No connected service is
+- **Start with the Web and chosen files** (owner); calendar and mail are set aside. No connected service is
   required to try a mission. A general tool setup would ask too much of a newcomer. Keep the reader
   separate from the sender. A person chooses which account and information each mission may use.
   No mission inherits the tools, files or accounts of a coding agent.
@@ -53,7 +53,7 @@ BT4 has its pages: [several lists](a-mission-follows-several-lists.md), [the sho
   [gate](the-bot.md#what-wakes-a-model). A budget or a missing permission can leave an item unjudged.
 - **Some messages can go automatically to named recipients** (owner). This is a separate permission.
   Searching, reading, drafting and the Bot's level of initiative never grant it. It changes no rule for
-  code threads, the desktop, or [the future reader of mail and calendars](../bot.md#later), which cannot send.
+  code threads or the desktop.
   Payments, publication, permanent deletion and account changes still require a decision each time.
 - **The person approves the first delivery and its limits** (owner). Show the actual sending account,
   every recipient, the full message and attachments. The person chooses the mission, account, exact
