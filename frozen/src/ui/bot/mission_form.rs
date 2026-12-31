@@ -307,7 +307,11 @@ fn fields(
             );
             let hint = "with its search and its filters";
             labeled(ui, address.name, hint, &address, &mut draft.address);
-            address.id
+            // One that is there already is not being typed.
+            match draft.address.trim() {
+                "" => address.id,
+                _ => Id::new(QUESTION),
+            }
         }
     };
     ui.add_space(GAP);

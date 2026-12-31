@@ -128,12 +128,17 @@ fn what_the_form_cannot_hold_can_only_be_refused() {
 /// Nobody said yes here: the mission is only opened, and nothing speaks of a yes that was lost.
 #[test]
 fn a_mission_that_another_device_made_of_it_is_opened() {
-    let mut client = agreeing();
-    made_elsewhere(&mut client, |making| {
-        making["question"] = json!("Three rooms");
-    });
-    assert!(!client.shows("Follow this list") && !client.shows("Save"));
-    assert!(client.shows("Suits (1)") && client.mentions("Three rooms"));
+    // As soon as the form is open too: the keyboard does not begin in an address that is there already, where
+    // it would be taken for being typed.
+    for mut client in [filled(), agreeing()] {
+        made_elsewhere(&mut client, |making| {
+            making["question"] = json!("Three rooms");
+        });
+        for button in ["Read the page", "Follow this list", "Save"] {
+            assert!(!client.shows(button), "{button}: {:?}", client.texts());
+        }
+        assert!(client.shows("Suits (1)") && client.mentions("Three rooms"));
+    }
 }
 
 #[test]
