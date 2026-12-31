@@ -61,13 +61,14 @@ read by the recogniser that T3 has for dictation. Local embeddings stay [an opt-
 
 ### CH8 — Bidirectional `ChatGuard` and standalone read-only connectors (2 to 3 sessions, both clients)
 
-The guard is built ([the rule](rules/what-may-leave-a-chat.md), [the figures](measurements.md#the-guard-in-both-directions)). The first connector, the owner's notes, is built too ([the rules](rules/connectors.md),
-[the figures](measurements.md#the-owners-notes)). Zotero, RSS/Atom and GitHub are left.
+The guard is built ([the rule](rules/what-may-leave-a-chat.md), [the figures](measurements.md#the-guard-in-both-directions)). The first two connectors, the owner's notes and their Zotero library, are built too ([the rules](rules/connectors.md),
+the figures of [the notes](measurements.md#the-owners-notes) and of [Zotero](measurements.md#the-owners-zotero-library)). RSS/Atom and GitHub are left.
 It differs from what follows by the owner's decisions of 2026-12-31: a search waits only once the chat also holds something looked up at the
 owner's, and an agent whose searches Pluto does not see, Codex first, asks before each look.
 The connectors differ too: they are part of the server and ask only where there is a risk (owner), where the framing had programs of their own and a question
 before each call; the properties of a note are read by a small reader of Pluto's own, not a YAML library; a link is not followed at all, where the framing
-confined it. They are connected once for every chat, as the other tools are.
+confined it. They are connected once for every chat, as the other tools are. Zotero is read from a copy alone,
+never by its local address, which is off by default and gone when Zotero is closed; and one pair of tools serves every connector, since a pair for each would grow each chat's first message.
 What the guard leaves to the connectors: one that reaches the network (GitHub, a feed by its address) is itself a way out, so what it is asked must be shown
 whole, and wait, once the chat holds both; and the server must be told which of them give only public texts, or every search after one asks.
 
