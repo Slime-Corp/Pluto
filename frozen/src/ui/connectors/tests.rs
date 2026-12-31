@@ -88,9 +88,10 @@ fn a_server_that_cannot_tell_says_why() {
 fn zotero_is_connected_beside_the_notes() {
     let mut client = page(true);
     let notes = told(json!("/home/me/My vault"), "3 notes", &[]);
-    let mut both = notes.clone();
-    both["connectors"][1] = json!({"id": "zotero", "place": null, "says": "", "isInTrouble": false,
+    let mut both = notes;
+    let zotero = json!({"id": "zotero", "place": null, "says": "", "isInTrouble": false,
         "suggested": ["/home/me/Zotero"]});
+    both["connectors"].as_array_mut().unwrap().push(zotero);
     client.answer("connectors", Ok(both.clone()));
     asked(&mut client);
     client.assert_shows("Path of Zotero's folder");
