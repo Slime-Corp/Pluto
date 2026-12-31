@@ -1,0 +1,262 @@
+{
+ "from": "What the server answers of a mission of two lists, the second refused, then answered, then shows another page. Made by its own code on an invented site.",
+ "answers": {
+  "id": "679895854aec49ca",
+  "title": "Flat in Rivermouth",
+  "state": "active",
+  "version": 25,
+  "halt": {
+   "kind": "answers",
+   "why": "harbour.example: it can be read now, and what it shows waits for your yes",
+   "list": 2
+  },
+  "counts": {
+   "waiting": 0,
+   "suits": 1,
+   "check": 0,
+   "others": 0,
+   "unjudged": 0
+  },
+  "lookedAt": "2026-12-26T13:00:00.000Z",
+  "nextAt": "2026-12-26T14:00:00.000Z",
+  "endsAt": "2027-03-26T12:00:00.000Z"
+ },
+ "judged": {
+  "id": "679895854aec49ca",
+  "title": "Flat in Rivermouth",
+  "state": "active",
+  "version": 41,
+  "counts": {
+   "waiting": 0,
+   "suits": 3,
+   "check": 0,
+   "others": 0,
+   "unjudged": 0
+  },
+  "lookedAt": "2026-12-26T13:01:00.000Z",
+  "nextAt": "2026-12-26T14:00:00.000Z",
+  "endsAt": "2027-03-26T12:00:00.000Z"
+ },
+ "other": {
+  "id": "679895854aec49ca",
+  "title": "Flat in Rivermouth",
+  "state": "active",
+  "version": 69,
+  "halt": {
+   "kind": "other",
+   "why": "harbour.example",
+   "list": 2
+  },
+  "counts": {
+   "waiting": 0,
+   "suits": 3,
+   "check": 0,
+   "others": 0,
+   "unjudged": 0
+  },
+  "lookedAt": "2026-12-26T21:00:00.000Z",
+  "nextAt": "2026-12-26T22:00:00.000Z",
+  "endsAt": "2027-03-26T12:00:00.000Z"
+ },
+ "asked": {
+  "version": 1,
+  "url": "https://homes.example/rent/rivermouth",
+  "lists": [
+   {
+    "id": 1,
+    "url": "https://homes.example/rent/rivermouth",
+    "name": "homes.example",
+    "title": "Flats to rent",
+    "state": "read",
+    "lookedAt": "2026-12-26T21:00:00.000Z",
+    "nextAt": "2026-12-26T22:00:00.000Z",
+    "addedAt": "2026-12-26T12:00:00.000Z"
+   },
+   {
+    "id": 2,
+    "url": "https://harbour.example/to-let",
+    "name": "harbour.example",
+    "title": "Flats to rent",
+    "state": "other",
+    "why": "the page no longer shows the list",
+    "lookedAt": "2026-12-26T13:01:00.000Z",
+    "nextAt": "2026-12-27T05:00:00.000Z",
+    "addedAt": "2026-12-26T12:00:00.000Z"
+   }
+  ],
+  "question": "Two rooms near the station",
+  "most": {
+   "amount": 900,
+   "currency": "€"
+  },
+  "keepInMind": [
+   "Not on the ground floor"
+  ],
+  "everyMinutes": 60,
+  "readings": 20,
+  "read": 2,
+  "model": {
+   "instanceId": "claudeAgent",
+   "model": "a-model"
+  },
+  "madeAt": "2026-12-26T12:00:00.000Z",
+  "endsAt": "2027-03-26T12:00:00.000Z"
+ },
+ "items": {
+  "items": [
+   {
+    "id": 3,
+    "standing": "suits",
+    "url": "https://harbour.example/flat/201",
+    "text": "Two rooms at number 201 | Second floor | 700 €",
+    "textAt": "2026-12-26T13:01:00.000Z",
+    "firstAt": "2026-12-26T13:01:00.000Z",
+    "seenAt": "2026-12-26T13:01:00.000Z",
+    "lists": [
+     {
+      "id": 2
+     }
+    ],
+    "verdict": {
+     "at": "2026-12-26T13:01:00.000Z",
+     "model": "a-model",
+     "amount": {
+      "amount": 750,
+      "currency": "€"
+     },
+     "why": "It has two rooms.",
+     "rests": [
+      {
+       "part": "card",
+       "words": "Two rooms at number 201"
+      },
+      {
+       "part": "card",
+       "words": "700 €"
+      },
+      {
+       "part": "page",
+       "words": "50 €"
+      }
+     ]
+    }
+   },
+   {
+    "id": 2,
+    "standing": "suits",
+    "url": "https://harbour.example/flat/202",
+    "text": "Two rooms at number 202 | Second floor | 700 €",
+    "textAt": "2026-12-26T13:01:00.000Z",
+    "firstAt": "2026-12-26T13:01:00.000Z",
+    "seenAt": "2026-12-26T13:01:00.000Z",
+    "lists": [
+     {
+      "id": 2
+     }
+    ],
+    "verdict": {
+     "at": "2026-12-26T13:01:00.000Z",
+     "model": "a-model",
+     "amount": {
+      "amount": 750,
+      "currency": "€"
+     },
+     "why": "It has two rooms.",
+     "rests": [
+      {
+       "part": "card",
+       "words": "Two rooms at number 202"
+      },
+      {
+       "part": "card",
+       "words": "700 €"
+      },
+      {
+       "part": "page",
+       "words": "50 €"
+      }
+     ]
+    }
+   },
+   {
+    "id": 1,
+    "standing": "suits",
+    "url": "https://homes.example/flat/1",
+    "text": "Two rooms at number 1 | Second floor | 700 €",
+    "textAt": "2026-12-26T12:00:00.000Z",
+    "firstAt": "2026-12-26T12:00:00.000Z",
+    "seenAt": "2026-12-26T21:00:00.000Z",
+    "lists": [
+     {
+      "id": 1
+     }
+    ],
+    "verdict": {
+     "at": "2026-12-26T12:00:00.000Z",
+     "model": "a-model",
+     "amount": {
+      "amount": 750,
+      "currency": "€"
+     },
+     "why": "It has two rooms.",
+     "rests": [
+      {
+       "part": "card",
+       "words": "Two rooms at number 1"
+      },
+      {
+       "part": "card",
+       "words": "700 €"
+      },
+      {
+       "part": "page",
+       "words": "50 €"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "journal": {
+  "lines": [
+   {
+    "id": 28,
+    "what": "missed",
+    "detail": "harbour.example: the page no longer shows the list",
+    "at": "2026-12-26T21:00:00.000Z"
+   },
+   {
+    "id": 27,
+    "what": "looked",
+    "detail": "homes.example: 1 read, 0 new",
+    "at": "2026-12-26T21:00:00.000Z"
+   },
+   {
+    "id": 11,
+    "what": "looked",
+    "detail": "harbour.example: 2 read, 2 new",
+    "at": "2026-12-26T13:01:00.000Z"
+   },
+   {
+    "id": 10,
+    "what": "changed",
+    "detail": "harbour.example: You said yes to what this list shows",
+    "at": "2026-12-26T13:01:00.000Z"
+   },
+   {
+    "id": 8,
+    "what": "looked",
+    "detail": "harbour.example: It can be read: what it shows waits for your yes",
+    "at": "2026-12-26T13:00:00.000Z"
+   },
+   {
+    "id": 3,
+    "what": "missed",
+    "detail": "harbour.example: the site refuses to show the page (403)",
+    "at": "2026-12-26T12:00:00.000Z"
+   }
+  ]
+ },
+ "page": "This mission follows several lists, and this does not say which one it is of. Update the client.",
+ "keep": "This mission follows several lists, and this does not say which one it is of. Update the client."
+}

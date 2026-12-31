@@ -724,6 +724,57 @@ mod tests {
         assert_eq!(Page::new("m").asks(mission), []);
     }
 
+    /// A server that follows several lists answers more than is known here: it is shown all the same, and what does not
+    /// say which list it is of is refused, which changes nothing.
+    #[test]
+    fn a_mission_of_two_lists_is_shown_by_the_first() {
+        let answers: Value =
+            serde_json::from_str(include_str!("mission/two-lists.json")).expect("the answers");
+        let line = |name: &str| {
+            let state = State::read(&json!({"missions": [answers[name].clone()]}));
+            let missions = state.expect("a state").missions.expect("missions");
+            missions.into_iter().next().expect("a mission")
+        };
+        let stands = |name: &str| line(name).stands(false, &|_| "then".into()).says;
+        assert_eq!(
+            stands("answers"),
+            "Answers. Harbour.example: it can be read now, and what it shows waits for your yes."
+        );
+        assert_eq!(stands("judged"), "Last look then, next then");
+        let mission = line("other");
+        let mut page = Page::new(&mission.id);
+        page.toggle_journal();
+        let settle = |page: &mut Page, mission: &Mission| {
+            for ask in page.asks(mission) {
+                let answer = match &ask {
+                    Ask::Asked(_) => Ok(answers["asked"].clone()),
+                    Ask::Items {
+                        standing: Standing::Suits,
+                        ..
+                    } => Ok(answers["items"].clone()),
+                    Ask::Items { .. } => Ok(json!({"items": []})),
+                    Ask::Journal { .. } => Ok(answers["journal"].clone()),
+                    _ => Err(answers["page"].as_str().expect("why").to_owned()),
+                };
+                page.take(&ask, &answer, now());
+            }
+        };
+        settle(&mut page, &mission);
+        let asked = page.asked().expect("what was asked").clone();
+        assert_eq!(asked.url, "https://homes.example/rent/rivermouth");
+        let ids: Vec<u64> = suits(&page).rows.iter().map(|item| item.id).collect();
+        assert_eq!(ids, [3, 2, 1], "those of both lists");
+        assert_eq!(page.journal().rows.len(), 6);
+        let refused = "This mission follows several lists, and this does not say which one it is of. Update the client.";
+        assert_eq!(page.shown(), &Shown::Failed(refused.into()));
+        assert_eq!(page.failure(), None);
+        // Nothing was shown: there is no yes to send, and all that was there stays.
+        assert_eq!(page.keep(now()), None);
+        settle(&mut page, &mission);
+        assert_eq!(page.asked(), Some(&asked));
+        assert_eq!(suits(&page).rows.len(), 3);
+    }
+
     /// The answer about a mission that was left is not another's.
     #[test]
     fn another_missions_answer_is_dropped() {
