@@ -27,7 +27,8 @@ mission: [the Bot's missions](bot-missions.md). Why, and in what order it is bui
 - **Nothing changed, no call.**
 - **A change is looked at again an hour later** before anything comes of it: pages come half loaded, and sites try versions on some visitors. A
   look answered "not modified" confirms. While a row goes back and forth between
-  two versions already told of, it is told no more, and the mission's page says that it does; one that held for thirty days is news again when it changes.
+  two versions already told of, it is told no more, and the mission's page says that it does. The one that then holds for thirty days
+  is told, if it is not the last that was: what the person last read is never left false.
 - **When fewer than six rows in ten are found again, the page was rewritten.** Each lost row is then judged beside the three nearest new ones. What finds no
   match is to check, never lost, and the mission goes on. The six in ten rest on six pages: session 3 measures it again.
 

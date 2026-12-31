@@ -32,7 +32,8 @@ the question has all judged again at once.
   model that compares, which finds more and is wrong more often.
 - **A reference counts when both adverts name it as one, in six characters or more**, and no other item of either list has it: "Ref. 12" is of many
   agencies, and the flats of a building may share theirs. A surface, rooms or a floor that differ forbid it; a price does not, since agencies' fees
-  differ. One that comes to differ later parts the two, and says so.
+  differ. One that comes to differ later parts the two for good, and says so: the one never told is, and a refusal
+  stays with the one that it was said of. What the person united is only marked so, never parted by the server.
 - **United, they are one line** with each list and its price, counted and told once. It suits if one of them does. A refusal, a note and "This
   one suits" are for both, which for such items takes the place of [a refusal for one alone](a-mission-reads-a-list.md#which-item-is-which). One
   united to a refused one stays refused, and the quiet line says so. Two of which the person said opposite things are never united.

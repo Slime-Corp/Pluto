@@ -94,10 +94,10 @@ On made-up sites, a clock that is moved and the fake model, as [BT3's](bot-missi
 - **The lost benefit.** One plan loses what another still has, at the same price: told with both sides dated. The same with a benefit that moves from a
   plan to a dearer one.
 - **The redesign.** All the page is written anew with the same terms: no benefit is said lost. One is then taken away: it is to check, or told.
-- **The site that tries two pages.** One visitor in two sees another price for ninety days: one message. A benefit is lost, comes back for three months, then is lost
-  again: each is told.
-- **The private marker.** A private sentence and a line of a list of what one has each hold a marked word: it is in the calls that draw and judge, and in no other
-  request, notice, alert, journal line, log or answer to the Bot's agent, though a listing asks for it.
+- **The site that tries two pages.** One visitor in two sees another price for ninety days: one message. A benefit is lost, comes back after ten days, or after sixty,
+  and stays: its return is told, thirty days later at most.
+- **The private marker.** A private sentence holds a marked word: it is in the calls that draw and judge, and in no other request, notice, alert, journal line, log or
+  answer to the Bot's agent, though a listing asks for it. In a list of what one has, a version and a name that no item has are marked: they are in no call at all, nor anywhere else.
 - **The dependency list.** A list of 600 lines, an advisory that names one in its title, one on its page alone, one by another name, one that names a word like "read":
   each shown with both sides, or counted apart. A newer list finds an advisory that had left the page.
 - **Taken back.** After a private text is taken back, and the mission ended, no byte of it is in the folder of the missions nor in the notices, but

@@ -25,7 +25,8 @@ Why, and in what order it is built: [BT4](../bot-bt4.md).
 - **One turn takes all the lists that are due, then tells once.** A message, and the mission's page, name each list that was not
   read, and since when.
 - **A list withdrawn is looked at no more.** What waited from it alone is dropped. What it alone showed stays, or is erased in one act, as the
-  person chooses; the form says that what is erased never comes back. Added again, it finds the refusals.
+  person chooses; the form says that what is erased never comes back. Added again, it finds the refusals. An item
+  that it alone showed is "no longer followed": neither there nor gone, never told, its page never opened.
 
 ### Its items
 
@@ -44,11 +45,13 @@ Why, and in what order it is built: [BT4](../bot-bt4.md).
 - **The page of an item that does not suit is forgotten a month after it left** (owner): its card, the reason and the words quoted
   stay. A year of one list then takes 13 MB in place of 29, and
   its copy as much. Refused by the owner: to keep all, where three lists stop a mission, full, after seven months.
-  What the person kept or noted is never forgotten so, nor any page of a mission with [a list of what one has](a-mission-and-what-one-has.md).
+  What the person kept or noted is never forgotten so. Of the others the reference, the
+  facts and a hash of the text stay, by which [the same one](a-mission-keeps-a-shortlist.md#the-same-thing-twice) is known when it comes back.
 - **Version 2 of the file is one for all of BT4**, and is frozen at the end of [its session 6](../bot-bt4.md#in-sessions). Until then each session may change
   it, so none of BT4 enters `pluto-next`, which the owner's server may run any day. Refused: a version for each session.
 - **A file of version 1 is opened as what it is, its copy too**, then brought to version 2 in one transaction. Items and reports keep their
   numbers, which the notices name. The file of before goes once the new one and its copy are checked: a third would keep what was erased.
   Today's code would take a file of another version with those tables for a damaged one.
-- **A client of before BT4 shows a mission of several lists by its first one**, and is refused a change of what it does not know. A client
+- **A client of before BT4 shows a mission of several lists by the first that it still follows**, or by the last that it did, and is refused a change of what it does not know.
+  It is given one of terms as its title, its state and the address of its first page, without items. A client
   of BT4 offers only what its server says that it can do: on an older one, a single list.

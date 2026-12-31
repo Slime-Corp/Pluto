@@ -16,15 +16,16 @@ private thing that a mission takes: [a text](a-mission-and-private-texts.md). Wh
 - **The server matches the names in each item and on its page, and this sorts, never puts out.** What names nothing of the list is not judged; it stands
   apart, counted, and can be opened. Refused: to put it out in silence; of 29 real advisories that concerned a list, eight did not name it as the list does in their title.
 - **Every item's page is opened, whether it matches or not** (owner), within the eighty a day: a card does not always name all, and the site learns
-  nothing of the list by it. For these missions this takes the place of [the page of what may suit alone](a-mission-reads-a-list.md#what-it-reads).
+  nothing of the list by it; it may by the pages of [what the person keeps](a-mission-keeps-a-shortlist.md#the-shortlist), opened each day, which the form says. For these missions this takes the place of [the page of what may suit alone](a-mission-reads-a-list.md#what-it-reads).
 - **The model is given the name that matched, never the version nor the rest of the list.** It says whether that is the thing named: "which" and "read" are packages and
   words.
 - **Both sides are shown on the mission's page, and the person concludes** (owner): "your list of 3 March has ws 7.5.9; the notice says before 7.5.16". Refused by the owner: to
   compute it now, where versions follow other rules in each language and a wrong "not concerned" is costly. The sure answer comes with
   [BT5](../bot-missions.md#milestones-after-bt2).
-- **A notice has the item's words alone**, never the person's side: neither a name of their list nor a version.
+- **The person's side is on the mission's page alone.** Versions, and names that nothing matched, are in no call. A matched name leaves for a notice, an alert, the journal
+  or the Bot's agent only as the item itself writes it, never as one that they have; and the model gives no reason in its own words, which could say so.
 - **Nothing found is never "nothing concerns you".** The mission's page says when the list was given, how many lines were not read and what period the
   lists cover. What changed on the person's side since is unknown.
 - **After thirty days it asks for a newer list**, once. The newer one is compared with all that the mission kept, items gone from
-  the lists included.
+  the lists included; those whose page [was forgotten](a-mission-follows-several-lists.md#its-file) by their card alone, and the mission's page counts them.
 - **It is taken back as [a text is](a-mission-and-private-texts.md#taking-it-back)**, and OpenCode leaves the same trace of the names.

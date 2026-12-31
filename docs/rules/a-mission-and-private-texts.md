@@ -30,7 +30,8 @@ Bot's missions](bot-missions.md). Why, and in what order it is built: [BT4](../b
   suit, private sentences counted, and each day those that the person keeps. Refused by the owner: to choose them by the question alone, which tells the site
   nothing and takes more pages and readings. This narrows [the rule for private criteria](bot-missions.md#not-built-yet):
   no private word is in a request, but what is asked for depends on them.
-- **No reason in the model's words** in a mission that has private sentences: it answers the number of the sentence that decided, which the mission's
+- **In a mission that has a text, all the sentences are private**, those typed beside it too, and what follows is of these missions alone.
+- **No reason in the model's words**: it answers the number of the sentence that decided, which the mission's
   page shows. A free one could carry private words to a notice or a phone, or to a page that asks for them.
 - **Notices, alerts, the journal and the Bot's agent get neither the text, nor its sentences, nor that number**, nor which of them an item leaves unanswered.
   The agent does not get the words that a verdict rests on either: "200 m from the dialysis centre", quoted, tells the sentence.
@@ -39,5 +40,6 @@ Bot's missions](bot-missions.md). Why, and in what order it is built: [BT4](../b
 
 - **The person takes back a text, a sentence or a list at any time, once the mission ended too.** The words go from the file, what was asked before, its copy and
   the notices, with what was drawn from them. It closes the turn under way, whose answer is dropped, and one that a stop cut is finished at the next start.
-- **What was judged with them is judged again**; in a mission that ended, those verdicts go, and the items stay.
+- **The verdicts that rested on them go at once, with the words quoted for them.** The form gives [the cost and the choice](a-mission-keeps-a-shortlist.md#other-criteria): those items
+  judged again, or what comes alone. Without a list of what one has, what named nothing of it waits under that same choice. In a mission that ended, the items stay, without a verdict.
 - **It says what it cannot take back**: what the provider holds, what OpenCode left, and any damaged file set aside, by its name.
