@@ -334,6 +334,7 @@ impl Core {
             app.session.notices.show(foreground, Instant::now());
             if foreground {
                 crate::alerts::on_screen(&mut app.session);
+                crate::bot::tend(&mut app.session);
             }
             app.session.open_last_place();
         });

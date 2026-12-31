@@ -79,9 +79,10 @@ fun BotPage() {
     LaunchedEffect(model.revision, seen) {
         // One that comes once something else covers the page does not open later.
         val conversation = core.takeBotConversation()
-        if (!seen) return@LaunchedEffect
-        core.botSeen()
-        conversation?.let { nav.openPage(Page.Thread(it)) }
+        if (seen) core.botSeen()
+        if (seen && conversation != null) nav.openPage(Page.Thread(conversation))
+        // The mission that an alert tells of, or that was just made.
+        else core.takeBotMission(seen)?.let(nav::openBotMission)
     }
     val touched = remember { MutableStateFlow(false) }
     val ready = requestsReady(view.asked.takeIf { seen && view.asks.isNotEmpty() }, touched)
@@ -115,6 +116,7 @@ fun BotPage() {
             }
             Asks(view.asks, ready)
             News(view.news)
+            Missions(view)
             Follows(view)
             if (meeting == null) {
                 GroupLabel("More")
@@ -132,7 +134,7 @@ fun BotPage() {
 }
 
 @Composable
-private fun Banner(banner: BotBanner) {
+internal fun Banner(banner: BotBanner) {
     val core = LocalModel.current.core
     val color = if (banner.warning) P.warning else P.muted2
     Row(
@@ -266,13 +268,14 @@ private fun NewsRow(news: BotNews) {
             }
             T(news.title, 16f, weight = FontWeight.Medium)
             news.text?.let { T(it, 15f, P.muted2, modifier = Modifier.padding(top = 2.dp)) }
-            if (news.thread != null || news.url != null || news.talk) {
+            if (news.thread != null || news.url != null || news.talk || news.mission != null) {
                 FlowRow(
                     Modifier.padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (news.talk) Go("Read its message") { core.botTalk() }
+                    news.mission?.let { mission -> Go("Open the mission") { model.nav.openBotMission(mission) } }
                     news.thread?.let { thread -> Go("Open the thread") { model.nav.openPage(Page.Thread(thread)) } }
                     news.url?.let { url ->
                         Go("Open the page") {
