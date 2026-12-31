@@ -766,6 +766,36 @@ judged.
 | Writing it anew once an item was erased, before another copy | 425 to 464 ms |
 | Memory for twenty such files, open and read | 24 MB |
 
+The same of three such lists, in the version 2 of the file ([session 1 of BT4](bot-bt4.md#in-sessions)), on 2026-12-31, with other work beside
+(`measure-mission.ts 3`). One list takes there 29.4 MB in place of 29.0. A file of a year in version 1 was made by BT3's own code.
+
+| What | Figure |
+|---|---:|
+| The file after a year, 17,520 items; its copy as much | 88.1 MB |
+| Written in its journal at each look, and as much in the file once a day | 223 kB |
+| A look with two new items, their pages and verdicts: median, at most | 9 ms, 11 ms |
+| A look with none: median, at most | 6 ms, 11 ms |
+| Then sure to be on the disk, without holding the server: median, at most | 0.2 ms, 25 ms |
+| Opening it | 3 ms |
+| The copy of the day and its check; what it holds the server at most | 271 ms; 4 ms |
+| Writing it anew once items were erased, before another copy | 295 ms |
+| Memory for twenty such files, open and read | 24 MB |
+| A year of one list brought from version 1 to version 2, its copy too; what it holds the server at most | 388 to 403 ms; 124 ms |
+
+Pages of terms, read and compared ([session 3 of BT4](bot-bt4.md#in-sessions)), on 2026-12-31, with other work beside. The slowest by the server's
+`hostileTerms.pluto.test.ts`, 80 kinds of pages of 2 MB made to be slow, in the thread's own time; the real pages out of a public archive, two versions
+of each of twelve, three to seven months apart, read for this and kept nowhere.
+
+| What | Figure |
+|---|---:|
+| The longest that such a page holds the server without a break, one that is refused included | 261 ms |
+| Memory of the process at most | 353 MB |
+| Twelve real pages of 0.2 to 2.8 MB, each read whole; what one keeps at most | 14 to 133 ms; 102,000 characters |
+| Two versions of each compared | 8 to 39 ms |
+| Ticks of seven of them turned one by one, and seen, each as one change | 2,051 of 2,051 |
+| Rows found again by name, on the three pages written anew | 4, 11 and 12 in a hundred |
+| On the nine others | 75, 76, 80, 89, 90, 93, 94, 96 and 97 in a hundred |
+
 Its face ([step 6](bot.md#its-steps)), on 2026-12-30, the release client in Yuna at 60 Hz with a disposable server: 0 frames in 10 s on
 its page, once its eyes are still. They move for 0.2 s when what they say changes.
 

@@ -492,6 +492,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   with the client, as that of any message being edited.
 - A search in the titles of threads tells accents apart: "theme" does not find "Thème sombre". Seen on
   the phone; the desktop's lists compare in the same way, in lower case only.
+- A mission of several lists ([session 1 of BT4](bot-bt4.md#in-sessions)), run on made-up lists and the fake model alone. On a site whose links change
+  at each visit, two lists read for the first time together have each item that both show twice: it is told twice, marked as alike when the words are the
+  same. The items that the person unites, in session 2, may join them. Where one list learned that a part of an address moves, two items that this part alone tells
+  apart, never shown together, are one, and the second is never told; one list alone does so since BT3. On such a site too, a list of one or two items, or whose words change at each look, has those that no other list shows
+  anew each time, as alone since BT3. Until the pages are forgotten, in session 2, three busy lists fill a mission
+  after about seven months. A list of 10,000 items that another shows too holds the server for about half a second when it fails or is back.
 
 ## The server
 
