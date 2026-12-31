@@ -11,8 +11,9 @@ pub const CAPABILITY: &str = "connectors";
 const LOOK: &str = "connectors.look";
 const CONNECT: &str = "connectors.connect";
 const DISCONNECT: &str = "connectors.disconnect";
-/// The key of each request made here.
-const KEY: &str = "connectors";
+/// The keys of the requests made here: how they are, and the change of one.
+const LOOK_KEY: &str = "connectors";
+const CHANGE_KEY: &str = "connectors-change";
 
 /// One that this client knows.
 #[derive(Debug, PartialEq, Eq)]
@@ -51,10 +52,12 @@ pub struct Connector {
 /// A request to send: its key, its method and what goes with it.
 pub type Request = (&'static str, &'static str, Value);
 
-/// What a client knows of them, and what it waits for. One request goes at a time.
+/// What a client knows of them, and what it waits for. One change goes at a time.
 #[derive(Default)]
 pub struct Connectors {
     known: Option<Vec<Connector>>,
+    /// It was asked how they are. An answer that a change overtook tells of what was before it.
+    looking: bool,
     /// The connector that is being connected or disconnected.
     changing: Option<&'static Kind>,
     /// What went wrong with one last time.
@@ -109,12 +112,21 @@ impl Connectors {
         self.unknown.as_deref()
     }
 
+    /// Nothing is known of them, nor asked: a new connection forgets them.
+    pub fn is_to_ask(&self) -> bool {
+        let is_waiting = self.looking || self.changing.is_some();
+        !is_waiting && self.known.is_none() && self.unknown.is_none()
+    }
+
     /// Asks how they are, as their page opens. What failed before is forgotten.
     pub fn look(&mut self) -> Option<Request> {
+        if self.looking || self.changing.is_some() {
+            return None;
+        }
         self.failure = None;
         self.unknown = None;
-        let is_waiting = self.changing.is_some();
-        (!is_waiting).then(|| (KEY, LOOK, json!({})))
+        self.looking = true;
+        Some((LOOK_KEY, LOOK, json!({})))
     }
 
     /// Connects one to a place, or has it read another. None when nothing is written, or while it waits.
@@ -124,12 +136,12 @@ impl Connectors {
             return None;
         }
         self.change(id)?;
-        Some((KEY, CONNECT, json!({"id": id, "place": place})))
+        Some((CHANGE_KEY, CONNECT, json!({"id": id, "place": place})))
     }
 
     pub fn disconnect(&mut self, id: &str) -> Option<Request> {
         self.change(id)?;
-        Some((KEY, DISCONNECT, json!({"id": id})))
+        Some((CHANGE_KEY, DISCONNECT, json!({"id": id})))
     }
 
     fn change(&mut self, id: &str) -> Option<()> {
@@ -137,16 +149,18 @@ impl Connectors {
             return None;
         }
         self.changing = Some(kind(id)?);
+        self.looking = false;
         self.failure = None;
         Some(())
     }
 
     /// Hears the server; false when `key` was not asked here.
     pub fn hear(&mut self, key: &str, result: &Result<Value, String>) -> bool {
-        if key != KEY {
-            return false;
-        }
-        let changed = self.changing.take();
+        let changed = match key {
+            LOOK_KEY if std::mem::take(&mut self.looking) => None,
+            CHANGE_KEY => self.changing.take(),
+            _ => return key == LOOK_KEY,
+        };
         let told = match result {
             Ok(answer) => read(answer).ok_or("The server's answer cannot be read.".to_owned()),
             Err(why) => Err(why.clone()),
@@ -184,8 +198,10 @@ mod tests {
     #[test]
     fn they_are_told_connected_and_disconnected() {
         let mut connectors = Connectors::default();
-        assert_eq!(connectors.look(), Some((KEY, LOOK, json!({}))));
-        assert!(connectors.hear(KEY, &Ok(told(Value::Null, ""))));
+        assert!(connectors.is_to_ask());
+        assert_eq!(connectors.look(), Some((LOOK_KEY, LOOK, json!({}))));
+        assert!(!connectors.is_to_ask());
+        assert!(connectors.hear(LOOK_KEY, &Ok(told(Value::Null, ""))));
         let [notes] = connectors.known().unwrap() else {
             panic!("one that this client knows");
         };
@@ -194,13 +210,13 @@ mod tests {
 
         let asked = connectors.connect("notes", " ~/Vault ");
         let payload = json!({"id": "notes", "place": "~/Vault"});
-        assert_eq!(asked, Some((KEY, CONNECT, payload)));
+        assert_eq!(asked, Some((CHANGE_KEY, CONNECT, payload)));
         assert!(connectors.is_changing("notes"));
         // A second press asks nothing more.
         assert_eq!(connectors.connect("notes", "~/Other"), None);
         assert_eq!(connectors.disconnect("notes"), None);
         connectors.hear(
-            KEY,
+            CHANGE_KEY,
             &Ok(told(json!("/home/me/Vault"), "Obsidian vault,\n3 notes")),
         );
         let notes = &connectors.known().unwrap()[0];
@@ -209,15 +225,19 @@ mod tests {
         assert!(!connectors.is_changing("notes"));
 
         let asked = connectors.disconnect("notes");
-        assert_eq!(asked, Some((KEY, DISCONNECT, json!({"id": "notes"}))));
+        assert_eq!(
+            asked,
+            Some((CHANGE_KEY, DISCONNECT, json!({"id": "notes"})))
+        );
     }
 
     #[test]
     fn a_refusal_is_said_of_its_connector_until_the_next_try() {
         let mut connectors = Connectors::default();
-        connectors.hear(KEY, &Ok(told(Value::Null, "")));
+        connectors.look();
+        connectors.hear(LOOK_KEY, &Ok(told(Value::Null, "")));
         connectors.connect("notes", "~");
-        connectors.hear(KEY, &Err("Choose the one of your notes.".into()));
+        connectors.hear(CHANGE_KEY, &Err("Choose the one of your notes.".into()));
         assert_eq!(
             connectors.failure("notes"),
             Some("Choose the one of your notes.")
@@ -234,7 +254,8 @@ mod tests {
         assert_eq!(connectors.connect("mail", "~/x"), None);
         assert!(!connectors.is_changing("notes"));
         assert!(!connectors.hear("another", &Ok(json!({}))));
-        connectors.hear(KEY, &Ok(json!({"connectors": 3})));
+        connectors.look();
+        connectors.hear(LOOK_KEY, &Ok(json!({"connectors": 3})));
         assert!(connectors.known().is_none());
         assert_eq!(
             connectors.unknown(),
@@ -247,10 +268,26 @@ mod tests {
     }
 
     #[test]
+    fn the_answer_to_a_look_is_not_that_of_a_change() {
+        let mut connectors = Connectors::default();
+        connectors.look();
+        connectors.connect("notes", "~/Vault");
+        // Of before the change: it frees no button, and its failure is not the change's.
+        assert!(connectors.hear(LOOK_KEY, &Err("The disk is away.".into())));
+        assert!(connectors.is_changing("notes"));
+        assert_eq!(
+            (connectors.failure("notes"), connectors.unknown()),
+            (None, None)
+        );
+        connectors.hear(CHANGE_KEY, &Ok(told(json!("/home/me/Vault"), "3 notes")));
+        assert!(!connectors.is_changing("notes") && connectors.known().is_some());
+    }
+
+    #[test]
     fn a_lost_connection_leaves_nothing_waiting() {
         let mut connectors = Connectors::default();
         connectors.connect("notes", "~/Vault");
         connectors.lose();
-        assert!(!connectors.is_changing("notes") && connectors.known().is_none());
+        assert!(connectors.is_to_ask());
     }
 }

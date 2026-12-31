@@ -564,7 +564,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - What [the owner's notes](rules/connectors.md) do not do: only the first thousand passages of a very long note are searched, which the answer says, and it is read whole
   all the same; a note above 4 MB is not read; a folder of more than 50,000 notes is searched in part, which is said. A picture, a PDF or a sound kept in the vault is named, never
   read. A drawing of Excalidraw is read as the text that it holds. A link followed to a heading or a block opens its note at the start. The index holds the notes' words on the disk, as readable as the notes.
-  A folder on a disk that is slow or away makes the call wait. Never tried on a real vault of the owner's.
+  A folder on a disk that is slow or away makes the call wait, and a disconnection waits for the call under way. A search holds the server's other work for a time that grows
+  with the vault: 0.2 to 0.35 s with 10,000 notes. A second name that the disk itself gives a file (a hard link) cannot be told from a note. Never tried on a real vault of the owner's.
+- What a page or a document gave a chat counts for the guard once its history shows the call, a moment later than the answer; what a note gave counts at once.
 - What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it
   is said unreadable, though the owner would read it; so is a scanned PDF. A sign that is no letter nor figure, dropped from a
   quote, is not noticed; nor is a figure cut from its range (`10%` of `5–10%`) or from the word that counts it (`5` of `5 million`), nor the

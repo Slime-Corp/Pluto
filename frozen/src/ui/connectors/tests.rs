@@ -53,7 +53,7 @@ fn a_folder_is_connected_then_disconnected() {
     assert_eq!(asked(&mut client), [("connectors.connect", payload)]);
     client.assert_shows("Waiting…");
     let on = told(json!("/home/me/My vault"), "Obsidian vault, 3 notes", &[]);
-    client.answer("connectors", Ok(on));
+    client.answer("connectors-change", Ok(on));
     client.assert_shows("Obsidian vault, 3 notes · /home/me/My vault");
     client.click("Disconnect");
     let payload = json!({"id": "notes"});
@@ -69,7 +69,10 @@ fn a_path_that_is_written_is_connected_and_a_refusal_is_said() {
     client.click("Notes");
     let payload = json!({"id": "notes", "place": "~"});
     assert_eq!(asked(&mut client), [("connectors.connect", payload)]);
-    client.answer("connectors", Err("Choose the one of your notes.".into()));
+    client.answer(
+        "connectors-change",
+        Err("Choose the one of your notes.".into()),
+    );
     client.assert_shows("Choose the one of your notes.");
 }
 

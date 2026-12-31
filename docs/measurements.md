@@ -643,6 +643,7 @@ A folder of 2,000 made-up notes, 10.4 MB, on two cores of a machine that others 
 | The index on the disk | 21 MB, twice the notes |
 | The longest that the server's other work waits | 30 to 70 ms, 311 ms when a note of 3.3 MB goes |
 
+- With 10,000 notes of ten passages: 40 s for the first search, 0.35 to 0.6 s for each after it, which hold the server's other work for 0.17 to 0.34 s.
 - Pauses of 560 to 800 ms were seen a few times while the disk was shared; the longest write alone holds 35 ms.
 - Sixteen kilobytes of properties written to slow a reader took 27 s with the `yaml` library, and are read at once by Pluto's own reader.
 

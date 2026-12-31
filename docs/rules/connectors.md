@@ -10,15 +10,17 @@ code that reads is the server's, and how it does it is in its `PLUTO.md`, *The c
 
 - **A connector is part of the server, and asks only where there is a risk** (owner, 2026-12-31). Its tools are given to the chats once
   the owner connected it, and called without a question. [The guard](what-may-leave-a-chat.md) asks, with the exact words, when the chat already holds
-  a text from outside, and always for an agent whose searches Pluto does not see. Refused: a program of its own for each connector, which runs beside
+  a text from outside, and always for an agent whose searches Pluto does not see; one of these that cannot ask is refused, since a note may be what a page wrote. Refused: a program of its own for each connector, which runs beside
   the server, and a question before each call: one that comes too often teaches to accept without reading.
 - **A connector writes nothing where it reads**, not even beside a note: no lock, no index, no date. What it keeps to search is in the
-  server's own folder, and leaves with "Disconnect", or when another place is connected.
-- **Nothing runs between two questions**: no watcher, no timer. The call that asks brings the index up to date, for 40 seconds at most, then says what is
+  server's own folder, and leaves with "Disconnect", or when another place is connected. A call that was waiting then reads nothing: it asks again
+  what is connected once it is its turn. A yes to read a note is for that folder alone.
+- **Nothing runs between two questions**: no watcher, no timer. The call that asks brings the index up to date, reading notes for 40 seconds at most, then says what is
   left.
 - **Notes are read inside their folder alone.** No link is followed, even one that stays inside: a link can change after it was checked. Whatever has a name that begins with a
   dot is not there, neither listed, indexed nor read: `.obsidian` holds the keys of its plugins, `.git` and `.trash` what the owner took out. The owner's
-  whole home, a folder of settings and Pluto's own data are refused as a folder of notes. The folder is checked again at each call.
+  whole home, any folder in a hidden one and Pluto's own data are refused as a folder of notes. The folder is checked again at each call, and the system says
+  where each file that was opened really is.
 - **What a note holds is read by code of Pluto's own that is linear and bounded**, properties included: a library for YAML took 27 seconds on 16 KB
   written to slow it. A note, a picture or a page named in a note is never fetched.
 - **A chat alone has them, and only one that may know the owner**: no code thread, no temporary chat, no agent that is kept from the memory. The Bot has

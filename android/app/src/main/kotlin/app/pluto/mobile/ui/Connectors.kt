@@ -26,10 +26,11 @@ fun ConnectorsGroup() {
     val model = LocalModel.current
     val core = model.core
     val hasConnectors = remember(model.revision) { core.hasConnectors() }
-    // Again after a reconnection, which forgets them.
     LaunchedEffect(hasConnectors) { core.lookAtConnectors() }
     if (!hasConnectors) return
     val view = remember(model.revision) { core.connectors() }
+    // A reconnection forgets them.
+    LaunchedEffect(view.isToAsk) { if (view.isToAsk) core.lookAtConnectors() }
     GroupLabel("What chats may read")
     Group {
         val connectors = view.connectors

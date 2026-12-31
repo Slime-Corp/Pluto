@@ -34,6 +34,8 @@ pub struct ConnectorsView {
     pub connectors: Option<Vec<ConnectorRow>>,
     /// Why it did not.
     pub unknown: Option<String>,
+    /// They are to be asked for by the page that shows them, as after a reconnection.
+    pub is_to_ask: bool,
 }
 
 fn row(all: &connectors::Connectors, connector: &Connector) -> ConnectorRow {
@@ -84,6 +86,7 @@ impl Core {
             ConnectorsView {
                 connectors: known.map(|known| known.iter().map(|one| row(all, one)).collect()),
                 unknown: all.unknown().map(sentence),
+                is_to_ask: app.session.net.online() && all.is_to_ask(),
             }
         })
     }
@@ -119,14 +122,16 @@ mod tests {
         assert!(core.has_connectors());
         assert_eq!(core.connectors().connectors, None);
         asked(&server);
+        assert!(core.connectors().is_to_ask);
         core.look_at_connectors();
         assert_eq!(asked(&server), [("connectors.look".to_owned(), json!({}))]);
-        let says = |place: Value| {
+        assert!(!core.connectors().is_to_ask);
+        let says = |key: &str, place: Value| {
             let told = json!({"connectors": [{"id": "notes", "place": place, "says": "3 notes",
                 "isInTrouble": false, "suggested": ["/home/me/Vault"]}]});
-            server.says(&core, Event::Data(Route::Rpc("connectors".into()), told));
+            server.says(&core, Event::Data(Route::Rpc(key.into()), told));
         };
-        says(Value::Null);
+        says("connectors", Value::Null);
         let notes = || core.connectors().connectors.unwrap().remove(0);
         assert_eq!((notes().place, notes().suggested.len()), (None, 1));
 
@@ -134,15 +139,22 @@ mod tests {
         assert!(notes().is_changing);
         let payload = json!({"id": "notes", "place": "/home/me/Vault"});
         assert_eq!(asked(&server), [("connectors.connect".to_owned(), payload)]);
-        says(json!("/home/me/Vault"));
+        says("connectors-change", json!("/home/me/Vault"));
         assert_eq!(notes().place.as_deref(), Some("/home/me/Vault"));
 
         core.disconnect_connector("notes".into());
         assert_eq!(asked(&server).len(), 1);
         let why = "The settings cannot be written".to_owned();
-        server.says(&core, Event::Failed(Route::Rpc("connectors".into()), why));
+        server.says(
+            &core,
+            Event::Failed(Route::Rpc("connectors-change".into()), why),
+        );
         assert!(notes().failure.unwrap().starts_with("The settings"));
         assert!(!notes().is_changing);
+
+        // The page still shows: it asks again once the connection is back, and not before.
+        server.says(&core, Event::Disconnected("gone".into()));
+        assert!(core.connectors().connectors.is_none() && !core.connectors().is_to_ask);
     }
 
     #[test]
