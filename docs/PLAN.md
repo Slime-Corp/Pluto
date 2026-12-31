@@ -58,9 +58,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 **CH6 through CH8 follow CH5 before uwui**, on desktop and phone together (owner, 2026-12-29),
 [framed](chat-beyond.md#milestones-after-ch5). CH6 is done: clean-up, guided setup, optional honest usage, the choice of a search
 engine, `Deep research`. CH7 is done: scanned PDFs, the search in documents, and sound and video as text with its times,
-one heavy job at a time. CH8 is under way: the bidirectional `ChatGuard` is done, and so are the first two connectors, the owner's notes
-and their Zotero library ([rules](rules/connectors.md)). RSS/Atom, then read-only GitHub, are taken by its fourth session
-(2026-12-31).
+one heavy job at a time. CH8 is under way: the bidirectional `ChatGuard` is done, and so are three connectors: the owner's notes, their Zotero
+library and the feeds that they follow ([rules](rules/connectors.md)). GitHub, read-only, is left, taken by its fifth session (2026-12-31).
 A one-day voice trial runs separately; rich Canvas editing, duplex voice and bulk history import stay deferred;
 multi-model compare and true at-rest encrypted locked chats stay unified in [C8](plan/c8-what-the-drawings-add.md).
 
