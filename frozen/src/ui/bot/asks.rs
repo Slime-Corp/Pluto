@@ -1,6 +1,7 @@
 //! What the Bot asks the owner's yes for, under what it said: all that it holds, as the server will
 //! do it, why the owner is asked, and Yes or No. `pluto_core::bot::asks` reads it, and says when
-//! this version cannot show it whole: it can only be refused then.
+//! this version cannot show it whole: it can only be refused then. The yes to a mission is its form's, which
+//! its button opens.
 
 use eframe::egui::{CornerRadius, Id, Pos2, Rect, Stroke, StrokeKind, Ui, Vec2};
 use pluto_core::bot::asks::Ask;
@@ -26,7 +27,8 @@ pub(super) enum Stands {
     Away,
 }
 
-/// Draws `ask` from `at` on, and returns its height. `answer` is what the owner says to it.
+/// Draws `ask` from `at` on, and returns its height. `answer` is what the owner says to it; "true" to a
+/// mission that is proposed opens its form.
 pub(super) fn card(
     ui: &mut Ui,
     at: Pos2,
@@ -76,13 +78,17 @@ pub(super) fn card(
         Stands::Answered | Stands::Away => (false, true, false),
     };
     let mut x = left;
-    let yes = format!("Yes, {}", ask.name());
+    let agree = match ask.proposal {
+        Some(_) => "Open the form",
+        None => "Yes",
+    };
+    let yes = format!("{agree}, {}", ask.name());
     let no = format!("No, {}", ask.name());
     // A refusal is taken in a pause, and an act that cannot be shown whole is refused all the same.
     for (says, label, name, look, enabled) in [
         (
             true,
-            "Yes",
+            agree,
             &yes,
             Look::Primary,
             waits && !paused && ask.whole,

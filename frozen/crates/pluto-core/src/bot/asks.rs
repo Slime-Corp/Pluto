@@ -2,11 +2,16 @@
 //! server keeps each as it will be done, and does that one alone. So all of it is shown, whole:
 //! nothing is cut, and what would not show, or would push the rest out of sight, is named. What
 //! this version cannot show whole cannot be agreed to from here, only refused.
+//!
+//! A mission is only proposed: no yes is given to it here. It opens as a filled form ([`Proposal`]), where
+//! the owner says yes to what its page shows.
 
 use chrono::{DateTime, Local, Utc};
 use serde_json::{Map, Value};
 
-use super::draft::{REPEATS, duration};
+use super::draft::{REPEATS, duration, written};
+use super::mission::Amount;
+use super::mission_draft::CURRENCIES;
 use super::{Follow, Kind, unknown};
 use crate::forge::{filled, one_line};
 use crate::timeline::parse_time;
@@ -29,6 +34,21 @@ pub struct Ask {
     pub parts: Vec<Part>,
     /// This version knows all that the act holds: else nobody could say yes to what they saw.
     pub whole: bool,
+    /// What the form of the mission that it proposes begins with; `None` for any other act.
+    pub proposal: Option<Proposal>,
+}
+
+/// A mission that the Bot proposes, as its form is filled. The mission made of it has the id of its ask:
+/// said yes to on two devices, it is one mission, and the ask goes with it.
+#[derive(Clone, Debug, Hash, PartialEq)]
+pub struct Proposal {
+    pub id: String,
+    pub title: String,
+    pub address: String,
+    pub question: String,
+    /// The most that an item may cost: its figures as they are typed, and its currency.
+    pub most: Option<(String, String)>,
+    pub minutes: u64,
 }
 
 /// One thing that an act holds, under its name.
@@ -98,10 +118,44 @@ impl Reader {
         self.whole && self.left.is_empty()
     }
 
-    fn every(&mut self) {
+    fn every(&mut self) -> u64 {
         let minutes = self.take("everyMinutes").as_u64();
         self.whole &= minutes.is_some();
-        self.say("Looks every", &duration(minutes.unwrap_or_default()));
+        let minutes = minutes.unwrap_or_default();
+        self.say("Looks every", &duration(minutes));
+        minutes
+    }
+
+    /// The mission that the ask `id` proposes.
+    fn proposal(&mut self, id: &str) -> Proposal {
+        let title = self.words("title");
+        self.say("Name", &title);
+        let question = self.words("question");
+        self.say("What it looks for", &question);
+        let address = self.words("url");
+        self.say("Address", &address);
+        let most = self.has("most").then(|| self.take("most"));
+        let most = most.and_then(|most| {
+            let mut inner = Self::of(&most);
+            inner.take("amount");
+            inner.words("currency");
+            let most = Amount::read(&most);
+            // One that the form has no word for could not be seen there.
+            let known = |most: &Amount| CURRENCIES.iter().any(|(sign, _)| *sign == most.currency);
+            self.whole &= inner.is_whole() && most.as_ref().is_some_and(known);
+            most
+        });
+        if let Some(most) = &most {
+            self.say("Amount at most", &most.said());
+        }
+        Proposal {
+            id: id.to_owned(),
+            title,
+            address,
+            question,
+            most: most.map(|most| (written(most.amount), most.currency)),
+            minutes: self.every(),
+        }
     }
 
     /// What a watch looks at. Returns its kind, and the thread when it is one.
@@ -206,6 +260,7 @@ impl Ask {
         let mut act = Reader::of(&value["act"]);
         let kind = act.words("type");
         let mut thread = None;
+        let mut proposal = None;
         let title = match kind.as_str() {
             "write" => {
                 thread = Some(act.words("threadId"));
@@ -318,6 +373,10 @@ impl Ask {
                 }
                 title.into()
             }
+            "mission" => {
+                proposal = Some(act.proposal(&id));
+                "Follow a list".into()
+            }
             word => {
                 act.whole = false;
                 unknown(&one_line(word)).to_owned()
@@ -335,6 +394,7 @@ impl Ask {
             thread: thread.filter(|thread| !thread.is_empty()),
             whole: around && act.is_whole(),
             parts: act.parts,
+            proposal,
         })
     }
 
@@ -540,6 +600,62 @@ mod tests {
         let mut unsaid = change("");
         unsaid.as_object_mut().expect("an act").remove("old");
         assert!(forgotten.whole && !read(unsaid).whole);
+    }
+
+    fn mission() -> Value {
+        json!({"type": "mission", "title": "Flats", "url": "https://a.example/?rooms=2",
+            "question": "Two rooms,\nnot on the ground floor", "everyMinutes": 60,
+            "most": {"amount": 1250, "currency": "€"}})
+    }
+
+    #[test]
+    fn a_mission_is_proposed_as_its_form_is_filled() {
+        let ask = read(mission());
+        assert!(ask.whole, "{ask:?}");
+        assert_eq!(ask.name(), "Follow a list: Flats");
+        let expected = [
+            ("Name", "Flats"),
+            ("What it looks for", "Two rooms,\nnot on the ground floor"),
+            ("Address", "https://a.example/?rooms=2"),
+            ("Amount at most", "1\u{a0}250\u{a0}€"),
+            ("Looks every", "1 hour"),
+        ];
+        assert_eq!(parts(&ask), expected);
+        let proposal = ask.proposal.expect("a proposal");
+        assert_eq!(
+            proposal.id, "a",
+            "the mission made of it is told by its ask"
+        );
+        assert_eq!(proposal.address, "https://a.example/?rooms=2");
+        let most = ("1250".to_owned(), "€".to_owned());
+        assert_eq!((proposal.most, proposal.minutes), (Some(most), 60));
+
+        let mut without = mission();
+        without.as_object_mut().expect("an act").remove("most");
+        let ask = read(without);
+        assert!(ask.whole && ask.proposal.expect("a proposal").most.is_none());
+        assert!(read(write("Hello")).proposal.is_none());
+    }
+
+    /// Nor is a form filled with part of what was proposed.
+    #[test]
+    fn a_mission_that_this_version_does_not_know_whole_is_not_whole() {
+        for (key, value) in [
+            ("most", json!({"amount": 700, "currency": "shells"})),
+            ("most", json!({"amount": "700", "currency": "€"})),
+            (
+                "most",
+                json!({"amount": 700, "currency": "€", "each": "week"}),
+            ),
+            ("most", json!(null)),
+            ("everyMinutes", json!("often")),
+            ("url", json!(null)),
+            ("keepInMind", json!(["Not that one"])),
+        ] {
+            let mut act = mission();
+            act[key] = value;
+            assert!(!read(act.clone()).whole, "{act}");
+        }
     }
 
     /// Nobody says yes to what they were not shown.

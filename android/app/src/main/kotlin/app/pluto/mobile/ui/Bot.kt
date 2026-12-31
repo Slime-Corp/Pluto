@@ -79,10 +79,14 @@ fun BotPage() {
     LaunchedEffect(model.revision, seen) {
         // One that comes once something else covers the page does not open later.
         val conversation = core.takeBotConversation()
-        if (seen) core.botSeen()
-        if (seen && conversation != null) nav.openPage(Page.Thread(conversation))
         // The mission that an alert tells of, or that was just made.
-        else core.takeBotMission(seen)?.let(nav::openBotMission)
+        val mission = if (seen && conversation != null) null else core.takeBotMission(seen)
+        when {
+            seen && conversation != null -> nav.openPage(Page.Thread(conversation))
+            // It hides what else the Bot said, which was not seen.
+            mission != null -> nav.openBotMission(mission)
+            seen -> core.botSeen()
+        }
     }
     val touched = remember { MutableStateFlow(false) }
     val ready = requestsReady(view.asked.takeIf { seen && view.asks.isNotEmpty() }, touched)
@@ -202,7 +206,7 @@ private fun Asks(asks: List<BotAsk>, ready: Boolean) {
     for (ask in asks) key(ask.id) { AskView(ask, ready) }
 }
 
-// What it asks: all that the act holds, then Yes and No.
+// What it asks: all that the act holds, then Yes and No. The yes to a mission is said in its form.
 @Composable
 private fun AskView(ask: BotAsk, ready: Boolean) {
     val model = LocalModel.current
@@ -232,7 +236,9 @@ private fun AskView(ask: BotAsk, ready: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Btn("No", Modifier.weight(1f), enabled = ready && ask.canNo) { answer(false) }
-            Btn("Yes", Modifier.weight(1f), tone = Tone.Primary, enabled = ready && ask.canYes) { answer(true) }
+            Btn(if (ask.opensForm) "Open the form" else "Yes", Modifier.weight(1f), tone = Tone.Primary, enabled = ready && ask.canYes) {
+                if (ask.opensForm) model.nav.openBotProposal(ask.id) else answer(true)
+            }
         }
     }
 }

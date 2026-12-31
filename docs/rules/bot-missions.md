@@ -3,11 +3,31 @@
 Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/bot`, `frozen/src/ui/bot`,
 `docs/bot-missions.md`
 
+A mission on one public list is built: how it [reads](a-mission-reads-a-list.md), [judges](a-mission-judges.md),
+[tells](a-mission-tells.md), and [what it keeps](what-a-mission-keeps.md). It gives no right to a chat or watch.
+
+## Every mission
+
+- **An observation and a decision are separate.** A watch can finish by reporting a change. A mission
+  can have several findings on one page. Track which still need judgement across a pause, an exhausted allowance
+  and a restart. Recheck freshness before alerting. If two offers might be different, keep both visible.
+- **Keep the full journal and useful evidence per mission** (owner). The profile's server keeps checks,
+  results, dated excerpts, decisions and actions. Entire pages are optional for each mission. The recent
+  journal rolls over too soon, while keeping every page by default can keep private material needlessly.
+  Keep the history independent of the model. Let the person inspect, correct and erase it.
+- **Warn before space runs out** (owner). If the next step cannot be recorded, stop it and say why.
+  Keep ordinary reminders working even if a mission cannot be read. Clients fetch details on demand.
+  Only the relevant parts within the chosen permissions may reach a model. The history grants no right
+  to add to [personal memory](memory.md) or to disclose anything outside the mission.
+- **External evidence keeps its origin.** Store the source and time of an observation. An excerpt or
+  summary shown later still counts as outside material, including in another conversation. Keep it
+  out of the Bot's trusted overview. Check quoted words as in [a chat's research](research.md).
+  Finding the words cannot prove the claim.
+
 ## Not built yet
 
-The [cases and checks](../bot-missions.md) describe the work after BT2. BT3 has its pages: how a mission [reads a
-list](a-mission-reads-a-list.md), [judges](a-mission-judges.md), [tells](a-mission-tells.md), and [what it keeps](what-a-mission-keeps.md). Until each part ships, the
-[Bot's current rules](the-bot.md) apply. A mission gives no right to a watch or a chat.
+The [steps after BT3](../bot-missions.md#milestones-after-bt2) bring these. Until then, [the Bot's rules](the-bot.md) apply;
+no entire page is kept.
 
 - **BT3 through BT10 ship before uwui on both clients** (owner). Rebuilding the screens later is worth
   having the whole workflow now.
@@ -31,21 +51,6 @@ list](a-mission-reads-a-list.md), [judges](a-mission-judges.md), [tells](a-missi
   allowed to see those criteria may compare them, without tools or a route back into public research.
   Say when this sends data to a provider. The extra call can cost more, so count it through the same
   [gate](the-bot.md#what-wakes-a-model). A budget or a missing permission can leave an item unjudged.
-- **An observation and a decision are separate.** A watch can finish by reporting a change. A mission
-  can have several findings on one page. Track which still need judgement across a pause, an exhausted allowance
-  and a restart. Recheck freshness before alerting. If two offers might be different, keep both visible.
-- **Keep the full journal and useful evidence per mission** (owner). The profile's server keeps checks,
-  results, dated excerpts, decisions and actions. Entire pages are optional for each mission. The recent
-  journal rolls over too soon, while keeping every page by default can keep private material needlessly.
-  Keep the history independent of the model. Let the person inspect, correct and erase it.
-- **Warn before space runs out** (owner). If the next step cannot be recorded, stop it and say why.
-  Keep ordinary reminders working even if a mission cannot be read. Clients fetch details on demand.
-  Only the relevant parts within the chosen permissions may reach a model. The history grants no right
-  to add to [personal memory](memory.md) or to disclose anything outside the mission.
-- **External evidence keeps its origin.** Store the source and time of an observation. An excerpt or
-  summary shown later still counts as outside material, including in another conversation. Keep it
-  out of the Bot's trusted overview. Check quoted words as in [a chat's research](research.md).
-  Finding the words cannot prove the claim.
 - **Some messages can go automatically to named recipients** (owner). This is a separate permission.
   Searching, reading, drafting and the Bot's level of initiative never grant it. It changes no rule for
   code threads, the desktop, or [the future reader of mail and calendars](../bot.md#later), which cannot send.

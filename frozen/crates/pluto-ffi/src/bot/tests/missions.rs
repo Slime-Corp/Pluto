@@ -364,6 +364,69 @@ fn a_mission_is_made_in_two_steps_and_its_page_opens() {
     assert_eq!(core.take_bot_mission(true), None, "once");
 }
 
+/// The form of a mission that the Bot proposes, the models that can judge being known.
+fn proposed() -> (Arc<Core>, Server) {
+    let (core, server) = in_hand(json!([]));
+    let mut state = holding(json!([]));
+    let act = json!({"type": "mission", "title": "By the sea", "url": URL, "question": "Two rooms",
+        "most": {"amount": 900, "currency": "CHF"}, "everyMinutes": 120});
+    state["asks"] =
+        json!([{"id": "0123456789abcdef", "at": ago(1), "why": "Yours to say.", "act": act}]);
+    says(&core, &server, state);
+    assert!(core.bot_mission_form_open_proposed("0123456789abcdef".into()));
+    let methods = serve(&core, &server);
+    assert!(!methods.contains(&"bot.readList") && !methods.contains(&"bot.makeMission"));
+    (core, server)
+}
+
+#[test]
+fn what_the_bot_proposes_fills_the_form_and_is_made_by_its_yes() {
+    let (core, server) = proposed();
+    assert_eq!(holds(&core, BotMissionInput::Address).0, URL);
+    assert_eq!(holds(&core, BotMissionInput::Question).0, "Two rooms");
+    press(&core);
+    let (key, _) = asked(&server, "bot.readList");
+    server.replies(&core, &key, Ok(list(3)));
+    press(&core);
+    let (key, making) = asked(&server, "bot.makeMission");
+    assert_eq!(making["id"], "0123456789abcdef");
+    assert_eq!(making["most"], json!({"amount": 900, "currency": "CHF"}));
+    assert_eq!(
+        (&making["title"], &making["everyMinutes"]),
+        (&json!("By the sea"), &json!(120))
+    );
+    says(&core, &server, with_made(&making));
+    server.replies(&core, &key, Ok(json!({"id": making["id"]})));
+    assert_eq!(core.bot_mission_form(), None);
+    assert!(core.bot_view().asks.is_empty());
+}
+
+/// Another device said yes to it: a form where nothing was typed closes, and one where something was changes it.
+#[test]
+fn a_proposal_made_on_another_device_is_not_made_again() {
+    for typed in [false, true] {
+        let (core, server) = proposed();
+        if typed {
+            set(&core, BotMissionInput::Question, "Two rooms with a lift");
+        }
+        let mut made = asks();
+        made["most"] = json!({"amount": 900, "currency": "CHF"});
+        let line = line(json!({"id": "0123456789abcdef", "title": "By the sea"}));
+        says(&core, &server, holding(json!([line])));
+        serve_as(&core, &server, &made);
+        if typed {
+            let note = form(&core).note.expect("what became of it");
+            assert!(note.contains("another device") && !note.contains("lost"));
+            press(&core);
+            let (_, change) = asked(&server, "bot.changeMission");
+            assert_eq!(change["question"], "Two rooms with a lift");
+        } else {
+            assert_eq!(core.bot_mission_form(), None);
+            assert!(core.take_bot_mission(true).is_some());
+        }
+    }
+}
+
 /// Its page would wait for ever for one that another device erased meanwhile.
 #[test]
 fn a_mission_opens_once_the_state_has_it() {

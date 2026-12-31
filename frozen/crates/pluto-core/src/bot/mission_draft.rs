@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 use url::Url;
 use uuid::Uuid;
 
+use super::asks::Proposal;
 use super::draft::{LONGEST_TITLE, address, price, written};
 use super::mission::{Amount, Ask, Asked, ListRead, Mission, written as moment};
 use crate::forge::too_long;
@@ -109,6 +110,26 @@ fn follow<T, M: PartialEq>(chosen: &mut T, before: &T, now: T, means: impl Fn(&T
     differs
 }
 
+/// `field` of the first of `all` that has another there than `typed`, else its own. `means` is what is sent
+/// of it, as in [`follow`].
+fn other_than<T, M: PartialEq>(
+    typed: &Draft,
+    all: &[&Draft],
+    field: impl Fn(&Draft) -> T,
+    means: impl Fn(&T) -> M,
+) -> T {
+    let mine = field(typed);
+    let mut others = all.iter().map(|one| field(one));
+    let other = others.find(|other| means(other) != means(&mine));
+    other.unwrap_or(mine)
+}
+
+/// Whether `sentences`, one on each line, has `line`.
+fn has_line(sentences: &str, line: &str) -> bool {
+    let line = on_one_line(line);
+    sentences.lines().any(|one| on_one_line(one) == line)
+}
+
 /// `typed` on one line, a space between two words, as the server keeps a name or a sentence.
 fn on_one_line(typed: &str) -> String {
     typed.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -136,12 +157,8 @@ fn merged(mine: &str, before: &[String], now: &[String]) -> String {
     let kept = mine
         .lines()
         .filter(|line| !has(before, line) || has(now, line));
-    let is_mine = |one: &str| {
-        mine.lines()
-            .any(|line| on_one_line(line) == on_one_line(one))
-    };
     let added = now.iter().map(String::as_str);
-    let added = added.filter(|one| !has(before, one) && !is_mine(one));
+    let added = added.filter(|one| !has(before, one) && !has_line(mine, one));
     kept.chain(added).collect::<Vec<_>>().join("\n")
 }
 
@@ -194,6 +211,23 @@ impl Draft {
             sentences: String::new(),
             before: None,
         }
+    }
+
+    /// The form of a new one, opened at `now`, as the Bot proposes it.
+    pub fn proposed(proposal: &Proposal, now: NaiveDateTime) -> Self {
+        let mut draft = Self {
+            id: proposal.id.clone(),
+            address: proposal.address.clone(),
+            question: proposal.question.clone(),
+            minutes: proposal.minutes,
+            title: proposal.title.clone(),
+            ..Self::new(now)
+        };
+        if let Some((amount, currency)) = &proposal.most {
+            draft.amount.clone_from(amount);
+            draft.currency.clone_from(currency);
+        }
+        draft
     }
 
     /// The form that changes `mission`, its end told in `zone`.
@@ -287,6 +321,52 @@ impl Draft {
     /// Whether the address that is typed now is `url`, as it was sent.
     pub(super) fn is_at(&self, url: &str) -> bool {
         address(&self.address, "page with the list").is_ok_and(|address| address == url)
+    }
+
+    /// Whether the address that is typed now is that of `other`, both new forms.
+    pub(super) fn has_address_of(&self, other: &Self) -> bool {
+        let sent =
+            |draft: &Self| address(&draft.address, "page").map_err(|_| draft.address.clone());
+        sent(self) == sent(other)
+    }
+
+    /// This new form as it would be with nothing typed in it, when its mission may have been made of any of
+    /// `all`: what the Bot proposed, and what was sent without an answer. What differs from one of them was
+    /// typed here, and is not to be lost.
+    pub(super) fn untouched(&self, all: &[&Self]) -> Self {
+        let most = |draft: &Self| (draft.amount.clone(), draft.currency.clone());
+        let (amount, currency) = other_than(self, all, most, typed_most);
+        let mut sentences: Vec<&str> = Vec::new();
+        for line in all.iter().flat_map(|one| one.sentences.lines()) {
+            let is_untouched = match has_line(&self.sentences, line) {
+                true => all.iter().all(|one| has_line(&one.sentences, line)),
+                false => true,
+            };
+            if is_untouched && !sentences.contains(&line) {
+                sentences.push(line);
+            }
+        }
+        Self {
+            amount,
+            currency,
+            question: other_than(
+                self,
+                all,
+                |one| one.question.clone(),
+                |question| question.trim().to_owned(),
+            ),
+            minutes: other_than(self, all, |one| one.minutes, |minutes| *minutes),
+            title: other_than(
+                self,
+                all,
+                |one| one.title.clone(),
+                |title| on_one_line(title),
+            ),
+            day: other_than(self, all, |one| one.day.clone(), |day| typed_day(day)),
+            readings: other_than(self, all, |one| one.readings, |readings| *readings),
+            sentences: sentences.join("\n"),
+            ..self.clone()
+        }
     }
 
     /// The mission of this new form was made by a yes whose answer was lost, when the form was as `said`: it

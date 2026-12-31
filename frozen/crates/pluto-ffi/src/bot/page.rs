@@ -85,6 +85,9 @@ pub struct BotAsk {
     /// Why it can only be refused: this version cannot show all of it.
     pub unknown: Option<String>,
     pub can_yes: bool,
+    /// It is a mission, whose yes is said in its form: the button of the yes opens it, filled
+    /// (`bot_mission_form_open_proposed`).
+    pub opens_form: bool,
     pub can_no: bool,
     /// Why it cannot be answered now, or that it is being done.
     pub stands: Option<String>,
@@ -415,6 +418,7 @@ fn ask_view(session: &Session, state: &State, ask: &Ask) -> BotAsk {
         }),
         // A refusal is taken in a pause, and of what cannot be shown whole.
         can_yes: waits && !state.paused && ask.whole,
+        opens_form: ask.proposal.is_some(),
         can_no: waits,
         stands: stands.map(str::to_owned),
     }

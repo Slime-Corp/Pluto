@@ -274,6 +274,11 @@ impl Notice {
             (None, None) => format!("notice:{}", self.id),
         }
     }
+
+    /// Whether it tells of the mission `id` alone.
+    pub fn is_of_mission(&self, id: &str) -> bool {
+        matches!(&self.missions[..], [one] if one == id)
+    }
 }
 
 /// A line of the journal.

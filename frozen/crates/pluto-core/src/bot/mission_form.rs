@@ -6,9 +6,10 @@
 //! A client draws `Shows`, calls `follow` each time that something changed, and sends what `send` gives. What
 //! was typed goes into `draft`, but not while a request is on its way, and only the name once the page was read.
 
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
 use serde_json::Value;
 
+use super::asks::Proposal;
 use super::mission::{Ask, Judge, ListRead, Mission, made};
 use super::mission_draft::{Draft, MOST_MISSIONS};
 use super::mission_page::Page;
@@ -30,6 +31,15 @@ const OTHER_MADE: &str = "The Bot follows the first list since your yes, whose a
                           for another mission.";
 const SPOILT: &str = "The Bot made this mission, whose answer was lost, and cannot read it any more. To say yes \
                       again makes another one.";
+/// The same of a mission that the Bot proposed: every device has its form, and nothing tells whose yes was heard.
+const MADE_OF_PROPOSAL: &str = "You said yes to this mission already, here or on another device. What you wrote in \
+                                this form is not saved yet, and the rest is as the Bot has it.";
+const OTHER_MADE_OF_PROPOSAL: &str = "You said yes already to the list that the Bot proposed, here or on another \
+                                      device. This address is for another mission.";
+const SPOILT_OF_PROPOSAL: &str = "You said yes to this mission already, here or on another device, and the Bot \
+                                  cannot read it any more. To say yes again makes another one.";
+const ERASED: &str =
+    "This mission was erased meanwhile. What you wrote here cannot be saved in it any more.";
 const READ_AGAIN: &str = "It was read again: what its page showed was more than ten minutes old.";
 const ANEW: &str = "What is still on the list will be judged again, which takes readings.";
 const NOTHING_THERE: &str = "There is nothing to follow on this page. Give another address.";
@@ -218,8 +228,10 @@ pub struct MissionForm {
     /// What became of its mission since the form opened, to be said: another client changed it, or a yes
     /// whose answer was lost made it.
     meanwhile: Option<&'static str>,
-    /// What was there at the first yes, which may have been heard whatever the answer.
-    said: Option<Draft>,
+    /// What was there at each yes, one of which may have been heard whatever the answer.
+    said: Vec<Draft>,
+    /// What the Bot proposed, when it filled the form: another device may have said yes to it.
+    proposed: Option<Draft>,
     /// What [`Self::follow`] last said.
     heard: Heard,
     /// The answer to a yes was lost, never came or gave no reason: it may have been heard. One that is refused was not.
@@ -236,11 +248,21 @@ impl MissionForm {
             read: None,
             was_old: false,
             meanwhile: None,
-            said: None,
+            said: Vec::new(),
+            proposed: None,
             heard: Heard::Nothing,
             is_unanswered: false,
             problem: None,
             sending: None,
+        }
+    }
+
+    /// The form that a proposal of the Bot fills, opened at `now` on this computer.
+    pub fn proposed(proposal: &Proposal, now: NaiveDateTime) -> Self {
+        let draft = Draft::proposed(proposal, now);
+        Self {
+            proposed: Some(draft.clone()),
+            ..Self::new(draft)
         }
     }
 
@@ -292,15 +314,19 @@ impl MissionForm {
             return Heard::Nothing;
         };
         let editing = self.draft.editing().is_some();
+        // All that the mission may have been made of, as far as it is known here.
+        let made_of: Vec<&Draft> = self.proposed.iter().chain(&self.said).collect();
         let page = page.filter(|page| page.id == mission.id);
         let Some(asked) = page.and_then(Page::asked) else {
             return match () {
                 () if editing => Heard::Nothing,
                 () if mission.can_be_read() => Heard::Unsure,
                 // Its page says why, and there is nothing to change in it.
-                () if self.said.as_ref() == Some(&self.draft) => Heard::AsTyped,
+                () if !made_of.is_empty() && made_of.iter().all(|one| **one == self.draft) => {
+                    Heard::AsTyped
+                }
                 () => {
-                    self.is_for_another(SPOILT);
+                    self.is_for_another(self.since(SPOILT, SPOILT_OF_PROPOSAL));
                     Heard::Nothing
                 }
             };
@@ -311,25 +337,44 @@ impl MissionForm {
             }
             return Heard::Nothing;
         }
-        if !self.draft.is_of(asked) {
+        // The address that was proposed was not typed here, unless a yes was to another one since: another
+        // device may have corrected it.
+        let is_as_proposed =
+            self.proposed.is_some() && made_of.iter().all(|one| self.draft.has_address_of(one));
+        if !self.draft.is_of(asked) && !is_as_proposed {
             return Heard::Another;
         }
         if is_typing_the_address {
             return Heard::Typing;
         }
-        let said = self.said.take().unwrap_or_else(|| self.draft.clone());
-        let differs = self.draft.was_made(&said, mission, asked, zone);
+        let (made, changed) = (
+            self.since(MADE, MADE_OF_PROPOSAL),
+            self.since(CHANGED, MADE_OF_PROPOSAL),
+        );
+        let untouched = self.draft.untouched(&made_of);
+        self.said.clear();
+        let differs = self.draft.was_made(&untouched, mission, asked, zone);
         (self.read, self.problem) = (None, None);
         if self.draft.change(now, zone) == Ok(None) {
             return Heard::AsTyped;
         }
-        self.meanwhile = Some(if differs { CHANGED } else { MADE });
+        self.meanwhile = Some(if differs { changed } else { made });
         Heard::Nothing
+    }
+
+    /// What to say of a mission that is there: `lost` after a yes of this form, the only one that has its id,
+    /// or `proposed` when the Bot's proposal has it.
+    fn since(&self, lost: &'static str, proposed: &'static str) -> &'static str {
+        match self.proposed {
+            Some(_) => proposed,
+            None => lost,
+        }
     }
 
     fn is_for_another(&mut self, why: &'static str) {
         self.draft.is_for_another();
-        (self.said, self.is_unanswered) = (None, false);
+        self.said.clear();
+        (self.proposed, self.is_unanswered) = (None, false);
         self.heard = Heard::Nothing;
         self.meanwhile = Some(why);
     }
@@ -363,7 +408,9 @@ impl MissionForm {
         let is_full = missions.iter().filter(|one| !one.has_ended()).count() >= MOST_MISSIONS;
         let is_a_list = self.read.as_ref().is_none_or(ListRead::is_a_list);
         let failure = failure.filter(|_| unsure);
-        let may = listens && !sending && !unsure;
+        let is_erased =
+            editing && state.is_some_and(|state| state.mission(self.draft.id()).is_none());
+        let may = listens && !sending && !unsure && !is_erased;
         let can_judge = matches!(judge, Judged::By(judge) if judge.refusal.is_none());
         let (does, button, can_press) = match step {
             _ if failure.is_some() => (Does::ReadMission, "Read it again", listens),
@@ -386,6 +433,7 @@ impl MissionForm {
             () if sending => None,
             () if !listens => own(AWAY),
             () if unsure => None,
+            () if is_erased => own(ERASED),
             () if editing => match (self.meanwhile, self.draft.asks_anew()) {
                 (Some(meanwhile), true) => Some(format!("{meanwhile} {ANEW}")),
                 (None, true) => own(ANEW),
@@ -397,7 +445,7 @@ impl MissionForm {
             )),
             () if !is_a_list => own(NOTHING_THERE),
             () if self.read.is_some() && self.was_old => own(READ_AGAIN),
-            () if heard == Heard::Another => own(OTHER_MADE),
+            () if heard == Heard::Another => own(self.since(OTHER_MADE, OTHER_MADE_OF_PROPOSAL)),
             () => self.meanwhile.map(str::to_owned),
         };
         let unread =
@@ -437,7 +485,7 @@ impl MissionForm {
             return Sends::LeavesTheAddress;
         }
         if self.heard == Heard::Another {
-            self.is_for_another(OTHER_MADE);
+            self.is_for_another(self.since(OTHER_MADE, OTHER_MADE_OF_PROPOSAL));
         }
         // The page may show something else by now: the yes is to what was just read.
         let is_old = self.read.as_ref().is_some_and(|read| read.is_old(now));
@@ -458,8 +506,8 @@ impl MissionForm {
         match ask {
             Ok(None) => Sends::Nothing,
             Ok(Some(ask)) => {
-                if matches!(ask, Ask::Make(_)) && self.said.is_none() {
-                    self.said = Some(self.draft.clone());
+                if matches!(ask, Ask::Make(_)) && !self.said.contains(&self.draft) {
+                    self.said.push(self.draft.clone());
                 }
                 self.problem = None;
                 self.was_old = is_old;
@@ -504,7 +552,7 @@ impl MissionForm {
                 if matches!(ask, Ask::Make(_)) {
                     self.is_unanswered |= matches!(&**why, LOST | NO_RECEIPT | UNNAMED_ERROR);
                     if !self.is_unanswered {
-                        self.said = None;
+                        self.said.clear();
                     }
                 }
                 Answered::Refused
@@ -752,6 +800,231 @@ mod tests {
         assert_ne!(second, first);
         assert_eq!(client.send(), Sends::Refused);
         assert_eq!(client.form.draft.id(), second);
+    }
+
+    fn proposal() -> Proposal {
+        Proposal {
+            id: "p1".into(),
+            title: "Flats in Lyon".into(),
+            address: "https://flats.example/lyon".into(),
+            question: "Two rooms".into(),
+            most: None,
+            minutes: 60,
+        }
+    }
+
+    /// What another device made of a proposal, no yes having been said here.
+    #[test]
+    fn a_proposal_made_elsewhere_is_no_yes_that_was_lost() {
+        let proposal = proposal();
+        let filled = || Client::new(MissionForm::proposed(&proposal, now().naive_utc()));
+        let made = |client: &mut Client| {
+            client.state = holding(&["p1"]);
+            client.page = Some(page("p1", &proposal.address, &proposal.question));
+        };
+        let notice = |client: &Client| client.shows().notice.unwrap_or_default();
+        // Nothing was typed: its page says it all.
+        let mut client = filled();
+        client.sends(list());
+        made(&mut client);
+        assert_eq!(client.follow(false), Heard::AsTyped);
+        // What was typed is a change of it, also after a yes that was refused.
+        for refused in [false, true] {
+            let mut client = filled();
+            client.form.draft.question = "Three rooms".into();
+            if refused {
+                client.sends(list());
+                client.sends(Err("This mission was made already.".into()));
+            }
+            made(&mut client);
+            assert_eq!(client.follow(false), Heard::Nothing);
+            assert_eq!(client.shows().step, Step::Edit);
+            let said = notice(&client);
+            assert!(said.contains("another device") && !said.contains("lost"));
+            let Sends::Ask(Ask::Change { id, changes }) = client.send() else {
+                panic!("what was typed is not sent");
+            };
+            assert_eq!((&*id, &changes["question"]), ("p1", &json!("Three rooms")));
+        }
+        // An address of another list is of another mission.
+        let mut client = filled();
+        client.form.draft.address = "bikes.example".into();
+        made(&mut client);
+        assert_eq!(client.follow(false), Heard::Another);
+        assert!(!notice(&client).contains("lost"));
+        assert!(matches!(client.send(), Sends::Ask(Ask::ReadList { .. })));
+        assert!(!notice(&client).contains("lost"));
+        assert_ne!(client.form.draft.id(), "p1");
+        // One that cannot be read any more says why on its page, but keeps what was typed here.
+        let spoilt = json!({"id": "p1", "title": "Flats in Lyon", "state": "unreadable"});
+        let spoilt = State::read(&json!({ "missions": [spoilt] })).expect("a state");
+        let mut client = filled();
+        client.state = spoilt.clone();
+        assert_eq!(client.follow(false), Heard::AsTyped);
+        let mut client = filled();
+        client.form.draft.question = "Three rooms".into();
+        client.state = spoilt;
+        assert_eq!(client.follow(false), Heard::Nothing);
+        let said = notice(&client);
+        assert!(said.contains("another device") && !said.contains("lost"));
+        assert_ne!(client.form.draft.id(), "p1");
+    }
+
+    /// An address that nobody typed here is no other list's.
+    #[test]
+    fn an_address_corrected_elsewhere_is_of_the_same_mission() {
+        for typed in [None, Some("Three rooms")] {
+            let mut client = Client::new(MissionForm::proposed(&proposal(), now().naive_utc()));
+            client.sends(list());
+            if let Some(question) = typed {
+                client.form.draft.question = question.into();
+            }
+            client.state = holding(&["p1"]);
+            client.page = Some(page("p1", "https://flats.example/lyon?lift=1", "Two rooms"));
+            let expected = match typed {
+                None => Heard::AsTyped,
+                Some(_) => Heard::Nothing,
+            };
+            assert_eq!(client.follow(false), expected);
+            if typed.is_some() {
+                let sends = client.send();
+                assert!(matches!(&sends, Sends::Ask(Ask::Change { id, .. }) if id == "p1"));
+            }
+        }
+    }
+
+    /// The yes was to another list, then the address that was proposed was typed again.
+    #[test]
+    fn the_proposed_address_typed_after_a_yes_to_another_is_of_another_mission() {
+        let mut form = MissionForm::proposed(&proposal(), now().naive_utc());
+        form.draft.address = "bikes.example".into();
+        let mut client = Client::new(form);
+        client.loses_a_yes();
+        client.form.draft.address = proposal().address;
+        client.state = holding(&["p1"]);
+        client.page = Some(page("p1", "https://bikes.example", "Two rooms"));
+        assert_eq!(client.follow(false), Heard::Another);
+    }
+
+    /// Nothing tells whose yes was heard: what was typed here is kept, whatever the mission was made of.
+    #[test]
+    fn what_a_lost_yes_said_stays_when_another_device_said_another() {
+        let after = |typed: fn(&mut Draft), asks: &str| {
+            let mut form = MissionForm::proposed(&proposal(), now().naive_utc());
+            form.draft.question = "Two rooms with a lift".into();
+            form.draft.sentences = "No car\nNo stairs".into();
+            let mut client = Client::new(form);
+            client.loses_a_yes();
+            typed(&mut client.form.draft);
+            client.state = holding(&["p1"]);
+            client.page = Some(page("p1", "https://flats.example/lyon", asks));
+            client.follow(false);
+            let Sends::Ask(Ask::Change { changes, .. }) = client.send() else {
+                panic!("what was typed is not sent");
+            };
+            changes
+        };
+        // The other device's was heard.
+        let changes = after(|_| (), "Two rooms");
+        assert_eq!(changes["question"], "Two rooms with a lift");
+        assert_eq!(changes["keepInMind"], json!(["No car", "No stairs"]));
+        // The one said here was, and what was typed since goes back to what was proposed.
+        let back = |draft: &mut Draft| draft.question = "Two rooms".into();
+        let changes = after(back, "Two rooms with a lift");
+        assert_eq!(changes["question"], "Two rooms");
+        // A blank more or less is nothing typed, but the rest of what was typed back is.
+        let back = |draft: &mut Draft| draft.question = "Two rooms ".into();
+        let changes = after(back, "Two rooms with a lift");
+        assert_eq!(changes["question"], "Two rooms");
+        // So does a sentence that was taken away since, which the mission may have, and an amount of which the
+        // currency alone is left.
+        let proposed = Draft::proposed(&proposal(), now().naive_utc());
+        let (mut said, mut typed) = (proposed.clone(), proposed.clone());
+        said.sentences = "No car\nNo stairs".into();
+        typed.sentences = "No car".into();
+        (said.amount, said.currency) = ("900".into(), "CHF".into());
+        typed.currency = "CHF".into();
+        let untouched = typed.untouched(&[&proposed, &said]);
+        assert_eq!(untouched.sentences, "No stairs");
+        assert_eq!(untouched.amount, "900");
+    }
+
+    /// One of two yeses was heard, and what was typed goes back to the other.
+    #[test]
+    fn what_is_typed_after_two_lost_yeses_is_kept_whichever_was_heard() {
+        for (first, second) in [("Two rooms", "Three rooms"), ("Three rooms", "Two rooms")] {
+            let mut form = typed();
+            form.draft.question = first.into();
+            let mut client = Client::new(form);
+            client.loses_a_yes();
+            client.form.draft.question = second.into();
+            client.sends(Err(LOST.into()));
+            client.form.draft.question = "Two rooms".into();
+            let id = client.form.draft.id().to_owned();
+            client.state = holding(&[&id]);
+            client.page = Some(page(&id, "https://flats.example/lyon", "Three rooms"));
+            client.follow(false);
+            let Sends::Ask(Ask::Change { changes, .. }) = client.send() else {
+                panic!("what was typed is not sent");
+            };
+            assert_eq!(changes["question"], "Two rooms");
+        }
+    }
+
+    /// Its address too: a blank after it is no other one.
+    #[test]
+    fn a_blank_after_the_proposed_address_makes_no_other_mission() {
+        let mut client = Client::new(MissionForm::proposed(&proposal(), now().naive_utc()));
+        client.form.draft.address.push(' ');
+        client.state = holding(&["p1"]);
+        client.page = Some(page("p1", "https://flats.example/lyon?lift=1", "Two rooms"));
+        assert_eq!(client.follow(false), Heard::AsTyped);
+    }
+
+    #[test]
+    fn a_mission_that_was_erased_takes_no_change() {
+        let mut client = Client::new(MissionForm::proposed(&proposal(), now().naive_utc()));
+        client.form.draft.question = "Three rooms".into();
+        client.state = holding(&["p1"]);
+        client.page = Some(page("p1", "https://flats.example/lyon", "Two rooms"));
+        client.follow(false);
+        assert!(client.shows().can_press);
+        client.state = holding(&[]);
+        client.follow(false);
+        assert_eq!(client.shows().notice.as_deref(), Some(ERASED));
+        assert_eq!(client.send(), Sends::Refused);
+        assert_eq!(client.form.draft.question, "Three rooms");
+    }
+
+    #[test]
+    fn a_yes_to_a_proposal_can_be_lost_too() {
+        let proposal = Proposal {
+            most: Some(("900".into(), "CHF".into())),
+            minutes: 120,
+            ..proposal()
+        };
+        let mut form = MissionForm::proposed(&proposal, now().naive_utc());
+        form.draft.question = "Three rooms".into();
+        let mut client = Client::new(form);
+        let Ask::Make(making) = client.loses_a_yes() else {
+            panic!("no yes was said");
+        };
+        assert_eq!(making["most"], json!({"amount": 900, "currency": "CHF"}));
+        assert_eq!(
+            (&making["id"], &making["everyMinutes"]),
+            (&json!("p1"), &json!(120))
+        );
+        client.state = holding(&["p1"]);
+        client.page = Some(page("p1", &proposal.address, "Three rooms"));
+        client.form.draft.title = "Mine".into();
+        client.follow(false);
+        assert_eq!(client.shows().step, Step::Edit);
+        assert!(client.shows().notice.is_some());
+        let Sends::Ask(Ask::Change { changes, .. }) = client.send() else {
+            panic!("what was typed is not sent");
+        };
+        assert_eq!(changes["title"], "Mine");
+        assert!(changes.get("question").is_none(), "{changes}");
     }
 
     #[test]

@@ -258,7 +258,10 @@ impl App {
     pub(crate) fn open_bot(&mut self) {
         self.page = Some(Page::Bot);
         self.open_menu = None;
-        self.close_mission();
+        // A form that is open stays, over the mission that it changes.
+        if self.bot.mission_form.is_none() {
+            self.close_mission();
+        }
         // It opens at the last thing it said, wherever it was read before.
         if let Some((area, ctx)) = self.bot.said.take().zip(self.egui_ctx.as_ref()) {
             ctx.data_mut(|data| data.remove::<eframe::egui::scroll_area::State>(area));
@@ -274,6 +277,17 @@ impl App {
     fn bot_in_sight(&self) -> bool {
         let shows = self.page == Some(Page::Bot) && self.settings_page.is_none();
         self.screen == Screen::Main && shows
+    }
+
+    /// What it said shows, which the page of a mission hides.
+    fn news_in_sight(&self) -> bool {
+        self.bot_in_sight() && self.bot.mission.is_none()
+    }
+
+    /// The mission whose page is on the screen.
+    fn open_mission_in_sight(&self) -> Option<String> {
+        let open = self.bot.mission.as_ref().filter(|_| self.bot_in_sight());
+        open.map(|open| open.page.id.clone())
     }
 
     /// Whether something can be asked of the Bot now.
@@ -305,8 +319,10 @@ impl App {
         if !self.bot_in_sight() {
             self.bot.menu = None;
         }
-        if self.focused && self.bot_in_sight() {
+        if self.focused && self.news_in_sight() {
             self.mark_all_read();
+        } else if let Some(id) = self.open_mission_in_sight().filter(|_| self.focused) {
+            self.mark_read(|notice| notice.is_of_mission(&id));
         } else if self.focused {
             for thread in self.ids_in_sight() {
                 // An idea about a thread is not in that thread.

@@ -312,12 +312,17 @@ class Nav(private val model: Model) {
 
     // The form of a new mission, or of the mission `id`. The core holds one: what was typed in the one that is
     // still open, under a page that an alert opened, is not lost for another, but shown again.
-    fun openBotMissionForm(id: String?) {
+    fun openBotMissionForm(id: String?) = openBotMissionForm { core.botMissionFormOpen(id) }
+
+    // The same, of the mission that the Bot proposes by its ask `ask`.
+    fun openBotProposal(ask: String) = openBotMissionForm { core.botMissionFormOpenProposed(ask) }
+
+    private fun openBotMissionForm(open: () -> Boolean) {
         if (pages.lastOrNull() == Page.BotMissionForm) return
         val isUnder = Page.BotMissionForm in pages
         if (isUnder && core.botMissionForm() != null) {
             core.toast("This form was still open. Finish it or go back, then open another.")
-        } else if (!core.botMissionFormOpen(id)) return
+        } else if (!open()) return
         if (sheet != null) back()
         if (isUnder) while (pages.last() != Page.BotMissionForm) back() else openPage(Page.BotMissionForm)
     }

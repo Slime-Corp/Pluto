@@ -134,7 +134,7 @@ impl App {
             height
         });
         if makes {
-            self.open_mission_form(None);
+            self.open_new_mission();
         }
         if let Some(id) = mission {
             self.open_mission(&id);

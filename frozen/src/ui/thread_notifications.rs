@@ -249,6 +249,7 @@ impl App {
                 self.mark_read(|notice| notice.thread.as_ref() == Some(&id));
                 self.open_thread_route(id);
             }
+            Opens::Mission(id) => self.open_told_mission(&id),
             Opens::Bot => self.open_bot(),
         }
     }
@@ -818,6 +819,7 @@ mod tests {
             title: "Television".into(),
             body: "Now at 549 <EUR>".into(),
             action: match opens {
+                Opens::Mission(_) => "Open the mission".into(),
                 Opens::Bot => "Open the Bot".into(),
                 Opens::Thread(_) => OPEN_THREAD.into(),
             },

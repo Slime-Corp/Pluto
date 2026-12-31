@@ -48,13 +48,17 @@ pub(super) struct OpenForm {
 }
 
 impl App {
-    pub(super) fn open_mission_form(&mut self, draft: Option<Draft>) {
-        let new = || Draft::new(self.now.with_timezone(&Local).naive_local());
-        let draft = draft.unwrap_or_else(new);
+    /// The form of a new mission.
+    pub(super) fn open_new_mission(&mut self) {
+        let now = self.now.with_timezone(&Local).naive_local();
+        self.open_mission_form(MissionForm::new(Draft::new(now)));
+    }
+
+    pub(super) fn open_mission_form(&mut self, form: MissionForm) {
         self.open_menu = None;
         self.bot.judges.forget();
         self.bot.mission_form = Some(Box::new(OpenForm {
-            form: MissionForm::new(draft),
+            form,
             currencies: None,
         }));
     }
@@ -224,7 +228,7 @@ impl App {
         let open = self.bot.mission.as_ref();
         if let Some(asked) = open.and_then(|open| open.page.asked()) {
             let draft = Draft::of(mission, asked, &Local);
-            self.open_mission_form(Some(draft));
+            self.open_mission_form(MissionForm::new(draft));
         }
     }
 }
@@ -303,7 +307,11 @@ fn fields(
             );
             let hint = "with its search and its filters";
             labeled(ui, address.name, hint, &address, &mut draft.address);
-            address.id
+            // One that is there already is not being typed.
+            match draft.address.trim() {
+                "" => address.id,
+                _ => Id::new(QUESTION),
+            }
         }
     };
     ui.add_space(GAP);
