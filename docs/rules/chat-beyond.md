@@ -22,7 +22,7 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
   a page is not read when less than 600 MiB of memory is free: the agent says so rather than the computer swap. New work of that
   weight takes its turn in the same queue on the server, never in one of its own.
 - **What a connector gives is held in both directions** (owner, CH8) by [the guard](what-may-leave-a-chat.md): it is taken for a text from
-  outside and for something of the owner's, until the server knows which of the two it is.
+  outside and for something of the owner's, until the server knows which of the two it is. The connectors have [their page](connectors.md).
 
 ## Not built yet
 
@@ -34,12 +34,6 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
   and LB2 comments cover interactive HTML pages.
 - **A search by meaning in a chat's documents** (owner, CH7) stays an opt-in: local embeddings (`sqlite-vec`) wait until they are
   measured on the 4 GB HP laptop.
-- **Standalone read-only local MCP connectors** (owner, CH8). Obsidian, Zotero, RSS/Atom and read-only GitHub run
-  outside T3's files with no write path in v1: Obsidian blocks `.obsidian/`, `.git/` and `.trash/` for both reads and
-  writes and confines symlinks (falling back to plain Markdown folders); Zotero reads via its local HTTP API or an
-  atomic read-only snapshot, never locking live `zotero.sqlite`; RSS/Atom pins validated non-private IPs across
-  redirects, disables XML entities and never polls at rest; GitHub uses public reads or a dedicated read-only token,
-  leaving Code PRs, issues and CI to T3.
 - **Live voice starts with a one-day measured trial; duplex voice waits for uwui and PH5** (owner). Listen to
   `read_aloud` and measure real end-to-end latency on desktop and HP first; keep echo-cancelled barge-in (preserving
   tool traces) and Android voice for uwui/PH5, with an optional metered vendor realtime API under an explicit spend cap

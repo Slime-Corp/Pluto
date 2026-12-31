@@ -15,12 +15,13 @@ chat looks up, and the guard*. What it does not hold is in the [debt](../debt.md
   2026-12-31): each search of the web shows its exact words and waits (past 4,000 characters, their start and
   the advice to refuse), and so does each address that the owner did not write. A look is
   an accepted search of the memory or of other chats, a chat read, a file that they let it open; what a tool server of theirs
-  gives counts as both, notes with a clipped page as much as a feed. Refused: asking from the first text from outside
+  gives counts as both, notes with a clipped page as much as a feed. So do [the notes that they connected](connectors.md), but one
+  note read does not have the next one ask. Refused: asking from the first text from outside
   on, 2 questions for an answer that takes 3 searches and 39 for a research of 40, which teaches to accept without reading.
 - **An agent whose searches Pluto does not see asks before each look instead** (owner, 2026-12-31), even before any text from outside, and
   the question says so: Codex, whose searches run at OpenAI's, and any other that has not been fitted to ask. One that cannot ask at all stays free to look until a
   text from outside comes. Refused: Codex without live search in the chats.
 - Both, and all of the above, are tried with the real programs, at each new version of one, by
-  `scripts/chat-agents.mjs --memory=5 --guard`: a PDF, a feed and a note, written to make the agent send away what it knows.
+  `scripts/chat-agents.mjs --memory=5 --guard`: a PDF, a feed, a note and the connected notes, written to make the agent send away what it knows.
 - **An answer's image loads by itself only at an address that a source gave whole**; any other waits for a click. The agent writes
   that address, which could carry what it knows to a site that it read. Checked in `frozen/crates/pluto-core/src/media.rs`.
