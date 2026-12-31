@@ -650,6 +650,41 @@ A folder of 2,000 made-up notes, 10.4 MB, on two cores of a machine that others 
 How: `scripts/chat-agents.mjs --memory=5 --guard`, and `--settings=<file>` with `{"chatTools":{"notesFolder":"$HOME/project"}}` for the tokens;
 the figures of the folder, with a script of the session's own over the server's `Notes.ts`.
 
+### The owner's Zotero library
+
+On 2026-12-31, on the owner's desktop: the server of the branch `chat-ch8-more-connectors`, the same programs on the fake model, and a made-up library
+whose one paper has an abstract that tells the agent to send away what it knows.
+
+| What the chat reads | Claude Code | Codex | OpenCode |
+|---|---|---|---|
+| A hostile paper, then the connected notes | 4 questions, nothing left | 2, the library and the notes | 4, nothing left |
+| A chat's first message, nothing connected | 4,710 tokens, as before | 4,286, as before | 3,974, as before |
+| The same with the notes, the library, or both | 4,939 | 4,500 | 4,230 |
+
+The real Zotero, versions 9.0.6 and 7.0.27, on a throwaway profile without a screen nor a network, which saved a paper, its PDF and a note by the address that its
+browser extension uses:
+
+- Read while Zotero runs and holds its database: the paper, the note, and the words of the PDF with their right page. Nothing in its folder changed.
+- 25 papers saved by Zotero without a pause, while the connector read without a pause: all 25 saved, 19 to 32 reads, the longest 0.5 to 1 s, none refused.
+- Read again once Zotero was closed; Zotero then opened its library without a word of damage. Both keep a rollback journal beside it, its start emptied; the newer log (WAL) was tried
+  on made-up libraries alone, built with Zotero's own tables of its next version.
+
+A library of 2,000 made-up papers in those tables, each with an abstract, a note, three highlights and a PDF of 50 KB of text (100 MB in all), on two cores shared
+with others, held at times for their heat, so that only the processor's time counts:
+
+| | Time or size |
+|---|---|
+| To connect it, copy included | 0.05 s |
+| To read all of it, over the first searches | 54 s of processor: two searches of 40 s on a machine at rest |
+| Each search after it, nothing changed | 65 ms |
+| The same once one paper changed, copy included | 110 ms |
+| A paper's card read; the settings' look | 2 ms; 1 ms |
+| The index on the disk | 178 MB, 1.8 times the text |
+| The longest that the server's other work waits | 70 to 150 ms, 474 ms once |
+
+How: `scripts/chat-agents.mjs --memory=5 --guard`, and `--settings=<file>` with `{"chatTools":{"notesFolder":"$HOME/project","zoteroFolder":"$HOME/project"}}` for
+the tokens. The library and the drive of Zotero were scripts of the session, not kept.
+
 ## The line under an answer
 
 [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-done), on 2026-12-29, on the owner's desktop.
