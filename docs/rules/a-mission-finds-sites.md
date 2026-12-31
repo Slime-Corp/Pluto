@@ -16,7 +16,7 @@ brings the form. Until then the person pastes the address of each list.
 - **The person types the very words that leave**, "letting agencies Rennes": no model is asked, and the form says that they are public. It offers nothing drawn from the mission's
   private text.
 - **No offer is told from a search.** Prices there are often wrong, and what the engine gives may not be stored. Only the site is proposed.
-- **It opens the pages of the first twenty results, site after site, then shows five sites at most, with three items read on each**, so that the person sees that it is their list. It stops
+- **It opens the pages of the first twenty results, a site's one after the other until one holds a list, then shows five sites at most, with three items read on each**, so that the person sees that it is their list. It stops
   once five have a list with amounts. Those that refuse a program are named, with their reason, and offer nothing to tick. Those that the engine labels as closed to AI use are counted
   and not named: their names are its answer, [which is not kept](a-mission-searches.md#with-what).
 - **A page is offered when it has five items or more, each with a page of its own on that site, and half with an amount.** The reader of BT3 finds a "list" on

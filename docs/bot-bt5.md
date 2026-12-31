@@ -72,7 +72,7 @@ decision of the owner's is then missing. Session 8 does the same with what BT4's
 - **The file.** Lists and terms stay at version 2; the new kinds are written at version 3, with their own tables, beside those that all share (what was asked, journal, reports, remarks). Refused: to raise every file, by which a
   server put back would lose sight of all the missions. Check what version 2 became, and whether its reader takes a mission without a list for a damaged one.
 - **"Find sites" ends in BT4's form** (session 8): how a list is shown before the yes, and the three at most. Session 1 compared the two on the server: the address of a site found goes
-  as it is to the reading that BT4 shows before the yes (`bot.readList`), which reads all the pages of the list, where "Find sites" counts the items of the one that it opened: the second count may be greater.
+  as it is to the reading that BT4 shows before the yes (`bot.readList`), which reads five pages of the list at most, where "Find sites" counts the items of the one that it opened: the second count may be greater.
 - **Private sentences** ([BT4's session 5](bot-bt4.md#in-sessions)): their yes, their numbers and their taking back serve the private field as they are, or this page says what differs.
 - **What one has.** [BT4's page](rules/a-mission-and-what-one-has.md) leaves the sure answer on versions to BT5. BT5 gives it for the projects that GitHub holds, not for a list that
   the person supplies: there both sides go on being shown, and the person concludes. Correct that page.
@@ -149,7 +149,7 @@ On a made-up engine and sites, a clock that is moved and the fake model, as [BT3
 On 2026-12-31, by throwaway programs, none of which is kept, on the owner's desktop at work.
 
 - **BT3's reader on pages that hold no offers**: a "list" on 266 of the 269 that it could read. With five items or more, each with its own page there, and half with an amount: none. Without the amount, 82, many of which lead to parts of their own page.
-- **What session 1 built, on the same pages**: none with amounts, 20 to look at oneself, most of them real indexes of articles. 600 finds lived at random, with stops, pauses and a disk that refuses, left nothing of the engine's.
+- **What session 1 built, on the same pages**: none with amounts, 20 to look at oneself, most of them real indexes of articles. 600 finds lived at random, by a test that is kept and lives forty, with stops, pauses and a disk that refuses, left nothing of the engine's.
 - **Twenty real searches with the owner's key**, ten in French and ten in English, on ordinary subjects: none failed, 1.2 s each (1.4 s at most), 394 pages found, 2 of them labelled as closed to AI use; ten cents of the
   five free dollars. Of 40 pages opened, one a site, in 0.8 s each (1.7 s at most), 31 could be read: 11 hold a list with amounts (6 in French, 5 in English), 6 one to look at oneself, 14 none. The nine others: four asked to
   come back later, three checked for a person, two refused. No `robots.txt` forbade its page. The registry gave the date of 15 names of 17. Session 3 makes these searches again, to count what is new.

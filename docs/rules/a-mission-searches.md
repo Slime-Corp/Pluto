@@ -54,7 +54,7 @@ Until then a mission reads only what the person named.
   known. One opened is read again when it is a source of something told.
 - **Each search has its first unopened result opened, whatever the sort says**: a title may order the model to leave the others out.
 - **A page found so is opened only if the site's `robots.txt` allows it, and the engine does not label it as closed to AI use.** A page that a person names is theirs to
-  answer for. A `robots.txt` that cannot be read refuses. No link in a page is followed.
+  answer for. Its failure refuses; its absence, or a 403, allows. No link in a page is followed.
 - **Five hundred searches in thirty days for the whole Bot, at first**, each counted before it leaves: the chats keep a part of the free plan. The
   person changes it. Past it, an outing could not search.
 - **An outing ends in one of three ways: something, nothing, or could not search.** The last is for a key refused, a plan used up, an answer that is not the engine's,
