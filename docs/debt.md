@@ -401,6 +401,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - A mission that the Bot proposes ([session 8 of BT3](bot-missions.md#bt3-in-sessions)): tried with the three programs on the fake
   model. How often a real one proposes where nobody asked, or does not where it should, is not known. What was typed in its form goes
   once the form is left; the proposal stays. The figures of a mission's file were read on the desktop computer alone, not on the laptop.
+- What was found as BT3 closed, and stays. A server from before the missions that writes the same version of the Bot's file (none was
+  installed on the owner's machine) drops the names by which its lines are a mission's: after a return to it and forward, erasing that
+  mission leaves its words in them, and its readings of the day start again. The title of an erased mission stays among the alerts sent to
+  the phones (`phoneAlerts.json`) for eight days, and until another alert comes. A server that starts with its clock ahead of a
+  mission's last day ends it for good.
 - The desktop client's tests start the real `notify-send`: run in a session that has a notification service, they show made-up
   notifications to the person, and its processes stay until each is closed. Until they are kept from it, run them with
   `DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/bus`.
