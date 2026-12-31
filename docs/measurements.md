@@ -665,7 +665,7 @@ The real Zotero, versions 9.0.6 and 7.0.27, on a throwaway profile without a scr
 browser extension uses:
 
 - Read while Zotero runs and holds its database: the paper, the note, and the words of the PDF with their right page. Nothing in its folder changed.
-- 25 papers saved by Zotero without a pause, while the connector read without a pause: all 25 saved, 19 to 31 reads, the longest 0.5 to 1 s, none refused.
+- 25 papers saved by Zotero without a pause, while the connector read without a pause: all 25 saved, 19 to 32 reads, the longest 0.5 to 1 s, none refused.
 - Read again once Zotero was closed; Zotero then opened its library without a word of damage. Both keep a rollback journal beside it, its start emptied; the newer log (WAL) was tried
   on made-up libraries alone, built with Zotero's own tables of its next version.
 
