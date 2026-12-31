@@ -61,7 +61,7 @@ read by the recogniser that T3 has for dictation. Local embeddings stay [an opt-
 
 ### CH8 — Bidirectional `ChatGuard` and standalone read-only connectors (2 to 3 sessions, both clients)
 
-The guard is built ([the rule](rules/what-may-leave-a-chat.md), [the figures](measurements.md#the-guard-in-both-directions)); the connectors come next.
+The guard is built ([the rule](rules/what-may-leave-a-chat.md), [the figures](measurements.md#the-guard-in-both-directions)). The connectors are taken: their first session is under way.
 It differs from what follows by the owner's decisions of 2026-12-31: a search waits only once the chat also holds something looked up at the
 owner's, and an agent whose searches Pluto does not see, Codex first, asks before each look.
 What it leaves to the connectors: one that reaches the network (GitHub, a feed by its address) is itself a way out, so what it is asked must be shown
