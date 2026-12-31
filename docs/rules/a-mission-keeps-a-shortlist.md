@@ -27,7 +27,8 @@ the question has all judged again at once.
 - **What it asks is what its verdict counted**, found again in its later words by the words before each sum: charges that rise on its page are a
   price that moves, a deposit is not. Without a sum counted, it is the highest sure one of its card. A sum that cannot be found again says nothing. One that has another right beside it, as an old
   price struck out, is told with it, "760 € / 700 €": the words do not say which holds. Where the card stays as it was, a sum that its page
-  gave too is followed there: a list may show the item no more on the pages that are read.
+  gave too is followed there: a list may show the item no more on the pages that are read. It is followed only while the page leaves no doubt of which sum it is, the
+  rent or a deposit as high; a page that gives it no more for a day says nothing.
 - **Only what changed on the site is news.** The price of another list, by which it comes to speak when its own fails, is none, nor what a list withdrawn or
   added again shows or no longer does. A change that undoes one told less than a day ago waits for the day to be over: a price that flaps would be told all day long.
 - **Only what a message said is known**, what it counts as "and 3 more" included. A price that fell just before a departure is told with the
