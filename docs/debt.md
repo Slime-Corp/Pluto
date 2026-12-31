@@ -362,7 +362,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   is on [its page of rules](rules/a-mission-follows-terms.md#what-it-reads), and the mission does not say it of a given page. In a table of a single row whose cells are the cards of the plans, a plan is read under
   the one before it, and a card whose first line is a badge that no other has, "Most popular", is named by it: what changes is told, under a heading too many or a wrong one.
   A drawing without a name counts as not known, an ornament as well as a tick. When several rows of one list have the same name, a change of one can be told of another.
-  On a page written anew, the new rows alone are not shown.
+  A price struck out in a box that is not shown is read without its marks. On a page written anew, the new rows alone are not shown.
 - A mission's file ([session 2 of BT3](bot-missions.md#bt3-in-sessions)): a letter changed inside a text by the disk is not seen,
   nor a journal that it cuts short: what was written since the last copy, a day at most, is then lost without a word, as it is,
   with a word, when the file is damaged. A number out of range in both the file and its copy, which no disk does alone, has each
