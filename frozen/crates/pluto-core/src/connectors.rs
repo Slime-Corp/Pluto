@@ -27,9 +27,15 @@ pub struct Kind {
     pub place: &'static str,
     /// Such a place, shown where nothing is written yet.
     pub hint: &'static str,
+    /// Where that place is.
+    pub whereabouts: &'static str,
+    /// It reads several: each is added to the others, and leaves alone.
+    pub is_many: bool,
 }
 
-pub const KINDS: [Kind; 2] = [
+const ON_THE_COMPUTER: &str = "On the computer that runs the server.";
+
+pub const KINDS: [Kind; 3] = [
     Kind {
         id: "notes",
         name: "Notes",
@@ -39,6 +45,8 @@ pub const KINDS: [Kind; 2] = [
                 its model.",
         place: "Path of the folder",
         hint: "~/Notes",
+        whereabouts: ON_THE_COMPUTER,
+        is_many: false,
     },
     Kind {
         id: "zotero",
@@ -49,8 +57,33 @@ pub const KINDS: [Kind; 2] = [
                 changed there. What a chat reads goes to the maker of its model.",
         place: "Path of Zotero's folder",
         hint: "~/Zotero",
+        whereabouts: ON_THE_COMPUTER,
+        is_many: false,
+    },
+    Kind {
+        id: "feeds",
+        name: "Feeds",
+        icon: "rss",
+        about: "Your chats can search and read the RSS and Atom feeds that you follow: news, blogs, \
+                papers. They are asked for only when a chat needs them. Add public ones alone: a \
+                chat reads them without asking you.",
+        place: "Address of a feed",
+        hint: "https://example.com",
+        whereabouts: "Or of a site that has one.",
+        is_many: true,
     },
 ];
+
+/// One of those that a connector of several places reads.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Source {
+    pub place: String,
+    /// What it calls itself.
+    pub name: String,
+    /// "38 entries", or why it could not be read the last time.
+    pub says: String,
+    pub is_in_trouble: bool,
+}
 
 /// A connector as the server last told of it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -63,6 +96,14 @@ pub struct Connector {
     pub is_in_trouble: bool,
     /// Places found on the server's computer, one of which may be the owner's.
     pub suggested: Vec<String>,
+    /// All that one of several places reads.
+    pub sources: Vec<Source>,
+}
+
+impl Connector {
+    pub fn is_connected(&self) -> bool {
+        self.place.is_some() || !self.sources.is_empty()
+    }
 }
 
 /// A request to send: its key, its method and what goes with it.
@@ -77,8 +118,8 @@ pub struct Connectors {
     /// A change was asked before that answer came, which then tells of what was before it. No other
     /// look goes until it came: the two answers could not be told apart.
     is_look_overtaken: bool,
-    /// The connector that is being connected or disconnected.
-    changing: Option<&'static Kind>,
+    /// The connector that is being connected or disconnected, and which of its places is leaving alone.
+    changing: Option<(&'static Kind, Option<String>)>,
     /// What went wrong with one last time.
     failure: Option<(&'static Kind, String)>,
     /// Why the server did not tell of them.
@@ -92,6 +133,17 @@ pub fn are_there(config: &Value) -> bool {
 
 fn kind(id: &str) -> Option<&'static Kind> {
     KINDS.iter().find(|kind| kind.id == id)
+}
+
+fn source(one: &Value) -> Option<Source> {
+    // It is sent back as it is, to take this one away.
+    let place = one["place"].as_str().filter(|place| !place.is_empty())?;
+    Some(Source {
+        place: place.to_owned(),
+        name: filled(&one["name"]).map_or_else(|| place.to_owned(), |name| one_line(&name)),
+        says: one_line(one["says"].as_str().unwrap_or_default()),
+        is_in_trouble: one["isInTrouble"] == true,
+    })
 }
 
 /// None for an answer that is not one. A connector that this client does not know is left out.
@@ -109,6 +161,12 @@ fn read(answer: &Value) -> Option<Vec<Connector>> {
                 .filter(|path| !path.trim().is_empty())
                 .map(str::to_owned)
                 .collect(),
+            sources: one["places"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(source)
+                .collect(),
         })
     });
     Some(known.collect())
@@ -121,7 +179,15 @@ impl Connectors {
     }
 
     pub fn is_changing(&self, id: &str) -> bool {
-        self.changing.is_some_and(|kind| kind.id == id)
+        self.changing
+            .as_ref()
+            .is_some_and(|(kind, _)| kind.id == id)
+    }
+
+    /// Whether one of its several places is being taken away.
+    pub fn is_leaving(&self, id: &str, place: &str) -> bool {
+        let changing = self.changing.as_ref();
+        changing.is_some_and(|(kind, leaving)| kind.id == id && leaving.as_deref() == Some(place))
     }
 
     /// Why the last change of a connector was refused.
@@ -166,20 +232,26 @@ impl Connectors {
         if place.is_empty() {
             return None;
         }
-        self.change(id)?;
+        self.change(id, None)?;
         Some((CHANGE_KEY, CONNECT, json!({"id": id, "place": place})))
     }
 
     pub fn disconnect(&mut self, id: &str) -> Option<Request> {
-        self.change(id)?;
+        self.change(id, None)?;
         Some((CHANGE_KEY, DISCONNECT, json!({"id": id})))
     }
 
-    fn change(&mut self, id: &str) -> Option<()> {
+    /// Takes away one of its several places.
+    pub fn remove(&mut self, id: &str, place: &str) -> Option<Request> {
+        self.change(id, Some(place.to_owned()))?;
+        Some((CHANGE_KEY, DISCONNECT, json!({"id": id, "place": place})))
+    }
+
+    fn change(&mut self, id: &str, leaving: Option<String>) -> Option<()> {
         if self.changing.is_some() {
             return None;
         }
-        self.changing = Some(kind(id)?);
+        self.changing = Some((kind(id)?, leaving));
         self.is_look_overtaken |= std::mem::take(&mut self.looking);
         self.failure = None;
         Some(())
@@ -205,7 +277,7 @@ impl Connectors {
                 self.known = Some(known);
                 self.unknown = None;
             }
-            (Err(why), Some(kind)) => self.failure = Some((kind, why)),
+            (Err(why), Some((kind, _))) => self.failure = Some((kind, why)),
             (Err(why), None) => self.unknown = Some(why),
         }
         true
@@ -340,6 +412,44 @@ mod tests {
         connectors.hear(LOOK_KEY, &Ok(answer));
         let (_, _, payload) = connectors.connect("notes", "/home/me/Vault ").unwrap();
         assert_eq!(payload["place"], "/home/me/Vault ");
+    }
+
+    #[test]
+    fn feeds_are_added_and_leave_one_by_one() {
+        let feeds = |places: Value| {
+            json!({"connectors": [{"id": "feeds", "place": null, "says": "", "isInTrouble": false,
+                "suggested": [], "places": places}]})
+        };
+        let mut connectors = Connectors::default();
+        connectors.look();
+        connectors.hear(LOOK_KEY, &Ok(feeds(json!([]))));
+        assert!(!connectors.known().unwrap()[0].is_connected());
+        let address = "https://blog.example/feed.xml";
+        let on = json!([
+            {"place": address, "name": "A\nblog", "says": "2 entries", "isInTrouble": false},
+            {"place": "https://x.example/", "name": " ", "says": "No.", "isInTrouble": true},
+            {"place": "", "name": "none"}, 3,
+        ]);
+        let (_, _, payload) = connectors.connect("feeds", " blog.example ").unwrap();
+        assert_eq!(payload, json!({"id": "feeds", "place": "blog.example"}));
+        connectors.hear(CHANGE_KEY, &Ok(feeds(on)));
+        let known = &connectors.known().unwrap()[0];
+        assert!(known.is_connected() && known.place.is_none());
+        let told = known.sources.iter();
+        let told: Vec<_> = told
+            .map(|one| (one.name.as_str(), one.is_in_trouble))
+            .collect();
+        assert_eq!(told, [("A blog", false), ("https://x.example/", true)]);
+
+        let (_, method, payload) = connectors.remove("feeds", address).unwrap();
+        assert_eq!(
+            (method, payload),
+            (DISCONNECT, json!({"id": "feeds", "place": address}))
+        );
+        assert!(connectors.is_changing("feeds") && connectors.is_leaving("feeds", address));
+        assert!(!connectors.is_leaving("feeds", "https://x.example/"));
+        connectors.hear(CHANGE_KEY, &Ok(feeds(json!([]))));
+        assert!(!connectors.is_leaving("feeds", address));
     }
 
     #[test]

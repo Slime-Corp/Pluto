@@ -1,7 +1,7 @@
 package app.pluto.mobile.ui
 
 // Settings → Agents, search and tools: what the chats may read besides themselves. The list and its
-// words are the core's (`pluto_core::connectors`); the folders are the computer's.
+// words are the core's (`pluto_core::connectors`); the folders are the computer's, and the feeds the web's.
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.pluto.core.ConnectorRow
+import app.pluto.core.ConnectorSource
 import app.pluto.mobile.LocalModel
 import app.pluto.mobile.Sheet
 
@@ -43,15 +44,21 @@ fun ConnectorsGroup() {
                     one.icon,
                     one.name,
                     when {
-                        one.place == null -> "Connect"
+                        !one.isConnected -> "Connect"
                         one.isInTrouble -> "Cannot be read"
                         else -> "Connected"
                     },
-                    detail = one.says.ifEmpty { null },
+                    detail = (if (one.isMany) namesOf(one.sources) else one.says).ifEmpty { null },
                 ) { model.nav.openSheet(Sheet.Connector(one.id)) }
             }
         }
     }
+}
+
+/** The first of them, since there may be thirty. */
+private fun namesOf(sources: List<ConnectorSource>): String {
+    val more = sources.size - 3
+    return sources.take(3).joinToString { it.name } + if (more > 0) ", and $more more" else ""
 }
 
 @Composable
@@ -84,7 +91,27 @@ fun ConnectorSheet(id: String) {
         return
     }
     var written by rememberSaveable { mutableStateOf("") }
+    // One more was added: the next is written from nothing.
+    var count by rememberSaveable { mutableStateOf(one.sources.size) }
+    LaunchedEffect(one.sources.size) {
+        if (one.sources.size > count) written = ""
+        count = one.sources.size
+    }
     SheetNote(one.about)
+    if (one.sources.isNotEmpty()) {
+        Group {
+            for (source in one.sources) {
+                SetRow(
+                    one.icon,
+                    source.name,
+                    if (source.isLeaving) "Waiting…" else "Disconnect",
+                    detail = "${source.says} · ${source.place}",
+                    chevron = false,
+                    enabled = !one.isChanging,
+                ) { core.removeConnectorSource(id, source.place) }
+            }
+        }
+    }
     if (one.suggested.isNotEmpty()) {
         Group {
             for (path in one.suggested) {
@@ -111,7 +138,7 @@ fun ConnectorSheet(id: String) {
         )
     }
     one.failure?.let { SheetError(it) }
-    SheetNote("${one.placeLabel}, on the computer that runs the server.")
+    SheetNote("${one.placeLabel}. ${one.whereabouts}")
     SheetActions {
         Btn(
             if (one.isChanging) "Waiting…" else "Connect",

@@ -4,8 +4,8 @@ Concerns: `frozen/crates/pluto-core/src/connectors.rs`, `frozen/src/ui/connector
 `frozen/crates/pluto-ffi/src/connectors.rs`, `android/app/src/main/kotlin/app/pluto/mobile/ui/Connectors.kt`,
 `scripts/chat-agents.mjs`
 
-A connector lets the chats read something of the owner's: their notes, an Obsidian vault or any folder of Markdown files, and their Zotero
-library. The code that reads is the server's, and how it does it is in its `PLUTO.md`, *The connectors*. What does not hold is in the
+A connector lets the chats read something of the owner's: their notes, an Obsidian vault or any folder of Markdown files, their Zotero
+library, and the RSS and Atom feeds that they follow. The code that reads is the server's, and how it does it is in its `PLUTO.md`, *The connectors*. What does not hold is in the
 [debt](../debt.md#the-server).
 
 - **A connector is part of the server, and asks only where there is a risk** (owner, 2026-12-31). Its tools are given to the chats once
@@ -27,18 +27,25 @@ library. The code that reads is the server's, and how it does it is in its `PLUT
   Zotero closes. What the trash holds and the feeds that Zotero follows are not there.
 - **Of Zotero's files, only those of its own storage are opened**, and only a PDF, when a chat reads it; the search takes the text that Zotero drew out of them. One that Zotero only links
   is named, never opened: its path is in the library, which a shared one lets others write.
+- **Feeds never ask** (owner, 2026-12-31), not even for an agent whose searches Pluto does not see: anybody may read what they say. For the guard an entry is a page:
+  a text from outside, whose addresses are given, and nothing of the owner's. So their names are not protected, and no private one is to be
+  connected. No agent is told its address, which may hold a key.
+- **What a chat looks for in the feeds decides nothing of what leaves**: the call that needs them asks for them all, and none is asked for again for ten minutes, whether it
+  answered or not. Refused: asking for one as it is read, which tells its site what a stranger's text chose.
+- **A feed is asked for at public addresses alone** (owner, CH8), checked again as the connection opens and at each redirect, five at most; within 5 MiB, as sent and
+  once unpacked, and 15 seconds; without the entities of XML; its HTML as plain text, of which nothing is fetched.
+- **Feeds are added one by one** (owner, 2026-12-31), thirty at most, by the address of a feed or of a site that names its own, and each leaves alone.
 - **What a note holds is read by code of Pluto's own that is linear and bounded**, properties included: a library for YAML took 27 seconds on 16 KB
   written to slow it. A note, a picture or a page named in a note is never fetched.
 - **A chat alone has them, and only one that may know the owner**: no code thread, no temporary chat, no agent that is kept from the memory. The Bot has
   none until its own framing says how. One that is not connected adds nothing to a chat's first message.
-- **There is one list of them, in `pluto-core`** (owner, 2026-12-29), on the computer and the phone: each with "Connect", its state and "Disconnect".
+- **There is one list, in `pluto-core`** (owner, 2026-12-29), on the computer and the phone: each with "Connect", its state and "Disconnect".
   Online services are not in it ([ideas](../ideas.md)). The server names those that it can connect; a client leaves out one that it does not know.
 
 ## Not built yet
 
 - **A PDF that Zotero links** may be opened only under folders that the owner named (owner, CH8). Until they can name one, none is.
-- **RSS and Atom, then GitHub to read** (owner, CH8), in this order, each finished before the next. A feed is asked at public addresses
-  alone, checked again at each redirect, five at most, without the entities of XML, within 5 MiB and 15 seconds, and never by itself. GitHub is read without an account or with a token
+- **GitHub to read** (owner, CH8), after the feeds. It is read without an account or with a token
   that can only read, made for this, never the one that the owner codes with.
-- **A connector that reaches the network is itself a way out**: what it is asked must be shown whole, and wait, once the chat holds both a text from
-  outside and something of the owner's. The server will have to know which connectors give public texts only.
+- **A connector that sends what it is asked is itself a way out**, as a search of GitHub: its words must be shown whole, and wait, once the chat holds both a text from
+  outside and something of the owner's.

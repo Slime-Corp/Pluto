@@ -107,3 +107,29 @@ fn zotero_is_connected_beside_the_notes() {
     client.answer("connectors-change", Ok(both));
     client.assert_shows("Zotero library, 12 items · /home/me/Zotero");
 }
+
+#[test]
+fn feeds_are_added_to_a_list_and_leave_it_alone() {
+    let feeds = |places: Value| {
+        json!({"connectors": [{"id": "feeds", "place": null, "says": "", "isInTrouble": false,
+            "suggested": [], "places": places}]})
+    };
+    let mut client = page(true);
+    client.answer("connectors", Ok(feeds(json!([]))));
+    asked(&mut client);
+    client.assert_shows("Or of a site that has one. Enter connects it.");
+    client.type_in("https://example.com", "blog.example");
+    client.click("Feeds");
+    let payload = json!({"id": "feeds", "place": "blog.example"});
+    assert_eq!(asked(&mut client), [("connectors.connect", payload)]);
+    client.assert_shows("Waiting…");
+    let on = json!([{"place": "https://blog.example/feed", "name": "A blog", "says": "38 entries",
+        "isInTrouble": false}]);
+    client.answer("connectors-change", Ok(feeds(on)));
+    client.assert_shows("38 entries · https://blog.example/feed");
+    // Another may be added beside it.
+    client.assert_shows("Address of a feed");
+    client.click("Disconnect");
+    let payload = json!({"id": "feeds", "place": "https://blog.example/feed"});
+    assert_eq!(asked(&mut client), [("connectors.disconnect", payload)]);
+}

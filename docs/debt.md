@@ -598,6 +598,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   what an item is related to are not told. An item is known by its first million signs, and says so when it is cut. A PDF asked for just after a large library changed may be put off to the next calls,
   since some agents wait a minute at most; in one of over 200,000 items, notes and files, listed anew each time, perhaps always. While Zotero is writing without a pause, a call waits three seconds, then says so. The copy takes as much of the disk as the library's database for the time of a call, where the disk
   cannot share it. A new version of Zotero that keeps its library otherwise is refused, not guessed.
+- What [the owner's feeds](rules/connectors.md) do not give: more than what each feed holds now, 200 entries at most and 500,000 signs of text in all, past which an entry
+  keeps its title and its address; the page that an entry leads to, which the agent opens as any other; the enclosures of a podcast, and the categories. An entry without a date, or with one more than a day ahead, comes after
+  all those that have one. An entry found more than ten minutes ago may have left its feed when it is read, which is said. A change of the list, or a server that starts again, has them all read again at the next question.
+  Redirects are followed each time, and the first address kept. A feed that needs a password is refused; one whose address holds a key is kept with it in the server's settings, as readable as they are.
+  No agent is told that address, nor that of an entry which is written from it (`post/2`, `#3`), so that one is cited by its feed's name; what the feed itself writes stays, in its texts
+  as in the whole address of an entry. What was read for a call that was stopped stays in memory until the next one.
+  On the desktop, the field of a connector forgets an address that was refused.
+  That the feeds were asked for, at most every ten minutes but for those two cases, is all that a site can learn of a chat.
 - What a page or a document gave a chat counts for the guard once its history shows the call, a moment later than the answer; what a note gave counts at once.
 - What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it
   is said unreadable, though the owner would read it; so is a scanned PDF. A sign that is no letter nor figure, dropped from a
@@ -661,7 +669,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   A second test, `many_pieces_take_the_paced_time_without_drift`, failed once on CI's macOS on
   2026-12-14 (commit 43c7f31) and passed when the job ran again: the same drift, not ignored, which
   the owner decides. It failed again on 2026-12-29, twice in a row on one commit (609 and 627 ms for
-  500), and passed the third time.
+  500), and passed the third time; once more on 2026-12-31 (599 ms), the other run of the same commit passing.
 - The client's test `a_program_that_hangs_is_not_waited_for` (`frozen/src/ui/read_aloud/player/tests.rs`) counts real seconds: on
   2026-12-30 it failed once on a machine under a load of 40, then passed alone. To pay with a clock that the test holds.
 
