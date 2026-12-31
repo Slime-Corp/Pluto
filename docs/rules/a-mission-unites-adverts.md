@@ -18,7 +18,8 @@ screens come with sessions 7 and 8. How: *The shortlist of a mission* in its `PL
   for a home, the same text of 200 characters or more with the same price, surface, rooms and floor, all given on both. Refused by the owner: a
   model that compares, which finds more and is wrong more often.
 - **A reference counts when both adverts name it as one, in six characters or more with three figures**, and no other item of either
-  list has it: "Ref. 12" is of many agencies, "Ref. flat-T2" of none, and the flats of a building may share theirs. A surface, rooms or a
+  list has it: "Ref. 12" is of many agencies, "Ref. flat-T2" of none, and the flats of a building may share theirs. What more than twelve
+  have proves nothing. A surface, rooms or a
   floor that differ forbid it, but for a surface that one of them rounded, "45 m²" for "45.2 m²"; a price does not, since agencies' fees
   differ.
 - **Two that one list shows at once are never one**, even once the first has left and the second is there again.
@@ -41,11 +42,13 @@ screens come with sessions 7 and 8. How: *The shortlist of a mission* in its `PL
 - **The two that the person said to be the same are never parted by the server.** Those that were one only by an advert since erased are,
   once they differ.
 - **To erase one erases all that are one with it**, those that the person had in view: one more, found since, has it refused. When a list
-  goes with what it alone showed, what the person said, noted and was told of an advert that goes stays with those that are left.
+  goes with what it alone showed, what the person said, noted and was told of an advert that goes stays with those that are left: with each of them, if they differ. What
+  they said of one that is left stays with that one, and one that no message had named yet is told by itself.
 
 ### A likeness
 
 - **Anything less than a proof is a mark**: "looks like the one found on Monday", by the rare words and the numbers that they share, those gone or refused
   included. It hides nothing, counts nothing, and is said in the message.
 - **What looks like a refused one, without a proof, is told with the next message, within a day** (owner), so marked. Refused by the owner: at once; not at all,
-  where another flat would be missed.
+  where another flat would be missed. So is a refused one put there again beside the first, before that one goes: one list shows both, so they are
+  not taken for one.
