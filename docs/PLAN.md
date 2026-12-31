@@ -73,6 +73,8 @@ Approved deliveries, reusable methods and delegation follow, under [the mission 
 BT3 is done, in [eight sessions](bot-missions.md#bt3-in-sessions) (2026-12-31). BT4 is framed, in [nine
 sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). Sessions 1 and 2, several lists and the
 shortlist, are done, on the server's branch `bot-bt4`; the third is taken. The owner's go covers BT4, then BT5: each session starts the next one (owner, 2026-12-31).
+BT5 is framed, in [eleven sessions](bot-bt5.md#in-sessions), all of the server first too (owner, 2026-12-31): it begins once BT4 is
+done, and no decision of the owner's is missing.
 
 ## Open milestones
 

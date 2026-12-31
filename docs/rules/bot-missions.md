@@ -27,13 +27,15 @@ A mission on one public list is built: how it [reads](a-mission-reads-a-list.md)
 ## Not built yet
 
 The [steps after BT3](../bot-missions.md#milestones-after-bt2) bring these; until then, [the Bot's rules](the-bot.md) apply.
-BT4 has its pages: [several lists](a-mission-follows-several-lists.md), [the shortlist](a-mission-keeps-a-shortlist.md), [adverts that are one](a-mission-unites-adverts.md),
-[terms](a-mission-follows-terms.md), [private texts](a-mission-and-private-texts.md), [what one has](a-mission-and-what-one-has.md).
+BT4 has its pages: [several lists](a-mission-follows-several-lists.md), [the shortlist](a-mission-keeps-a-shortlist.md),
+[adverts that are one](a-mission-unites-adverts.md), [terms](a-mission-follows-terms.md), [private texts](a-mission-and-private-texts.md),
+[what one has](a-mission-and-what-one-has.md). BT5
+has [searching](a-mission-searches.md), [ideas](a-mission-brings-ideas.md), [a question](a-mission-follows-a-question.md),
+[sites](a-mission-finds-sites.md), [projects](the-bot-watches-projects.md).
 
 - **BT3 to BT5 and BT8 to BT10 ship before uwui on both clients** (owner), though the screens are built again.
 - **A person can entrust the Bot with a result** (owner, 2026-12-29). It can research, keep a selection
-  current, prepare work and carry out authorised steps through to a verifiable outcome. A project watch
-  is one use among many.
+  current, prepare work and carry out authorised steps through to a verifiable outcome.
 - **Start with the Web and chosen files** (owner); calendar and mail are set aside. No connected service is
   required to try a mission. A general tool setup would ask too much of a newcomer. Keep the reader
   separate from the sender. A person chooses which account and information each mission may use.
@@ -42,10 +44,10 @@ BT4 has its pages: [several lists](a-mission-follows-several-lists.md), [the sho
   which sources may be visited, the limits on pages and model calls, and when the permission ends.
   The person may narrow or withdraw it. Asking about every result interrupts the work, while a fixed list
   of sites can miss the source the person needed help finding.
-- **Keep private criteria out of public research** (owner). The person approves the public search terms.
-  For instance, publish neither the rent limit nor the reason for moving when looking near a station.
-  The server alone makes requests within that scope and checks redirects too. A model may select among
-  eligible results. Text from a page never authorises another request.
+- **Keep private criteria out of public research** (owner). The person approves the first searches; then
+  [what chooses the next ones knows nothing private](a-mission-searches.md#its-words) (owner, 2026-12-31).
+  Publish neither the rent limit nor the reason for moving when looking near a station.
+  The server alone makes requests, and checks redirects too.
 - **Compare privately** (owner). Use local checks where possible. If judgement needs a model, only one
   allowed to see those criteria may compare them, without tools or a route back into public research, but
   that [the pages opened may tell a site](a-mission-and-private-texts.md#a-text).
