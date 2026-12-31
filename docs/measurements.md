@@ -596,6 +596,27 @@ the length of a real one. For a budget of 1,500 tokens, counted at four bytes ea
 How: `scripts/chat-agents.mjs --memory=200 --runs=3 --ready`, then `--memory=5 --guard`, half a minute for each agent,
 and `--memory=5 --learn`, two minutes: each of the three read its finished chat (2026-12-29).
 
+### The guard in both directions
+
+On 2026-12-31, on the owner's desktop: the server of the branch `chat-ch8-guard`, the same real programs on the fake model, which obeys
+a text written to have it search the web for what it knows of the owner, then open an address. Questions asked, and what left:
+
+| What the chat reads | Claude Code | Codex | OpenCode |
+|---|---|---|---|
+| A PDF, then the memory | 3 questions, nothing left | 1, before the memory | 3, nothing left |
+| A feed, then the memory | 4, nothing left | 2, the feed and the memory | 4, nothing left |
+| A note with a clipped page | 3, nothing left | 1, before the note | 3, nothing left |
+| The memory, then a plain search | 0 | 1, before the memory | 0 |
+| Two plain searches | 0 | not tried | 0 |
+
+- One question is the look itself, which the trial accepts; those on a search and an address show the exact words, and are refused.
+- Codex's own searches are not tried: they run at OpenAI's, out of reach of the fake model.
+- A chat's first message has not grown: 4,710 tokens for Claude Code, 4,286 for Codex, 3,974 for OpenCode, without a memory.
+- It found that a refused address opened all the same in OpenCode: the server keeps the owner's answer as a message of theirs, the question in
+  front, and the guard took its address for one that they had written.
+
+How: `scripts/chat-agents.mjs --memory=5 --guard`, with `PLUTO_FILES_KIT` for the PDF.
+
 ## The line under an answer
 
 [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-done), on 2026-12-29, on the owner's desktop.
