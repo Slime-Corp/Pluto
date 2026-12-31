@@ -1418,7 +1418,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 151);
+        assert_eq!(TOOLS.len(), 153);
     }
 
     #[test]
