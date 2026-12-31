@@ -61,6 +61,8 @@ read by the recogniser that T3 has for dictation. Local embeddings stay [an opt-
 
 ### CH8 — Bidirectional `ChatGuard` and standalone read-only connectors (2 to 3 sessions, both clients)
 
+Taken: its first session, the guard in both directions, is under way.
+
 - **Delivers.**
   - **Bidirectional `ChatGuard` first**: reading any external content (web page, RSS item, Zotero PDF/note, Obsidian
     note, GitHub issue/release, search snippet or imported thread) taints the chat and requires explicit owner approval
