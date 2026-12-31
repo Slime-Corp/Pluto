@@ -202,7 +202,7 @@ private fun Asks(asks: List<BotAsk>, ready: Boolean) {
     for (ask in asks) key(ask.id) { AskView(ask, ready) }
 }
 
-// What it asks: all that the act holds, then Yes and No.
+// What it asks: all that the act holds, then Yes and No. The yes to a mission is said in its form.
 @Composable
 private fun AskView(ask: BotAsk, ready: Boolean) {
     val model = LocalModel.current
@@ -232,7 +232,9 @@ private fun AskView(ask: BotAsk, ready: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Btn("No", Modifier.weight(1f), enabled = ready && ask.canNo) { answer(false) }
-            Btn("Yes", Modifier.weight(1f), tone = Tone.Primary, enabled = ready && ask.canYes) { answer(true) }
+            Btn(if (ask.opensForm) "Open the form" else "Yes", Modifier.weight(1f), tone = Tone.Primary, enabled = ready && ask.canYes) {
+                if (ask.opensForm) model.nav.openBotProposal(ask.id) else answer(true)
+            }
         }
     }
 }

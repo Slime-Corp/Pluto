@@ -137,11 +137,11 @@ fn typed(draft: &Draft) -> [(BotMissionInput, &str); 5] {
 }
 
 impl OpenForm {
-    fn new(session: &mut Session, draft: Draft) -> Self {
+    fn new(session: &mut Session, form: MissionForm) -> Self {
         session.bot.forms += 1;
         Self {
             serial: session.bot.forms,
-            form: MissionForm::new(draft),
+            form,
             is_typing_the_address: false,
             turns: HashMap::new(),
         }
@@ -178,6 +178,14 @@ fn around<'a>(session: &'a Session, open: &OpenForm, judge: &'a Judged) -> Aroun
         judge,
         page: open_page(session, open.form.draft.id()),
     }
+}
+
+/// Shows `form` in the place of the one that is open.
+fn start(session: &mut Session, form: MissionForm) {
+    session.bot.opens = None;
+    session.bot.judges.forget();
+    session.bot.mission_form = Some(OpenForm::new(session, form));
+    tend(session);
 }
 
 /// Opens the mission of the form, once there is one: what is asked of it is known by its page.
@@ -505,10 +513,25 @@ impl Core {
             let Some(draft) = draft else {
                 return false;
             };
-            session.bot.opens = None;
-            session.bot.judges.forget();
-            session.bot.mission_form = Some(OpenForm::new(session, draft));
-            tend(session);
+            start(session, MissionForm::new(draft));
+            true
+        })
+    }
+
+    /// Opens the form of the mission that the Bot proposes by its ask `id`, filled. False once it waits no more.
+    pub fn bot_mission_form_open_proposed(&self, id: String) -> bool {
+        self.update(|app, _| {
+            let session = &mut app.session;
+            let state = session.bot.state.as_ref();
+            let ask = state.and_then(|state| state.asks().iter().find(|ask| ask.id == id));
+            let Some(proposal) = ask
+                .filter(|ask| ask.whole)
+                .and_then(|ask| ask.proposal.as_ref())
+            else {
+                return false;
+            };
+            let form = MissionForm::proposed(proposal, Local::now().naive_local());
+            start(session, form);
             true
         })
     }

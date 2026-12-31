@@ -85,6 +85,9 @@ pub struct BotAsk {
     /// Why it can only be refused: this version cannot show all of it.
     pub unknown: Option<String>,
     pub can_yes: bool,
+    /// It is a mission, whose yes is said in its form: the button of the yes opens it, filled
+    /// (`bot_mission_form_open_proposed`).
+    pub opens_form: bool,
     pub can_no: bool,
     /// Why it cannot be answered now, or that it is being done.
     pub stands: Option<String>,
@@ -398,7 +401,6 @@ fn ask_view(session: &Session, state: &State, ask: &Ask) -> BotAsk {
         () if doing => Some("Being done\u{2026}"),
         () if !waits => Some("It is not heard now."),
         () if state.paused => Some("It is paused: resume it to say yes."),
-        () if ask.proposal.is_some() => Some("Say yes on the computer, where its form opens."),
         () => None,
     };
     let parts = ask.parts.iter().map(|part| Labeled {
@@ -415,8 +417,8 @@ fn ask_view(session: &Session, state: &State, ask: &Ask) -> BotAsk {
             "This version of Pluto cannot show all of this. Update it to say yes.".to_owned()
         }),
         // A refusal is taken in a pause, and of what cannot be shown whole.
-        // A mission starts from its form alone.
-        can_yes: waits && !state.paused && ask.whole && ask.proposal.is_none(),
+        can_yes: waits && !state.paused && ask.whole,
+        opens_form: ask.proposal.is_some(),
         can_no: waits,
         stands: stands.map(str::to_owned),
     }
