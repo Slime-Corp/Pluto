@@ -767,20 +767,20 @@ judged.
 | Memory for twenty such files, open and read | 24 MB |
 
 The same of three such lists, in the version 2 of the file ([session 1 of BT4](bot-bt4.md#in-sessions)), on 2026-12-31, with other work beside
-(`measure-mission.ts 3`). One list takes there what it took, 29.0 MB. A file of a year in version 1 was made by BT3's own code.
+(`measure-mission.ts 3`). One list takes there 29.4 MB in place of 29.0. A file of a year in version 1 was made by BT3's own code.
 
 | What | Figure |
 |---|---:|
-| The file after a year, 17,520 items; its copy as much | 86.9 MB |
-| Written in its journal at each look, and as much in the file once a day | 220 kB |
-| A look with two new items, their pages and verdicts: median, at most | 9 ms, 10 ms |
-| A look with none: median, at most | 6 ms, 9 ms |
-| Then sure to be on the disk, without holding the server: median, at most | 1 ms, 9 ms |
+| The file after a year, 17,520 items; its copy as much | 88.1 MB |
+| Written in its journal at each look, and as much in the file once a day | 223 kB |
+| A look with two new items, their pages and verdicts: median, at most | 9 ms, 11 ms |
+| A look with none: median, at most | 6 ms, 11 ms |
+| Then sure to be on the disk, without holding the server: median, at most | 0.2 ms, 25 ms |
 | Opening it | 3 ms |
-| The copy of the day and its check; what it holds the server at most | 449 ms; 4 ms |
-| Writing it anew once items were erased, before another copy | 571 ms |
+| The copy of the day and its check; what it holds the server at most | 271 ms; 4 ms |
+| Writing it anew once items were erased, before another copy | 295 ms |
 | Memory for twenty such files, open and read | 24 MB |
-| A year of one list brought from version 1 to version 2, its copy too; what it holds the server at most | 304 to 592 ms; 125 ms |
+| A year of one list brought from version 1 to version 2, its copy too; what it holds the server at most | 388 to 403 ms; 124 ms |
 
 Its face ([step 6](bot.md#its-steps)), on 2026-12-30, the release client in Yuna at 60 Hz with a disposable server: 0 frames in 10 s on
 its page, once its eyes are still. They move for 0.2 s when what they say changes.
