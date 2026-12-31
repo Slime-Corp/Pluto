@@ -29,6 +29,7 @@ pub mod composer_fold;
 pub mod composer_notices;
 pub use pluto_core::context as composer_context;
 pub mod connect;
+pub mod connectors;
 pub mod content_search;
 pub mod context_menu;
 pub mod context_meter;

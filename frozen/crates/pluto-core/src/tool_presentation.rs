@@ -129,6 +129,8 @@ pub const TOOLS: &[T3Tool] = &[
     T3Tool { name: "web_read", labels: ["Read", "Reading", "Read", "a web page"], summary: "web-read", icon: "t3-code" },
     T3Tool { name: "document_read", labels: ["Read", "Reading", "Read", "a document"], summary: "document-read", icon: "t3-code" },
     T3Tool { name: "document_search", labels: ["Search", "Searching", "Searched", "the documents"], summary: "document-read", icon: "t3-code" },
+    T3Tool { name: "notes_search", labels: ["Search", "Searching", "Searched", "your notes"], summary: "document-read", icon: "t3-code" },
+    T3Tool { name: "notes_read", labels: ["Read", "Reading", "Read", "a note"], summary: "document-read", icon: "t3-code" },
     T3Tool { name: "code_run", labels: ["Run", "Running", "Ran", "Python"], summary: "code-run", icon: "t3-code" },
     T3Tool { name: "make_file", labels: ["Make", "Making", "Made", "a file"], summary: "make-file", icon: "t3-code" },
     T3Tool { name: "link_pull_requests", labels: ["Link", "Linking", "Linked", "pull requests"], summary: "link-pr", icon: "pull-request" },
@@ -1416,7 +1418,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 151);
+        assert_eq!(TOOLS.len(), 153);
     }
 
     #[test]
