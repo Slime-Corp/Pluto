@@ -741,7 +741,7 @@ its page, once its eyes are still. They move for 0.2 s when what they say change
 
 The phone ([step 7](bot.md#its-steps)), on 2026-12-30, an Android 14 emulator, a debug build of the app, a disposable server and
 `scripts/fake-push-service.mjs`: 0 frames in 10 s on its page, at rest; an alert of the Bot's is a push of 1,126 bytes, as every other.
-Not measured on a phone.
+On 2026-12-31, the same on the page of a mission: 0 frames and no processor time in 10 s. Not measured on a phone.
 
 How, for the first table: the first three by the trial, from the server's times and a stand-in for `notify-send`; the
 frames of five minutes by the client's test `a_page_at_rest_draws_nothing_more`; the others by tests of the server, with its clock simulated for

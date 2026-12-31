@@ -7,12 +7,14 @@ use chrono::{DateTime, Local, NaiveDate, Utc};
 use pluto_core::bot::asks::Ask;
 use pluto_core::bot::draft::Draft;
 use pluto_core::bot::face::{Colour, Mood};
+use pluto_core::bot::mission::{self, NO_MISSION};
 use pluto_core::bot::settings::{Change, Quiet};
 use pluto_core::bot::settings_form::{AT_NIGHT, NEVER, NO_MODEL_YET, WHO};
 use pluto_core::bot::{Call, Follow, Kind, Notice, Outcome, Standing, State};
 use pluto_core::notifications::{Status, status};
 use pluto_core::timeline::parse_time;
 
+use super::mission::{BotMissionRow, rows};
 use super::{ask, is_talk, is_there, listens, on_this_phone, says};
 use crate::session::Session;
 use crate::sheets::Labeled;
@@ -104,6 +106,8 @@ pub struct BotNews {
     pub url: Option<String>,
     /// It wrote of it in the conversation.
     pub talk: bool,
+    /// The mission that it tells of, while it is there.
+    pub mission: Option<String>,
 }
 
 /// How a mark is coloured.
@@ -157,6 +161,10 @@ pub struct BotView {
     pub asks: Vec<BotAsk>,
     /// The latest first.
     pub news: Vec<BotNews>,
+    /// None on a server that has none to give.
+    pub missions: Option<Vec<BotMissionRow>>,
+    /// What a mission is, while there is none.
+    pub no_mission: Option<String>,
     pub follows: Vec<BotFollow>,
     /// The title of what was just left, which can be followed again.
     pub left: Option<String>,
@@ -273,6 +281,11 @@ fn hour(app: &App, at: DateTime<Utc>) -> String {
     clock_time(at.with_timezone(&Local), format, app.clock_24h)
 }
 
+/// A moment of a mission: "14:02", "Friday, 14:02".
+pub(super) fn moment(app: &App, at: DateTime<Utc>, now: DateTime<Utc>) -> String {
+    mission::moment(at, now, &Local, &hour(app, at))
+}
+
 /// The day of a list: "Today", "Yesterday", "Thu, Dec 24".
 fn day_name(day: Option<NaiveDate>, today: NaiveDate) -> String {
     match day {
@@ -285,7 +298,7 @@ fn day_name(day: Option<NaiveDate>, today: NaiveDate) -> String {
     }
 }
 
-fn banners(app: &App, state: &State) -> Vec<BotBanner> {
+pub(super) fn banners(app: &App, state: &State) -> Vec<BotBanner> {
     let session = &app.session;
     let within = state.within();
     let banner = |icon: &str, text| BotBanner {
@@ -438,6 +451,7 @@ fn news(app: &App, state: &State, notice: &Notice, now: DateTime<Utc>) -> BotNew
         thread: notice.thread.clone(),
         url: notice.url.clone(),
         talk: notice.message.is_some(),
+        mission: (state.mission_of(notice)).map(|mission| mission.id.clone()),
     }
 }
 
@@ -534,6 +548,10 @@ fn view(app: &App) -> BotView {
         news: notices
             .map(|notice| news(app, &state, notice, now))
             .collect(),
+        missions: rows(app, &state, now),
+        no_mission: (state.missions.as_ref())
+            .filter(|missions| missions.is_empty() && listens)
+            .map(|_| NO_MISSION.into()),
         follows: follows
             .map(|follow| follow_view(session, &state, follow, now))
             .collect(),

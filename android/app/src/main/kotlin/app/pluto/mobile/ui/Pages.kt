@@ -39,6 +39,8 @@ fun PageView(page: Page) {
         Page.BotJournal -> BotJournalPage()
         Page.BotForm -> BotFormPage()
         Page.BotSettings -> BotSettingsPage()
+        is Page.BotMission -> BotMissionPage(page.id)
+        Page.BotMissionForm -> BotMissionFormPage()
         Page.Tasks -> TasksPage()
         is Page.TaskEdit -> TaskEditPage(page.id)
         Page.Usage -> UsagePage()

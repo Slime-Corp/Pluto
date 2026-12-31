@@ -31,7 +31,8 @@ import app.pluto.core.ThreadNotice
 object Notifications {
     const val THREADS = "threads"
     const val CONNECTION = "connection"
-    // The intent extra naming the thread a notification opens, and the one that opens the Bot's page.
+    // The intent extra naming the thread a notification opens, and the one that opens the Bot's page, with the
+    // place of what it said there.
     const val THREAD = "app.pluto.mobile.thread"
     const val BOT = "app.pluto.mobile.bot"
     // As many as the core remembers (`alerts.rs`).
@@ -74,7 +75,7 @@ object Notifications {
     fun open(context: Context, thread: String?, bot: Boolean = false, place: String? = thread): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        if (thread != null) intent.putExtra(THREAD, thread) else if (bot) intent.putExtra(BOT, true)
+        if (thread != null) intent.putExtra(THREAD, thread) else if (bot) intent.putExtra(BOT, place)
         return PendingIntent.getActivity(
             context,
             place?.hashCode() ?: 0,

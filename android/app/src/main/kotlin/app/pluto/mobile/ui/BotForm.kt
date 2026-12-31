@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -39,16 +40,24 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * What a form's page draws: the form, and as it slides out the one that it was. The page `own` closes
- * once the form is `now` gone, and `close` drops one that is left; the screen made again keeps it.
+ * What a form's page draws: the form that `read` gives, and as it slides out the one that it was. The page
+ * `own` closes once that is gone, and `close` drops one that is left; the screen made again keeps it.
  */
 @Composable
-internal fun <F : Any> rememberForm(own: Page, now: F?, close: () -> Unit): F? {
-    val nav = LocalModel.current.nav
+internal fun <F : Any> rememberForm(own: Page, read: () -> F?, close: () -> Unit): F? {
+    val model = LocalModel.current
+    val nav = model.nav
+    val now = remember(model.revision, own) { read() }
     var last by remember { mutableStateOf(now) }
     if (now != null && now != last) last = now
     val top = nav.pages.lastOrNull() == own
-    LaunchedEffect(now == null, top, nav.sheet) { if (now == null && top) nav.back() }
+    LaunchedEffect(now == null, top, nav.sheet) {
+        // Both are read again: another page may have come over it, or another form have taken its place.
+        if (now == null && nav.pages.lastOrNull() == own && read() == null) nav.back()
+    }
+    // Under another page, what is typed would go to a field that nobody sees.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(top) { if (!top) focus.clearFocus() }
     DisposableEffect(Unit) {
         onDispose { if (own !in nav.pages) close() }
     }
@@ -59,11 +68,17 @@ internal fun <F : Any> rememberForm(own: Page, now: F?, close: () -> Unit): F? {
 fun BotFormPage() {
     val model = LocalModel.current
     val core = model.core
-    val form = rememberForm(Page.BotForm, remember(model.revision) { core.botForm() }) { core.botFormClose() } ?: return
+    val form = rememberForm(Page.BotForm, core::botForm, core::botFormClose) ?: return
     PageFrame(form.title) {
         for (field in form.fields) key(form.serial, inputOf(field)) { Field(form, field) }
         FormEnd(form.note, form.problem, form.button, form.canSend) { core.botFormSend(zone()) }
     }
+}
+
+internal fun keyboardOf(keys: BotKeys) = when (keys) {
+    BotKeys.WORDS -> KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+    BotKeys.ADDRESS -> KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
+    BotKeys.NUMBER -> KeyboardOptions(keyboardType = KeyboardType.Decimal)
 }
 
 private fun inputOf(field: BotField): BotInput = when (field) {
@@ -110,11 +125,7 @@ private fun Field(form: BotFormView, field: BotField) {
                     field.example,
                     // What is on its way is no longer changed.
                     enabled = !form.busy,
-                    keyboard = when (field.keys) {
-                        BotKeys.WORDS -> KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-                        BotKeys.ADDRESS -> KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
-                        BotKeys.NUMBER -> KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                    },
+                    keyboard = keyboardOf(field.keys),
                 )
             }
             is BotField.Choice -> {

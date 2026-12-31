@@ -394,6 +394,13 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   alone names is not known of its card, whose bare "$" is then taken for the chosen one. So is one that only a word of slang says, or a
   country in another block, such as "$800 | $900 | Toronto, Canada". On the other side, a surface right after a code
   ("$800 USD 45 m²") and several prices under one "Prices in USD" are to check.
+- A mission on the phone ([session 7 of BT3](bot-missions.md#bt3-in-sessions)): a form that is not sent is lost when Android stops the app,
+  as that of a follow is; that of a follow, an alert of the Bot closes too. An alert of several missions opens the Bot's page, not a list of them. One that is opened while a form is being filled puts the
+  Bot's page and the mission over it: going back passes by the Bot's page twice, and another form cannot be opened before that one is finished or left. Tried on an emulator alone, with the
+  fake model and a push service of the bench's own: never on a phone, nor with TalkBack.
+- The desktop client's tests start the real `notify-send`: run in a session that has a notification service, they show made-up
+  notifications to the person, and its processes stay until each is closed. Until they are kept from it, run them with
+  `DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/bus`.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),

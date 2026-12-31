@@ -487,7 +487,7 @@ impl Asked {
         let sentences = value["keepInMind"].as_array()?.iter();
         Some(Self {
             version: value["version"].as_u64()?,
-            url: filled(&value["url"])?,
+            url: filled(&value["url"]).filter(|url| web(url).is_some())?,
             question: filled(&value["question"])?,
             most: match &value["most"] {
                 Value::Null => None,
@@ -602,9 +602,9 @@ pub struct Item {
 const BREAK: &str = " | ";
 
 /// A web address that may be opened.
-fn web(value: &Value) -> Option<String> {
-    let url = Url::parse(&filled(value)?).ok()?;
-    matches!(url.scheme(), "http" | "https").then(|| url.into())
+fn web(text: &str) -> Option<Url> {
+    let url = Url::parse(text).ok()?;
+    matches!(url.scheme(), "http" | "https").then_some(url)
 }
 
 /// The first line of an item's text, and the others on one.
@@ -629,7 +629,9 @@ impl Item {
         Some(Self {
             id: value["id"].as_u64()?,
             standing: Standing::of(value["standing"].as_str().unwrap_or_default()),
-            url: web(&value["url"]),
+            url: filled(&value["url"])
+                .and_then(|url| web(&url))
+                .map(Into::into),
             title,
             about,
             first_at: time(&value["firstAt"]),

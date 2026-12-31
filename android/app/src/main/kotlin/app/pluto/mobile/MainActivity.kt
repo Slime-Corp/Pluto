@@ -3,7 +3,8 @@ package app.pluto.mobile
 // Pluto's activity: the app draws edge to edge, under transparent status
 // and navigation bars, and the keyboard resizes it. Coming back to the
 // foreground checks the session (it may have died while the phone slept).
-// A thread notification opens its thread, one of the Bot its page.
+// A thread notification opens its thread, one of the Bot its page, then the
+// mission that it tells of.
 
 import android.content.Intent
 import android.graphics.Color
@@ -93,7 +94,12 @@ class MainActivity : ComponentActivity() {
     private fun openNotified(intent: Intent?) {
         val thread = intent?.getStringExtra(Notifications.THREAD)
         if (thread != null) model.nav.openPage(Page.Thread(thread))
-        else if (intent?.hasExtra(Notifications.BOT) == true) model.nav.openBot()
+        else if (intent?.hasExtra(Notifications.BOT) == true) {
+            // An image over the whole screen would hide what opens.
+            model.viewer = null
+            model.nav.openBot()
+            intent.getStringExtra(Notifications.BOT)?.let(model.core::botOpenNotice)
+        }
         intent?.removeExtra(Notifications.THREAD)
         intent?.removeExtra(Notifications.BOT)
     }

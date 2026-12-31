@@ -3,7 +3,8 @@
 Concerns: `frozen/crates/pluto-ffi/src/bot.rs`, `frozen/crates/pluto-ffi/src/bot`,
 `frozen/crates/pluto-core/src/bot/settings_form.rs`, `android/app/src/main/kotlin/app/pluto/mobile/ShareActivity.kt`,
 `android/app/src/main/kotlin/app/pluto/mobile/ui/Bot.kt`, `android/app/src/main/kotlin/app/pluto/mobile/ui/BotFace.kt`,
-`android/app/src/main/kotlin/app/pluto/mobile/ui/BotForm.kt`, `android/app/src/main/kotlin/app/pluto/mobile/ui/BotSettings.kt`
+`android/app/src/main/kotlin/app/pluto/mobile/ui/BotForm.kt`, `android/app/src/main/kotlin/app/pluto/mobile/ui/BotMission.kt`,
+`android/app/src/main/kotlin/app/pluto/mobile/ui/BotMissionForm.kt`, `android/app/src/main/kotlin/app/pluto/mobile/ui/BotSettings.kt`
 
 What the phone does with the Bot. The rest about it: [what it may do](the-bot.md).
 
@@ -25,6 +26,25 @@ What the phone does with the Bot. The rest about it: [what it may do](the-bot.md
   clients). The projects and the model are sent whole: an old page would give back a trust that was withdrawn. Checked by
   `what_was_taken_away_elsewhere_is_not_given_back`.
 - **Its face does not move on the phone.** The eyes change at once with what they say, so its page draws nothing at rest.
+
+## Its missions
+
+[What a mission is](bot-missions.md) and what its page says are the core's, for both clients.
+
+- **What a mission says is asked for while its page, or the form that changes it, is open and the app on screen**, and again only for
+  what the state says has changed. In a pocket, nothing is asked. Checked by `the_page_asks_for_what_is_open_while_it_is_looked_at`.
+- **A press is for what was shown.** The page, or the form, hands back with it a token of what stood there (`asked`): when the list was
+  read again meanwhile, the Bot has another model, or the form is at another step, it does nothing. Checked by
+  `what_it_asks_is_agreed_to_as_it_was_read`.
+- **A yes whose answer was lost is never said twice.** The form follows its mission by the identifier that it gave it: heard, it
+  closes, or becomes the form that changes it; not heard, the same yes makes one mission. So it is not left while a yes is on its way.
+- **One form at a time, and never replaced.** An alert opens over it; another form asked for then gives the first one back.
+- **A line that is typed is the screen's, until the core changes it itself** (`turn`): what comes back from the core while typing
+  never takes the place of newer letters.
+- **An alert, or "Open the mission" beside its news, opens the mission it tells of**, over the Bot's page. When it tells of several, or of one
+  that was erased, the Bot's page tells enough. The alert may come before the state that names the mission: it then opens
+  once the state is there, unless the Bot's page was left. Checked by `an_alert_opens_the_mission_that_it_tells_of`.
+- **What is for good is asked first**: the end of a mission, its erasing, that of an item.
 
 ## Its alerts
 

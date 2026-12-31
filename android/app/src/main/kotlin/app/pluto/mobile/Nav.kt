@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.pluto.core.BotMissionInput
 import app.pluto.core.DesignChoice
 import app.pluto.core.MemoryText
 import app.pluto.core.Target
@@ -34,6 +35,9 @@ sealed interface Page {
     /** What the core's form has it follow. */
     data object BotForm : Page
     data object BotSettings : Page
+    /** What it follows for the owner on a public list, and the form that has it do so. */
+    data class BotMission(val id: String) : Page
+    data object BotMissionForm : Page
     data object Tasks : Page
     /** The task editor: an existing task's id, or a new task. */
     data class TaskEdit(val id: String?) : Page
@@ -102,6 +106,11 @@ sealed interface Sheet {
     data object BotThread : Sheet
     data object BotEvery : Sheet
     data object BotModel : Sheet
+    /** What can be done with a mission beside its buttons, and what is asked before what is for good. */
+    data class BotMission(val id: String) : Sheet
+    data class BotMissionFinal(val id: String, val what: app.pluto.core.BotMissionFinal) : Sheet
+    /** What can be chosen for a field of its form. */
+    data class BotMissionPick(val input: BotMissionInput, val title: String) : Sheet
     data class TaskMenu(val id: String) : Sheet
     /** A task editor field (`project`, `workspace`, `model`). */
     data class TaskField(val field: String) : Sheet
@@ -179,14 +188,20 @@ class Nav(private val model: Model) {
 
     // Closes the top layer, the way the back gesture does.
     fun back() {
+        // The form of a mission has two steps: the second gives the first back.
+        if (top == "page" && pages.lastOrNull() == Page.BotMissionForm && core.botMissionFormBack()) return
         when (val layer = layers.removeLastOrNull() ?: return) {
             Layer.Drawer -> drawer = false
-            is Layer.View -> give(layer.prev)
+            is Layer.View -> {
+                // What a page still had to give back is above this one: too late.
+                restore = null
+                give(layer.prev)
+            }
             is Layer.Page -> {
                 val serial = ++exits
                 pages.removeLastOrNull()?.let { leavingPages.add(Leaving(pages.size, it, serial)) }
-                // A thread page keeps its thread while it slides out.
-                restore = layer.prev?.let { serial to it }
+                // A thread page keeps its thread while it slides out, whatever closes after it.
+                restore = layer.prev?.let { serial to it } ?: restore
                 finishExit(serial)
             }
             Layer.Sheet -> {
@@ -283,9 +298,28 @@ class Nav(private val model: Model) {
         if (sheet != null) back()
         when (Page.Bot) {
             pages.lastOrNull() -> {}
-            pages.getOrNull(pages.size - 2) -> back()
+            // What was typed of a mission stays under it.
+            pages.getOrNull(pages.size - 2) -> if (pages.last() == Page.BotMissionForm) openPage(Page.Bot) else back()
             else -> openPage(Page.Bot)
         }
+    }
+
+    // The page of a mission: the core opens it first, or it would seem to be gone.
+    fun openBotMission(id: String) {
+        core.botMissionOpen(id)
+        if (pages.lastOrNull() != Page.BotMission(id)) openPage(Page.BotMission(id))
+    }
+
+    // The form of a new mission, or of the mission `id`. The core holds one: what was typed in the one that is
+    // still open, under a page that an alert opened, is not lost for another, but shown again.
+    fun openBotMissionForm(id: String?) {
+        if (pages.lastOrNull() == Page.BotMissionForm) return
+        val isUnder = Page.BotMissionForm in pages
+        if (isUnder && core.botMissionForm() != null) {
+            core.toast("This form was still open. Finish it or go back, then open another.")
+        } else if (!core.botMissionFormOpen(id)) return
+        if (sheet != null) back()
+        if (isUnder) while (pages.last() != Page.BotMissionForm) back() else openPage(Page.BotMissionForm)
     }
 
     // Its form, filled by the core. One that is open already shows what the core has now.

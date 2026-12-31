@@ -14,6 +14,7 @@ use super::mission_draft::{Draft, MOST_MISSIONS};
 use super::mission_page::Page;
 use super::wakes::{Reader, Wakes};
 use super::{LOST, State, UNREADABLE};
+use crate::protocol::{NO_RECEIPT, UNNAMED_ERROR};
 
 pub const NEW_MISSION: &str = "New mission";
 const ABOUT: &str = "The Bot reads a public list for you, a model judges what is on it, and you are told of \
@@ -221,7 +222,7 @@ pub struct MissionForm {
     said: Option<Draft>,
     /// What [`Self::follow`] last said.
     heard: Heard,
-    /// The answer to a yes was lost: it may have been heard. One that is refused was not.
+    /// The answer to a yes was lost, never came or gave no reason: it may have been heard. One that is refused was not.
     is_unanswered: bool,
     problem: Option<String>,
     /// The number that the client gave to its request on its way.
@@ -501,7 +502,7 @@ impl MissionForm {
             (_, Err(why)) => {
                 self.problem = Some(why.clone());
                 if matches!(ask, Ask::Make(_)) {
-                    self.is_unanswered |= why == LOST;
+                    self.is_unanswered |= matches!(&**why, LOST | NO_RECEIPT | UNNAMED_ERROR);
                     if !self.is_unanswered {
                         self.said = None;
                     }
@@ -693,6 +694,23 @@ mod tests {
         client.page = Some(page(&id, "https://flats.example/lyon", "Two rooms"));
         assert_eq!(client.follow(false), Heard::AsTyped);
         assert_eq!(client.follow(false), Heard::AsTyped);
+    }
+
+    #[test]
+    fn what_was_typed_since_a_yes_that_no_answer_came_to_is_kept() {
+        for why in [LOST, NO_RECEIPT, UNNAMED_ERROR] {
+            let mut client = Client::new(typed());
+            client.sends(list());
+            client.sends(Err(why.into()));
+            let id = client.form.draft.id().to_owned();
+            client.form.go_back();
+            client.form.draft.question = "Three rooms".into();
+            client.state = holding(&[&id]);
+            client.page = Some(page(&id, "https://flats.example/lyon", "Two rooms"));
+            assert_eq!(client.follow(false), Heard::Nothing, "{why}");
+            assert_eq!(client.shows().step, Step::Edit);
+            assert_eq!(client.form.draft.question, "Three rooms");
+        }
     }
 
     #[test]

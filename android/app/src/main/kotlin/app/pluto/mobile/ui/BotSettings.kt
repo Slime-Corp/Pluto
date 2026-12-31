@@ -36,7 +36,7 @@ import app.pluto.mobile.Sheet
 fun BotSettingsPage() {
     val model = LocalModel.current
     val core = model.core
-    val view = rememberForm(Page.BotSettings, remember(model.revision) { core.botSettings() }) { core.botSettingsClose() } ?: return
+    val view = rememberForm(Page.BotSettings, core::botSettings, core::botSettingsClose) ?: return
     PageFrame("Settings") {
         view.looks?.let { looks -> key(view.serial) { Looks(looks, view.busy) } }
         GroupLabel("Quiet hours")
