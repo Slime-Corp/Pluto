@@ -576,8 +576,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - What [the owner's Zotero library](rules/connectors.md) does not give: a file that Zotero only links, until the owner can name the folders where such files may be; a `storage` folder
   that is itself a link; the text of a file past the 100 pages, or the 500,000 signs, that Zotero draws out of it by default, which is said; the text of a file that Zotero drew nothing out of, such as a
   scan, before a chat reads its PDF. A page number is told only where as many pages came as Zotero counted: it drops the blank ones at both ends. The pages of a scan are read again at each call. A picture of a note, a saved search and
-  what an item is related to are not told. An item is known by its first million signs, and says so when it is cut. A PDF asked for just after a large library changed may be put off to a second call,
-  since some agents wait a minute at most. While Zotero is writing without a pause, a call waits three seconds, then says so. The copy takes as much of the disk as the library's database for the time of a call, where the disk
+  what an item is related to are not told. An item is known by its first million signs, and says so when it is cut. A PDF asked for just after a large library changed may be put off to the next calls,
+  since some agents wait a minute at most; in one of over 200,000 items, notes and files, listed anew each time, perhaps always. While Zotero is writing without a pause, a call waits three seconds, then says so. The copy takes as much of the disk as the library's database for the time of a call, where the disk
   cannot share it. A new version of Zotero that keeps its library otherwise is refused, not guessed.
 - What a page or a document gave a chat counts for the guard once its history shows the call, a moment later than the answer; what a note gave counts at once.
 - What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it
