@@ -43,7 +43,7 @@ screens come with sessions 7 and 8. How: *The shortlist of a mission* in its `PL
   once they differ.
 - **To erase one erases all that are one with it**, those that the person had in view: one more, found since, has it refused. When a list
   goes with what it alone showed, what the person said, noted and was told of an advert that goes stays with those that are left: with each of them, if they differ. What
-  they said of one that is left stays with that one.
+  they said of one that is left stays with that one, and one that no message had named yet is told by itself.
 
 ### A likeness
 
