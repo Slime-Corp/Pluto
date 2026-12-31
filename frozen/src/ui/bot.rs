@@ -46,6 +46,7 @@ use std::sync::Arc;
 
 use eframe::egui::{self, Id};
 use pluto_core::bot::mission::{Ask, may_still_have_it};
+use pluto_core::bot::mission_form::Judges;
 use pluto_core::bot::teller::Teller;
 use pluto_core::bot::{
     self, CAPABILITY, Call, ENDED, Follow, Kind as News, LOST, Notice, SUBSCRIBE, State, UNREADABLE,
@@ -62,7 +63,7 @@ use crate::ui::widgets::draw_again_in;
 use form::Form;
 use meeting::Meeting;
 use mission::OpenMission;
-use mission_form::{MissionForm, Readers};
+use mission_form::OpenForm;
 use notebook::Notebook;
 use settings::Settings;
 
@@ -106,10 +107,8 @@ pub(crate) struct Bot {
     notebook: Option<Box<Notebook>>,
     /// The mission whose page shows in the place of the Bot's.
     mission: Option<Box<OpenMission>>,
-    mission_form: Option<Box<MissionForm>>,
-    readers: Readers,
-    /// The agent of the Bot's model when `readers` were asked for.
-    readers_for: Option<String>,
+    mission_form: Option<Box<OpenForm>>,
+    judges: Judges,
     meeting: Meeting,
     /// It is to smile for so long, in seconds, then until when, on egui's clock.
     smiles_for: Option<f64>,
@@ -406,7 +405,7 @@ impl App {
             if let Some(settings) = self.bot.settings.as_mut() {
                 settings.take_readers(result);
             }
-            self.bot.readers.take(result);
+            self.bot.judges.take(result);
             return true;
         }
         match rest.strip_prefix("call:").map(str::parse) {
@@ -489,7 +488,7 @@ impl App {
     /// it, or for a gesture, whose failure is said wherever the owner is by now.
     fn mission_answered(&mut self, number: u64, ask: &Ask, result: &Result<Value, String>) {
         let form = self.bot.mission_form.as_ref();
-        if form.is_some_and(|form| form.waits_for(number)) {
+        if form.is_some_and(|open| open.form.sending == Some(number)) {
             self.mission_form_answered(ask, result);
             return;
         }
@@ -567,7 +566,7 @@ impl App {
         for number in calls {
             self.bot_answered(number, &Err(LOST.into()));
         }
-        self.bot.readers = Readers::Unasked;
+        self.bot.judges.forget();
         if let Some(open) = &mut self.bot.mission {
             open.page.cut();
         }

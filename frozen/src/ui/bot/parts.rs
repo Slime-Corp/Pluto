@@ -9,7 +9,7 @@ use eframe::egui::{
     Color32, Context, FontId, Id, Pos2, Rect, ScrollArea, Sense, Ui, UiBuilder, Vec2, WidgetInfo,
     WidgetType,
 };
-use pluto_core::bot::{Kind, Outcome, Standing};
+use pluto_core::bot::{Kind, Outcome, Standing, mission};
 
 use crate::theme::{self, Weight, font};
 use crate::ui::command_output::scrolled_by_keys;
@@ -136,21 +136,8 @@ pub(super) fn day_name(day: Option<NaiveDate>, now: DateTime<Utc>) -> String {
 /// A moment by this computer's clock, within a sentence: "14:02", "yesterday, 14:02", "Friday, 14:02",
 /// "12 December, 14:02".
 pub(super) fn moment(at: DateTime<Utc>, now: DateTime<Utc>) -> String {
-    let (at, today) = (
-        at.with_timezone(&Local),
-        now.with_timezone(&Local).date_naive(),
-    );
-    let day = at.date_naive();
-    let hour = widgets::hour_minute(at);
-    let day = match (day - today).num_days() {
-        0 => return hour,
-        -1 => "yesterday".into(),
-        1 => "tomorrow".into(),
-        -6..=6 => day.format("%A").to_string(),
-        _ if day.year() == today.year() => day.format("%-d %B").to_string(),
-        _ => day.format("%-d %B %Y").to_string(),
-    };
-    format!("{day}, {hour}")
+    let hour = widgets::hour_minute(at.with_timezone(&Local));
+    mission::moment(at, now, &Local, &hour)
 }
 
 /// How high a day's line is.

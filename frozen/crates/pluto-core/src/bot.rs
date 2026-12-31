@@ -2,7 +2,7 @@
 //! looked at, and what a client asks of it. `draft` is the form that has it follow something,
 //! `settings_form` that of its settings, `face` its name and its eyes, `teller` chooses what the desktop is told, `wakes` is the model that reads for it, `asks` what
 //! waits for the owner's yes, `notebook` what it noted, and `mission` a question that it follows a list for
-//! (`docs/bot-missions.md`), with `mission_page` and `mission_draft`.
+//! (`docs/bot-missions.md`), with `mission_page`, `mission_draft` and `mission_form`.
 //!
 //! The server sends the whole state again at each change. What it says comes from pages that anyone
 //! may write: a title is drawn on one line, a character that would not show is named, and only a
@@ -14,6 +14,7 @@ pub mod draft;
 pub mod face;
 pub mod mission;
 pub mod mission_draft;
+pub mod mission_form;
 pub mod mission_page;
 pub mod notebook;
 pub mod settings;

@@ -772,7 +772,7 @@ fn what_was_read_long_ago_is_read_again_before_the_yes() {
     let long_ago = |client: &mut Client| {
         let form = client.app().bot.mission_form.as_mut().expect("the form");
         let old = chrono::Utc::now() - chrono::Duration::minutes(11);
-        form.read = pluto_core::bot::mission::ListRead::read(&list(3), old);
+        form.form.read = pluto_core::bot::mission::ListRead::read(&list(3), old);
     };
     let mut client = agreeing(WIDE, holding(json!([])), list(3));
     long_ago(&mut client);
@@ -1094,7 +1094,9 @@ fn a_long_part_goes_on_when_it_is_asked_to() {
     );
     client.answer(&key, Ok(many(950)));
     let open = client.app().bot.mission.as_ref().expect("its page");
-    assert_eq!(open.page.sections()[0].1.rows.len(), 100);
+    let mut parts = open.page.parts(Default::default());
+    let (.., suits) = parts.next().expect("what suits");
+    assert_eq!(suits.rows.len(), 100);
 }
 
 /// Nothing moves on a page that says all that it knows, whichever stands.
