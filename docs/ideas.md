@@ -17,6 +17,10 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
 - For the Bot's missions, set aside as [BT4](bot-bt4.md) was framed: RSS and Atom feeds as sources, where an entry that drops off
   is not gone; a private text in PDF or Word; a few kept items compared by a model in a table, on a click; the shortlist
   exported as Markdown; a model that says whether two adverts are of one thing, if strict proofs unite too few.
+- For the Bot's missions, set aside as [BT5](bot-bt5.md) was framed: scientific papers, with their preprints and withdrawals; open lists of
+  events (OpenAgenda) and other sources of one field; a report put in the Library or exported; a search for new sites each month; the
+  libraries of a project compared on the computer, for branches that GitHub does not see; the flaws of Nix's packages, which no
+  public list names today.
 - The code editor of [ADR-0019](adr/0019-a-code-editor-in-pluto.md), out of the plan since
   [ADR-0040](adr/0040-out-of-the-plan.md); the architecture must not rule it out.
 - Office editors: agents write documents as files, and Pluto previews them.

@@ -72,6 +72,8 @@ sources and chosen files, then discovery and reports. The project watch is one t
 Approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
 BT3 is done, in [eight sessions](bot-missions.md#bt3-in-sessions) (2026-12-31). BT4 is framed, in [nine
 sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). It is not begun: its first session waits for the owner's go.
+BT5 is framed, in [eleven sessions](bot-bt5.md#in-sessions), all of the server first too (owner, 2026-12-31). It begins once BT4 is
+done, without another go; no decision is missing.
 
 ## Open milestones
 

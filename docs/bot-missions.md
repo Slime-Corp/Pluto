@@ -36,11 +36,11 @@ the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flow
    Keep a shortlist or brief current. Accept a change of criteria and carry decisions over a model change.
    Test the flat, the competing plans and the project with a supplied dependency list. A snapshot has a date.
    It cannot tell us what has changed on the person's machine since.
-3. **BT5 — Find what the person did not know to follow.** Search within the agreed limits even if no known page
-   changed. Use [checked quotations](rules/research.md)
-   and [versions](rules/what-agents-made.md) for a report. Pass the thesis and exhibition cases. For projects,
-   pass the weekly review and more frequent advisory check below. Verify a fix against an authorised
-   revision before claiming it applies. Check fresh inputs even if the upstream advisory has not changed.
+3. **BT5 — Find what the person did not know to follow.** [Framed, in eleven sessions](bot-bt5.md) (2026-12-31); it begins once BT4
+   is done. Search within the agreed limits even if no known page changed. Bring ideas at a date, keep the answer to a question
+   current on the ordinary web, find sites that hold a list, and warn of flaws in the libraries that projects use, with a weekly
+   review. Pass the exhibition and project cases below, and the thesis case without its scientific papers, which the owner set
+   aside.
 4. **BT8 — Carry out an approved action.** Its first trial, an entry in a calendar, is set aside with BT6: the owner chooses another
    authorised change that can be undone, and its service, before this step is built. Verify the change and its reversal. Send one reviewed report. Then test a limited series.
    Block an extra recipient suggested by an outside source. Test a changed attachment, a lost receipt and
