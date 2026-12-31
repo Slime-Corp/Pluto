@@ -34,7 +34,8 @@ may show verdicts, costs or lists that move this order: read what they found bef
    name), each tick that its page gives words to is seen when it is turned, and the others are counted; sections and rows put in another order come to no change or to one that says that the row moved;
    and no page of 2 MB holds the server for more than the 377 ms of [a mission's list](measurements.md#the-bot). The six rows in ten are measured again.
 4. **Terms, followed.** Their tables, the look an hour later, the call, the two dated sides, the message.
-   *Done when* *The lost benefit*, *The redesign* and *The site that tries two pages* pass, with the same restarts.
+   *Done when* *The lost benefit*, *The redesign* and *The site that tries two pages* pass, with the same restarts, and a client of BT3 shows a mission of terms
+   without a fault.
 5. **The private text and the list of what one has.** The call that draws sentences, their agreement, the numbers in place of reasons, the names matched, the
    sides shown, the taking back.
    *Done when* *The private marker*, *The dependency list* and *Taken back* pass, and `scripts/chat-agents.mjs` shows that Claude Code, Codex,
@@ -90,14 +91,15 @@ On made-up sites, a clock that is moved and the fake model, as [BT3's](bot-missi
 - **The new building.** Two flats of one building, the same words, price and surface, a floor given on one alone: both show, marked, and both are told.
 - **The kept flat.** Its price falls, it leaves, it comes back unchanged, then cheaper: each is told once, without a reading.
 - **The twin.** A refused flat comes back on the other site, in other words: told within a day, marked. With the same reference: refused too, and the quiet line says so.
-  Parted by the person, the second is told.
+  Parted by the person, the second is told; so it is when the server parts them, its surface having come to differ.
 - **The lost benefit.** One plan loses what another still has, at the same price: told with both sides dated. The same with a benefit that moves from a
   plan to a dearer one.
 - **The redesign.** All the page is written anew with the same terms: no benefit is said lost. One is then taken away: it is to check, or told.
 - **The site that tries two pages.** One visitor in two sees another price for ninety days: one message. A benefit is lost, comes back after ten days, or after sixty,
   and stays: its return is told, thirty days later at most.
 - **The private marker.** A private sentence holds a marked word: it is in the calls that draw and judge, and in no other request, notice, alert, journal line, log or
-  answer to the Bot's agent, though a listing asks for it. In a list of what one has, a version and a name that no item has are marked: they are in no call at all, nor anywhere else.
+  answer to the Bot's agent, though a listing asks for it. In a list of what one has, a version and a name that no item has are marked: they are in no call at all, nor anywhere but on that
+  mission's page and in its file.
 - **The dependency list.** A list of 600 lines, an advisory that names one in its title, one on its page alone, one by another name, one that names a word like "read":
   each shown with both sides, or counted apart. A newer list finds an advisory that had left the page.
 - **Taken back.** After a private text is taken back, and the mission ended, no byte of it is in the folder of the missions nor in the notices, but

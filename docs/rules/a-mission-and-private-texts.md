@@ -40,6 +40,6 @@ Bot's missions](bot-missions.md). Why, and in what order it is built: [BT4](../b
 
 - **The person takes back a text, a sentence or a list at any time, once the mission ended too.** The words go from the file, what was asked before, its copy and
   the notices, with what was drawn from them. It closes the turn under way, whose answer is dropped, and one that a stop cut is finished at the next start.
-- **The verdicts that rested on them go at once, with the words quoted for them.** The form gives [the cost and the choice](a-mission-keeps-a-shortlist.md#other-criteria): those items
-  judged again, or what comes alone. Without a list of what one has, what named nothing of it waits under that same choice. In a mission that ended, the items stay, without a verdict.
+- **Every verdict given with them in the call goes at once, with the words quoted for it.** The form gives [the cost and the choice](a-mission-keeps-a-shortlist.md#other-criteria): those items
+  judged again, or what comes alone, those then being marked and out of the queue. Without a list of what one has, what named nothing of it waits under that same choice. In a mission that ended, the items stay, without a verdict.
 - **It says what it cannot take back**: what the provider holds, what OpenCode left, and any damaged file set aside, by its name.
