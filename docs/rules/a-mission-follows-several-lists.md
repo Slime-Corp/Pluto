@@ -10,7 +10,7 @@ Why, and in what order it is built: [BT4](../bot-bt4.md).
 
 [BT4's first two sessions](../bot-bt4.md#in-sessions) bring these. Until then a mission has one list. The first has built them on the server's
 branch `bot-bt4`, which `pluto-next` takes after session 6, but for terms, the pages that are forgotten, and the forms, which come with the screens. How: *The lists of a
-mission* in that branch's `PLUTO.md`; its tests hold them.
+mission* in its `PLUTO.md`.
 
 ### The lists
 
@@ -19,12 +19,12 @@ mission* in that branch's `PLUTO.md`; its tests hold them.
 - **A mission follows lists or [pages of terms](a-mission-follows-terms.md), never both**, and stays of its kind: an amount, an item's
   page and "no longer there" mean nothing for terms. Refused: RSS and Atom feeds as lists, where an entry that drops off is not gone.
 - **Each list is read and shown before the yes to it**, when the mission is made or when the list is added later. One that
-  refuses stays in the mission, named with its reason, and the others start: a gap is seen, never left out. Its first page alone is asked for. Once it answers, what it shows
+  refuses stays in the mission, named with its reason, and the others start: a gap is seen. Its first page alone is asked for. Once it answers, what it shows
   waits for its own yes. One readable list is needed to start. Two addresses that differ by what follows their `#` are one list.
 - **Each list has its own health**: its shape, its failures and pauses, the question whether it still is the list, and what
   was said of it. A look that went well at one says nothing of another. One that cannot be followed stops alone, and the mission
   pauses only when none is left. Of a look at a list whose addresses keep nothing, no item is written: each would be new again at the next.
-- **One turn takes all the lists that are due**, or will be within five minutes, **then tells once.** A message, and the mission's page, name each list that was not
+- **One turn takes all the lists that are due**, or almost, **then tells once.** A message, and the mission's page, name each list that was not
   read, and since when. The twenty lines are taken from each list in turn, as what waits is.
 - **A list withdrawn is looked at no more.** What waited from it alone is dropped. What no list still followed shows stays, or is erased in one act, as the
   person chooses; the form says that what is erased never comes back. Added again, it finds the refusals. An item
@@ -33,7 +33,7 @@ mission* in that branch's `PLUTO.md`; its tests hold them.
 ### Its items
 
 - **An item is the mission's, and a table says which lists show it.** The same address on one site is one item, whichever search shows
-  it: judged, told and refused once. What a site's addresses keep and move is learned for the site. An item left when every list still
+  it: judged, told and refused once, by the words of one list at a time; once that one fails, by those of another that shows it. What a site's addresses keep and move is learned for the site. An item left when every list still
   followed that showed it was read whole without it; while one of them cannot be read, it is "gone from A, B not read since Tuesday". It is told as
   there if one list shows it.
 - **What waits is taken from each list in turn**, the newest first in each. Refused: the newest of all first; of two lists of
