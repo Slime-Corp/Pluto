@@ -368,7 +368,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   rule; never on a real site, nor with a real model, whose choice of what touches the question is not known. On a page written anew, the rows that are new are not told, only counted in the
   journal, and one whose old version was not yet confirmed may go without a word. A row that comes back after it was told as gone is told as new. Rows told on one line, as the
   same head over several tables, are not counted apart once some are erased. Of a list that has the same line twice, such a line is told with the one before it, and that one of the two is gone may not be told.
-  A line names those below it in its list when it ends with a colon and has no value of its own: when "What you do not get" comes over rows, without a colon, that line alone is told, as new, and not the rows under it.
+  A line names those below it in its list when it ends with a colon and has no value of its own. Not seen: "What you do not get" without a colon, for the rows under it and for one that goes there with its neighbour; a
+  paragraph over cards that have headings, but for the one right after it. A label with a colon beside a drawing without a name counts as such a line: its rows can be told as moved. When such a line says another thing, then moves or is back before a message, a row that
+  it names can be told, or shown, under the words that it had. "After" can name a neighbour that was gone by the date of that side.
   A line that changes at each look keeps the page from being read as sure: what is seen new beside it waits up to a day more. A row that another heading takes while the page changes is told as lost, then new. A page cut at the same place at seven looks counts as whole. When a server that reads pages otherwise takes over, the numbers of a page's rows can shift:
   a row that is no longer found under its number starts a history anew. The versions of the rows that changed are never cleared while the mission lasts.
 - A mission's file ([session 2 of BT3](bot-missions.md#bt3-in-sessions)): a letter changed inside a text by the disk is not seen,
