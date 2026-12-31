@@ -343,10 +343,10 @@ const JUDGE = {
     { number: 4, rooms: "Two rooms", floor: "Third floor", rent: "700 €" },
     { number: 5, rooms: "Four rooms", floor: "Second floor", rent: "1450 €" }],
   verdicts: [
-    { item: 1, verdict: "suits", words: "Two rooms at number 1", amounts: ["780 €"], why: "It has two rooms." },
-    { item: 2, verdict: "not", words: "Two rooms at number 1", amounts: ["640 €"], why: "The first one is better." },
-    { item: 3, verdict: "suits", words: "Two rooms at number 3", amounts: ["720 €", "95 €"], why: "It has two rooms." },
-    { item: 9, verdict: "suits", words: "Two rooms", amounts: [], why: "It has two rooms." }],
+    { item: 1, verdict: "suits", words: "Two rooms at number 1", amounts: ["780 €"], why: "It has two rooms.", unanswered: [] },
+    { item: 2, verdict: "not", words: "Two rooms at number 1", amounts: ["640 €"], why: "The first one is better.", unanswered: [] },
+    { item: 3, verdict: "suits", words: "Two rooms at number 3", amounts: ["720 €", "95 €"], why: "It has two rooms.", unanswered: [] },
+    { item: 9, verdict: "suits", words: "Two rooms", amounts: [], why: "It has two rooms.", unanswered: [] }],
   stands: "1 suits 780; 2 check 640; 3 others 815; 4 check; 5 others 1450",
 };
 

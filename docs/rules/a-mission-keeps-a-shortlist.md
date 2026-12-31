@@ -4,11 +4,13 @@ Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/b
 `docs/bot-bt4.md`
 
 What a mission of BT4 makes of the items that it [judged](a-mission-judges.md), on [several lists](a-mission-follows-several-lists.md),
-and what becomes of them when the person or the model changes. Why, and in what order it is built: [BT4](../bot-bt4.md).
+and what becomes of them when the person or the model changes. Those that are the same thing: [when two adverts are
+one](a-mission-unites-adverts.md). Why, and in what order it is built: [BT4](../bot-bt4.md).
 
 ## Not built yet
 
-[BT4's sessions 2 and 6](../bot-bt4.md#in-sessions) bring these. Until then, what the person said to suit is followed no more, and a change of
+[BT4's sessions 2 and 6](../bot-bt4.md#in-sessions) bring these. The second has built the shortlist on the server's branch `bot-bt4`, which
+`pluto-next` takes after session 6, but for "Let it decide"; how: *The shortlist of a mission* in its `PLUTO.md`. Until then, what the person said to suit is followed no more, and a change of
 the question has all judged again at once.
 
 ### The shortlist
@@ -20,31 +22,15 @@ the question has all judged again at once.
 - **What an item leaves unanswered is said by the person's own sentences to keep in mind**: the call that judges answers their numbers. So
   it takes no setting and no words of the model's.
 - **What the person keeps, by "This one suits", goes on being followed** (owner): a price that moves, a departure and a return
-  are told. Its page is opened once a day without a model, for twenty at most; past that its card alone is
+  are told, once each. Its page is opened once a day without a model, for the twenty kept last; past that its card alone is
   compared, and the page says so. Refused by the owner: to show it without a message; to tell every change of its words.
-- **Arrivals, prices, departures and returns are dated rows**, written as they happen. Refused: copies of the shortlist, compared later.
+- **What it asks is what its verdict counted**, found again in its later words by the words before each sum: charges that rise on its page are a
+  price that moves, a deposit is not. Without a sum counted, it is the highest sure one of its card. A sum that cannot be found again says nothing.
+- **Only what changed on the site is news.** The price of another list, by which it comes to speak when its own fails, is none, nor what a list withdrawn or
+  added again shows or no longer does. A change that undoes one told less than a day ago waits for the day to be over: a price that flaps would be told all day long.
+- **Its own page is believed when it says that it is no longer there**, though a list shows it still, until that page answers otherwise, or cannot be opened for three days.
+- **Arrivals, prices, departures and returns are dated rows**, written as they happen, one a day at most for a price. Refused: copies of the shortlist, compared later.
 - **"Let it decide" withdraws what the person said of an item**, which then waits to be judged. Today it can only be turned round.
-
-### The same thing twice
-
-- **The Bot unites two items by itself when it is sure** (owner), by strict proofs that the server alone finds: the same reference of the advert; or,
-  for a home, the same text of 200 characters or more with the same price, surface, rooms and floor, all given on both. Refused by the owner: a
-  model that compares, which finds more and is wrong more often.
-- **A reference counts when both adverts name it as one, in six characters or more**, and no other item of either list has it: "Ref. 12" is of many
-  agencies, and the flats of a building may share theirs. A surface, rooms or a floor that differ forbid it; a price does not, since agencies' fees
-  differ. One that comes to differ later parts the two for good, and says so: what the person said stays with the advert
-  shown first when they said it, and one never told is told, if it suits. What the person united is only marked, never parted by the server.
-- **United, they are one line** with each list and its price, counted and told once. It suits if one of them does. A refusal, a note and "This
-  one suits" are for both, in place of [a refusal for one alone](a-mission-reads-a-list.md#which-item-is-which). One
-  united to a refused one stays refused, and the quiet line says so. Two of which the person said opposite things are never united.
-- **The person learns of it by a quiet line in the next message**, within a day (owner): "also on …, 780 €". Two flats of one new building
-  can be alike in all that is written: an error must be seen, or it hides an offer.
-- **"Not the same" parts them for good**, by the same rule, and tells the one that never was. "The same" is the person's word for any other two.
-- **Never by a chain**: a third joins a pair only with a proof with each of the two.
-- **Any other likeness is a mark**: "looks like Monday's", by the rare words and the numbers that they share, those gone or refused
-  included. It hides nothing, counts nothing, and is said in the message.
-- **What looks like a refused one, without a proof, is told with the next message, within a day** (owner), so marked. Refused by the owner: at once; not at all,
-  where another flat would be missed.
 
 ### Other criteria
 

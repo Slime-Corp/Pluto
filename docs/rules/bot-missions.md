@@ -27,7 +27,7 @@ A mission on one public list is built: how it [reads](a-mission-reads-a-list.md)
 ## Not built yet
 
 The [steps after BT3](../bot-missions.md#milestones-after-bt2) bring these; until then, [the Bot's rules](the-bot.md) apply.
-BT4 has its pages: [several lists](a-mission-follows-several-lists.md), [the shortlist](a-mission-keeps-a-shortlist.md),
+BT4 has its pages: [several lists](a-mission-follows-several-lists.md), [the shortlist](a-mission-keeps-a-shortlist.md), [adverts that are one](a-mission-unites-adverts.md),
 [terms](a-mission-follows-terms.md), [private texts](a-mission-and-private-texts.md), [what one has](a-mission-and-what-one-has.md).
 
 - **BT3 to BT5 and BT8 to BT10 ship before uwui on both clients** (owner), though the screens are built again.
