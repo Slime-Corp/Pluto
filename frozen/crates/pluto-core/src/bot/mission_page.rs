@@ -6,6 +6,8 @@
 //! it had been read, and what is known stays in view until all of that came. One request at a time for
 //! each section: a mission at work changes often.
 
+use std::collections::HashSet;
+
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
@@ -154,7 +156,7 @@ impl<T: Clone> Shelf<T> {
         Some(coming.rows.last().map(id))
     }
 
-    fn take(&mut self, batch: Result<Batch<T>, &str>) {
+    fn take(&mut self, batch: Result<Batch<T>, &str>, id: impl Fn(&T) -> u64) {
         self.asking = false;
         let Some(mut coming) = self.coming.take() else {
             return;
@@ -172,7 +174,10 @@ impl<T: Clone> Shelf<T> {
         coming.batches += 1;
         // An empty one would have the same asked for over and over.
         let goes_on = batch.has_more && !batch.rows.is_empty();
-        coming.rows.extend(batch.rows);
+        // Each is there once, whatever the server says: a screen tells them apart by their numbers.
+        let mut there: HashSet<u64> = coming.rows.iter().map(&id).collect();
+        let news = batch.rows.into_iter().filter(|row| there.insert(id(row)));
+        coming.rows.extend(news);
         if goes_on && coming.batches < self.wanted {
             self.coming = Some(coming);
             return;
@@ -407,20 +412,21 @@ impl Page {
         match ask {
             Ask::Asked(_) => {
                 let read = result.and_then(|answer| Asked::read(answer).ok_or(UNREADABLE));
-                self.asked.take(read.map(|asked| Batch {
+                let read = read.map(|asked| Batch {
                     rows: vec![asked],
                     has_more: false,
-                }));
+                });
+                self.asked.take(read, |_| 0);
             }
             Ask::Items { standing, .. } => {
                 let read = result.and_then(|answer| Batch::<Item>::read(answer).ok_or(UNREADABLE));
                 if let Some(shelf) = self.section(standing) {
-                    shelf.take(read);
+                    shelf.take(read, |item| item.id);
                 }
             }
             Ask::Journal { .. } => {
                 let read = result.and_then(|answer| Batch::<Entry>::read(answer).ok_or(UNREADABLE));
-                self.journal.take(read);
+                self.journal.take(read, |entry| entry.id);
             }
             Ask::Page(_) => {
                 self.shown = match result.map(|answer| ListRead::read(answer, now)) {
@@ -588,6 +594,20 @@ mod tests {
         let ids: Vec<u64> = suits(&page).rows.iter().map(|item| item.id).collect();
         assert_eq!(ids, (26..=125).rev().collect::<Vec<_>>());
         assert_eq!(suits(&page).failure, None);
+    }
+
+    /// A screen tells the rows apart by their numbers: twice the same would stop the phone's.
+    #[test]
+    fn an_item_that_is_sent_twice_is_there_once() {
+        let mut page = Page::new("m");
+        let ask = page
+            .asks(&mission(1, ""))
+            .into_iter()
+            .find(|ask| matches!(ask, Ask::Items { standing, .. } if *standing == Standing::Suits));
+        let one = json!({"id": 9, "standing": "suits", "text": "Two rooms"});
+        let answer = Ok(json!({"items": [one, one]}));
+        page.take(&ask.expect("what suits is asked for"), &answer, now());
+        assert_eq!(suits(&page).rows.len(), 1);
     }
 
     #[test]
