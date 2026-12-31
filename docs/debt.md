@@ -654,7 +654,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   A second test, `many_pieces_take_the_paced_time_without_drift`, failed once on CI's macOS on
   2026-12-14 (commit 43c7f31) and passed when the job ran again: the same drift, not ignored, which
   the owner decides. It failed again on 2026-12-29, twice in a row on one commit (609 and 627 ms for
-  500), and passed the third time.
+  500), and passed the third time; once more on 2026-12-31 (599 ms), the other run of the same commit passing.
 - The client's test `a_program_that_hangs_is_not_waited_for` (`frozen/src/ui/read_aloud/player/tests.rs`) counts real seconds: on
   2026-12-30 it failed once on a machine under a load of 40, then passed alone. To pay with a clock that the test holds.
 

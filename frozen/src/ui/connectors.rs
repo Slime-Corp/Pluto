@@ -115,7 +115,9 @@ impl App {
         } else if let (Some(id), RowAction::Text(place)) = (id.strip_prefix(PLACE_ROW), action) {
             all.connect(id, place)
         } else if let Some(suggested) = id.strip_prefix(SUGGESTED_ROW) {
-            let place = numbered(all, suggested, |one, number| one.suggested.get(number).cloned());
+            let place = numbered(all, suggested, |one, number| {
+                one.suggested.get(number).cloned()
+            });
             place.and_then(|(id, place)| all.connect(id, &place))
         } else if let Some(source) = id.strip_prefix(SOURCE_ROW) {
             let place = numbered(all, source, |one, number| {
