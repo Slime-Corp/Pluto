@@ -357,7 +357,7 @@ fn put(object: &mut Value, name: &str, value: Option<Value>) {
 }
 
 /// A web address as it was typed, `https` standing for a scheme that was left out.
-fn address(typed: &str, what: &str) -> Result<String, String> {
+pub(super) fn address(typed: &str, what: &str) -> Result<String, String> {
     let typed = typed.trim();
     if typed.is_empty() {
         return Err(format!("Write the address of the {what}."));
@@ -389,7 +389,7 @@ fn thousands(price: &str) -> Option<(&str, &str)> {
 }
 
 /// `amount` as the form takes it back.
-fn written(amount: f64) -> String {
+pub(super) fn written(amount: f64) -> String {
     let price = amount.to_string();
     match thousands(&price) {
         Some(_) => price + "0",
@@ -398,7 +398,7 @@ fn written(amount: f64) -> String {
 }
 
 /// The amount under which a price is told; none for any change.
-fn price(typed: &str) -> Result<Option<Value>, String> {
+pub(super) fn price(typed: &str) -> Result<Option<Value>, String> {
     let typed = typed.trim();
     if typed.is_empty() {
         return Ok(None);

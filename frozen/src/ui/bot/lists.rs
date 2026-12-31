@@ -4,12 +4,14 @@ use chrono::Local;
 use eframe::egui::text::LayoutJob;
 use eframe::egui::{Id, Key, Pos2, Rect, Sense, Ui, Vec2, WidgetInfo, WidgetType};
 use pluto_core::bot::draft::Draft;
+use pluto_core::bot::mission::Mission;
 use pluto_core::bot::{Call, Entry, Follow, Kind, State};
 
 use super::List;
+use super::mission_form::NEW_MISSION;
 use super::parts::{
-    DAY, Line, Listing, by_day, day_line, day_name, kind_icon, outcome_mark, small, standing_mark,
-    words,
+    DAY, Line, Listing, by_day, day_line, day_name, kind_icon, moment, outcome_mark, small,
+    standing_mark, words,
 };
 use crate::app::App;
 use crate::theme::{self, Weight, font};
@@ -17,7 +19,7 @@ use crate::ui::context_menu::Item;
 use crate::ui::forge::{Blank, Chosen, Menu, ago, give_back};
 use crate::ui::in_view::Guess;
 use crate::ui::scheduled_tasks::relative_label;
-use crate::ui::settings_parts::{icon_button, show_focus};
+use crate::ui::settings_parts::{Button, Look, clamped, icon_button, show_focus};
 use crate::ui::usage::segmented;
 use crate::ui::widgets;
 
@@ -25,6 +27,9 @@ const ASIDE: f32 = 26.0;
 const MORE: f32 = 28.0;
 /// The line of the tabs.
 const TABS: f32 = 44.0;
+const HEADING: f32 = 40.0;
+const NO_MISSION: &str = "None yet. Give the Bot the address of a list, flats or used things for one, and what you \
+                          look for: it tells you what suits.";
 
 impl App {
     pub(super) fn bot_lists(&mut self, ui: &mut Ui, area: Rect, state: &State) {
@@ -45,7 +50,9 @@ impl App {
         }
         let below = Rect::from_min_max(Pos2::new(area.left(), area.top() + TABS), area.max);
         match self.bot.list {
-            List::Follows if state.follows.is_empty() => self.bot_follows_nothing(ui, below),
+            List::Follows if state.follows.is_empty() && state.missions().is_empty() => {
+                self.bot_follows_nothing(ui, below);
+            }
             List::Follows => self.bot_follows(ui, below, state),
             List::Journal => self.bot_journal(ui, below, state),
         }
@@ -56,12 +63,34 @@ impl App {
             "" => Id::new(("bot-follow-at", place)),
             id => Id::new(("bot-follow", id)),
         };
-        let keys: Vec<Id> = state.follows.iter().enumerate().map(key).collect();
+        // The missions first, under their own heading: a server without any has the follows alone.
+        let missions = state.missions();
+        let mut rows = Vec::new();
+        if state.missions.is_some() {
+            rows.push(Followed::Missions);
+            rows.extend((0..missions.len()).map(Followed::Mission));
+            rows.push(Followed::Follows);
+        }
+        rows.extend((0..state.follows.len()).map(Followed::One));
+        let keys: Vec<Id> = rows
+            .iter()
+            .map(|row| match row {
+                Followed::Missions => Id::new("bot-missions"),
+                Followed::Mission(place) => Id::new(("bot-mission", &missions[*place].id)),
+                Followed::Follows => Id::new("bot-follows"),
+                Followed::One(place) => key((*place, &state.follows[*place])),
+            })
+            .collect();
         let now = self.now;
-        let mut opened = None;
-        let guess = |_| Guess {
-            height: 80.0,
-            stops: true,
+        let listens = self.bot_listens();
+        let (mut opened, mut mission, mut makes) = (None, None, false);
+        let guess = |place: usize| Guess {
+            height: match &rows[place] {
+                Followed::Missions | Followed::Follows => HEADING,
+                Followed::Mission(_) => 64.0,
+                Followed::One(_) => 80.0,
+            },
+            stops: !matches!(rows[place], Followed::Follows),
         };
         let listing = Listing {
             name: "What it follows",
@@ -73,7 +102,25 @@ impl App {
             self.bot.is_asking(leaves)
         };
         listing.show(ui, area, &keys, guess, |ui, place, at, width| {
-            let follow = &state.follows[place];
+            let follow = match &rows[place] {
+                Followed::Missions => {
+                    let none = missions.is_empty().then_some(NO_MISSION);
+                    return missions_heading(ui, at, width, none, listens, &mut makes);
+                }
+                Followed::Mission(place) => {
+                    let one = &missions[*place];
+                    let (height, clicked) = mission_row(ui, at, width, one, state.paused, now);
+                    if clicked {
+                        mission = Some(one.id.clone());
+                    }
+                    return height;
+                }
+                Followed::Follows => {
+                    let none = state.follows.is_empty().then_some("Nothing else.");
+                    return heading(ui, at, width, "Follows", none);
+                }
+                Followed::One(place) => &state.follows[*place],
+            };
             let leaving = leaving(follow);
             let height = follow_row(ui, at, width, follow, (leaving, state.paused), now);
             if !follow.id.is_empty() {
@@ -88,6 +135,12 @@ impl App {
             }
             height
         });
+        if makes {
+            self.open_mission_form(None);
+        }
+        if let Some(id) = mission {
+            self.open_mission(&id);
+        }
         if let Some((id, place, button)) = opened {
             let same = |(open, ..): &(String, Menu, Id)| *open == id;
             self.bot.menu = match self.bot.menu.take().filter(same) {
@@ -195,6 +248,130 @@ impl App {
             },
         );
     }
+}
+
+/// A line of what it follows, a mission or a thing by its place.
+enum Followed {
+    Missions,
+    Mission(usize),
+    Follows,
+    One(usize),
+}
+
+/// The name of a part of the list, and what is said when it holds nothing.
+fn heading(ui: &Ui, at: Pos2, width: f32, name: &str, none: Option<&str>) -> f32 {
+    let muted = theme::muted_foreground();
+    let look = (font(12.0, Weight::Medium), muted);
+    words(ui, "part", at + Vec2::new(0.0, 14.0), name, look, width, 1);
+    let Some(none) = none else {
+        return HEADING;
+    };
+    let height = words(
+        ui,
+        "none",
+        at + Vec2::new(0.0, HEADING),
+        none,
+        small(muted),
+        width,
+        6,
+    );
+    HEADING + height + 8.0
+}
+
+/// The heading of the missions, with what makes one; `makes` is whether it was clicked.
+fn missions_heading(
+    ui: &Ui,
+    at: Pos2,
+    width: f32,
+    none: Option<&str>,
+    listens: bool,
+    makes: &mut bool,
+) -> f32 {
+    let button = Button::new(NEW_MISSION, Look::Outline)
+        .icon("plus")
+        .enabled(listens);
+    let place = Pos2::new(at.x + width - button.width(ui), at.y + 8.0);
+    let height = heading(ui, at, width, "Missions", none);
+    let clicked = button
+        .show(ui, place.round(), ui.id().with("new-mission"))
+        .clicked();
+    *makes = clicked && listens;
+    height
+}
+
+/// A mission, which opens its page: its title, how it stands, and what there is to look at. Returns its
+/// height, and whether it was clicked.
+fn mission_row(
+    ui: &Ui,
+    at: Pos2,
+    width: f32,
+    mission: &Mission,
+    paused: bool,
+    now: chrono::DateTime<chrono::Utc>,
+) -> (f32, bool) {
+    let muted = theme::muted_foreground();
+    let when = |time| moment(time, now);
+    let stands = mission.stands(paused, &when);
+    let found = mission.found();
+    let faded = if mission.has_ended() { 0.6 } else { 1.0 };
+    let strong = theme::alpha(theme::foreground(), faded);
+    // The surface under the pointer has the height of the words, which come after it.
+    let under = ui.painter().add(eframe::egui::Shape::Noop);
+    let (left, mut y) = (at.x + ASIDE, at.y + 8.0);
+    let icon = Rect::from_min_size(Pos2::new(at.x, y + 2.0), Vec2::splat(16.0));
+    theme::paint_icon(ui, "target", icon, 16.0, muted);
+    let room = width - ASIDE - 20.0;
+    let title = (font(14.0, Weight::Medium), strong);
+    y += paint(ui, Pos2::new(left, y), &mission.title, title, room, 2);
+    if let Some(found) = &found {
+        let look = (font(13.0, Weight::Regular), strong);
+        y += 2.0 + paint(ui, Pos2::new(left, y + 2.0), found, look, room, 1);
+    }
+    let color = match stands.is_wrong {
+        true => theme::warning_foreground(),
+        false => muted,
+    };
+    y += 2.0
+        + paint(
+            ui,
+            Pos2::new(left, y + 2.0),
+            &stands.says,
+            small(color),
+            room,
+            4,
+        );
+    let place = Rect::from_min_max(at, Pos2::new(at.x + width, y + 8.0));
+    let sign = Pos2::new(place.right() - 9.0, place.center().y);
+    let sign = Rect::from_center_size(sign, Vec2::splat(14.0));
+    theme::paint_icon(ui, "chevron-right", sign, 14.0, muted);
+    let response = ui.interact(place, ui.id().with("mission"), Sense::click());
+    let found = found.map(|found| format!(", {found}")).unwrap_or_default();
+    let name = format!("{}{found}. {}", mission.title, stands.says);
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &name));
+    let shown = place.expand2(Vec2::new(6.0, 0.0));
+    if response.hovered() {
+        let radius = f32::from(theme::CONTROL_RADIUS);
+        let shape = eframe::egui::Shape::rect_filled(shown, radius, theme::overlay(0.04));
+        ui.painter().set(under, shape);
+    }
+    show_focus(ui, &response, shown, theme::CONTROL_RADIUS);
+    (place.height(), response.clicked())
+}
+
+/// Paints `text` on `rows` lines at most, for a control that says it whole. Returns its height.
+fn paint(
+    ui: &Ui,
+    at: Pos2,
+    text: &str,
+    (font, color): (eframe::egui::FontId, eframe::egui::Color32),
+    width: f32,
+    rows: usize,
+) -> f32 {
+    let line = widgets::line_height_for(font.size);
+    let laid = clamped(ui, text, font, color, line, width, rows);
+    let height = laid.size().y;
+    ui.painter().galley(at, laid, color);
+    height
 }
 
 /// One thing that is followed, without its button; `leaving` while the server is asked to stop,

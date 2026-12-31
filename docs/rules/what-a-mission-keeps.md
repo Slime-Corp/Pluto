@@ -1,13 +1,13 @@
 # What a mission keeps, and its limits
 
-Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/bot`, `docs/bot-missions.md`
+Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/bot`, `frozen/src/ui/bot`,
+`docs/bot-missions.md`
 
 What a [mission](bot-missions.md) writes on the server's disk, who owns it, and what happens when it is damaged, too
 large or read by another version. What it does with it: [how it reads a list](a-mission-reads-a-list.md), [how it
 judges](a-mission-judges.md), [what it tells](a-mission-tells.md).
 
-How the server does it: *The file of a mission* in `pluto-server`'s `PLUTO.md`. Nobody can make a mission before [BT3's
-sixth session](../bot-missions.md#bt3-in-sessions).
+How the server does it: *The file of a mission* in `pluto-server`'s `PLUTO.md`.
 
 ## Who owns what
 
@@ -27,6 +27,7 @@ sixth session](../bot-missions.md#bt3-in-sessions).
   two would answer "not changed" for ever over an item that nobody saw.
 - **A report is written untold, then the notice, then told.** After a stop, a report that a notice names already is
   marked; any other goes through a look again.
+- **A new mission has the id that its client drew**: a yes said again, its answer lost, makes no second one. With other words it is refused, never taken for heard.
 - **The source is written beside each item and excerpt**: BT4 brings several.
 
 ## When something is wrong
@@ -45,9 +46,12 @@ sixth session](../bot-missions.md#bt3-in-sessions).
 
 ## Versions
 
-- **The file says its version.** One of a later server is left alone, and only that mission says it.
+- **The file says its version**, and version 1 is frozen since people can make missions: a change of its tables is a new
+  version, to which an earlier file is copied, then changed in one transaction. The server's tests hold their
+  fingerprint. One of a later server is left alone, and only that mission says it.
 - **An earlier server ignores the folder**, and the missions stand still there. The next one takes up their work with a
   look, never as if it had looked meanwhile.
+- **The clients are sent a line for each mission**; its items and its journal are asked for, 50 at a time.
 
 ## Limits
 
@@ -67,17 +71,8 @@ reminders go on.
 | Items given to a model at once | 12,000 characters; 20 cards, or 4 when one has its page | the others wait |
 
 - **Twenty readings in 24 hours for a mission, at first** (owner), changed for each one, within [the Bot's
-  own](the-bot.md#what-wakes-a-model). Each counts before its call, a dropped answer too.
+  own](the-bot.md#what-wakes-a-model). Each counts before its call, a dropped answer too. The form says how many the
+  first look needs, and how many the whole Bot has left.
+- **Items that wait for a page's turn say so.**
 - **Three months at first** (owner), another date being the person's to choose. Refused by the owner: no end, where a
   forgotten one goes on spending.
-
-## Not built yet
-
-With [BT3's next sessions](../bot-missions.md#bt3-in-sessions):
-
-- **The form says how many readings the first look needs**, and how many are left for the whole Bot.
-- **Items that wait for a page's turn say so.**
-- **The clients are sent a line for each mission**; its items and its journal are asked for, 50 at a time. An earlier
-  one shows a mission's notice alone.
-- **A file of an earlier version is copied, then changed in one transaction.** Version 1 changes freely until a person
-  can make a mission.

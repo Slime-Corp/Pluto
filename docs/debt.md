@@ -370,7 +370,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   sum written without its currency, "Rent: 780", is none, and the item is to check. A card whose one amount is a deposit,
   the fees, or a sum for a stay, over the amount set, is out when another line says so in words that the server does not
   know, as is one whose price has no currency and is under a twentieth of that amount. A line that says more than a price has the item
-  judged by the model, "1 250 €" too, which may be a room at 250 €: more calls, and fewer items put out wrongly. The amount set has no currency: 250 000 Ft is compared with 900 as it is.
+  judged by the model, "1 250 €" too, which may be a room at 250 €: more calls, and fewer items put out wrongly.
   Words with a point and a stroke, "Appt.meublé/calme", are taken for an address, and the item is to check. A provider that refuses to answer about the words of one item looks like an
   outage. OpenCode answers in a session that it then deletes: what was looked for stays in the free bytes of its file until
   others take their place, and the owner's plugins see it, as they do of any reading.
@@ -387,6 +387,13 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   line of another out of an old notice, or leave there what an earlier one said. A mission whose file cannot be read says so again once two hundred notices came after.
   When more than ten missions speak at once, each names what stops it first, and what else it has to say of itself may only be counted.
   Past twenty lines a message counts the items without naming them, and an address of over five hundred characters is left out of it. A mission that the person stopped tells nothing of what it had found, which is in its file.
+- A mission as a client changes it ([session 6 of BT3](bot-missions.md#bt3-in-sessions)): when a damaged file gives its place to its copy, the
+  versions of what is asked are counted again from there. A form left open on another device since before may then name a version that is
+  that of another change, and undo it. When two yeses are lost, each with other words, and the second was heard, going back to the first
+  words closes the form without a word: the mission's page says what it follows. The currency of an amount is sought around it in the same text: one that the item's page
+  alone names is not known of its card, whose bare "$" is then taken for the chosen one. So is one that only a word of slang says, or a
+  country in another block, such as "$800 | $900 | Toronto, Canada". On the other side, a surface right after a code
+  ("$800 USD 45 m²") and several prices under one "Prices in USD" are to check.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),

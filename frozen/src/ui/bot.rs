@@ -8,7 +8,8 @@
 //! `meeting` is what the page of a Bot that never did anything shows, `face` draws its face.
 //! `page` draws the header and what the Bot said, `lists` what it follows and its journal, `form`
 //! the dialog that has it follow something, `settings` that of its settings, `notebook` that of its
-//! notebook, `asks` what waits for the owner's yes, `conversation` leads to the thread where one
+//! notebook, `mission` the page of a list that it follows for the owner and `mission_form` the dialog that
+//! makes or changes one, `asks` what waits for the owner's yes, `conversation` leads to the thread where one
 //! writes to it and back, `wrote` says there where a message of its own comes from, and `alerts` says what the desktop is told.
 //! `pluto_core::bot` reads the state and holds the rules.
 //!
@@ -30,6 +31,8 @@ pub(crate) mod face;
 mod form;
 mod lists;
 mod meeting;
+mod mission;
+mod mission_form;
 mod notebook;
 mod page;
 mod parts;
@@ -42,6 +45,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use eframe::egui::{self, Id};
+use pluto_core::bot::mission::{Ask, may_still_have_it};
 use pluto_core::bot::teller::Teller;
 use pluto_core::bot::{
     self, CAPABILITY, Call, ENDED, Follow, Kind as News, LOST, Notice, SUBSCRIBE, State, UNREADABLE,
@@ -57,12 +61,15 @@ use crate::ui::toasts::{self, Kind, Toast};
 use crate::ui::widgets::draw_again_in;
 use form::Form;
 use meeting::Meeting;
+use mission::OpenMission;
+use mission_form::{MissionForm, Readers};
 use notebook::Notebook;
 use settings::Settings;
 
 const PREFIX: &str = "bot:";
 const LIVE: &str = "bot:live";
-/// The answer that lists the models which can read for the Bot, after `PREFIX`.
+/// The answer that lists the models which can read for the Bot, after `PREFIX`: for its settings, and for
+/// what says who judges for a mission.
 const READERS: &str = "readers";
 /// How long a notice offers to follow again what was just left, in seconds.
 const UNDO: f64 = 10.0;
@@ -97,6 +104,12 @@ pub(crate) struct Bot {
     form: Option<Form>,
     settings: Option<Settings>,
     notebook: Option<Box<Notebook>>,
+    /// The mission whose page shows in the place of the Bot's.
+    mission: Option<Box<OpenMission>>,
+    mission_form: Option<Box<MissionForm>>,
+    readers: Readers,
+    /// The agent of the Bot's model when `readers` were asked for.
+    readers_for: Option<String>,
     meeting: Meeting,
     /// It is to smile for so long, in seconds, then until when, on egui's clock.
     smiles_for: Option<f64>,
@@ -246,6 +259,7 @@ impl App {
     pub(crate) fn open_bot(&mut self) {
         self.page = Some(Page::Bot);
         self.open_menu = None;
+        self.close_mission();
         // It opens at the last thing it said, wherever it was read before.
         if let Some((area, ctx)) = self.bot.said.take().zip(self.egui_ctx.as_ref()) {
             ctx.data_mut(|data| data.remove::<eframe::egui::scroll_area::State>(area));
@@ -392,6 +406,7 @@ impl App {
             if let Some(settings) = self.bot.settings.as_mut() {
                 settings.take_readers(result);
             }
+            self.bot.readers.take(result);
             return true;
         }
         match rest.strip_prefix("call:").map(str::parse) {
@@ -418,6 +433,10 @@ impl App {
                 None => self.bot.form = None,
                 Some(error) => form.refused(error),
             }
+            return;
+        }
+        if let Call::Mission(ask) = &call {
+            self.mission_answered(number, ask, result);
             return;
         }
         let settings = self.bot.settings.as_mut();
@@ -464,6 +483,36 @@ impl App {
         };
         self.toasts
             .add(Toast::new(Kind::Error, title).description(error.clone()));
+    }
+
+    /// The answer to what was asked of a mission: for the form that waits for it, for the page that reads
+    /// it, or for a gesture, whose failure is said wherever the owner is by now.
+    fn mission_answered(&mut self, number: u64, ask: &Ask, result: &Result<Value, String>) {
+        let form = self.bot.mission_form.as_ref();
+        if form.is_some_and(|form| form.waits_for(number)) {
+            self.mission_form_answered(ask, result);
+            return;
+        }
+        if ask.only_reads() {
+            if let Some(open) = &mut self.bot.mission {
+                open.page.take(ask, result, self.now);
+            }
+            return;
+        }
+        let toast = match (ask, result) {
+            (Ask::EraseItem { .. }, Ok(answer)) => may_still_have_it(answer)
+                .map(|still| Toast::new(Kind::Warning, "The item is erased").description(still)),
+            (Ask::Erase(_), Ok(_)) => Some(Toast::new(Kind::Success, "The mission is erased")),
+            (_, Ok(_)) => None,
+            (_, Err(error)) => {
+                let call = Call::Mission(ask.clone());
+                let title = bot::failed(&call, &State::default(), "", error == LOST);
+                title.map(|title| Toast::new(Kind::Error, title).description(error.clone()))
+            }
+        };
+        if let Some(toast) = toast {
+            self.toasts.add(toast);
+        }
     }
 
     /// Says what the server did, when the page may not be there to show it.
@@ -517,6 +566,10 @@ impl App {
         let calls: Vec<u64> = self.bot.calls.keys().copied().collect();
         for number in calls {
             self.bot_answered(number, &Err(LOST.into()));
+        }
+        self.bot.readers = Readers::Unasked;
+        if let Some(open) = &mut self.bot.mission {
+            open.page.cut();
         }
     }
 

@@ -68,9 +68,9 @@ multi-model compare and true at-rest encrypted locked chats stay unified in [C8]
 [Framed, BT3 under way](bot-missions.md#milestones-after-bt2). First a question about one source, then several
 sources and chosen files, then discovery and reports. The project watch is one test of BT5. Calendar, mail,
 approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
-BT3 is cut into [eight sessions](bot-missions.md#bt3-in-sessions). The first five, on the server alone, are done: a list
-read, the mission's file, the judgement, the turn and the telling. The last three are on the clients: the core and the
-desktop (now), the phone, then the conversation.
+BT3 is cut into [eight sessions](bot-missions.md#bt3-in-sessions). The first six are done: on the server, a list
+read, the mission's file, the judgement, the turn and the telling; then the core and the desktop. The phone and the
+conversation are under way at the same time, and so is the framing of BT4 (all taken, 2026-12-31).
 
 ## Open milestones
 

@@ -10,6 +10,7 @@ use pluto_core::bot::{Call, Notice as Said, State};
 use super::asks::{self, Stands};
 use super::conversation::TALK;
 use super::face::SMALL;
+use super::mission_form::NEW_MISSION;
 use super::notebook::NOTEBOOK;
 use super::parts::{DAY, Line, Listing, by_day, day_line, day_name, kind_icon, small, words};
 use super::settings::SETTINGS as BOT_SETTINGS;
@@ -41,6 +42,8 @@ const SETTINGS: &str = "Open settings";
 pub(super) enum Go {
     Thread(String),
     Web(String),
+    /// Its page.
+    Mission(String),
     /// What it wrote of it in the conversation.
     Talk,
 }
@@ -66,12 +69,23 @@ impl App {
         let top = rect.top() + theme::TOPBAR_HEIGHT;
         let bar = Rect::from_min_max(rect.min, Pos2::new(rect.right(), top));
         let body = Rect::from_min_max(Pos2::new(rect.left(), top), rect.max);
+        let state = self.bot.state.clone();
+        let mission = state
+            .as_ref()
+            .and_then(|state| self.mission_in_sight(state));
         // The first meeting says who it is, and has nothing to do in a header yet.
-        if !self.bot.state.as_ref().is_some_and(|state| state.unmet) {
+        if self.bot.mission.is_some() && state.is_some() {
+            hairline(ui, rect.left(), rect.right(), top - 1.0);
+            self.mission_header(ui, bar, narrow, mission.as_ref());
+        } else if !self.bot.state.as_ref().is_some_and(|state| state.unmet) {
             hairline(ui, rect.left(), rect.right(), top - 1.0);
             self.bot_header(ui, bar, narrow);
         }
         match self.bot.state.clone() {
+            Some(state) if self.bot.mission.is_some() => {
+                let body = self.bot_banners(ui, body, &state);
+                self.mission_body(ui, body, &state, mission.as_ref());
+            }
             Some(state) if state.unmet => self.bot_meeting(ui, rect),
             Some(state) => {
                 let body = self.bot_banners(ui, body, &state);
@@ -80,7 +94,9 @@ impl App {
             }
             None => self.bot_unknown(ui, body),
         }
+        self.mission_confirm(ui, mission.as_ref());
         self.bot_form_dialog(ui);
+        self.mission_form_dialog(ui);
         self.bot_settings_dialog(ui);
         self.bot_notebook_dialog(ui);
     }
@@ -299,9 +315,12 @@ impl App {
     }
 
     pub(super) fn bot_follows_nothing(&mut self, ui: &mut Ui, area: Rect) {
-        let buttons: &[&str] = match self.bot_listens() {
-            true => &[FOLLOW],
-            false => &[],
+        let state = self.bot.state.as_ref();
+        let has_missions = state.is_some_and(|state| state.missions.is_some());
+        let buttons: &[&str] = match (self.bot_listens(), has_missions) {
+            (true, true) => &[FOLLOW, NEW_MISSION],
+            (true, false) => &[FOLLOW],
+            (false, _) => &[],
         };
         let blank = Blank {
             icon: "bot",
@@ -309,8 +328,10 @@ impl App {
             text: CAN,
             buttons,
         };
-        if blank.show(ui, area).is_some() {
-            self.open_bot_form(None);
+        match blank.show(ui, area) {
+            Some(0) => self.open_bot_form(None),
+            Some(_) => self.open_mission_form(None),
+            None => {}
         }
     }
 
@@ -380,9 +401,10 @@ impl App {
                 let notice = notices[*place];
                 Guess {
                     height: 90.0,
-                    stops: [&notice.thread, &notice.url, &notice.message]
-                        .iter()
-                        .any(|opens| opens.is_some()),
+                    stops: state.mission_of(notice).is_some()
+                        || [&notice.thread, &notice.url, &notice.message]
+                            .iter()
+                            .any(|opens| opens.is_some()),
                 }
             }
         };
@@ -401,7 +423,8 @@ impl App {
                 Under::Said(Line::One(place)) => {
                     let notice = notices[*place];
                     let source = state.source(notice);
-                    said(ui, at, width, notice, &source, &mut go)
+                    let mission = state.mission_of(notice).map(|mission| mission.id.clone());
+                    said(ui, at, width, notice, (&source, mission), &mut go)
                 }
                 Under::Asks => asks::heading(ui, at, width),
                 Under::Ask(place) => {
@@ -431,14 +454,23 @@ impl App {
             Go::Thread(id) if self.listed_thread(&id).is_none() => self.thread_is_gone(),
             Go::Thread(id) => self.open_thread_route(id),
             Go::Web(url) => self.browse(&url),
+            Go::Mission(id) => self.open_mission(&id),
             Go::Talk => self.ask_bot(Call::OpenConversation),
         }
     }
 }
 
-/// One thing that it said: where it comes from and its hour, its title, its text and what it opens.
+/// One thing that it said: where it comes from and its hour, its title, its text and what it opens, the
+/// page of the `mission` that it tells of too.
 /// Returns its height; `go` is what was clicked in it, with its id.
-fn said(ui: &Ui, at: Pos2, width: f32, notice: &Said, source: &str, go: &mut Goes) -> f32 {
+fn said(
+    ui: &Ui,
+    at: Pos2,
+    width: f32,
+    notice: &Said,
+    (source, mission): (&str, Option<String>),
+    go: &mut Goes,
+) -> f32 {
     let muted = theme::muted_foreground();
     let mut y = at.y + 8.0;
     let (left, mut right) = (at.x + ASIDE, at.x + width);
@@ -502,13 +534,18 @@ fn said(ui: &Ui, at: Pos2, width: f32, notice: &Said, source: &str, go: &mut Goe
     let web = notice.url.clone().map(Go::Web);
     let talk = notice.message.as_ref().map(|_| Go::Talk);
     let mut x = left;
-    if thread.is_some() || web.is_some() || talk.is_some() {
+    let mission = mission.map(Go::Mission);
+    if [&thread, &web, &talk, &mission]
+        .iter()
+        .any(|opens| opens.is_some())
+    {
         y += 8.0;
     }
-    for opens in [talk, thread, web].into_iter().flatten() {
+    for opens in [talk, mission, thread, web].into_iter().flatten() {
         let (id, icon, label, tip) = match &opens {
             Go::Thread(_) => ("thread", "square-terminal", "Open the thread", None),
             Go::Web(url) => ("web", "external-link", "Open the page", Some(url.clone())),
+            Go::Mission(_) => ("mission", "target", "Open the mission", None),
             Go::Talk => ("talk", "message-circle", READ_IT, None),
         };
         let name = format!("{label}, {}", notice.title);
