@@ -59,7 +59,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 [framed](chat-beyond.md#milestones-after-ch5). CH6 is done: clean-up, guided setup, optional honest usage, the choice of a search
 engine, `Deep research`. CH7 is done: scanned PDFs, the search in documents, and sound and video as text with its times,
 one heavy job at a time. CH8 is under way: the bidirectional `ChatGuard` is done, and so are the first two connectors, the owner's notes
-and their Zotero library ([rules](rules/connectors.md)). RSS/Atom, then read-only GitHub, are left.
+and their Zotero library ([rules](rules/connectors.md)). RSS/Atom, then read-only GitHub, are taken by its fourth session
+(2026-12-31).
 A one-day voice trial runs separately; rich Canvas editing, duplex voice and bulk history import stay deferred;
 multi-model compare and true at-rest encrypted locked chats stay unified in [C8](plan/c8-what-the-drawings-add.md).
 
