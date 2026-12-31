@@ -772,7 +772,7 @@ fn what_was_read_long_ago_is_read_again_before_the_yes() {
     let long_ago = |client: &mut Client| {
         let form = client.app().bot.mission_form.as_mut().expect("the form");
         let old = chrono::Utc::now() - chrono::Duration::minutes(11);
-        form.read = pluto_core::bot::mission::ListRead::read(&list(3), old);
+        form.form.read = pluto_core::bot::mission::ListRead::read(&list(3), old);
     };
     let mut client = agreeing(WIDE, holding(json!([])), list(3));
     long_ago(&mut client);

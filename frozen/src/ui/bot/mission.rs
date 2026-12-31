@@ -10,10 +10,11 @@ use eframe::egui::{Id, Pos2, Rect, Sense, Ui, Vec2, WidgetInfo, WidgetType};
 use pluto_core::bot::mission::{
     Amount, Ask, Asked, Entry, Item, Mission, Standing, State as Going,
 };
+use pluto_core::bot::mission_form::Judged;
 use pluto_core::bot::mission_page::{Page, Shelf, Shown};
 use pluto_core::bot::{Call, State};
 
-use super::mission_form::{Judged, Readers, flowing, shown, who_judges};
+use super::mission_form::{flowing, shown, who_judges};
 use super::parts::{Listing, moment, small, words};
 use crate::app::App;
 use crate::theme::{self, Weight, font};
@@ -100,8 +101,7 @@ impl App {
         self.close_mission();
         self.open_menu = None;
         self.bot.menu = None;
-        // An agent may have signed in or out since they were asked for.
-        self.bot.readers = Readers::Unasked;
+        self.bot.judges.forget();
         self.bot.mission = Some(Box::new(OpenMission {
             page: Page::new(id),
             known: false,
@@ -399,7 +399,7 @@ impl App {
                 Some(ask) => self.ask_bot(Call::Mission(ask)),
                 None => self.notify(crate::ui::toasts::Kind::Info, READ_AGAIN),
             },
-            Act::Judges => self.bot.readers = Readers::Unasked,
+            Act::Judges => self.bot.judges.forget(),
             Act::Settings => self.open_bot_settings(),
             Act::Open(url) => self.browse(&url),
             Act::Ask(ask) => self.ask_bot(Call::Mission(ask)),
