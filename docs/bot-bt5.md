@@ -71,7 +71,8 @@ decision of the owner's is then missing. Session 8 does the same with what BT4's
   frozen without, say how such a client is served.
 - **The file.** Lists and terms stay at version 2; the new kinds are written at version 3, with their own tables, beside those that all share (what was asked, journal, reports, remarks). Refused: to raise every file, by which a
   server put back would lose sight of all the missions. Check what version 2 became, and whether its reader takes a mission without a list for a damaged one.
-- **"Find sites" ends in BT4's form** (session 8): how a list is shown before the yes, and the three at most.
+- **"Find sites" ends in BT4's form** (session 8): how a list is shown before the yes, and the three at most. Session 1 compared the two on the server: the address of a site found goes
+  as it is to the reading that BT4 shows before the yes (`bot.readList`), which reads all the pages of the list, where "Find sites" counts the items of the one that it opened: the second count may be greater.
 - **Private sentences** ([BT4's session 5](bot-bt4.md#in-sessions)): their yes, their numbers and their taking back serve the private field as they are, or this page says what differs.
 - **What one has.** [BT4's page](rules/a-mission-and-what-one-has.md) leaves the sure answer on versions to BT5. BT5 gives it for the projects that GitHub holds, not for a list that
   the person supplies: there both sides go on being shown, and the person concludes. Correct that page.
