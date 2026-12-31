@@ -584,6 +584,82 @@ fn another_address_after_a_lost_yes_makes_another_mission() {
     assert_ne!(second["id"], making["id"]);
 }
 
+/// Another device changed it before this one knew that it was made: nothing is to be saved, nor undone.
+#[test]
+fn what_another_device_changed_after_a_lost_yes_is_not_undone() {
+    let mut client = agreeing(WIDE, holding(json!([])), list(3));
+    client.click("Follow this list");
+    let (_, making) = asked(&mut client, "bot.makeMission");
+    client.lose_connection();
+    client.reconnect();
+    made_of(&mut client, &making, |asked| {
+        asked["question"] = json!("Three rooms");
+        asked["version"] = json!(2);
+    });
+    assert!(!client.shows("Save") && client.shows("Suits (1)"));
+    assert!(client.mentions("Three rooms"), "{:?}", client.texts());
+}
+
+/// An address that is on its way from one to another is not taken for the first.
+#[test]
+fn an_address_being_typed_is_left_to_be_typed() {
+    let (mut client, making) = typed_after_a_lost_yes("Address of the list", "-");
+    made_of(&mut client, &making, |_| ());
+    assert!(client.mentions("for another mission"));
+    client.press(Key::Backspace);
+    assert!(client.shows("New mission"), "it may go on");
+    client.type_text("s");
+    assert!(client.mentions("for another mission"));
+    client.press(Key::Backspace);
+    client.click("Read the page");
+    client.steps(3);
+    // It is the first one after all, and nothing else was typed.
+    assert!(!client.shows("New mission") && client.shows("Suits (1)"));
+    assert!(
+        requests(&mut client)
+            .iter()
+            .all(|(method, ..)| *method != "bot.readList")
+    );
+}
+
+/// What is typed while the mission is read is of it too.
+#[test]
+fn what_is_typed_while_the_mission_is_read_is_kept() {
+    let (mut client, making) = typed_after_a_lost_yes("What you look for", " with");
+    let made = line(json!({"id": making["id"], "title": making["title"]}));
+    client.answer(STREAM, Ok(holding(json!([made]))));
+    client.steps(2);
+    client.type_text(" a lift");
+    made_of(&mut client, &making, |_| ());
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeMission");
+    assert_eq!(input["question"], "Two rooms with a lift");
+}
+
+/// The file of the mission is damaged before this device knew that it was made: its text is not lost.
+#[test]
+fn what_was_typed_for_a_mission_that_cannot_be_read_stays() {
+    let (mut client, making) = typed_after_a_lost_yes("What you look for", " with a lift");
+    let spoilt = json!({"id": making["id"], "title": "Flats", "state": "unreadable", "version": 1,
+        "halt": {"kind": "file", "why": "It is damaged."}});
+    client.answer(STREAM, Ok(holding(json!([spoilt]))));
+    client.steps(3);
+    assert!(
+        client.mentions("cannot read it any more"),
+        "{:?}",
+        client.texts()
+    );
+    assert!(client.mentions("Two rooms with a lift"));
+    serve(&mut client);
+    client.click("Read the page");
+    let (key, _) = asked(&mut client, "bot.readList");
+    client.answer(&key, Ok(list(3)));
+    client.read();
+    client.click("Follow this list");
+    let (_, second) = asked(&mut client, "bot.makeMission");
+    assert_ne!(second["id"], making["id"]);
+}
+
 /// Until what was asked is known, what was typed waits; it does not hold whoever wants to leave.
 #[test]
 fn what_was_typed_waits_for_what_the_mission_asks() {

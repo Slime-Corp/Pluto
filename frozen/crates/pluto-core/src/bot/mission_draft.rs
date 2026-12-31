@@ -159,6 +159,15 @@ fn last_day<Z: TimeZone>(asked: &Asked, zone: &Z) -> String {
     day_of(ends.naive_local())
 }
 
+/// The last second of `day` in `zone`.
+fn end_of<Z: TimeZone>(day: NaiveDate, zone: &Z) -> Option<DateTime<Utc>> {
+    let next = day.succ_opt()?;
+    // The first hour of the next day, or the one after it where the clocks skip that one.
+    let mut hours = (0..3).filter_map(|hour| NaiveTime::from_hms_opt(hour, 0, 0));
+    let over = hours.find_map(|hour| first_moment(zone, &next.and_time(hour)))?;
+    Some(over.to_utc() - TimeDelta::seconds(1))
+}
+
 /// `choices`, with the one that is chosen, whoever chose it.
 fn with(choices: &[u64], chosen: u64) -> Vec<u64> {
     let mut choices = choices.to_vec();
@@ -265,24 +274,48 @@ impl Draft {
         differs
     }
 
-    /// The mission of this new form was made, and the answer to the yes was lost: it becomes the form that
-    /// changes that mission, with what was typed since. Under another address it stays a new one, of
-    /// another mission, and this returns false.
-    pub fn was_made(&mut self, mission: &Mission, asked: &Asked) -> bool {
+    /// Whether this new form is of the list that `asked` follows, by the address that is typed now.
+    pub fn is_of(&self, asked: &Asked) -> bool {
         let whole = |typed: &str| {
             let mut url = Url::parse(&address(typed, "page").ok()?).ok()?;
             url.set_fragment(None);
             Some(url)
         };
-        if whole(&self.address) != whole(&asked.url) {
-            self.id = new_id();
-            return false;
-        }
+        whole(&self.address) == whole(&asked.url)
+    }
+
+    /// The mission of this new form was made by a yes whose answer was lost, when the form was as `said`: it
+    /// becomes the form that changes that mission, with what was typed since. Returns whether something was
+    /// also changed elsewhere since, into something else than what is here.
+    pub fn was_made<Z: TimeZone>(
+        &mut self,
+        said: &Self,
+        mission: &Mission,
+        asked: &Asked,
+        zone: &Z,
+    ) -> bool {
+        // What was sent was within the limits; else it is as the server has it.
+        let ends_at = typed_day(&said.day).ok().and_then(|day| end_of(day, zone));
         self.before = Some(Before {
-            title: mission.title.clone(),
-            asked: asked.clone(),
+            title: said.named().unwrap_or_else(|_| mission.title.clone()),
+            asked: Asked {
+                question: said.asked().unwrap_or_else(|_| asked.question.clone()),
+                most: said.most().unwrap_or_else(|_| asked.most.clone()),
+                keep_in_mind: said
+                    .in_mind()
+                    .unwrap_or_else(|_| asked.keep_in_mind.clone()),
+                every_minutes: said.minutes,
+                readings: said.readings,
+                ends_at: ends_at.unwrap_or(asked.ends_at),
+                ..asked.clone()
+            },
         });
-        true
+        self.follow(mission, asked, zone)
+    }
+
+    /// Another mission than the one that this new form made already.
+    pub fn is_for_another(&mut self) {
+        self.id = new_id();
     }
 
     /// The id of the mission that it makes or changes.
@@ -363,14 +396,7 @@ impl Draft {
             return Ok(None);
         }
         let day = typed.map_err(|_| "Write the last day as 2027-03-30.")?;
-        let next = day.succ_opt().ok_or("Write the last day as 2027-03-30.")?;
-        // The first hour of the next day, or the one after it where the clocks skip that one.
-        let hours = (0..3).filter_map(|hour| NaiveTime::from_hms_opt(hour, 0, 0));
-        let over = hours
-            .filter_map(|hour| first_moment(zone, &next.and_time(hour)))
-            .next();
-        let over = over.ok_or("Pluto cannot read this day.")?.to_utc();
-        let end = over - TimeDelta::seconds(1);
+        let end = end_of(day, zone).ok_or("Pluto cannot read this day.")?;
         if end <= now {
             return Err("This last day has passed already.".into());
         }
@@ -754,7 +780,8 @@ mod tests {
         let after = |typed: fn(&mut Draft)| {
             let mut draft = said.clone();
             typed(&mut draft);
-            assert!(draft.was_made(&mission, &asked));
+            assert!(draft.is_of(&asked));
+            assert!(!draft.was_made(&said, &mission, &asked, &zone()));
             assert_eq!(draft.editing(), Some(said.id()));
             let change = draft.change(now(), &zone()).expect("it can be sent");
             change.map(|change| change.payload())
@@ -771,17 +798,48 @@ mod tests {
         );
     }
 
+    /// Another device changed the mission before this one knew that it was made: that is not undone.
+    #[test]
+    fn what_was_changed_elsewhere_after_a_lost_yes_stays() {
+        let said = titled(&filled());
+        let (mission, mut asked) = made_of(&said);
+        asked.version = 2;
+        asked.question = "Three rooms".into();
+        asked.keep_in_mind = vec!["A lift".into()];
+        let mut draft = said.clone();
+        draft.was_made(&said, &mission, &asked, &zone());
+        assert_eq!(draft.change(now(), &zone()), Ok(None));
+        let mut draft = said.clone();
+        draft.readings = 50;
+        assert!(draft.was_made(&said, &mission, &asked, &zone()));
+        assert_eq!(draft.question, "Three rooms");
+        let change = draft.change(now(), &zone()).unwrap().expect("a change");
+        assert_eq!(change.payload(), json!({"id": said.id(), "readings": 50}));
+        let mut draft = said.clone();
+        draft.question = "Four rooms".into();
+        assert!(draft.was_made(&said, &mission, &asked, &zone()));
+        let change = draft.change(now(), &zone()).unwrap().expect("a change");
+        assert_eq!(
+            change.payload(),
+            json!({"id": said.id(), "from": 2, "question": "Four rooms"})
+        );
+    }
+
     #[test]
     fn another_address_after_a_lost_answer_is_of_another_mission() {
         let mut draft = titled(&filled());
-        let (mission, asked) = made_of(&draft);
-        draft.address = "flats.example/paris".into();
-        assert!(!draft.was_made(&mission, &asked));
-        assert_eq!(draft.editing(), None);
-        assert_ne!(
-            sent(make(&draft))["id"],
-            sent(make(&titled(&filled())))["id"]
-        );
-        assert!(draft.id() != mission.id && draft.address.ends_with("paris"));
+        let (_, asked) = made_of(&draft);
+        let id = draft.id().to_owned();
+        for (address, is_of) in [
+            ("flats.example/paris", false),
+            ("flats.exam", false),
+            ("", false),
+            ("https://flats.example/lyon", true),
+        ] {
+            draft.address = address.into();
+            assert_eq!(draft.is_of(&asked), is_of, "{address}");
+        }
+        draft.is_for_another();
+        assert!(draft.id() != id && draft.editing().is_none());
     }
 }

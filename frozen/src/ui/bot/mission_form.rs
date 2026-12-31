@@ -7,7 +7,7 @@
 //! open over it.
 
 use chrono::Local;
-use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
+use eframe::egui::{Context, Id, Pos2, Rect, Ui, Vec2};
 use pluto_core::bot::draft::{LONGEST_TITLE, duration};
 use pluto_core::bot::mission::{Ask, Judge, ListRead, Mission, SENT, made};
 use pluto_core::bot::mission_draft::{
@@ -50,6 +50,8 @@ const MADE: &str = "The Bot follows this list since your yes, whose answer was l
                     not saved yet.";
 const OTHER_MADE: &str = "The Bot follows the first list since your yes, whose answer was lost. This address is \
                           for another mission.";
+const SPOILT: &str = "The Bot made this mission, whose answer was lost, and cannot read it any more. To say yes \
+                      again makes another one.";
 const READ_AGAIN: &str = "It was read again: what its page showed was more than ten minutes old.";
 const READ_IT_AGAIN: &str = "Read it again";
 const ANEW: &str = "What is still on the list will be judged again, which takes readings.";
@@ -94,6 +96,8 @@ pub(super) struct MissionForm {
     /// What became of its mission since the form opened, to be said: another client changed it, or a yes
     /// whose answer was lost made it.
     meanwhile: Option<&'static str>,
+    /// What was there at the first yes, which may have been heard whatever the answer.
+    said: Option<Draft>,
     problem: Option<String>,
     /// The list of the currencies, while it is open: they are too many for a menu.
     currencies: Option<Choices>,
@@ -115,6 +119,10 @@ enum Heard {
     Unsure,
     /// Its mission is there, and there is nothing more to say of it than its page does.
     AsTyped,
+    /// Its mission is there. The address may still become another: it is being typed.
+    Typing,
+    /// Its mission is there, and the form has the address of another.
+    Another,
 }
 
 /// What the dialog shows, for its content to be read from its top as that changes.
@@ -138,6 +146,7 @@ impl App {
             read: None,
             was_old: false,
             meanwhile: None,
+            said: None,
             problem: None,
             currencies: None,
             sending: None,
@@ -219,7 +228,7 @@ impl App {
         let Some(mut form) = self.bot.mission_form.take() else {
             return;
         };
-        let heard = match self.follow_mission(&mut form) {
+        let heard = match self.follow_mission(ui.ctx(), &mut form) {
             Heard::AsTyped => return,
             heard => heard,
         };
@@ -259,6 +268,7 @@ impl App {
                 Some("There is nothing to follow on this page. Give another address.")
             }
             _ if form.read.is_some() && form.was_old => Some(READ_AGAIN),
+            _ if heard == Heard::Another => Some(OTHER_MADE),
             _ => form.meanwhile,
         };
         let failure = self.bot.mission.as_ref().filter(|_| unsure);
@@ -314,7 +324,7 @@ impl App {
         let sends = last.1 && !dialog.covered && return_in(ui, &LINES);
         let mut chooses = None;
         let said = dialog.show(ui, screen, |ui| {
-            if busy {
+            if sending {
                 // What was typed now would go with the form once it is taken.
                 ui.disable();
             }
@@ -345,9 +355,18 @@ impl App {
                         open.page.retry();
                     }
                 }
+                // The press took the keyboard from the address: the form takes what the mission is.
+                _ if heard == Heard::Typing => {
+                    ui.memory_mut(|memory| memory.surrender_focus(Id::new(ADDRESS)));
+                    ui.ctx().request_repaint();
+                }
                 ("Try again", _) => self.bot.readers = Readers::Unasked,
                 (_, judge) => {
                     let now = self.now;
+                    if heard == Heard::Another {
+                        form.draft.is_for_another();
+                        (form.said, form.meanwhile) = (None, Some(OTHER_MADE));
+                    }
                     let is_old = form.read.as_ref().is_some_and(|read| read.is_old(now));
                     if is_old {
                         form.read = None;
@@ -365,6 +384,9 @@ impl App {
                         // Nothing was changed.
                         Ok(None) => return,
                         Ok(Some(ask)) => {
+                            if matches!(ask, Ask::Make(_)) && form.said.is_none() {
+                                form.said = Some(form.draft.clone());
+                            }
                             self.ask_bot(Call::Mission(ask));
                             form.sending = Some(self.bot.sent);
                             form.problem = None;
@@ -382,7 +404,7 @@ impl App {
     /// The form takes what is asked now of the mission that it changes, for what was not touched there. A new
     /// one whose mission is there all the same, the answer to its yes being lost, becomes the form that
     /// changes it. What is asked of a mission is known by its page, which opens for that.
-    fn follow_mission(&mut self, form: &mut MissionForm) -> Heard {
+    fn follow_mission(&mut self, ctx: &Context, form: &mut MissionForm) -> Heard {
         let editing = form.draft.editing().is_some();
         let state = self.bot.state.as_ref();
         let mission = state.and_then(|state| state.mission(form.draft.id()));
@@ -398,9 +420,14 @@ impl App {
         let Some(asked) = page.and_then(|page| page.asked()) else {
             return match () {
                 _ if editing => Heard::Nothing,
+                _ if mission.can_be_read() => Heard::Unsure,
                 // Its page says why, and there is nothing to change in it.
-                _ if !mission.can_be_read() => Heard::AsTyped,
-                _ => Heard::Unsure,
+                _ if form.said.as_ref() == Some(&form.draft) => Heard::AsTyped,
+                _ => {
+                    form.draft.is_for_another();
+                    (form.said, form.meanwhile) = (None, Some(SPOILT));
+                    Heard::Nothing
+                }
             };
         };
         if editing {
@@ -409,14 +436,19 @@ impl App {
             }
             return Heard::Nothing;
         }
-        (form.read, form.problem) = (None, None);
-        if !form.draft.was_made(&mission, asked) {
-            form.meanwhile = Some(OTHER_MADE);
-        } else if form.draft.change(self.now, &Local) == Ok(None) {
-            return Heard::AsTyped;
-        } else {
-            form.meanwhile = Some(MADE);
+        if !form.draft.is_of(asked) {
+            return Heard::Another;
         }
+        if ctx.memory(|memory| memory.has_focus(Id::new(ADDRESS))) {
+            return Heard::Typing;
+        }
+        let said = form.said.take().unwrap_or_else(|| form.draft.clone());
+        let differs = form.draft.was_made(&said, &mission, asked, &Local);
+        (form.read, form.problem) = (None, None);
+        if form.draft.change(self.now, &Local) == Ok(None) {
+            return Heard::AsTyped;
+        }
+        form.meanwhile = Some(if differs { CHANGED } else { MADE });
         Heard::Nothing
     }
 
