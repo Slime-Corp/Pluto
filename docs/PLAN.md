@@ -22,7 +22,8 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
   checkout is replaced by a fresh release build.
 - **The owner's steps**, which no agent can take: turn on GitHub's private vulnerability reporting; turn Grok Build on
   and sign in to it; give the database's space back (A3); switch the server to `pluto-next`, then live a week with
-  [the phone's alerts](mobile.md#checked-by-hand).
+  [the phone's alerts](mobile.md#checked-by-hand); read [a mission's figures](measurements.md#the-bot) on the laptop, half
+  a minute in a checkout of `pluto-next`: `node apps/server/scripts/measure-mission.ts`.
 
 ## The chat, the Bot and the Library
 
@@ -65,12 +66,11 @@ multi-model compare and true at-rest encrypted locked chats stay unified in [C8]
 ## The Bot beyond BT2
 
 **BT3 through BT10 follow BT2 before uwui**, on desktop and phone together (owner, 2026-12-29).
-[Framed, BT3 under way](bot-missions.md#milestones-after-bt2). First a question about one source, then several
+[Framed, BT3 done](bot-missions.md#milestones-after-bt2). First a question about one source, then several
 sources and chosen files, then discovery and reports. The project watch is one test of BT5. Calendar, mail,
 approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
-BT3 is cut into [eight sessions](bot-missions.md#bt3-in-sessions). The first seven are done: on the server, a list
-read, the mission's file, the judgement, the turn and the telling; then the core and the desktop, then the phone. The
-conversation is under way, and so is the framing of BT4 (both taken, 2026-12-31).
+BT3 is done, in [eight sessions](bot-missions.md#bt3-in-sessions) (2026-12-31). The framing of BT4 is under way (taken,
+2026-12-31).
 
 ## Open milestones
 

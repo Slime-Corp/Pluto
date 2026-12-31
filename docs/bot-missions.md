@@ -27,7 +27,7 @@ the limits. The shared core presents the same state on both clients. Keep the ex
 throughout. Choose concrete providers, storage formats, limits and any dependencies with the owner before
 the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flows ship.
 
-1. **BT3 — Answer a question about a source.** Start with one public list a person provides. Find relevant items
+1. **BT3 — Answer a question about a source: done** (2026-12-31). Start with one public list a person provides. Find relevant items
    on the first look, explain the choice, accept a correction and keep checking. Pass the busy list and
    interrupted reading trials below. A user can pause, resume or end it without a model.
    [Its sessions](#bt3-in-sessions).
@@ -67,9 +67,8 @@ never enrol the person in a new mission by itself.
 
 Framed on 2026-12-29 with the owner, who chose how far it reads, that doubts are told, one file for each mission,
 twenty readings a day and three months. The rules: [how a mission reads a list](rules/a-mission-reads-a-list.md),
-[judges](rules/a-mission-judges.md) and [tells](rules/a-mission-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). The
-first seven are done: five on the server alone, then the core and the desktop, then the phone. The conversation is under way; the review that closes BT3 follows it. Before each, compare the rules with what BT2 left: since its step 5, the gate counts a wake that is of no
-follow (`gate.work`).
+[judges](rules/a-mission-judges.md) and [tells](rules/a-mission-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). All
+eight are done: five on the server alone, then the core and the desktop, the phone, and the conversation with the review that closed BT3.
 
 1. **A list read: done** (2026-12-30). The server tells the items of a page apart, finds its next page, opens an item's
    own on the same site, and knows an item again. No model, no file.
@@ -107,8 +106,8 @@ follow (`gate.work`).
 7. **The phone: done** (2026-12-31). The same, and an alert that opens the mission.
    *Done when* `scripts/check.sh --apk` passes, and a mission begun on one device is corrected and stopped on the
    other, offline included.
-8. **The conversation, and the end: under way** (taken, 2026-12-31). The Bot proposes a mission and tells of its finds. Then the review that closes
-   BT3.
+8. **The conversation, and the end: done** (2026-12-31). The Bot proposes a mission and tells of its finds. Then the review that closed
+   BT3. The laptop's figures are left to the owner ([their steps](PLAN.md#current)).
    *Done when* `scripts/chat-agents.mjs --rights` shows that a proposal starts nothing before the form's yes, and that
    an agent which read a mission's finds asks before it acts; a server put back then forward again keeps the missions,
    the figures of session 2 are read on both [hardware tiers](ROADMAP.md#quality-bar), the laptop's by the owner, and

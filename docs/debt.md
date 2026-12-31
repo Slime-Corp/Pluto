@@ -389,8 +389,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   Past twenty lines a message counts the items without naming them, and an address of over five hundred characters is left out of it. A mission that the person stopped tells nothing of what it had found, which is in its file.
 - A mission as a client changes it ([session 6 of BT3](bot-missions.md#bt3-in-sessions)): when a damaged file gives its place to its copy, the
   versions of what is asked are counted again from there. A form left open on another device since before may then name a version that is
-  that of another change, and undo it. When two yeses are lost, each with other words, and the second was heard, going back to the first
-  words closes the form without a word: the mission's page says what it follows. The currency of an amount is sought around it in the same text: one that the item's page
+  that of another change, and undo it. When another device wrote the same sentences to keep in
+  mind in another order, the form still asks to save its own, which has the list judged again. The currency of an amount is sought around it in the same text: one that the item's page
   alone names is not known of its card, whose bare "$" is then taken for the chosen one. So is one that only a word of slang says, or a
   country in another block, such as "$800 | $900 | Toronto, Canada". On the other side, a surface right after a code
   ("$800 USD 45 m²") and several prices under one "Prices in USD" are to check.
@@ -398,6 +398,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   as that of a follow is; that of a follow, an alert of the Bot closes too. An alert of several missions opens the Bot's page, not a list of them. One that is opened while a form is being filled puts the
   Bot's page and the mission over it: going back passes by the Bot's page twice, and another form cannot be opened before that one is finished or left. Tried on an emulator alone, with the
   fake model and a push service of the bench's own: never on a phone, nor with TalkBack.
+- A mission that the Bot proposes ([session 8 of BT3](bot-missions.md#bt3-in-sessions)): tried with the three programs on the fake
+  model. How often a real one proposes where nobody asked, or does not where it should, is not known. What was typed in its form goes
+  once the form is left; the proposal stays. The figures of a mission's file were read on the desktop computer alone, not on the laptop.
 - The desktop client's tests start the real `notify-send`: run in a session that has a notification service, they show made-up
   notifications to the person, and its processes stay until each is closed. Until they are kept from it, run them with
   `DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/bus`.
