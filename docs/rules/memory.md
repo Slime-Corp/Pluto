@@ -1,7 +1,7 @@
 # What the chats remember
 
 Concerns: `frozen/crates/pluto-core/src/memory.rs`, `frozen/crates/pluto-core/src/memory`,
-`frozen/crates/pluto-core/src/chat_files.rs`, `frozen/crates/pluto-core/src/media.rs`, `frozen/crates/pluto-ffi/src/remembered.rs`, `frozen/crates/pluto-ffi/src/memory.rs`,
+`frozen/crates/pluto-core/src/chat_files.rs`, `frozen/crates/pluto-ffi/src/remembered.rs`, `frozen/crates/pluto-ffi/src/memory.rs`,
 `frozen/src/ui/memory.rs`, `frozen/src/ui/memory`, `frozen/src/ui/memory_settings.rs`,
 `android/app/src/main/kotlin/app/pluto/mobile/ui/Remembered.kt`, `scripts/chat-agents.mjs`
 
@@ -36,13 +36,8 @@ One memory of the owner, whatever the model they talk to. The code is the server
   `scripts/chat-agents.mjs --memory=5 --learn`.
 - **Health, beliefs and money are not noted unless the owner turns it on** (owner). The reading of finished chats drops what the model says is
   of these; an agent that saves during a chat is told not to.
-- **A page from the web cannot have a chat look into the owner's things by itself, nor carry them out.** Once a chat has text from
-  outside, a search of the memory or of other threads asks the owner first. Opening an address that nobody gave it always does, since a
-  memory may repeat what a page wanted. An agent that cannot ask is refused.
-  Only an answer that a person chose counts, for that one address: a program may accept an empty form by itself. Tried with the real programs, at each new version of one, by
-  `scripts/chat-agents.mjs --memory=5 --guard`.
-- **An answer's image loads by itself only at an address that a source gave whole**; any other waits for a click. The agent writes
-  that address, which could carry what it knows to a site that it read. Checked in `frozen/crates/pluto-core/src/media.rs`.
+- **A text from outside cannot have a chat look into the owner's things by itself, nor carry them out**: [what may leave a
+  chat](what-may-leave-a-chat.md).
 - **What an answer used and kept shows under it**, and is undone there ([the line](under-a-chats-answer.md)).
 - **What another assistant says of the owner is pasted, then kept or refused line by line** (owner). Pluto never signs in there to
   fetch it.

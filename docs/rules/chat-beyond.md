@@ -21,6 +21,8 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
   asks waits for its turn; a long scan gives its own back after each page. It gives way to the rest of the computer, and
   a page is not read when less than 600 MiB of memory is free: the agent says so rather than the computer swap. New work of that
   weight takes its turn in the same queue on the server, never in one of its own.
+- **What a connector gives is held in both directions** (owner, CH8) by [the guard](what-may-leave-a-chat.md): it is taken for a text from
+  outside and for something of the owner's, until the server knows which of the two it is.
 
 ## Not built yet
 
@@ -32,9 +34,6 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
   and LB2 comments cover interactive HTML pages.
 - **A search by meaning in a chat's documents** (owner, CH7) stays an opt-in: local embeddings (`sqlite-vec`) wait until they are
   measured on the 4 GB HP laptop.
-- **Bidirectional `ChatGuard` before any connector** (owner, CH8). Reading any external, connector, search or imported
-  text taints the chat and requires explicit owner approval with the exact payload before private reads (memory, other
-  threads, Obsidian) or outbound `web_search` / network calls, closing prompt-injection exfiltration.
 - **Standalone read-only local MCP connectors** (owner, CH8). Obsidian, Zotero, RSS/Atom and read-only GitHub run
   outside T3's files with no write path in v1: Obsidian blocks `.obsidian/`, `.git/` and `.trash/` for both reads and
   writes and confines symlinks (falling back to plain Markdown folders); Zotero reads via its local HTTP API or an
