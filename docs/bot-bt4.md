@@ -99,7 +99,7 @@ On made-up sites, a clock that is moved and the fake model, as [BT3's](bot-missi
   and stays: its return is told, thirty days later at most.
 - **The private marker.** A private sentence holds a marked word: it is in the calls that draw and judge, and in no other request, notice, alert, journal line, log or
   answer to the Bot's agent, though a listing asks for it. In a list of what one has, a version and a name that no item has are marked: they are in no call at all, nor anywhere but on that
-  mission's page and in its file.
+  mission's page, in its file and in its copy.
 - **The dependency list.** A list of 600 lines, an advisory that names one in its title, one on its page alone, one by another name, one that names a word like "read":
   each shown with both sides, or counted apart. A newer list finds an advisory that had left the page.
 - **Taken back.** After a private text is taken back, and the mission ended, no byte of it is in the folder of the missions nor in the notices, but

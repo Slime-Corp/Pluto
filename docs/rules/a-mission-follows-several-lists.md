@@ -45,8 +45,8 @@ Why, and in what order it is built: [BT4](../bot-bt4.md).
 - **The page of an item that does not suit is forgotten a month after it left** (owner): its card, the reason and the words quoted
   stay. A year of one list then takes 13 MB in place of 29, and
   its copy as much. Refused by the owner: to keep all, where three lists stop a mission, full, after seven months.
-  So is the page of one that names nothing of [a list of what one has](a-mission-and-what-one-has.md), and, a month after the withdrawal, of one no
-  longer followed. What the person kept or noted is never forgotten so. Of the others the reference, the
+  So is the page of one that names nothing of [a list of what one has](a-mission-and-what-one-has.md). For one no longer followed, the month counts
+  from the withdrawal. What the person kept or noted is never forgotten so. Of the others the reference, the
   facts and a hash of the text stay, by which [the same one](a-mission-keeps-a-shortlist.md#the-same-thing-twice) is known when it comes back.
 - **Version 2 of the file is one for all of BT4**, and is frozen at the end of [its session 6](../bot-bt4.md#in-sessions). Until then each session may change
   it, so none of BT4 enters `pluto-next`, which the owner's server may run any day. Refused: a version for each session.
