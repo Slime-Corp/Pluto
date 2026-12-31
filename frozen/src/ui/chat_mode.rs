@@ -115,6 +115,8 @@ pub(crate) struct ChatMode {
     pub(crate) image_return: HashMap<String, (String, ModelSelection)>,
     /// What the server was last told of the chat on screen (`chat_tools`).
     pub(crate) in_use: Option<ChatInUse>,
+    /// What the chats may read besides themselves (`connectors`).
+    pub(crate) connectors: crate::ui::connectors::ConnectorSettings,
     /// What the web search's settings say (`chat_tools`).
     pub(crate) search: SearchSettings,
     /// What the answers in sight used (`chat_tools`).

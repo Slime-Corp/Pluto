@@ -1437,6 +1437,7 @@ impl App {
             self.memory_lost();
             self.researches_lost();
             self.chat_tools_lost();
+            self.connectors_lost();
             self.deleted_chat_files_lost();
             self.document_page_lost();
             self.design.connection_lost();
@@ -2598,6 +2599,7 @@ impl eframe::App for App {
         self.watch_memory(ui.ctx());
         self.watch_researches(ui.ctx());
         self.watch_chat_tools();
+        self.watch_connectors();
         self.watch_pull_requests(ui.ctx());
         self.watch_issues(ui.ctx());
         self.watch_links();
@@ -3034,6 +3036,7 @@ impl App {
             || self.memory_result(&key, &result)
             || self.research_result(&key, &result)
             || self.chat_tools_result(&key, &result)
+            || self.connectors_result(&key, &result)
             || self.deleted_chat_files_result(&key, &result)
             || self.document_page_result(&key, &result)
             || self.pull_request_result(&key, &result)

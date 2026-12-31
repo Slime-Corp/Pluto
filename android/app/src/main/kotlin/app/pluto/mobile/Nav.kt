@@ -84,6 +84,8 @@ sealed interface Sheet {
     /** The key of what searches the web for chats, and the searches a month that it covers. */
     data object SearchKey : Sheet
     data object MonthlySearches : Sheet
+    /** What a connector reads, by its id. */
+    data class Connector(val id: String) : Sheet
     /** A project's New threads default (`model`, `access`, `workspace`). */
     data class ProjectSetting(val project: String, val field: String) : Sheet
     data class RemoveProject(val project: String) : Sheet

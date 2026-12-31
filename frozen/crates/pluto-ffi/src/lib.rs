@@ -21,6 +21,7 @@ mod catalog;
 mod chat_setup;
 mod chat_spaces;
 mod compose;
+mod connectors;
 mod document_pages;
 mod icons;
 mod images;

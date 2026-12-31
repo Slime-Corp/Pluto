@@ -1,0 +1,156 @@
+//! The connectors on the phone (`pluto_core::connectors`): what the owner lets every chat's agent read
+//! besides their chats. The folders are those of the computer that runs the server.
+
+use pluto_core::connectors::{self, Connector, Request};
+
+use crate::Core;
+use crate::session::{Session, sentence};
+
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct ConnectorRow {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    /// What it gives the chats.
+    pub about: String,
+    /// What is to be written to connect it.
+    pub place_label: String,
+    /// Where it reads; none when it is not connected.
+    pub place: Option<String>,
+    /// "Obsidian vault, 312 notes", or why it cannot be read now.
+    pub says: String,
+    pub is_in_trouble: bool,
+    /// Places found on the server's computer.
+    pub suggested: Vec<String>,
+    /// The server was asked to connect it, or to disconnect it.
+    pub is_changing: bool,
+    /// Why the last change was refused.
+    pub failure: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct ConnectorsView {
+    /// None until the server told of them.
+    pub connectors: Option<Vec<ConnectorRow>>,
+    /// Why it did not.
+    pub unknown: Option<String>,
+}
+
+fn row(all: &connectors::Connectors, connector: &Connector) -> ConnectorRow {
+    let kind = connector.kind;
+    ConnectorRow {
+        id: kind.id.into(),
+        name: kind.name.into(),
+        icon: kind.icon.into(),
+        about: kind.about.into(),
+        place_label: kind.place.into(),
+        place: connector.place.clone(),
+        says: connector.says.clone(),
+        is_in_trouble: connector.is_in_trouble,
+        suggested: connector.suggested.clone(),
+        is_changing: all.is_changing(kind.id),
+        failure: all.failure(kind.id).map(sentence),
+    }
+}
+
+fn ask(
+    session: &mut Session,
+    request: impl FnOnce(&mut connectors::Connectors) -> Option<Request>,
+) {
+    // Nothing is left waiting for an answer that cannot come.
+    if !session.net.online() || !connectors::are_there(&session.state.config) {
+        return;
+    }
+    if let Some((key, method, payload)) = request(&mut session.connectors) {
+        session.request(key, method, payload);
+    }
+}
+
+#[uniffi::export]
+impl Core {
+    pub fn has_connectors(&self) -> bool {
+        self.read(|app| connectors::are_there(&app.session.state.config))
+    }
+
+    /// Asks how they are, as their page opens.
+    pub fn look_at_connectors(&self) {
+        self.update(|app, _| ask(&mut app.session, connectors::Connectors::look));
+    }
+
+    pub fn connectors(&self) -> ConnectorsView {
+        self.read(|app| {
+            let all = &app.session.connectors;
+            let known = all.known();
+            ConnectorsView {
+                connectors: known.map(|known| known.iter().map(|one| row(all, one)).collect()),
+                unknown: all.unknown().map(sentence),
+            }
+        })
+    }
+
+    pub fn connect_connector(&self, id: String, place: String) {
+        self.update(|app, _| ask(&mut app.session, |all| all.connect(&id, &place)));
+    }
+
+    pub fn disconnect_connector(&self, id: String) {
+        self.update(|app, _| ask(&mut app.session, |all| all.disconnect(&id)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pluto_core::protocol::{Event, Route};
+    use serde_json::{Value, json};
+
+    use crate::session::fake_server::{Server, core, online_with};
+
+    fn asked(server: &Server) -> Vec<(String, Value)> {
+        let sent = server.requests().into_iter();
+        let sent = sent.filter(|(_, method, _)| method.starts_with("connectors."));
+        sent.map(|(_, method, payload)| (method.to_owned(), payload))
+            .collect()
+    }
+
+    #[test]
+    fn notes_are_connected_and_disconnected_from_the_phone() {
+        let core = core();
+        let capabilities = json!({"capabilities": {"connectors": true}});
+        let server = online_with(&core, json!({"environment": capabilities}));
+        assert!(core.has_connectors());
+        assert_eq!(core.connectors().connectors, None);
+        asked(&server);
+        core.look_at_connectors();
+        assert_eq!(asked(&server), [("connectors.look".to_owned(), json!({}))]);
+        let says = |place: Value| {
+            let told = json!({"connectors": [{"id": "notes", "place": place, "says": "3 notes",
+                "isInTrouble": false, "suggested": ["/home/me/Vault"]}]});
+            server.says(&core, Event::Data(Route::Rpc("connectors".into()), told));
+        };
+        says(Value::Null);
+        let notes = || core.connectors().connectors.unwrap().remove(0);
+        assert_eq!((notes().place, notes().suggested.len()), (None, 1));
+
+        core.connect_connector("notes".into(), "/home/me/Vault".into());
+        assert!(notes().is_changing);
+        let payload = json!({"id": "notes", "place": "/home/me/Vault"});
+        assert_eq!(asked(&server), [("connectors.connect".to_owned(), payload)]);
+        says(json!("/home/me/Vault"));
+        assert_eq!(notes().place.as_deref(), Some("/home/me/Vault"));
+
+        core.disconnect_connector("notes".into());
+        assert_eq!(asked(&server).len(), 1);
+        let why = "The settings cannot be written".to_owned();
+        server.says(&core, Event::Failed(Route::Rpc("connectors".into()), why));
+        assert!(notes().failure.unwrap().starts_with("The settings"));
+        assert!(!notes().is_changing);
+    }
+
+    #[test]
+    fn an_older_server_is_asked_nothing() {
+        let core = core();
+        let server = online_with(&core, json!({}));
+        core.look_at_connectors();
+        core.connect_connector("notes".into(), "~/x".into());
+        assert!(!core.has_connectors() && asked(&server).is_empty());
+    }
+}
