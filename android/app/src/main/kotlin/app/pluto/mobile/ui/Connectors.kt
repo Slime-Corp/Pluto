@@ -96,7 +96,7 @@ fun ConnectorSheet(id: String) {
         }
     }
     val connect = { if (written.isNotBlank()) core.connectConnector(id, written) }
-    Box(Modifier.padding(horizontal = 20.dp)) {
+    Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
         Inbox(
             written,
             { written = it },
