@@ -64,7 +64,7 @@ private fun Step(thread: String, step: AnswerStep) {
     val open: (() -> Unit)? = when (val opens = step.opens) {
         is AnswerOpens.Chat -> ({ model.nav.openPage(Page.Thread(opens.id)) })
         is AnswerOpens.File -> ({ model.core.saveAnswerFile(thread, opens.path, File(cache, "answers").path) })
-        is AnswerOpens.Page -> ({ model.core.openDocumentPage(thread, opens.link) })
+        is AnswerOpens.Place -> ({ model.core.openDocumentPlace(thread, opens.link) })
         is AnswerOpens.Made -> ({
             model.core.openMadePage(opens.id, savedFrom(context).path)
             model.nav.openPage(Page.Made)

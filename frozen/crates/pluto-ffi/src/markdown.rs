@@ -5,7 +5,7 @@
 //! is shown as text, and only `http(s)` and `mailto` links stay links, with
 //! those to a page of a document in a chat.
 
-use pluto_core::document_links::page_link;
+use pluto_core::document_links::place_link;
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 
 #[derive(Clone, Debug, Default, PartialEq, uniffi::Record)]
@@ -132,9 +132,9 @@ impl Builder {
     }
 }
 
-/// The blocks of an answer. With `pages`, a link to a page of a document is one too: a chat's, which
+/// The blocks of an answer. With `places`, a link to a page of a document or a moment of a recording is one too: a chat's, which
 /// opens it (`document_pages.rs`).
-pub fn blocks(markdown: &str, pages: bool) -> Vec<Block> {
+pub fn blocks(markdown: &str, places: bool) -> Vec<Block> {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
@@ -191,9 +191,9 @@ pub fn blocks(markdown: &str, pages: bool) -> Vec<Block> {
                 Tag::Strong => b.style.bold = b.style.bold.saturating_add(1),
                 Tag::Strikethrough => b.style.strike = b.style.strike.saturating_add(1),
                 Tag::Link { dest_url, .. } => {
-                    let page = || page_link(&dest_url).map(|page| page.address());
-                    let page = || pages.then(page).flatten();
-                    b.style.link.push(safe_url(&dest_url).or_else(page));
+                    let place = || place_link(&dest_url).map(|place| place.address());
+                    let place = || places.then(place).flatten();
+                    b.style.link.push(safe_url(&dest_url).or_else(place));
                 }
                 // The text before it stays its paragraph; the image gets
                 // its own row.

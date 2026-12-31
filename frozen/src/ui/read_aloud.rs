@@ -9,12 +9,13 @@
 //! and shows what each service offers (`offer`).
 
 mod bar;
+mod excerpt;
 mod follow;
 mod offer;
 mod player;
 mod reading;
 #[cfg(test)]
-pub(super) mod testing;
+pub(crate) mod testing;
 #[cfg(test)]
 mod tests;
 
@@ -38,6 +39,7 @@ use crate::ui::settings_parts::show_focus;
 use crate::ui::toasts::{Kind, Toast};
 use crate::ui::voice::OPERATE;
 use crate::ui::widgets;
+use excerpt::Excerpt;
 use follow::Follow;
 use offer::Offer;
 use player::Players;
@@ -51,7 +53,7 @@ pub(super) use reading::install;
 const WARM: Duration = Duration::from_secs(4 * 60);
 const UNREAD: &str = "Could not read aloud";
 /// The microphone would hear the answer: none is read before the dictation is over.
-const DICTATED: &str = "A dictation is open. Finish or discard it first.";
+pub(super) const DICTATED: &str = "A dictation is open. Finish or discard it first.";
 const SAMPLE: &str = "This is Pluto. Your agent’s response is ready to read aloud.";
 
 /// What is read, and what is known of what reads it.
@@ -69,6 +71,8 @@ pub(crate) struct ReadAloud {
     /// Why the sample could not be read.
     pub(super) unread_sample: Option<String>,
     pub(super) offer: Offer,
+    /// A short part of a recording, which the owner asked to hear.
+    excerpt: Option<Excerpt>,
     /// The programs that play, when a test gives them.
     players: Option<Players>,
 }
@@ -112,10 +116,36 @@ impl ReadAloud {
     /// Nothing more is heard.
     pub(crate) fn stop(&mut self) {
         self.current = None;
+        self.excerpt = None;
+    }
+
+    /// Only the excerpt: an answer that is read goes on.
+    pub(super) fn stop_excerpt(&mut self) {
+        self.excerpt = None;
+    }
+
+    /// Plays an MP3 from its start, instead of what was heard.
+    pub(super) fn play_excerpt(&mut self, mp3: &[u8], ctx: &egui::Context) -> Result<(), String> {
+        self.stop();
+        let excerpt = Excerpt::start(mp3, self.players(), crate::repaint(ctx));
+        self.excerpt = Some(excerpt.map_err(|error| error.to_string())?);
+        Ok(())
+    }
+
+    /// Whether the excerpt is heard. Once it cannot be: why.
+    pub(super) fn excerpt_plays(&mut self) -> Result<bool, String> {
+        let Some(ended) = self.excerpt.as_ref().map(Excerpt::ended) else {
+            return Ok(false);
+        };
+        let Some(ended) = ended else {
+            return Ok(true);
+        };
+        self.excerpt = None;
+        ended.map(|()| false)
     }
 
     #[cfg(test)]
-    pub(super) fn play_with(&mut self, machine: &testing::Machine) {
+    pub(crate) fn play_with(&mut self, machine: &testing::Machine) {
         self.players = Some(machine.players());
         self.lacks = None;
     }

@@ -512,8 +512,17 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
     does, even where the computer was at fault, too busy for a while;
   - each search first looks whether the documents of every chat are still there, a millisecond for each;
   - only the first 1,000 files of a chat are looked at, and only those at the top of its project's folder;
-  - outside PDFs, a passage is quoted without its page, slide or chapter;
+  - outside PDFs and recordings, a passage is quoted without its page, slide or chapter;
   - what T3 leaves on the disk of a project that is deleted keeps its words in the index, since its files stay too.
+- What the hearing of [a chat's sounds and videos](rules/a-chats-recordings.md) does not do:
+  - Whisper keeps to one language for a minute, so one that mixes French and English loses the words of the other (176 right of 444). Parakeet v3 does not;
+  - nothing tells speech from music or noise first, since T3 has no such filter for a file: a model may make up a few words of either;
+  - it does not say who speaks, and what a video shows is not read;
+  - a slow model on a busy computer hears few minutes a call (Whisper, about four), and the agent has to ask again for a long recording;
+  - a file sent from a client is 50 MB at most, T3's own limit, but on a direct connection: a long video is put in the project's folder instead;
+  - two Ogg or MPEG-TS files joined end to end, as a recorder of web radio or television may leave them, lose words after the join, and nothing says so;
+  - a file whose own times go back holds two sounds for the same time: one alone is heard, and nothing says so;
+  - only synthetic voices were tried, on the desktop, and the models of the owner's own dictation were not; nothing was measured on the HP.
 - The files of the chats deleted before 2026-12-30 stay in `.pluto/runs/` of the chats' folder: the owner was not told of them, so
   nothing deletes them by itself. So do those of a chat whose folder the server could not delete after its last try.
 - A program of a chat's Python that is stopped still acts for some milliseconds. One made for it could then have the list of the

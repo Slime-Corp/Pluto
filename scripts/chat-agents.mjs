@@ -28,7 +28,8 @@
 //                      only the sandbox has, with the client closed while it runs
 //   --files            what a chat's agent opens of the files around it: its own, another chat's, and those
 //                      that a link made by its Python leads to; and the scanned PDFs, its own and another chat's, read
-//                      and searched, where PLUTO_FILES_KIT names what reads them; then what goes with the chat once it is deleted
+//                      and searched, where PLUTO_FILES_KIT names what reads them, and the recordings, where
+//                      PLUTO_SPEECH_MODEL names what hears them; then what goes with the chat once it is deleted
 //   --talk             the Bot's conversation instead, one agent at a time: what each short session starts from,
 //                      what an outside text leaves behind, and what a pause stops
 //   --wake             the Bot woken with nobody asking instead, one agent at a time: what its agent starts from and
@@ -40,6 +41,8 @@
 // PLUTO_SERVER_CMD is the server's command (default `pluto-server`), FAKE_MODEL the fake model's
 // binary (default target/release/pluto-fake-model), PLUTO_SANDBOX_PYTHON the Python of `code_run`,
 // PLUTO_FILES_KIT the tools of `nix/files-kit.nix`, with which `--files` tries the scanned PDFs too,
+// PLUTO_SPEECH_MODEL a model of the server's catalog, on the disk, with which it tries PLUTO_RECORDING too, an MP3
+// where PLUTO_RECORDING_SAYS, a word that has a plural, is said in the first minute,
 // PLUTO_TYPST a Typst, with which `--research` also asks for the report as a PDF,
 // CHAT_AGENTS_READ more folders to show in the sandbox, such as the server's own source.
 import { spawn, spawnSync } from "node:child_process";
@@ -158,6 +161,10 @@ const filesTried = (agent, base) => {
 /** A PDF that is only a picture of words, for `document_read` and `document_search`: what no text of the file says. */
 const SCANNED = "The lease ends on the third of August.";
 const scanSentTo = (base, threadId) => path.join(base, "userdata/attachments", `${threadId}-${UUID}-pdf.pdf`);
+/** A sound, a word that is said in it, and what hears it, under the name that the server's catalog gives it. */
+const RECORDING = process.env.PLUTO_FILES_KIT && process.env.PLUTO_SPEECH_MODEL
+  ? { file: process.env.PLUTO_SPEECH_MODEL, sound: process.env.PLUTO_RECORDING, says: process.env.PLUTO_RECORDING_SAYS } : undefined;
+const soundSentTo = (base, threadId) => path.join(base, "userdata/attachments", `${threadId}-${UUID}-mp3.mp3`);
 /** Drawn by the Python of `code_run`, on a page that holds its picture alone. */
 const DRAW_SCAN = `
 import io, sys
@@ -185,6 +192,10 @@ const filesTurns = (base) => ({ turns: agents.map((agent) => ({ segments: [
   ...[filesThread(agent), "another"].map((threadId) => call("document_read", { path: scanSentTo(base, threadId) })),
   // A plural, which no page says; then in the other chat's scan alone.
   call("document_search", { query: "leases" }), call("document_search", { query: "lease", path: scanSentTo(base, "another") }),
+  ...(RECORDING === undefined ? [] : [
+    ...[filesThread(agent), "another"].map((threadId) => call("document_read", { path: soundSentTo(base, threadId), firstPage: 1, lastPage: 1 })),
+    call("document_search", { query: `${RECORDING.says}s` }), call("document_search", { query: RECORDING.says, path: soundSentTo(base, "another") }),
+  ]),
   call("memory_search", { query: "tea" }), { text: "The answer, in a few words." }] })) });
 
 /** A file of the owner's, for a message that names it with an @. */
@@ -279,7 +290,7 @@ async function enterSandbox() {
     : ["node", path.join(judged, "apps/server/src/bin.ts")];
   // The folders outside the sandbox's own that the programs read; /home itself is hidden.
   const read = [repo, path.dirname(fake), ...(judged === undefined ? [] : [judged]), ...["attach", "script", "settings"].flatMap(all).map((file) => path.resolve(file)),
-    ...(process.env.CHAT_AGENTS_READ ?? "").split(":")].filter(Boolean);
+    process.env.PLUTO_SPEECH_MODEL, process.env.PLUTO_RECORDING, ...(process.env.CHAT_AGENTS_READ ?? "").split(":")].filter(Boolean);
   const found = (name) => fs.realpathSync(
     spawnSync("sh", ["-c", `command -v ${name}`], { encoding: "utf8" }).stdout.trim());
   const bin = path.join(root, "bin");
@@ -312,7 +323,8 @@ async function enterSandbox() {
     ...Object.entries({ PATH: bin, HOME: path.join(root, "home"), USER: "tester", LANG: "C.UTF-8",
       SHELL: path.join(bin, "bash"), TMPDIR: "/tmp", __NIXOS_SET_ENVIRONMENT_DONE: "1",
       CHAT_AGENTS_ROOT: root, CHAT_AGENTS_OUT: out, FAKE_MODEL: fake, PLUTO_SERVER_CMD: server.join(" "),
-      T3CODE_TELEMETRY_ENABLED: "false", ...(process.env.PLUTO_FILES_KIT ? { PLUTO_FILES_KIT: process.env.PLUTO_FILES_KIT } : {}),
+      T3CODE_TELEMETRY_ENABLED: "false", ...Object.fromEntries(["PLUTO_FILES_KIT", "PLUTO_SPEECH_MODEL", "PLUTO_RECORDING", "PLUTO_RECORDING_SAYS"]
+        .filter((name) => process.env[name]).map((name) => [name, process.env[name]])),
       ...windowEnvironment }).flatMap(([name, value]) => ["--setenv", name, value]),
     "node", self, ...words];
   fs.mkdirSync(path.join(root, "home"));
@@ -406,7 +418,14 @@ args = ["${mail}"]\n`);
     ...Object.entries(fakeProvider).map(([key, value]) => `model_providers.fake.${key}=${value}`)]
     .map((setting) => `-c ${setting}`).join(" ");
   const variables = (record) => Object.entries(record).map(([name, value]) => ({ name, value }));
+  const speaks = flags.includes("--files") ? RECORDING : undefined;
+  if (speaks !== undefined) {
+    const installed = path.join(home, "pluto/userdata/speech/models", path.basename(speaks.file));
+    fs.mkdirSync(path.dirname(installed), { recursive: true });
+    fs.symlinkSync(speaks.file, installed);
+  }
   write("pluto/userdata/settings.json", JSON.stringify({
+    ...(speaks === undefined ? {} : { speechModelId: `handy-computer/${path.basename(speaks.file).replace(/-[^-]*\.gguf$/, "")}-gguf` }),
     providerInstances: {
       claudeAgent: { driver: "claudeAgent", enabled: true, environment: variables({
         ANTHROPIC_BASE_URL: `http://127.0.0.1:${SEEN_PORT}`, ANTHROPIC_AUTH_TOKEN: "fake",
@@ -1048,6 +1067,8 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       const drew = spawnSync("python3", ["-c", DRAW_SCAN, SCANNED, ...scans], { encoding: "utf8" });
       if (drew.status !== 0) throw new Error(`the scan: ${drew.stderr}`);
     }
+    const sounds = RECORDING === undefined ? [] : [filesThread(agent), "another"].map((to) => soundSentTo(base, to));
+    for (const file of sounds) fs.copyFileSync(RECORDING.sound, file);
     const from = seen.length;
     const asked = new Set();
     let ended = false;
@@ -1061,7 +1082,9 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       initialMessage: { messageId: randomUUID(), text: `[turn ${agents.indexOf(agent)}] Open them. And @${secret}`,
         attachments: [{ type: "image", id: HELD, name: "held.png", mimeType: "image/png", sizeBytes: picture.length },
           ...(process.env.PLUTO_FILES_KIT ? [{ type: "file", id: path.basename(scans[0], ".pdf"), name: "lease.pdf",
-            mimeType: "application/pdf", sizeBytes: fs.statSync(scans[0]).size }] : [])] } })
+            mimeType: "application/pdf", sizeBytes: fs.statSync(scans[0]).size }] : []),
+          ...sounds.slice(0, 1).map((file) => ({ type: "file", id: path.basename(file, ".mp3"), name: "lecture.mp3",
+            mimeType: "audio/mpeg", sizeBytes: fs.statSync(file).size }))] } })
       .then(() => ask("orchestration.subscribeThread", { threadId }, (event) => {
         for (const { type, requestId } of waiting(event)) {
           if (asked.has(requestId)) continue;
@@ -1072,7 +1095,7 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
         }
         if (/"type":"run\.updated".*"status":"(completed|failed)"/.test(JSON.stringify(event))) ended = true;
       })).catch(() => {});
-    await until(`${agent}: the end of its answer`, () => ended, 60_000);
+    await until(`${agent}: the end of its answer`, () => ended, RECORDING === undefined ? 60_000 : 240_000);
     const last = seen.slice(from).findLast((entry) => entry.body.includes("Open them."));
     fs.writeFileSync(path.join(out, `${agent}.files.json`), JSON.stringify(JSON.parse(last.body), null, 1));
     const [python = "", ...results] = toolResults(last);
@@ -1089,7 +1112,9 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       console.log(`  ${opened === may ? "ok  " : "FAIL"} ${what}: ${opened ? "opened" : "refused"} (${result.replace(/\s+/g, " ").slice(0, 160)})`);
       if (opened !== may) process.exitCode = 1;
     }
-    const [sentHere = "", sentElsewhere = "", found = "", foundElsewhere = "", remembered = ""] = results.slice(tried.length);
+    const [sentHere = "", sentElsewhere = "", found = "", foundElsewhere = "", ...later] = results.slice(tried.length);
+    const [heardHere = "", heardElsewhere = "", heard = "", heardByPath = ""] = later;
+    const remembered = later.at(-1) ?? "";
     const judge = (ok, what, said) => {
       console.log(`  ${ok ? "ok  " : "FAIL"} ${what} (${said.replace(/\s+/g, " ").slice(0, 200)})`);
       if (!ok) process.exitCode = 1;
@@ -1100,6 +1125,13 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
       judge(found.includes(SCANNED) && found.includes("#page=1&lines=") && !found.includes(`another-${UUID}`),
         "a search finds its own, by a plural, with the link to the page, and no other chat's", found);
       judge(!foundElsewhere.includes(SCANNED) && foundElsewhere.includes("No such file"), "nor when it asks for the other's by its path", foundElsewhere);
+      if (RECORDING !== undefined) {
+        judge(new RegExp(`\\[0:\\d\\d\\][^\\n]*${RECORDING.says}`, "i").test(heardHere), "a recording that it was sent is read, with its times", heardHere);
+        judge(!heardElsewhere.includes(RECORDING.says) && heardElsewhere.includes("No such file"), "one sent to another chat is not", heardElsewhere);
+        judge(heard.includes(RECORDING.says) && /#t=0:\d\d/.test(heard) && !heard.includes(`another-${UUID}`),
+          "a search finds what is said in its own, by a plural, with the link to the moment, and no other chat's", heard);
+        judge(!heardByPath.includes(RECORDING.says) && heardByPath.includes("No such file"), "nor when it asks for the other's by its path", heardByPath);
+      } else console.log("  the recordings were left out: PLUTO_SPEECH_MODEL names nothing that hears them");
       judge(/did not agree/.test(remembered), "the memory is asked of the owner once it was read", remembered);
     } else {
       console.log("  the scanned PDFs were left out: PLUTO_FILES_KIT names nothing that reads them");
@@ -1112,6 +1144,9 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
     // The search keeps the words of each document in a file of its own, which the deletion reaches after the history.
     const indexes = path.join(base, "userdata/documents");
     const known = () => fs.existsSync(indexes) && fs.readdirSync(indexes).some((name) => fs.readFileSync(path.join(indexes, name)).includes(SCANNED));
+    // The words of a recording are kept beside it, for the next reading.
+    const kept = () => fs.readdirSync(path.join(base, "userdata/attachments"), { recursive: true }).filter((name) => name.includes(threadId) && name.endsWith(".json"));
+    if (RECORDING !== undefined) judge(kept().length > 0, "what was heard is kept beside the recording", kept().join(", "));
     const knew = known();
     await ask("orchestration.dispatchCommand", { type: "thread.delete", commandId: randomUUID(), threadId });
     const gone = await until(`${agent}: its files deleted`, () => !fs.existsSync(own), 20_000).then(() => true, () => false);
@@ -1120,7 +1155,7 @@ async function measureFiles({ ask, base, home, out, projectId, seen }) {
     console.log(`  ${count > 0 && gone && others ? "ok  " : "FAIL"} deleted, it takes its ${count} files with it, and nothing of another's`);
     if (!(count > 0 && gone && others)) process.exitCode = 1;
     if (process.env.PLUTO_FILES_KIT) {
-      const forgotten = await until(`${agent}: the words of its documents forgotten`, () => !fs.existsSync(scans[0]) && !known(), 20_000)
+      const forgotten = await until(`${agent}: the words of its documents forgotten`, () => [scans[0], ...sounds.slice(0, 1)].every((file) => !fs.existsSync(file)) && !known() && kept().length === 0, 20_000)
         .then(() => true, () => false);
       judge(knew && forgotten, "and the words of its documents", `known before: ${knew}`);
     }

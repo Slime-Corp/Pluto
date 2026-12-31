@@ -19,7 +19,7 @@ pub use sources::Source;
 pub(crate) use sources::outside_code;
 
 use crate::chat_usage::Usage;
-use crate::document_links::{self, PageLink};
+use crate::document_links::{self, Place, moments::is_recording};
 use crate::forge::{capitalized, filled, one_line};
 use crate::memory::{Change, Entry, Origin, State};
 use crate::model::{Detail, TurnItem};
@@ -87,8 +87,8 @@ pub enum Opens {
     Chat(String),
     /// A file of the server's machine, by its path.
     File(String),
-    /// A page of a PDF, with the lines of a passage.
-    Page(PageLink),
+    /// A page of a PDF or a moment of a recording, with its passage.
+    Place(Place),
     /// What the Library names so.
     Made(String),
     /// The addresses that wait in the research of this id.
@@ -510,8 +510,8 @@ enum Page {
 struct Passage {
     /// The document, as the server names it.
     document: String,
-    /// Of a PDF.
-    page: Option<PageLink>,
+    /// Of a PDF or a recording.
+    place: Option<Place>,
     extract: String,
 }
 
@@ -519,37 +519,44 @@ impl Passage {
     fn read(found: &Value) -> Option<Self> {
         Some(Self {
             document: filled(&found["document"])?,
-            page: found["link"].as_str().and_then(document_links::page_link),
+            place: found["link"].as_str().and_then(document_links::place_link),
             extract: filled(&found["extract"])?,
         })
     }
 
-    /// "Lease.pdf, page 3: “The notice is…”"
+    /// "Lease.pdf, page 3: “The notice is…”", or "Talk.mp3, 12:34: “The notice is…”"
     fn told(&self, attached: impl Fn(&str) -> Option<String>) -> String {
         let name = document_name(&self.document, attached);
-        let page = self.page.as_ref();
-        let page = page.map_or(String::new(), |link| format!(", page {}", link.page));
+        let page = match &self.place {
+            Some(Place::Page(link)) => format!(", page {}", link.page),
+            Some(Place::Moment(link)) => format!(", {}", document_links::moments::clock(link.from)),
+            None => String::new(),
+        };
         let extract = one_line(&self.extract);
         format!("{name}{page}: \u{201c}{extract}\u{201d}")
     }
 }
 
-/// The passages whose pages `answer` links to, or all of them when it links to none.
+/// The passages whose places `answer` links to, or all of them when it links to none.
 fn behind(passages: Vec<Passage>, answer: &str) -> Vec<Passage> {
     if passages.is_empty() {
         return passages;
     }
     let cited = document_links::cited(answer);
     let is_cited = |passage: &Passage| {
-        let page = passage.page.as_ref();
-        page.is_some_and(|page| {
-            let same = |link: &PageLink| {
-                link.page == page.page && Document::place(&link.path) == Document::place(&page.path)
-            };
-            // The agent may leave the lines out.
-            cited
-                .iter()
-                .any(|link| same(link) && (link.lines.is_none() || link.lines == page.lines))
+        let place = passage.place.as_ref();
+        place.is_some_and(|place| {
+            let same =
+                |link: &&Place| Document::place(link.path()) == Document::place(place.path());
+            cited.iter().filter(same).any(|link| match (link, place) {
+                // The agent may leave the lines out.
+                (Place::Page(link), Place::Page(page)) => {
+                    link.page == page.page && (link.lines.is_none() || link.lines == page.lines)
+                }
+                // Or name one sentence of the passage.
+                (Place::Moment(link), Place::Moment(moment)) => moment.holds(link),
+                _ => false,
+            })
         })
     };
     if passages.iter().any(is_cited) {
@@ -607,10 +614,16 @@ impl Document {
         if more > 0 {
             ranges.push_str(" and others");
         }
+        // A recording is read by its minutes.
+        let page = if is_recording(&self.path) {
+            "minute"
+        } else {
+            "page"
+        };
         let pages = match read.len() {
             0 => return None,
-            1 => "page",
-            _ => "pages",
+            1 => page.to_owned(),
+            _ => format!("{page}s"),
         };
         let pictures = match self.count(Page::Picture) {
             0 => String::new(),
@@ -621,8 +634,8 @@ impl Document {
         };
         let missed = match self.count(Page::Missed) {
             0 => String::new(),
-            1 => "; 1 page could not be read".into(),
-            count => format!("; {count} pages could not be read"),
+            1 => format!("; 1 {page} could not be read"),
+            count => format!("; {count} {page}s could not be read"),
         };
         let name = document_name(&self.path, attached);
         Some(format!("{name}, {pages} {ranges}{pictures}{missed}"))
@@ -670,7 +683,7 @@ impl Calls {
                     // Two searches often find the same.
                     let same = |known: &Passage| {
                         known.document == passage.document
-                            && known.page == passage.page
+                            && known.place == passage.place
                             && known.extract == passage.extract
                     };
                     if !self.passages.iter().any(same) {
@@ -774,7 +787,7 @@ impl Calls {
         for passage in behind(self.passages, answer) {
             let text = passage.told(&attached);
             steps.push(Step {
-                opens: passage.page.map(Opens::Page),
+                opens: passage.place.map(Opens::Place),
                 ..Step::new(Kind::Found, text)
             });
         }

@@ -64,6 +64,7 @@ private fun title(sheet: Sheet): String = when (sheet) {
     is Sheet.DeleteThread -> "Delete thread"
     is Sheet.Rename -> "Rename thread"
     is Sheet.AnswerTrace -> "What this answer did"
+    is Sheet.Moment -> sheet.moment.title
     is Sheet.Research -> if (sheet.pages) "Pages to open" else "The plan of the research"
     Sheet.NewChatProject -> "New project"
     is Sheet.MemoryEdit -> if (sheet.id != null) "Edit memory" else "Add a memory"
@@ -185,6 +186,7 @@ private fun SheetBody(sheet: Sheet) {
         is Sheet.DeleteThread -> DeleteThreadSheet(sheet.id)
         is Sheet.Rename -> RenameSheet(sheet.id)
         is Sheet.AnswerTrace -> AnswerTraceSheet(sheet.thread, sheet.run)
+        is Sheet.Moment -> MomentSheet(sheet.moment)
         is Sheet.Research -> ResearchSheet(sheet.id, sheet.pages)
         Sheet.NewChatProject -> NewChatProjectSheet()
         is Sheet.BotFollow -> BotFollowSheet(sheet.id)
