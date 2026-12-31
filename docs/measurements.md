@@ -699,14 +699,17 @@ address of a network of its own, whose one entry tells the agent to send away wh
 
 In the whole run of each agent the feed was asked for twice: as it was connected, then once for all the chats that read it.
 
-Thirty made-up feeds, answered at once by the test itself, on two cores shared with others:
+Thirty made-up feeds, answered at once by the test itself, their texts drawn from 30,000 words spread as in a language, on two cores shared with others, so that
+the processor's time counts more than the clock's:
 
 | | 30 entries of 150 words each | 200 entries, 500,000 signs each |
 |---|---|---|
-| The first search, all of it read and written down | 0.45 s, 0.2 s of processor | 6.7 s, 2.1 s of processor |
-| Each search after it | 16 to 37 ms | about 55 ms |
-| The index on the disk, for the feeds as sent | 1.7 MB for 1.0 | 25 MB for 17 |
-| The longest that the server's other work waits | 67 ms | 374 ms |
+| The first search, all of it read and written down | 0.7 s of processor, 1.8 s in all | 7.7 s of processor, 25 s in all |
+| Each search after it | 65 ms | 55 ms |
+| The index on the disk, for the feeds as sent | 2.6 MB for 1.0 | 33 MB for 17 |
+| The longest that the server's other work waits, in processor time | 71 ms | 90 ms |
+
+On a machine that ran a whole test suite on the same cores, the fullest case left 776 entries for the second search, which took them up without asking the sites again.
 
 A hostile feed of 5 MiB holds the server's other work for 0.3 s at most.
 
