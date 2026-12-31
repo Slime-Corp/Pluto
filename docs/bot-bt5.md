@@ -17,8 +17,7 @@ the one that ends last starts it. Refused: more beside BT4 now, which would be b
 
 ## What the owner must do, and when
 
-- **A key for Brave's search**, in the settings of the chats, before session 1 measures real searches. It takes a bank card, even for the free part. Without it the session is built and
-  tried on a made-up engine, its live measure waits, and that holds back no other session.
+- **A key for Brave's search**, in the settings of the chats, before "Find sites" can be used. Session 1's measure had the owner's, for itself alone.
 - **GitHub's alerts turned on** for the repositories to follow, malware included, before session 4 is tried for real. GitHub's own weekly mail comes at once.
 - **If they like, two Fridays by hand**: "Deep research" in a chat, for five ideas and for one question. What it lacks tells sessions 3 and 6 what matters, and whether the question is still
   wanted.
@@ -29,7 +28,7 @@ Eleven, an estimate; thirteen if the screens or the question resist. The owner c
 the server, so that it can be left out without undoing anything. Refused: each use down to the phone before the next; the question left out now; ideas and projects alone.
 Each session on the server is tried on a made-up engine, made-up sites, a made-up `gh` and the fake model.
 
-1. **Searching, and finding sites: done** (2026-12-31) but for its live measure, on the server's branch `bot-bt5`, begun from `bot-bt4`. The call to the engine, what is kept of its answer and for how long, the counts, `robots.txt`, the three ends of an outing, the journal of what
+1. **Searching, and finding sites: done** (2026-12-31), on the server's branch `bot-bt5`, begun from `bot-bt4`. The call to the engine, what is kept of its answer and for how long, the counts, `robots.txt`, the three ends of an outing, the journal of what
    was searched. The counts, and what "Find sites" searched, have a file of their own beside the Bot's, whose version does not move: there is no mission yet, and a server put back keeps its reminders. What a mission
    searches is in its own file, and is erased with it. With it, the server's half of "Find sites": the pages opened, the list recognised, the age of a name.
    *Done when* *The ordinary pages*, *The false shop* and *The key taken back* (but for its message) pass, each also with a restart after every step; no byte of a title or an excerpt that the
@@ -150,7 +149,9 @@ On 2026-12-31, by throwaway programs, none of which is kept, on the owner's desk
 
 - **BT3's reader on pages that hold no offers**: a "list" on 266 of the 269 that it could read. With five items or more, each with its own page there, and half with an amount: none. Without the amount, 82, many of which lead to parts of their own page.
 - **What session 1 built, on the same pages**: none with amounts, 20 to look at oneself, most of them real indexes of articles. 600 finds lived at random, with stops, pauses and a disk that refuses, left nothing of the engine's.
-- **To be measured with the owner's key**: twenty searches in French and English, two pages of each opened. The key is still missing.
+- **Twenty real searches with the owner's key**, ten in French and ten in English, on ordinary subjects: none failed, 1.2 s each (1.4 s at most), 394 pages found, 2 of them labelled as closed to AI use; ten cents of the
+  five free dollars. Of 40 pages opened, one a site, in 0.8 s each (1.7 s at most), 31 could be read: 11 hold a list with amounts (6 in French, 5 in English), 6 one to look at oneself, 14 none. The nine others: four asked to
+  come back later, three checked for a person, two refused. No `robots.txt` forbade its page. The registry gave the date of 15 names of 17. Session 3 makes these searches again, to count what is new.
 - **The words quoted by agents in four researches**, 224 on 141 pages: 55 % are in the first 2,500 characters of a page, which BT3 keeps, 73 % in the first 5,000. So a question reads fewer pages, longer.
 - **Flaws compared on the computer** by a free scanner, offline: 600 Rust libraries in 0.3 s; 2,553 of npm in 12 s and 650 MB of memory, or 3 s and 120 MB without the 226,543 notices of malware. It gave "clean", without an error, for a list of which it could
   not read one source: hence GitHub's alerts.
@@ -165,5 +166,5 @@ What was read, that day:
 - **Large French sites** that forbid or limit programs: Leboncoin, Ouest-France Immo, eBay, Vinted, Amazon. The official ways in of eBay, Etsy and Amazon are for partners or sellers.
 - **GitHub's alerts** read the default branch and reviewed notices alone, malware apart ([alerts](https://docs.github.com/en/rest/dependabot/alerts)).
 
-**Not known**: what Brave gives for the owner's subjects, in French above all, since no search was made; how many good finds a weekly outing still has after two months; how a real model chooses, and what it costs (two to four US cents a
+**Not known**: what Brave gives for the owner's own subjects; how many good finds a weekly outing still has after two months; how a real model chooses, and what it costs (two to four US cents a
 call is [an estimate](bot.md#bt2-the-bot-6-to-7-sessions), so 20 to 40 an outing); how long GitHub takes to show a flaw; all of it on a modest machine.
