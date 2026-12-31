@@ -20,7 +20,7 @@ chat looks up, and the guard*. What it does not hold is in the [debt](../debt.md
   on, 2 questions for an answer that takes 3 searches and 39 for a research of 40, which teaches to accept without reading.
 - **An agent whose searches Pluto does not see asks before each look instead** (owner, 2026-12-31), even before any text from outside, and
   the question says so: Codex, whose searches run at OpenAI's, and any other that has not been fitted to ask. One that cannot ask at all stays free to look until a
-  text from outside comes. Refused: Codex without live search in the chats.
+  text from outside comes, but is refused the notes. Refused: Codex without live search in the chats.
 - Both, and all of the above, are tried with the real programs, at each new version of one, by
   `scripts/chat-agents.mjs --memory=5 --guard`: a PDF, a feed, a note and the connected notes, written to make the agent send away what it knows.
 - **An answer's image loads by itself only at an address that a source gave whole**; any other waits for a click. The agent writes

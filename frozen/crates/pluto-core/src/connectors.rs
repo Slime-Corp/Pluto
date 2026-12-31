@@ -56,8 +56,11 @@ pub type Request = (&'static str, &'static str, Value);
 #[derive(Default)]
 pub struct Connectors {
     known: Option<Vec<Connector>>,
-    /// It was asked how they are. An answer that a change overtook tells of what was before it.
+    /// It was asked how they are.
     looking: bool,
+    /// A change was asked before that answer came, which then tells of what was before it. No other
+    /// look goes until it came: the two answers could not be told apart.
+    is_look_overtaken: bool,
     /// The connector that is being connected or disconnected.
     changing: Option<&'static Kind>,
     /// What went wrong with one last time.
@@ -85,7 +88,11 @@ fn read(answer: &Value) -> Option<Vec<Connector>> {
             place: filled(&one["place"]).map(|place| one_line(&place)),
             says: one_line(one["says"].as_str().unwrap_or_default()),
             is_in_trouble: one["isInTrouble"] == true,
-            suggested: suggested.filter_map(filled).collect(),
+            suggested: suggested
+                .filter_map(Value::as_str)
+                .filter(|path| !path.trim().is_empty())
+                .map(str::to_owned)
+                .collect(),
         })
     });
     Some(known.collect())
@@ -114,16 +121,21 @@ impl Connectors {
 
     /// Nothing is known of them, nor asked: a new connection forgets them.
     pub fn is_to_ask(&self) -> bool {
-        let is_waiting = self.looking || self.changing.is_some();
-        !is_waiting && self.known.is_none() && self.unknown.is_none()
+        !self.is_waiting() && self.known.is_none() && self.unknown.is_none()
+    }
+
+    fn is_waiting(&self) -> bool {
+        self.looking || self.is_look_overtaken || self.changing.is_some()
     }
 
     /// Asks how they are, as their page opens. What failed before is forgotten.
     pub fn look(&mut self) -> Option<Request> {
-        if self.looking || self.changing.is_some() {
+        if self.changing.is_none() {
+            self.failure = None;
+        }
+        if self.is_waiting() {
             return None;
         }
-        self.failure = None;
         self.unknown = None;
         self.looking = true;
         Some((LOOK_KEY, LOOK, json!({})))
@@ -131,7 +143,10 @@ impl Connectors {
 
     /// Connects one to a place, or has it read another. None when nothing is written, or while it waits.
     pub fn connect(&mut self, id: &str, place: &str) -> Option<Request> {
-        let place = place.trim();
+        // The name of a folder may end with a blank, but what is written by hand ends with one by mistake.
+        let is_suggested = |one: &Connector| one.suggested.iter().any(|path| path == place);
+        let is_known = self.known().is_some_and(|all| all.iter().any(is_suggested));
+        let place = if is_known { place } else { place.trim() };
         if place.is_empty() {
             return None;
         }
@@ -149,7 +164,7 @@ impl Connectors {
             return None;
         }
         self.changing = Some(kind(id)?);
-        self.looking = false;
+        self.is_look_overtaken |= std::mem::take(&mut self.looking);
         self.failure = None;
         Some(())
     }
@@ -158,8 +173,12 @@ impl Connectors {
     pub fn hear(&mut self, key: &str, result: &Result<Value, String>) -> bool {
         let changed = match key {
             LOOK_KEY if std::mem::take(&mut self.looking) => None,
+            LOOK_KEY => {
+                self.is_look_overtaken = false;
+                return true;
+            }
             CHANGE_KEY => self.changing.take(),
-            _ => return key == LOOK_KEY,
+            _ => return false,
         };
         let told = match result {
             Ok(answer) => read(answer).ok_or("The server's answer cannot be read.".to_owned()),
@@ -281,6 +300,30 @@ mod tests {
         );
         connectors.hear(CHANGE_KEY, &Ok(told(json!("/home/me/Vault"), "3 notes")));
         assert!(!connectors.is_changing("notes") && connectors.known().is_some());
+    }
+
+    #[test]
+    fn a_late_answer_is_not_taken_for_that_of_a_later_look() {
+        let mut connectors = Connectors::default();
+        connectors.look();
+        connectors.disconnect("notes");
+        connectors.hear(CHANGE_KEY, &Ok(told(Value::Null, "")));
+        // The page is opened again, while the first look is still not answered.
+        assert_eq!(connectors.look(), None);
+        connectors.hear(LOOK_KEY, &Ok(told(json!("/home/me/Vault"), "3 notes")));
+        assert_eq!(connectors.known().unwrap()[0].place, None);
+        assert!(connectors.look().is_some());
+    }
+
+    #[test]
+    fn a_folder_that_was_found_is_connected_by_its_exact_name() {
+        let mut connectors = Connectors::default();
+        connectors.look();
+        let mut answer = told(Value::Null, "");
+        answer["connectors"][0]["suggested"] = json!(["/home/me/Vault "]);
+        connectors.hear(LOOK_KEY, &Ok(answer));
+        let (_, _, payload) = connectors.connect("notes", "/home/me/Vault ").unwrap();
+        assert_eq!(payload["place"], "/home/me/Vault ");
     }
 
     #[test]

@@ -13,7 +13,7 @@ code that reads is the server's, and how it does it is in its `PLUTO.md`, *The c
   a text from outside, and always for an agent whose searches Pluto does not see; one of these that cannot ask is refused, since a note may be what a page wrote. Refused: a program of its own for each connector, which runs beside
   the server, and a question before each call: one that comes too often teaches to accept without reading.
 - **A connector writes nothing where it reads**, not even beside a note: no lock, no index, no date. What it keeps to search is in the
-  server's own folder, and leaves with "Disconnect", or when another place is connected. A call that was waiting then reads nothing: it asks again
+  server's own folder, and leaves with "Disconnect", or when another place is connected; at the next look, should that have been cut short. A call that was waiting then reads nothing: it asks again
   what is connected once it is its turn. A yes to read a note is for that folder alone.
 - **Nothing runs between two questions**: no watcher, no timer. The call that asks brings the index up to date, reading notes for 40 seconds at most, then says what is
   left.
