@@ -157,6 +157,17 @@ fn what_was_typed_here_is_kept_when_another_device_makes_it() {
     assert_eq!(input, json!({"id": ID, "from": 1, "question": question}));
 }
 
+/// The form that nobody touched offers no second mission of one proposal.
+#[test]
+fn an_address_corrected_on_another_device_closes_the_form_too() {
+    let mut client = agreeing();
+    made_elsewhere(&mut client, |making| {
+        making["url"] = json!("https://flats.example/sea?rooms=2&lift=1");
+    });
+    assert!(!client.shows("Follow this list"), "{:?}", client.texts());
+    assert!(client.shows("Suits (1)"));
+}
+
 /// A yes that was refused is none: what was typed for it is still to be saved.
 #[test]
 fn a_refused_yes_leaves_what_was_typed_to_be_saved() {

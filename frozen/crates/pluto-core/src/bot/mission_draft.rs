@@ -307,6 +307,35 @@ impl Draft {
         address(&self.address, "page with the list").is_ok_and(|address| address == url)
     }
 
+    /// This new form as it would be with nothing typed in it, given what the Bot `proposed` and what a yes
+    /// without an answer `said`. The mission may have been made of either, by this device or by another: what
+    /// differs from one of them was typed here, and is not to be lost.
+    pub(super) fn untouched(&self, proposed: &Self, said: &Self) -> Self {
+        fn of<T: PartialEq + Clone>(typed: &T, proposed: &T, said: &T) -> T {
+            // Typed back to what was proposed, after a yes to something else.
+            if typed == proposed { said } else { proposed }.clone()
+        }
+        let most = |draft: &Self| (draft.amount.clone(), draft.currency.clone());
+        let (amount, currency) = of(&most(self), &most(proposed), &most(said));
+        // Nothing is proposed to be kept in mind: a sentence is typed, or was taken away since the yes.
+        let is_here = |line: &str| {
+            let mut mine = self.sentences.lines();
+            mine.any(|one| on_one_line(one) == on_one_line(line))
+        };
+        let taken_away: Vec<&str> = said.sentences.lines().filter(|one| !is_here(one)).collect();
+        Self {
+            amount,
+            currency,
+            question: of(&self.question, &proposed.question, &said.question),
+            minutes: of(&self.minutes, &proposed.minutes, &said.minutes),
+            title: of(&self.title, &proposed.title, &said.title),
+            day: of(&self.day, &proposed.day, &said.day),
+            readings: of(&self.readings, &proposed.readings, &said.readings),
+            sentences: taken_away.join("\n"),
+            ..said.clone()
+        }
+    }
+
     /// The mission of this new form was made by a yes whose answer was lost, when the form was as `said`: it
     /// becomes the form that changes that mission, with what was typed since. Returns whether something was
     /// also changed elsewhere since, into something else than what is here.
