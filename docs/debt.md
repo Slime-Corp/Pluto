@@ -503,7 +503,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   Two flats of one building with one reference, on two lists that show one each, are taken for one until a list shows both; the quiet line is then all that says it. What a kept item asks is followed on its page only where
   its verdict counted a sum that this page gave. Two adverts that one list showed at once, before any reference of theirs was read, may be one if it is read once both have left. A first look at a list of 300 adverts, in a mission that knows
   thousands with the same sums, held the server for up to 0.9 s under a heavy load. Three lists that each gain sixteen items a day reach the 80 MB at which a mission
-  warns after about ten months. A client of before BT4 says "Another one has the same words" of any likeness.
+  warns after about ten months. When the one advert that the person was told of is erased before the message that was to say where else it is,
+  no message says the other: the shortlist shows it. A client of before BT4 says "Another one has the same words" of any likeness.
 
 ## The server
 
