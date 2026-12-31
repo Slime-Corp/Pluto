@@ -6,8 +6,8 @@ current, and goes on when the person changes what they want or the model that ju
 cases](bot-missions.md#cases-to-pass): the flat, the competing plans, and the project, with a list of dependencies that the person supplies.
 
 The rules, not built yet: [several lists](rules/a-mission-follows-several-lists.md), [the
-shortlist](rules/a-mission-keeps-a-shortlist.md), [pages of terms](rules/a-mission-follows-terms.md) and [private
-texts](rules/a-mission-and-private-texts.md). They hold what the owner chose and refused, and why.
+shortlist](rules/a-mission-keeps-a-shortlist.md), [pages of terms](rules/a-mission-follows-terms.md), [private
+texts](rules/a-mission-and-private-texts.md) and [what one has](rules/a-mission-and-what-one-has.md). They hold what the owner chose and refused, and why.
 
 **Out of scope**: searching by itself, reports, checking an advisory against real versions ([BT5](bot-missions.md#milestones-after-bt2)); RSS and Atom
 feeds; PDF and Word files; a table of chosen points; a model that compares two adverts ([the ideas](ideas.md)).
@@ -23,15 +23,15 @@ may show verdicts, costs or lists that move this order: read what they found bef
 
 1. **Several lists.** The file's version 2, items that belong to the mission, a health for each list, turns in which each list has its
    share, a list added, withdrawn and added again, one message that names what was not read. With it, the contract for several lists.
-   *Done when* the trials *Two sites* and *The blocked site* pass, each also with a restart after every step; BT3's trials pass
+   *Done when* the trials *The busy and the quiet list*, *The blocked site* and *The old file and the old client* pass, each also with a restart after every step; BT3's trials pass
    unchanged on one list; files of version 1, whole, damaged, cut at each write and with only their copy, open in version 2 with the same items,
    verdicts, refusals and notices; the figures of [a mission's file](measurements.md#the-bot) are taken again with three lists.
 2. **The shortlist.** What the person keeps, followed; dated rows; what is unanswered; notes; the marks of likeness, the items united
    and parted; the pages forgotten.
-   *Done when* *The kept flat*, *The twin* and *The new building* pass, and a year of three lists stays under the 100 MB of a mission.
+   *Done when* *Two sites*, *The kept flat*, *The twin* and *The new building* pass, and a year of three lists stays under the 100 MB of a mission, copy included.
 3. **Terms, read and compared.** Rows under their headings, ticks as words, two versions compared, a rewritten page known for one. No model, no turn.
    *Done when*, on made-up pages of each shape met (a table, a grid of blocks, a list for each plan, hidden words, labels, icons without a
-   name), each tick turned one by one is seen, sections and rows put in another order come to no change or to one that says that the row moved,
+   name), each tick that its page gives words to is seen when it is turned, and the others are counted; sections and rows put in another order come to no change or to one that says that the row moved;
    and no page of 2 MB holds the server for more than the 377 ms of [a mission's list](measurements.md#the-bot). The six rows in ten are measured again.
 4. **Terms, followed.** Their tables, the look an hour later, the call, the two dated sides, the message.
    *Done when* *The lost benefit*, *The redesign* and *The site that tries two pages* pass, with the same restarts.
@@ -41,10 +41,10 @@ may show verdicts, costs or lists that move this order: read what they found bef
    OpenCode 2 and a service with a key draw sentences without a tool, on the fake model.
 6. **Other criteria, another model.** The cost said, the choice, the earlier verdicts in view, the amount settled by the server, the refused ones offered, "Let it
    decide".
-   *Done when* *The change of criteria* and *The other model* pass. The version 2 of the file and the contract are then compared with all four pages of rules
+   *Done when* *The change of criteria* and *The other model* pass. The version 2 of the file and the contract are then compared with the five pages of rules
    before the clients are built on them.
 7. **The core and the desktop.** The form and the page of each kind, [below](#what-the-screens-show).
-   *Done when* the desktop's tests draw each state, a mission of each kind is made, corrected and taken back by hand on the fixture server, and a page at
+   *Done when* the desktop's tests draw each state, on a server of BT3 too, a mission of each kind is made, corrected and taken back by hand on the fixture server, and a page at
    rest asks for no frame.
 8. **The phone.** The same.
    *Done when* `scripts/check.sh --apk` passes, and a mission begun on one device is changed on the other, offline included.
@@ -52,6 +52,8 @@ may show verdicts, costs or lists that move this order: read what they found bef
    the review that closes BT4.
    *Done when* the three cases pass whole, from an empty profile, with a restart and with the work picked up on the other device; `--rights` shows that no private
    sentence reaches the agent; a server put back, then forward again, keeps the missions.
+
+The work of sessions 1 to 6 stays on a branch of its own: it enters `pluto-next` once the file's version 2 is frozen.
 
 Then, by the owner, with a real model: a flat on two sites and two pages of plans for two weeks, each message marked useful, useless or late, and each pair united by the
 Bot looked at.
@@ -80,27 +82,31 @@ A mission of terms shows, for each page, when it was last read, then its changes
 
 On made-up sites, a clock that is moved and the fake model, as [BT3's](bot-missions.md#the-trials-of-bt3).
 
-- **Two sites.** The same flat is on two lists, with the same reference: one line, both prices, told once, then a quiet line for the second. A busy list of
-  150 and a quiet one of 5: the quiet one is judged on the first day.
+- **The busy and the quiet list.** One has 150 items, the other 5: the quiet one is judged on the first day.
+- **Two sites.** The same flat is on two lists, with the same reference: one line, both prices, told once, then a quiet line for the second. Two agencies with a
+  "Ref. 12" for two flats: never united.
 - **The blocked site.** One list refuses at the first look, another a week later: the mission starts and goes on, each message names the gap, and a good look at one
   clears nothing of the other.
 - **The new building.** Two flats of one building, the same words, price and surface, a floor given on one alone: both show, marked, and both are told.
 - **The kept flat.** Its price falls, it leaves, it comes back unchanged, then cheaper: each is told once, without a reading.
-- **The twin.** A refused flat comes back on the other site: told within a day, marked. Parted after they were united, the one that never was told is.
+- **The twin.** A refused flat comes back on the other site, in other words: told within a day, marked. With the same reference: refused too, and the quiet line says so.
+  Parted by the person, the second is told.
 - **The lost benefit.** One plan loses what another still has, at the same price: told with both sides dated. The same with a benefit that moves from a
   plan to a dearer one.
 - **The redesign.** All the page is written anew with the same terms: no benefit is said lost. One is then taken away: it is to check, or told.
-- **The site that tries two pages.** One visitor in two sees another price for ninety days: one message.
-- **The private marker.** A private sentence holds a marked word: it is in the call that judges, and in no other request, notice, alert, journal line, log or answer
-  to the Bot's agent, though a listing asks for it.
+- **The site that tries two pages.** One visitor in two sees another price for ninety days: one message. A benefit is lost, comes back for three months, then is lost
+  again: each is told.
+- **The private marker.** A private sentence and a line of a list of what one has each hold a marked word: it is in the calls that draw and judge, and in no other
+  request, notice, alert, journal line, log or answer to the Bot's agent, though a listing asks for it.
 - **The dependency list.** A list of 600 lines, an advisory that names one in its title, one on its page alone, one by another name, one that names a word like "read":
   each shown with both sides, or counted apart. A newer list finds an advisory that had left the page.
-- **Taken back.** After a private text is taken back, and the mission ended, no byte of it is in the folder of the missions nor in the notices.
+- **Taken back.** After a private text is taken back, and the mission ended, no byte of it is in the folder of the missions nor in the notices, but
+  in a damaged file set aside, which is named. The same when the server stops at each step, and while a call is under way.
 - **The change of criteria.** The amount rises: no call for what the server had put out by a sum that it is sure of and that is still over. A sentence is added for what comes alone:
   no reading, and the earlier verdicts say so. A refused flat is taken back by its tick alone.
 - **The other model.** It judges what comes, and nothing else moves.
 - **The old file and the old client.** A year-old mission of version 1 opens with its items and refusals; a client of BT3 shows a mission of two lists and breaks
-  nothing in it.
+  nothing in it. With session 7, a client of BT4 on a server of BT3 offers one list alone.
 
 ## What was measured for it
 
@@ -115,10 +121,11 @@ On 2026-12-31, by throwaway programs, none of which is kept, with the code of th
 - **A page that is another for some visitors**, computed: if half see it, waiting for two looks alike still gives a false message every six looks, for ever,
   unless the versions told of are remembered.
 - **The file of a mission**, a year of [the measured list](measurements.md#the-bot): 100 MB, copy included, are reached in 634 days with one list, 210 with three, 130 with five. Without the pages of
-  what was put out and left a month ago, a year takes 13.3 MB, not 28.8.
+  what was put out and left a month ago, a year takes 13.3 MB, not 28.8, and
+  the copy as much: three lists for a year are then 80 MB, where a mission begins to warn.
 - **Another amount**, on sixty made-up flats: all judged again, 9 readings and 24 pages for 6 flats that move; those alone, 3 readings.
 - **A dependency list**, the server's own: after 30 days 28 % of its names are absent or have another version, after 90 days 51 %. Of the last hundred changed npm advisories, 29 concerned a
-  public list of about 870 names; their titles named 21 of these, their titles and descriptions all, with 58 others that did not concern it.
+  public list of 855 names; their titles named 21 of these, their titles and descriptions all, with 58 others that did not concern it.
 
 What was read of the field: published matching of two adverts for one home is right about 92 times in 100 when it says "the same" ([Bank of
 Italy, 2018](https://www.bancaditalia.it/pubblicazioni/temi-discussione/2018/2018-1171/en_tema_1171.pdf)), on fields richer than a

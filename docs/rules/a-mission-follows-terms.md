@@ -26,7 +26,8 @@ mission: [the Bot's missions](bot-missions.md). Why, and in what order it is bui
 - **A benefit that moves from a plan to another is lost for the first**, and is never taken for a line that only moved.
 - **Nothing changed, no call.**
 - **A change is looked at again an hour later** before anything comes of it: pages come half loaded, and sites try versions on some visitors. A
-  look answered "not modified" confirms. The versions already told of are remembered, so that a site going from one to the other is told of once.
+  look answered "not modified" confirms. While a row goes back and forth between
+  two versions already told of, it is told no more, and the mission's page says that it does; one that held for thirty days is news again when it changes.
 - **When fewer than six rows in ten are found again, the page was rewritten.** Each lost row is then judged beside the three nearest new ones. What finds no
   match is to check, never lost, and the mission goes on. The six in ten rest on six pages: session 3 measures it again.
 
@@ -38,6 +39,6 @@ mission: [the Bot's missions](bot-missions.md). Why, and in what order it is bui
   Refused by the owner: to tell all, where slogans change each month; a digest each week, which is late.
 - **Both sides are shown, dated by the looks**: "last read on 3 March: 10 users; first read on 4 March: 5 users". Never "since": between two
   looks nobody knows.
-- **The rows judged move alone** what the next look compares with. Another change seen meanwhile waits for its own call, and a call that failed, or that the
+- **Only the rows that were judged replace what the next look compares with.** Another change seen meanwhile waits for its own call, and a call that failed, or that the
   allowance refused, leaves its change waiting, in view.
 - **Each version of a changed row is kept with its date**, for the mission's life; entire pages are not.
