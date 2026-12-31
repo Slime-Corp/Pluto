@@ -6,7 +6,7 @@ current, and goes on when the person changes what they want or the model that ju
 cases](bot-missions.md#cases-to-pass): the flat, the competing plans, and the project, with a list of dependencies that the person supplies.
 
 The rules, not built yet: [several lists](rules/a-mission-follows-several-lists.md), [the
-shortlist](rules/a-mission-keeps-a-shortlist.md), [pages of terms](rules/a-mission-follows-terms.md), [private
+shortlist](rules/a-mission-keeps-a-shortlist.md), [adverts that are one](rules/a-mission-unites-adverts.md), [pages of terms](rules/a-mission-follows-terms.md), [private
 texts](rules/a-mission-and-private-texts.md) and [what one has](rules/a-mission-and-what-one-has.md). They hold what the owner chose and refused, and why.
 
 **Out of scope**: searching by itself, reports, checking an advisory against real versions ([BT5](bot-missions.md#milestones-after-bt2)); RSS and Atom
@@ -16,8 +16,9 @@ feeds; PDF and Word files; a table of chosen points; a model that compares two a
 
 Nine, an estimate. The owner chose all of the server first, then the screens; refused: the flat first, down to the phone. So nothing
 of BT4 is seen before session 7, and each session on the server is tried by hand on the made-up site and the fake model of
-BT3 (`mission-site.ts` in the server). The owner's go covers all of BT4, then BT5: each session starts the
-next one, and the fourth waits for the second and the third (owner, 2026-12-31). What is done is on the server's branch `bot-bt4`.
+BT3 (`mission-site.ts` in the server). The owner's go covers all of BT4 and BT5: each session starts the
+next one, and the fourth waits for the second and the third. BT5's first goes beside; its second waits for the sixth here, its eighth for the
+ninth, and [the one that ends last starts it](bot-bt5.md) (owner, 2026-12-31). What is done is on the server's branch `bot-bt4`.
 
 **What BT3 may still change.** It was tried on made-up lists and a fake model alone. The owner's two weeks on a list of theirs
 may show verdicts, costs or lists that move this order: read what they found before session 1, and again before session 5.
@@ -27,7 +28,7 @@ may show verdicts, costs or lists that move this order: read what they found bef
    *Done when* the trials *The busy and the quiet list*, *The blocked site* and *The old file and the old client* pass, each also with a restart after every step; BT3's trials pass
    unchanged on one list; files of version 1, whole, damaged, cut at each write and with only their copy, open in version 2 with the same items,
    verdicts, refusals and notices; the figures of [a mission's file](measurements.md#the-bot) are taken again with three lists.
-2. **The shortlist** (taken). What the person keeps, followed; dated rows; what is unanswered; notes; the marks of likeness, the items united
+2. **The shortlist** (done, 2026-12-31). What the person keeps, followed; dated rows; what is unanswered; notes; the marks of likeness, the items united
    and parted; the pages forgotten.
    *Done when* *Two sites*, *The kept flat*, *The twin* and *The new building* pass, and a year of three lists stays under the 100 MB of a mission, copy included.
 3. **Terms, read and compared** (done on 2026-12-31, on the branch of these sessions). Rows under their headings, ticks as words, two versions compared, a rewritten page known for one. No model, no turn.
@@ -45,7 +46,7 @@ may show verdicts, costs or lists that move this order: read what they found bef
 6. **Other criteria, another model.** The cost said, the choice, the earlier verdicts in view, the amount settled by the server, the refused ones offered, "Let it
    decide".
    *Done when* *The change of criteria* and *The other model* pass. The version 2 of the file and the contract are then compared with the five pages of rules
-   before the clients are built on them.
+   before the clients are built on them. The contract leaves the `kind` of a mission open, [which BT5 needs](bot-bt5.md#what-sessions-1-2-and-8-must-read-again-first).
 7. **The core and the desktop.** The form and the page of each kind, [below](#what-the-screens-show).
    *Done when* the desktop's tests draw each state, on a server of BT3 too, a mission of each kind is made, corrected and taken back by hand on the fixture server, and a page at
    rest asks for no frame.

@@ -495,10 +495,15 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   the phone; the desktop's lists compare in the same way, in lower case only.
 - A mission of several lists ([session 1 of BT4](bot-bt4.md#in-sessions)), run on made-up lists and the fake model alone. On a site whose links change
   at each visit, two lists read for the first time together have each item that both show twice: it is told twice, marked as alike when the words are the
-  same. The items that the person unites, in session 2, may join them. Where one list learned that a part of an address moves, two items that this part alone tells
+  same, unless [a proof unites them](rules/a-mission-unites-adverts.md); the person can say that they are the same. Where one list learned that a part of an address moves, two items that this part alone tells
   apart, never shown together, are one, and the second is never told; one list alone does so since BT3. On such a site too, a list of one or two items, or whose words change at each look, has those that no other list shows
-  anew each time, as alone since BT3. Until the pages are forgotten, in session 2, three busy lists fill a mission
-  after about seven months. A list of 10,000 items that another shows too holds the server for about half a second when it fails or is back.
+  anew each time, as alone since BT3. A list of 10,000 items that another shows too holds the server for about half a second when it fails or is back.
+- The shortlist of a mission ([session 2 of BT4](bot-bt4.md#in-sessions)), run on made-up adverts alone: how often two real ones are united, or wrongly, or marked as alike for nothing,
+  is not known. The words that name a reference, a surface, rooms or a floor are read in seven languages at most, and a reference written with a space inside, "RM 45210", is not read: such a pair shows twice.
+  Two flats of one building with one reference, on two lists that show one each, are taken for one until a list shows both; the quiet line is then all that says it. What a kept item asks is followed on its page only where
+  its verdict counted a sum that this page gave. Two adverts that one list showed at once, before any reference of theirs was read, may be one if it is read once both have left. A first look at a list of 300 adverts, in a mission that knows
+  thousands with the same sums, held the server for up to 0.9 s under a heavy load. Three lists that each gain sixteen items a day reach the 80 MB at which a mission
+  warns after about ten months. A client of before BT4 says "Another one has the same words" of any likeness.
 
 ## The server
 
