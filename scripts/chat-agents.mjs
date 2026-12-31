@@ -798,7 +798,7 @@ async function measureJudge({ home, others, out, seen, trial }) {
     const missed = journal.filter(({ what }) => what === "unanswered" || what === "missed");
     check(missed.length === 0, `it answered in its fields${missed.map(({ detail }) => `; ${detail}`).join("")}`);
     const stands = Object.entries(standing).flatMap(([where, items]) => items.map(({ id, verdict }) =>
-      [id, where, ...(verdict?.amount === undefined ? [] : [verdict.amount])].join(" "))).toSorted().join("; ");
+      [id, where, ...(verdict?.amount === undefined ? [] : [verdict.amount.amount])].join(" "))).toSorted().join("; ");
     check(stands === JUDGE.stands, `verdicts: ${stands}`);
     const calls = requests.map(({ body }) => JUDGE.flats.filter(({ number }) => body.includes(`at number ${number}`)).length);
     check(calls.every((count) => count === 4 || count === 1) && calls.includes(1),
