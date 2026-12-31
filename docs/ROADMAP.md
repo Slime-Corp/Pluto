@@ -112,7 +112,7 @@ Open, each decided when it becomes necessary:
 
 | Topic | Candidates | Decide at |
 |---|---|---|
-| [Bot missions](bot-missions.md) | Calendar and mail providers, what is stored beyond [BT3](rules/what-a-mission-keeps.md), and what works away from home | Before each integration, storage format or promise of continuous coverage |
+| [Bot missions](bot-missions.md) | Calendar and mail providers, what is stored beyond [BT4](bot-bt4.md), and what works away from home | Before each integration, storage format or promise of continuous coverage |
 | An addition outside the fork | proposed to T3; written as an ACP agent | when each is next touched |
 | The provider of cryptography under rustls, and the reader of certificates | ring, as today; aws-lc-rs, which rustls recommends and which could hold the phone's key; rustls-platform-verifier | the phone's stage, or sooner if ring is no longer maintained |
 | Going public | packages, each provider's terms ([ADR-0020](adr/0020-the-chat.md)) | the owner's go |
