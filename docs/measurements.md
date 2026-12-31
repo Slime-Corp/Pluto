@@ -788,10 +788,10 @@ of each of twelve, three to seven months apart, read for this and kept nowhere.
 
 | What | Figure |
 |---|---:|
-| The longest that such a page holds the server without a break, one that is refused included | 261 ms |
-| Memory of the process at most | 353 MB |
-| Twelve real pages of 0.2 to 2.8 MB, each read whole; what one keeps at most | 14 to 133 ms; 102,000 characters |
-| Two versions of each compared | 8 to 39 ms |
+| The longest that such a page holds the server without a break, one that is refused included | 260 ms |
+| Memory of the process at most, forty such pages read one after the other, each in two versions | 521 MB |
+| Twelve real pages of 0.2 to 2.8 MB, each read whole; what one keeps at most | 14 to 166 ms; 119,000 characters |
+| Two versions of each compared | 8 to 62 ms |
 | Ticks of seven of them turned one by one, and seen, each as one change | 2,051 of 2,051 |
 | Rows found again by name, on the three pages written anew | 4, 11 and 12 in a hundred |
 | On the nine others | 75, 76, 80, 89, 90, 93, 94, 96 and 97 in a hundred |
