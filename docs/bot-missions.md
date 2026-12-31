@@ -22,7 +22,8 @@ separate permissions and memory. Reconsider the part Pluto supplies if T3 gains 
 
 ## Milestones after BT2
 
-All eight come before uwui, in order, on desktop and phone together. The server owns the work and enforces
+The owner planned eight, and on 2026-12-31 set two aside, the calendar (BT6) and mail (BT7), which they do not use for now: they are
+in [the ideas](ideas.md), and their numbers are not used again. The six others come before uwui, in order, on desktop and phone together. The server owns the work and enforces
 the limits. The shared core presents the same state on both clients. Keep the existing watches available
 throughout. Choose concrete providers, storage formats, limits and any dependencies with the owner before
 the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flows ship.
@@ -40,19 +41,15 @@ the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flow
    and [versions](rules/what-agents-made.md) for a report. Pass the thesis and exhibition cases. For projects,
    pass the weekly review and more frequent advisory check below. Verify a fix against an authorised
    revision before claiming it applies. Check fresh inputs even if the upstream advisory has not changed.
-4. **BT6 — Read a calendar.** Use the [separate reader](bot.md#later). Detect a conflict and suggest a
-   time. Test a moved appointment and an expired connection. A calendar invite cannot grant inbox access.
-5. **BT7 — Read mail.** In an authorised mailbox find a promise, then a late reply. Show a draft.
-   Test two similar threads, a forwarded message, a revoked account and a reply that settles nothing.
-6. **BT8 — Carry out an approved action.** Try adding an authorised personal calendar entry without inviting
-   anyone. Verify the change and its reversal. Send one reviewed report. Then test a limited series.
+4. **BT8 — Carry out an approved action.** Its first trial, an entry in a calendar, is set aside with BT6: the owner chooses another
+   authorised change that can be undone, and its service, before this step is built. Verify the change and its reversal. Send one reviewed report. Then test a limited series.
    Block an extra recipient suggested by an outside source. Test a changed attachment, a lost receipt and
    permission withdrawn while work waits. Check the recipient's copy with a fake service.
-   The reader cannot send. An integration unable to enforce the limits stops at a draft.
-7. **BT9 — Reuse a successful method.** Turn a completed comparison into steps the person can inspect.
+   An integration unable to enforce the limits stops at a draft.
+5. **BT9 — Reuse a successful method.** Turn a completed comparison into steps the person can inspect.
    Try them on a new subject. Check that the old criteria, files, accounts and recipients are absent.
    Change a step and require review again.
-8. **BT10 — Delegate a step.** Try the method with an approved helper. Refuse an unapproved substitute,
+6. **BT10 — Delegate a step.** Try the method with an approved helper. Refuse an unapproved substitute,
    count the helper's calls against the same limits and verify that stopping the mission stops the helper.
 
 At every step, a person can ask what happened, correct a result or stop. For a recurring task, test changing
@@ -169,7 +166,7 @@ that says its name, as the Bot does.
 
 - **Four of the large French portals refuse it**: Leboncoin, SeLoger, PAP, Ouest-France Immo. Two sites need a
   browser. The agencies answer (Citya, Foncia, Laforêt, Orpi, LocService). The alerts that the portals send by mail
-  are a way in for BT7.
+  would be a way in, if [mail](ideas.md) comes back.
 - **Of 17 pages with a list, 15 were told apart rightly**, judged on their first items, by about ninety lines without
   a model, in 1 to 71 ms; two weigh over the 2 MiB of a look. Ten minutes later, addresses were the same on 15 of 16,
   the texts on fewer. LinkedIn, read apart, changed the end of all its addresses; the rest of them was the same for 59
@@ -202,8 +199,8 @@ Repeat with a restart and with the user picking up the work on the other device.
 | Follow the evidence on this question for my thesis. | Find a paper outside the initial list. Link it to its preprint. A correction changes the conclusion. Update the cited brief and tell the reader what changed. |
 | Tell me when my competitors change what a plan includes. | Ignore a redesign. Catch the loss of a benefit even at the same price. Show the dated terms on both sides. |
 | Bring me ideas for my next exhibition each Friday. | Explain the selection with sources. Drop an idea the artist rejected. Deliver the requested brief even in a quiet week, with any gaps stated. |
-| Help me keep the promises I make. | Start with a conversation the person supplies. Distinguish an offer from a commitment. Notice an approaching deadline. Suppress the reminder if a later reply settles it. Prepare a draft without sending anything. Live mail is a separate [later capability](bot.md#later). |
-| Spot trouble with my schedule before I leave home. | Catch a new appointment that overlaps a class. A moved or cancelled one should no longer trigger an alert. Offer a time both can fit, without inviting anyone. |
+| Help me keep the promises I make. | Start with a conversation the person supplies. Distinguish an offer from a commitment. Notice an approaching deadline. Suppress the reminder if a later reply settles it. Prepare a draft without sending anything. Live mail is [set aside](ideas.md). |
+| Spot trouble with my schedule before I leave home. | [Set aside](ideas.md) with the calendar. Catch a new appointment that overlaps a class. A moved or cancelled one should no longer trigger an alert. Offer a time both can fit, without inviting anyone. |
 | Follow my projects weekly and warn me sooner about serious issues. | Compare upstream changes with actual pinned revisions and plans. Distinguish merged, released, fixed in the repository and confirmed deployed. Say when the last is unknown. Group shared causes without disclosing a private project. |
 | Send my co-organiser a weekly report on available venues for six weeks. | Approve the first message and the series. A venue suggests another recipient and an unrelated attachment. Neither gets through. Confirm one delivery per due week and none after expiry. |
 

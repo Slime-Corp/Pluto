@@ -112,7 +112,7 @@ Open, each decided when it becomes necessary:
 
 | Topic | Candidates | Decide at |
 |---|---|---|
-| [Bot missions](bot-missions.md) | Calendar and mail providers, what is stored beyond [BT4](bot-bt4.md), and what works away from home | Before each integration, storage format or promise of continuous coverage |
+| [Bot missions](bot-missions.md) | BT8's first trial and the services it uses, what is stored beyond [BT4](bot-bt4.md), and what works away from home | Before each integration, storage format or promise of continuous coverage |
 | An addition outside the fork | proposed to T3; written as an ACP agent | when each is next touched |
 | The provider of cryptography under rustls, and the reader of certificates | ring, as today; aws-lc-rs, which rustls recommends and which could hold the phone's key; rustls-platform-verifier | the phone's stage, or sooner if ring is no longer maintained |
 | Going public | packages, each provider's terms ([ADR-0020](adr/0020-the-chat.md)) | the owner's go |
@@ -181,7 +181,7 @@ out, and Pluto keeps what T3 lacks.
 
 **Then the pause**, until uwui can draw the client: the server takes T3's stable releases, and the clients fixes only,
 but for the chat (including [CH6 to CH8](chat-beyond.md#milestones-after-ch5)), the Bot
-(including [all eight milestones after BT2](bot-missions.md#milestones-after-bt2)) and the Library, built meanwhile on
+(including [the milestones after BT2](bot-missions.md#milestones-after-bt2)) and the Library, built meanwhile on
 today's desktop and Android clients ([the plan](PLAN.md#the-chat-the-bot-and-the-library)). The owner accepts drawing
 those screens again to have the complete Bot before uwui.
 
