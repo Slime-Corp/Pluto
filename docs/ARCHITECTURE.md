@@ -312,6 +312,19 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
 - **The conversation with the Bot is a thread like another** in a project that the server makes (`bot.openConversation`), and that
   both clients leave out of their lists by its folder (`pluto-core`'s `spaces.rs`). Its page alone opens it, and on the
   phone its alerts and what waits there for the owner ([the rules](rules/the-bots-conversation.md)).
+- **A mission's work is the server's**, whatever client is open ([its rules](rules/bot-missions.md)):
+  - *A turn*: the Bot's one clock wakes it, it [reads the list](rules/a-mission-reads-a-list.md) through the guard of
+    the web tools, writes what is new or changed in [the mission's own file](rules/what-a-mission-keeps.md), compares the amounts itself, then
+    has [the model that the person allowed](rules/a-mission-judges.md), without a tool, judge the rest. [A report](rules/a-mission-tells.md) is written there first,
+    then the notice that names it goes the way of the Bot's others, down to the alerts.
+  - *A client* has one line for each mission in the Bot's state. The page of one asks for the rest, some items and journal lines
+    at a time, each time that its `version` moves (`pluto-core`'s `bot/mission_page.rs`). Both clients share the
+    sentences, the limits and the form (`bot/mission.rs`, `bot/mission_draft.rs`).
+  - *To begin one*: the form is typed, or filled by what the Bot proposes in its conversation; `bot.readList` shows what the page
+    has; the person's yes to that is `bot.makeMission`, and nothing else is. The client draws the mission's id, a proposal has its own, so
+    a yes that is sent again finds the mission that it made.
+  - *What it found* reaches the Bot's conversation by a tool alone, as [a text from outside](rules/the-bots-rights.md#the-missions):
+    from then on, all that its agent does waits for a yes.
 - **On the phone, the Bot is `pluto-ffi`'s `bot.rs`** ([the rules](rules/the-bot-on-the-phone.md)): it follows the same state while
   the phone is connected. Its alerts do not come from it but from the server's pushes, as those of the threads
   (`phoneAlerts/phoneBot.ts` there). `ShareActivity` hands a page that another application shares to the core, which opens
