@@ -99,6 +99,17 @@ impl App {
         }
     }
 
+    /// Opens the mission that an alert told of; the Bot's page, which has what was said, once it is gone.
+    pub(in crate::ui) fn open_told_mission(&mut self, id: &str) {
+        self.open_bot();
+        let state = self.bot.state.as_ref();
+        if state.is_some_and(|state| state.mission(id).is_some()) {
+            // The desktop may not give the window the keyboard: it was opened all the same.
+            self.mark_read(|notice| notice.is_of_mission(id));
+            self.open_mission(id);
+        }
+    }
+
     pub(super) fn close_mission(&mut self) {
         self.bot.mission = None;
         // An answer that comes late would be taken for that of the page opened next.

@@ -2,11 +2,12 @@
 //! changes one, and what is asked of the server.
 
 use eframe::egui::{Key, Vec2};
+use pluto_core::bot::teller::Opens;
 use pluto_core::bot::wakes::READERS;
 use serde_json::{Value, json};
 
 use super::wakes::{chosen, readers, with};
-use super::{NARROW, STREAM, WIDE, ago, asked, opened, stays_inside, told, usable};
+use super::{NARROW, STREAM, WIDE, ago, asked, opened, stays_inside, told, usable, waiting};
 use crate::ui::settings_parts::testing::{Client, Sent};
 
 const ERASE: &str = "Erase the mission";
@@ -1170,6 +1171,61 @@ fn a_notice_opens_the_mission_that_it_tells_of() {
     client.steps(3);
     serve(&mut client);
     assert!(client.shows("Suits (1)"));
+}
+
+/// What is told of `mission`, by its number.
+fn of_mission(seq: u64, mission: &str) -> Value {
+    json!({"id": format!("n{seq}"), "seq": seq, "at": ago(9), "kind": "page", "title": "Flat in Lyon",
+        "text": "1 suits.", "bad": false, "missions": [mission]})
+}
+
+/// Answers what a mission's page asks; returns what was marked as read meanwhile.
+fn marked(client: &mut Client) -> Vec<Value> {
+    let mut marked = Vec::new();
+    client.steps(3);
+    loop {
+        let asked = requests(client);
+        if asked.is_empty() {
+            return marked;
+        }
+        for (method, key, input) in asked {
+            let marks = method == "bot.markRead";
+            let answer = if marks {
+                json!({})
+            } else {
+                answer_to(method, &input)
+            };
+            client.answer(&key, Ok(answer));
+            marked.extend(marks.then_some(input));
+        }
+    }
+}
+
+/// An alert leads to its mission, whose page hides what else the Bot said: that stays to be read.
+#[test]
+fn an_alert_opens_its_mission_and_marks_what_is_of_it_alone() {
+    let mut state = holding(json!([line(json!({})), line(json!({"id": "m2"}))]));
+    let price = json!({"id": "n1", "seq": 1, "at": ago(10), "kind": "price", "title": "Television",
+        "text": "549", "bad": false});
+    state["notices"] = json!([price, of_mission(2, "m1"), of_mission(3, "m2")]);
+    state["readThrough"] = json!(0);
+    let mut client = waiting(WIDE);
+    client.answer(STREAM, Ok(state.clone()));
+    client.app().open_alert(Opens::Mission("m1".into()));
+    assert_eq!(marked(&mut client), [json!({"id": "n2"})]);
+    assert!(client.shows("Suits (1)"));
+
+    // What it tells while its page shows is read there.
+    let notices = state["notices"].as_array_mut().expect("a list");
+    notices[1]["read"] = json!(true);
+    notices.push(of_mission(4, "m1"));
+    client.answer(STREAM, Ok(state));
+    assert_eq!(marked(&mut client), [json!({"id": "n4"})]);
+
+    // Erased since, it would open on nothing: the Bot's page has what was said.
+    client.app().open_alert(Opens::Mission("gone".into()));
+    assert_eq!(marked(&mut client), [json!({"seq": 4})]);
+    assert!(client.shows("Television"));
 }
 
 #[test]

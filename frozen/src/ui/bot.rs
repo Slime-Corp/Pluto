@@ -276,6 +276,17 @@ impl App {
         self.screen == Screen::Main && shows
     }
 
+    /// What it said shows, which the page of a mission hides.
+    fn news_in_sight(&self) -> bool {
+        self.bot_in_sight() && self.bot.mission.is_none()
+    }
+
+    /// The mission whose page is on the screen.
+    fn open_mission_in_sight(&self) -> Option<String> {
+        let open = self.bot.mission.as_ref().filter(|_| self.bot_in_sight());
+        open.map(|open| open.page.id.clone())
+    }
+
     /// Whether something can be asked of the Bot now.
     fn bot_listens(&self) -> bool {
         self.connected() && self.bot.fresh
@@ -305,8 +316,10 @@ impl App {
         if !self.bot_in_sight() {
             self.bot.menu = None;
         }
-        if self.focused && self.bot_in_sight() {
+        if self.focused && self.news_in_sight() {
             self.mark_all_read();
+        } else if let Some(id) = self.open_mission_in_sight().filter(|_| self.focused) {
+            self.mark_read(|notice| notice.is_of_mission(&id));
         } else if self.focused {
             for thread in self.ids_in_sight() {
                 // An idea about a thread is not in that thread.

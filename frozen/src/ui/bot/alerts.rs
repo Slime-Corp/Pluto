@@ -45,7 +45,7 @@ impl App {
             self.bot.told_of = Some(server);
         }
         let (focused, now) = ctx.input(|i| (i.viewport().focused.unwrap_or(true), i.time));
-        if focused && self.bot_in_sight() {
+        if focused && self.news_in_sight() {
             self.bot.teller.seen(&state);
             return None;
         }
@@ -53,6 +53,10 @@ impl App {
         let is_new_there = |notice: &Notice| notice.message.is_some() && !notice.read;
         if state.notices.iter().any(is_new_there) && focused && self.bot_conversation_in_sight() {
             let read = |notice: &mut Notice| notice.read |= notice.message.is_some();
+            Arc::make_mut(&mut state).notices.iter_mut().for_each(read);
+        }
+        if let Some(id) = self.open_mission_in_sight().filter(|_| focused) {
+            let read = |notice: &mut Notice| notice.read |= notice.is_of_mission(&id);
             Arc::make_mut(&mut state).notices.iter_mut().for_each(read);
         }
         let in_sight = match focused {
@@ -77,6 +81,7 @@ impl App {
             body: alert.body,
             action: match alert.opens {
                 Opens::Thread(_) => OPEN_THREAD.to_owned(),
+                Opens::Mission(_) => "Open the mission".to_owned(),
                 Opens::Bot => format!("Open {}", state.within()),
             },
             opens: alert.opens,

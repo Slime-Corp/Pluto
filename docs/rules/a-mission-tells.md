@@ -19,7 +19,8 @@ How: `pluto-server`, *What a mission tells* of its `PLUTO.md`.
   missed.
 - **Once for each item**, and again only when one that was to check, or not judged, comes to suit. One that the person
   corrected, either way, is not told: they know of it.
-- **Twenty lines at most, the newest first, what is gone last**; the others are counted, and are in the mission.
+- **Twenty lines at most**: what suits, then what is to check, then what was not judged, and in each the newest first,
+  what is gone last; the others are counted, and are in the mission.
 
 ## What it says of itself
 
@@ -55,4 +56,5 @@ How: `pluto-server`, *What a mission tells* of its `PLUTO.md`.
   apart at most. The mission goes on looking at its pace meanwhile, and never more often for that.
 - **To erase an item or a mission takes its lines out of the notices**, and leaves those of the others. A notice left
   without a line goes.
-- **Its notice opens the mission**, and is a notice like any other for a client that knows no mission.
+- **Its notice and its alert open the mission**, and its page marks as read what is of it alone: it hides the Bot's other
+  news. When it is gone, the alert opens the Bot's page. It is a notice like any other for a client that knows no mission.

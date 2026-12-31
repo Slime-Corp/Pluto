@@ -42,6 +42,7 @@ const TITLES: usize = 3;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Opens {
     Bot,
+    Mission(String),
     Thread(String),
 }
 
@@ -178,7 +179,7 @@ impl Teller {
         self.hear(state);
         self.waits = waits;
         self.cut = false;
-        match (alert(&due, state.says()), next) {
+        match (alert(&due, state), next) {
             (Some(alert), _) => Telling::Now(alert),
             (None, Some(left)) => Telling::Later(left),
             (None, None) => Telling::Nothing,
@@ -204,18 +205,20 @@ fn thread_of(notice: &Notice) -> Option<&str> {
     notice.thread.as_deref().filter(|_| of_a_thread)
 }
 
-/// One alert for all of `new`, the newest last, from the Bot that `says` names.
-fn alert(new: &[&Notice], says: &str) -> Option<Alert> {
+/// One alert for all of `new`, which `state` holds, the newest last.
+fn alert(new: &[&Notice], state: &State) -> Option<Alert> {
     let (last, others) = new.split_last()?;
     if others.is_empty() {
+        let mission = state.mission_of(last);
         let thread = last.thread.clone();
         return Some(Alert {
             title: last.title.clone(),
             body: last.text.clone(),
             bad: last.bad,
             // An idea is read before the thread that it is about.
-            opens: match last.kind {
-                Kind::Idea => Opens::Bot,
+            opens: match (&last.kind, mission) {
+                (Kind::Idea, _) => Opens::Bot,
+                (_, Some(mission)) => Opens::Mission(mission.id.clone()),
                 _ => thread.map_or(Opens::Bot, Opens::Thread),
             },
         });
@@ -226,7 +229,7 @@ fn alert(new: &[&Notice], says: &str) -> Option<Alert> {
         lines.push(format!("and {more} more"));
     }
     Some(Alert {
-        title: format!("{says} has {} things to tell you", new.len()),
+        title: format!("{} has {} things to tell you", state.says(), new.len()),
         body: lines.join("\n"),
         bad: new.iter().any(|notice| notice.bad),
         opens: Opens::Bot,
@@ -343,6 +346,29 @@ mod tests {
         one_bad[3]["bad"] = json!(true);
         let told = tell(&mut Teller::default(), &state(&one_bad, 1), 0.0);
         assert!(matches!(told, Telling::Now(Alert { bad: true, .. })));
+    }
+
+    /// Only while the mission is there: that of an erased one has nothing else to open.
+    #[test]
+    fn what_a_mission_tells_opens_it() {
+        let of = |seq, missions: Value| {
+            let mut notice = notice(seq, "page");
+            notice["missions"] = missions;
+            notice
+        };
+        let opened = |notices: &[Value]| {
+            let state = json!({"notices": notices, "readThrough": 0, "missions": [{"id": "m1"}, {"id": "m2"}]});
+            let state = State::read(&state).expect("a state");
+            match tell(&mut Teller::default(), &state, 0.0) {
+                Telling::Now(alert) => alert.opens,
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(opened(&[of(1, json!(["m1"]))]), Opens::Mission("m1".into()));
+        assert_eq!(opened(&[of(1, json!(["gone"]))]), Opens::Bot);
+        assert_eq!(opened(&[of(1, json!(["m1", "m2"]))]), Opens::Bot);
+        let two = [of(1, json!(["m1"])), of(2, json!(["m1"]))];
+        assert_eq!(opened(&two), Opens::Bot);
     }
 
     #[test]
