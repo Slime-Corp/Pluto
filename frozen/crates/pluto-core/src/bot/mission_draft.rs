@@ -2,9 +2,10 @@
 //! typed, and what it asks of the server. The page is read first (`Draft::read`), then the person agrees
 //! to what it shows (`Draft::make`). It says the server's limits first, in words; the server still decides.
 
-use chrono::{DateTime, Months, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Utc};
+use chrono::{DateTime, Months, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Utc};
 use serde_json::{Map, Value, json};
 use url::Url;
+use uuid::Uuid;
 
 use super::draft::{LONGEST_TITLE, address, price, written};
 use super::mission::{Amount, Ask, Asked, ListRead, Mission, written as moment};
@@ -58,10 +59,9 @@ pub const CURRENCIES: [(&str, &str); 27] = [
     ("ZAR", "ZAR, rand"),
 ];
 
-/// What is changed, as it was.
+/// What is changed, as the server last said it.
 #[derive(Clone, Debug, PartialEq)]
 struct Before {
-    id: String,
     title: String,
     asked: Asked,
 }
@@ -69,6 +69,8 @@ struct Before {
 /// What was typed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draft {
+    /// The mission that it changes, or the one that it makes: the same yes sent twice makes one.
+    id: String,
     pub address: String,
     pub question: String,
     pub amount: String,
@@ -90,6 +92,42 @@ fn day_of(at: NaiveDateTime) -> String {
     at.format("%Y-%m-%d").to_string()
 }
 
+/// `chosen` becomes `now`, unless it was made another than `before`. Returns whether it was changed
+/// elsewhere into something else than what is here.
+fn follow<T: PartialEq>(chosen: &mut T, before: &T, now: T) -> bool {
+    let differs = now != *before && now != *chosen;
+    if chosen == before {
+        *chosen = now;
+    }
+    differs
+}
+
+/// The sentences `mine`, one on each line, with what was added and taken away elsewhere since `before`.
+fn merged(mine: &str, before: &[String], now: &[String]) -> String {
+    let has = |all: &[String], line: &str| all.iter().any(|one| one.trim() == line.trim());
+    let kept = mine
+        .lines()
+        .filter(|line| !has(before, line) || has(now, line));
+    let is_mine = |one: &str| mine.lines().any(|line| line.trim() == one.trim());
+    let added = now.iter().map(String::as_str);
+    let added = added.filter(|one| !has(before, one) && !is_mine(one));
+    kept.chain(added).collect::<Vec<_>>().join("\n")
+}
+
+/// What the form shows of the amount at most: its figures and its currency.
+fn most_of(asked: &Asked) -> (String, String) {
+    match &asked.most {
+        Some(most) => (written(most.amount), most.currency.clone()),
+        None => (String::new(), CURRENCIES[0].0.to_owned()),
+    }
+}
+
+/// The last day, in `zone`.
+fn last_day<Z: TimeZone>(asked: &Asked, zone: &Z) -> String {
+    let ends = zone.from_utc_datetime(&asked.ends_at.naive_utc());
+    day_of(ends.naive_local())
+}
+
 /// `choices`, with the one that is chosen, whoever chose it.
 fn with(choices: &[u64], chosen: u64) -> Vec<u64> {
     let mut choices = choices.to_vec();
@@ -104,6 +142,7 @@ impl Draft {
     pub fn new(now: NaiveDateTime) -> Self {
         let end = now.checked_add_months(Months::new(MONTHS)).unwrap_or(now);
         Self {
+            id: Uuid::new_v4().simple().to_string(),
             address: String::new(),
             question: String::new(),
             amount: String::new(),
@@ -120,23 +159,20 @@ impl Draft {
 
     /// The form that changes `mission`, its end told in `zone`.
     pub fn of<Z: TimeZone>(mission: &Mission, asked: &Asked, zone: &Z) -> Self {
-        let ends = zone.from_utc_datetime(&asked.ends_at.naive_utc());
-        let day = day_of(ends.naive_local());
-        let most = asked.most.as_ref();
+        let day = last_day(asked, zone);
+        let (amount, currency) = most_of(asked);
         Self {
+            id: mission.id.clone(),
             address: asked.url.clone(),
             question: asked.question.clone(),
-            amount: most.map(|most| written(most.amount)).unwrap_or_default(),
-            currency: most
-                .map_or(CURRENCIES[0].0, |most| &most.currency)
-                .to_owned(),
+            amount,
+            currency,
             minutes: asked.every_minutes,
             title: mission.title.clone(),
             readings: asked.readings,
             sentences: asked.keep_in_mind.join("\n"),
             first_day: day.clone(),
             before: Some(Before {
-                id: mission.id.clone(),
                 title: mission.title.clone(),
                 asked: asked.clone(),
             }),
@@ -144,9 +180,51 @@ impl Draft {
         }
     }
 
+    /// Takes what `mission` and what was asked of it are now, perhaps from another client since the form
+    /// opened, for all that was not touched here: to save must not undo it. Returns whether something was
+    /// changed elsewhere into something else than what is here.
+    pub fn follow<Z: TimeZone>(&mut self, mission: &Mission, asked: &Asked, zone: &Z) -> bool {
+        let Some(before) = &mut self.before else {
+            return false;
+        };
+        if before.title == mission.title && before.asked == *asked {
+            return false;
+        }
+        let now = Before {
+            title: mission.title.clone(),
+            asked: asked.clone(),
+        };
+        let was = std::mem::replace(before, now);
+        let mut differs = follow(&mut self.title, &was.title, mission.title.clone());
+        let was = was.asked;
+        differs |= follow(&mut self.question, &was.question, asked.question.clone());
+        // The figures say nothing without their currency.
+        let mut most = (self.amount.clone(), self.currency.clone());
+        differs |= follow(&mut most, &most_of(&was), most_of(asked));
+        (self.amount, self.currency) = most;
+        differs |= follow(&mut self.minutes, &was.every_minutes, asked.every_minutes);
+        differs |= follow(&mut self.readings, &was.readings, asked.readings);
+        let day = last_day(asked, zone);
+        differs |= follow(&mut self.day, &self.first_day, day.clone());
+        self.first_day = day;
+        if was.keep_in_mind != asked.keep_in_mind {
+            differs |= self.in_mind().ok().as_ref() != Some(&asked.keep_in_mind);
+            self.sentences = match self.sentences == was.keep_in_mind.join("\n") {
+                true => asked.keep_in_mind.join("\n"),
+                false => merged(&self.sentences, &was.keep_in_mind, &asked.keep_in_mind),
+            };
+        }
+        differs
+    }
+
+    /// The id of the mission that it makes or changes.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
     /// The id of the mission that it changes; `None` for a new one.
     pub fn editing(&self) -> Option<&str> {
-        self.before.as_ref().map(|before| &*before.id)
+        self.before.is_some().then_some(&*self.id)
     }
 
     pub fn times(&self) -> Vec<u64> {
@@ -215,7 +293,8 @@ impl Draft {
         Ok(title.to_owned())
     }
 
-    /// The end, when another day was typed than the one that was there: that whole day is of it.
+    /// The end, when another day was typed than the one that was there: the last second of that day, which
+    /// is then the day that a client says of it.
     fn end<Z: TimeZone>(&self, now: DateTime<Utc>, zone: &Z) -> Result<Option<Value>, String> {
         let day = self.day.trim();
         if day == self.first_day {
@@ -226,10 +305,11 @@ impl Draft {
         let next = day.succ_opt().ok_or("Write the last day as 2027-03-30.")?;
         // The first hour of the next day, or the one after it where the clocks skip that one.
         let hours = (0..3).filter_map(|hour| NaiveTime::from_hms_opt(hour, 0, 0));
-        let end = hours
+        let over = hours
             .filter_map(|hour| first_moment(zone, &next.and_time(hour)))
             .next();
-        let end = end.ok_or("Pluto cannot read this day.")?.to_utc();
+        let over = over.ok_or("Pluto cannot read this day.")?.to_utc();
+        let end = over - TimeDelta::seconds(1);
         if end <= now {
             return Err("This last day has passed already.".into());
         }
@@ -271,6 +351,7 @@ impl Draft {
         zone: &Z,
     ) -> Result<Ask, String> {
         let mut making = json!({
+            "id": self.id,
             "url": address(&self.address, "page with the list")?,
             "title": self.named()?,
             "question": self.asked()?,
@@ -290,7 +371,7 @@ impl Draft {
 
     /// What changes in the mission; `None` when nothing does.
     pub fn change<Z: TimeZone>(&self, now: DateTime<Utc>, zone: &Z) -> Result<Option<Ask>, String> {
-        let Some(Before { id, title, asked }) = &self.before else {
+        let Some(Before { title, asked }) = &self.before else {
             return Err("There is no mission to change.".into());
         };
         let mut changes = Map::new();
@@ -320,8 +401,11 @@ impl Draft {
         if let Some(end) = self.end(now, zone)? {
             put("endsAt", end);
         }
+        if self.asks_anew() {
+            changes.insert("from".into(), json!(asked.version));
+        }
         Ok((!changes.is_empty()).then(|| Ask::Change {
-            id: id.clone(),
+            id: self.id.clone(),
             changes: changes.into(),
         }))
     }
@@ -372,7 +456,7 @@ mod tests {
 
     fn read(title: Option<&str>) -> ListRead {
         let read = json!({"url": "https://flats.example/lyon", "title": title, "count": 3});
-        ListRead::read(&read).expect("what was read")
+        ListRead::read(&read, now()).expect("what was read")
     }
 
     #[test]
@@ -387,14 +471,14 @@ mod tests {
         draft.sentences = "No ground floor\n\n  A lift  \n".into();
         assert_eq!(
             sent(make(&draft)),
-            json!({"url": "https://flats.example/lyon", "title": "Flats in Lyon",
+            json!({"id": draft.id(), "url": "https://flats.example/lyon", "title": "Flats in Lyon",
                 "question": "Two rooms in Lyon", "most": {"amount": 900, "currency": "€"},
                 "keepInMind": ["No ground floor", "A lift"], "everyMinutes": 60, "readings": 20,
                 "model": {"instanceId": "claude", "model": "opus"}})
         );
         // Another end is sent, as the end of that day here.
         draft.day = "2027-01-31".into();
-        assert_eq!(sent(make(&draft))["endsAt"], "2027-01-31T23:00:00.000Z");
+        assert_eq!(sent(make(&draft))["endsAt"], "2027-01-31T22:59:59.000Z");
         draft.amount = String::new();
         assert_eq!(sent(make(&draft)).get("most"), None);
     }
@@ -445,7 +529,7 @@ mod tests {
         let state = json!({"missions": [{"id": "m", "title": "Flats", "state": "active", "version": 1,
             "counts": {}}]});
         let state = State::read(&state).expect("a state");
-        let asked = json!({"url": "https://flats.example/", "question": "Two rooms",
+        let asked = json!({"version": 4, "url": "https://flats.example/", "question": "Two rooms",
             "most": {"amount": 1250.5, "currency": "XYZ"}, "keepInMind": ["A lift"],
             "everyMinutes": 45, "readings": 33, "model": {"instanceId": "i", "model": "m"},
             "endsAt": "2027-03-30T10:00:00.000Z"});
@@ -474,14 +558,95 @@ mod tests {
         draft.day = "2027-04-30".into();
         assert_eq!(
             changes(&draft),
-            json!({"id": "m", "readings": 50, "most": null, "endsAt": "2027-04-30T23:00:00.000Z"})
+            json!({"id": "m", "readings": 50, "from": 4, "most": null, "endsAt": "2027-04-30T22:59:59.000Z"})
         );
         assert!(draft.asks_anew());
         let mut other = Draft::of(&mission, &asked, &zone());
         other.currency = "€".into();
         assert_eq!(
             changes(&other),
-            json!({"id": "m", "most": {"amount": 1250.5, "currency": "€"}})
+            json!({"id": "m", "from": 4, "most": {"amount": 1250.5, "currency": "€"}})
         );
+    }
+
+    #[test]
+    fn each_new_mission_has_an_id_of_its_own() {
+        let (one, other) = (filled(), filled());
+        assert_ne!(one.id(), other.id());
+        // What the server takes for one.
+        let is_figure = |c: char| c.is_ascii_digit() || ('a'..='f').contains(&c);
+        assert!(one.id().len() == 32 && one.id().chars().all(is_figure));
+        // The same yes sent again is the same mission's.
+        assert_eq!(sent(make(&titled(&one)))["id"], one.id());
+        assert_eq!(sent(make(&titled(&one)))["id"], one.id());
+    }
+
+    fn titled(draft: &Draft) -> Draft {
+        let mut draft = draft.clone();
+        draft.title = "Flats".into();
+        draft
+    }
+
+    /// The day that was typed is the one that is read back.
+    #[test]
+    fn the_last_day_stays_the_one_that_was_typed() {
+        for hours in [-11, 0, 1, 14] {
+            let zone = FixedOffset::east_opt(hours * 3600).unwrap();
+            let mut draft = titled(&filled());
+            draft.day = "2027-01-31".into();
+            let made = draft.make(("claude", "opus"), now(), &zone);
+            let (mission, mut asked) = known();
+            let end = sent(made)["endsAt"].clone();
+            asked.ends_at = crate::timeline::parse_time(end.as_str().unwrap()).unwrap();
+            assert_eq!(Draft::of(&mission, &asked, &zone).day, "2027-01-31");
+        }
+    }
+
+    #[test]
+    fn what_was_not_touched_follows_what_changed_elsewhere() {
+        let (mut mission, asked) = known();
+        let mut draft = Draft::of(&mission, &asked, &zone());
+        assert!(!draft.follow(&mission, &asked, &zone()));
+        draft.question = "Three rooms".into();
+        draft.amount = "1300".into();
+        draft.sentences = "A lift\nNo ground floor".into();
+        let mut now_asked = asked.clone();
+        now_asked.version = 5;
+        now_asked.read += 1;
+        now_asked.readings = 50;
+        now_asked.keep_in_mind = vec!["Near a school".into()];
+        now_asked.ends_at += TimeDelta::days(30);
+        now_asked.most = None;
+        mission.title = "My flat".into();
+        assert!(draft.follow(&mission, &now_asked, &zone()));
+        assert_eq!((&*draft.title, draft.readings), ("My flat", 50));
+        assert_eq!(draft.day, "2027-04-29");
+        // What was typed here stays, the amount with its currency, and no sentence is lost.
+        assert_eq!(draft.question, "Three rooms");
+        assert_eq!((&*draft.amount, &*draft.currency), ("1300", "XYZ"));
+        assert_eq!(draft.sentences, "No ground floor\nNear a school");
+        let change = draft.change(now(), &zone()).unwrap().expect("a change");
+        assert_eq!(
+            change.payload(),
+            json!({"id": "m", "from": 5, "question": "Three rooms",
+                "most": {"amount": 1300, "currency": "XYZ"},
+                "keepInMind": ["No ground floor", "Near a school"]})
+        );
+        assert!(!draft.follow(&mission, &now_asked, &zone()), "it is known");
+    }
+
+    /// A change whose answer was lost comes back as what is asked now.
+    #[test]
+    fn ones_own_change_is_not_another_devices() {
+        let (mission, asked) = known();
+        let mut draft = Draft::of(&mission, &asked, &zone());
+        draft.sentences = "A lift\nNo ground floor\n".into();
+        draft.minutes = 60;
+        let mut now_asked = asked.clone();
+        now_asked.version = 5;
+        now_asked.keep_in_mind.push("No ground floor".into());
+        now_asked.every_minutes = 60;
+        assert!(!draft.follow(&mission, &now_asked, &zone()));
+        assert_eq!(draft.change(now(), &zone()), Ok(None));
     }
 }

@@ -6,6 +6,7 @@
 //! it had been read, and what is known stays in view until all of that came. One request at a time for
 //! each section: a mission at work changes often.
 
+use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use super::mission::{Ask, Asked, Batch, Entry, Item, ListRead, Mission, Standing};
@@ -29,6 +30,8 @@ pub struct Shelf<T> {
     pub rows: Vec<T>,
     /// Others can be shown.
     pub has_more: bool,
+    /// Others are there, and are too many to be shown.
+    pub is_cut: bool,
     /// Why it could not be read again.
     pub failure: Option<String>,
     /// The version that `rows` or `failure` came at.
@@ -45,6 +48,7 @@ impl<T: Clone> Shelf<T> {
             is_open,
             rows: Vec::new(),
             has_more: false,
+            is_cut: false,
             failure: None,
             read_at: None,
             wanted: 1,
@@ -107,15 +111,23 @@ impl<T: Clone> Shelf<T> {
         }
         self.read_at = Some(coming.version);
         self.has_more = goes_on && coming.batches < MOST_BATCHES;
+        self.is_cut = goes_on && !self.has_more;
         self.rows = coming.rows;
         self.failure = None;
     }
 
     fn go_further(&mut self) {
+        let Some(version) = self.read_at else {
+            return;
+        };
         if !self.has_more || self.coming.is_some() {
             return;
         }
-        if let Some(version) = self.read_at {
+        if self.failure.is_some() {
+            // The rows in view are of an earlier version than the one that could not be read: more of
+            // them would mix the two.
+            self.read_at = None;
+        } else {
             self.coming = Some(Coming {
                 version,
                 rows: self.rows.clone(),
@@ -235,6 +247,18 @@ impl Page {
         }
     }
 
+    /// The person says that what its page shows now is still its list. Too old to be said yes to, it is read
+    /// again instead, and nothing is to be sent.
+    pub fn keep(&mut self, now: DateTime<Utc>) -> Option<Ask> {
+        match &self.shown {
+            Shown::Read(read) if !read.is_old(now) => Some(Ask::KeepPage(self.id.clone())),
+            _ => {
+                self.look_again();
+                None
+            }
+        }
+    }
+
     /// Has what the page of the mission shows now read again.
     pub fn look_again(&mut self) {
         if self.shown != Shown::Asked {
@@ -290,8 +314,8 @@ impl Page {
         asks
     }
 
-    /// Takes the answer to one of [`Self::asks`]; that of another mission's is dropped.
-    pub fn take(&mut self, ask: &Ask, result: &Result<Value, String>) {
+    /// Takes the answer to one of [`Self::asks`], which came at `now`; that of another mission's is dropped.
+    pub fn take(&mut self, ask: &Ask, result: &Result<Value, String>, now: DateTime<Utc>) {
         if ask.mission() != Some(&self.id) {
             return;
         }
@@ -315,7 +339,7 @@ impl Page {
                 self.journal.take(read);
             }
             Ask::Page(_) => {
-                self.shown = match result.map(ListRead::read) {
+                self.shown = match result.map(|answer| ListRead::read(answer, now)) {
                     Ok(Some(read)) => Shown::Read(read),
                     Ok(None) => Shown::Failed(UNREADABLE.into()),
                     Err(LOST) => Shown::Unasked,
@@ -329,10 +353,15 @@ impl Page {
 
 #[cfg(test)]
 mod tests {
+    use chrono::{Duration, TimeZone};
     use serde_json::json;
 
     use super::super::State;
     use super::*;
+
+    fn now() -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, 30, 10, 0, 0).unwrap()
+    }
 
     fn mission(version: u64, halt: &str) -> Mission {
         let line = json!({"id": "m", "title": "Flat", "state": "active", "version": version,
@@ -374,12 +403,14 @@ mod tests {
                 Ask::Journal { .. } => Ok(json!({"lines": [{"id": 1, "what": "looked",
                     "at": "2026-12-30T10:00:00Z", "detail": "3 read, 3 new"}]})),
                 Ask::Page(_) => Ok(json!({"url": "https://a.example/", "count": 2, "first": []})),
-                _ => Ok(json!({"url": "https://a.example/", "question": "Two rooms",
+                _ => Ok(
+                    json!({"version": 1, "url": "https://a.example/", "question": "Two rooms",
                     "keepInMind": [], "everyMinutes": 60, "readings": 20, "read": 3,
                     "model": {"instanceId": "i", "model": "m"},
-                    "endsAt": "2027-03-30T10:00:00Z"})),
+                    "endsAt": "2027-03-30T10:00:00Z"}),
+                ),
             };
-            page.take(ask, &answer);
+            page.take(ask, &answer, now());
         }
     }
 
@@ -456,6 +487,41 @@ mod tests {
         assert_eq!(suits(&page).rows.len(), 121);
     }
 
+    /// The rows in view are of the version before: more of the one that failed would be mixed with them.
+    #[test]
+    fn fifty_more_after_a_failure_reads_all_of_it_again() {
+        let mut page = Page::new("m");
+        settle(&mut page, &mission(1, ""), 120);
+        let second = mission(2, "");
+        for ask in page.asks(&second) {
+            page.take(&ask, &Err("The disk is full".into()), now());
+        }
+        assert_eq!(suits(&page).rows.len(), 50);
+        page.go_further(&Standing::Suits);
+        page.go_further(&Standing::Suits);
+        assert!(suits(&page).failure.is_some(), "nothing was read yet");
+        settle(&mut page, &second, 125);
+        let ids: Vec<u64> = suits(&page).rows.iter().map(|item| item.id).collect();
+        assert_eq!(ids, (26..=125).rev().collect::<Vec<_>>());
+        assert_eq!(suits(&page).failure, None);
+    }
+
+    #[test]
+    fn a_part_that_is_too_long_says_so() {
+        let mut page = Page::new("m");
+        let first = mission(1, "");
+        settle(&mut page, &first, 1200);
+        for _ in 0..30 {
+            page.go_further(&Standing::Suits);
+            settle(&mut page, &first, 1200);
+        }
+        let shelf = suits(&page);
+        assert_eq!((shelf.rows.len(), shelf.has_more), (1000, false));
+        assert!(shelf.is_cut);
+        settle(&mut page, &mission(2, ""), 1000);
+        assert!(!suits(&page).is_cut);
+    }
+
     #[test]
     fn a_change_while_it_is_read_has_it_read_again() {
         let mut page = Page::new("m");
@@ -471,7 +537,7 @@ mod tests {
         let mut page = Page::new("m");
         let first = mission(1, "");
         for ask in page.asks(&first) {
-            page.take(&ask, &Err("The disk is full".into()));
+            page.take(&ask, &Err("The disk is full".into()), now());
         }
         assert_eq!(page.asks(&first), []);
         assert_eq!(page.failure(), Some("The disk is full"));
@@ -481,7 +547,7 @@ mod tests {
         assert_eq!((page.failure(), &suits(&page).failure), (None, &None));
         // An answer that cannot be read is a failure too, and what was known stays.
         for ask in page.asks(&mission(2, "")) {
-            page.take(&ask, &Ok(json!("no answer")));
+            page.take(&ask, &Ok(json!("no answer")), now());
         }
         assert_eq!(suits(&page).failure.as_deref(), Some(UNREADABLE));
         assert_eq!((suits(&page).rows.len(), page.asked().is_some()), (3, true));
@@ -495,7 +561,7 @@ mod tests {
         settle(&mut page, &first, 3);
         let asks = page.asks(&mission(2, ""));
         for ask in &asks {
-            page.take(ask, &Err(LOST.into()));
+            page.take(ask, &Err(LOST.into()), now());
         }
         page.cut();
         assert_eq!(page.failure(), None, "it is asked again");
@@ -522,10 +588,27 @@ mod tests {
         page.look_again();
         let asks = page.asks(&asking);
         assert_eq!(is_page(&asks), 1);
-        page.take(&Ask::Page("m".into()), &Err("It answered 500".into()));
+        page.take(
+            &Ask::Page("m".into()),
+            &Err("It answered 500".into()),
+            now(),
+        );
         assert_eq!(page.shown(), &Shown::Failed("It answered 500".into()));
         page.asks(&mission(3, ""));
         assert_eq!(page.shown(), &Shown::Unasked, "the question is answered");
+    }
+
+    #[test]
+    fn the_yes_is_to_what_was_just_read() {
+        let mut page = Page::new("m");
+        let asking = mission(1, "other");
+        assert_eq!(page.keep(now()), None, "nothing was shown yet");
+        settle(&mut page, &asking, 1);
+        let yes = Some(Ask::KeepPage("m".into()));
+        assert_eq!(page.keep(now() + Duration::minutes(9)), yes);
+        assert_eq!(page.keep(now() + Duration::minutes(11)), None);
+        assert_eq!(page.shown(), &Shown::Unasked);
+        assert!(matches!(&page.asks(&asking)[..], [Ask::Page(_)]));
     }
 
     #[test]
@@ -548,7 +631,7 @@ mod tests {
             standing: Standing::Suits,
             before: None,
         };
-        page.take(&other, &items(9, None));
+        page.take(&other, &items(9, None), now());
         assert_eq!(page, before);
     }
 }

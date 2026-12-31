@@ -63,6 +63,9 @@ fn a_line_says_what_stops_it() {
         halt("paused", "Its file was damaged."),
         wrong("Paused by itself. Its file was damaged.")
     );
+    let ended =
+        json!({"state": "ended", "halt": {"kind": "paused", "why": "Its file was damaged."}});
+    assert_eq!(says(ended), wrong("Ended. Its file was damaged."));
     assert!(
         halt("model", "")
             .0
@@ -106,10 +109,10 @@ fn a_line_says_what_there_is_to_look_at() {
 #[test]
 fn the_end_can_be_put_off_once_it_is_near() {
     let ends = |at: &str| mission(json!({ "endsAt": at }));
-    let near = ends("2027-01-05T10:00:00.000Z");
-    let later = Utc.with_ymd_and_hms(2027, 4, 5, 10, 0, 0).unwrap();
+    let near = ends("2027-01-02T09:00:00.000Z");
+    let later = Utc.with_ymd_and_hms(2027, 4, 2, 9, 0, 0).unwrap();
     assert_eq!(near.longer(at(30, 10)), Some(later));
-    assert_eq!(ends("2027-01-08T10:00:00.000Z").longer(at(30, 10)), None);
+    assert_eq!(ends("2027-01-02T11:00:00.000Z").longer(at(30, 10)), None);
     let over = mission(json!({"endsAt": "2026-12-30T10:00:00.000Z", "state": "ended"}));
     assert_eq!(over.longer(at(30, 10)), None, "it ended for good");
 }
@@ -140,7 +143,7 @@ fn an_amount_is_said_with_its_currency() {
 }
 
 fn asked() -> Value {
-    json!({"url": "https://flats.example/", "question": "Two rooms", "keepInMind": ["No ground floor"],
+    json!({"version": 1, "url": "https://flats.example/", "question": "Two rooms", "keepInMind": ["No ground floor"],
         "most": {"amount": 900, "currency": "€"}, "everyMinutes": 60, "readings": 20, "read": 3,
         "model": {"instanceId": "claude", "model": "opus"}, "madeAt": "2026-12-30T10:00:00.000Z",
         "endsAt": "2027-03-30T10:00:00.000Z"})
@@ -173,6 +176,7 @@ fn what_was_asked_is_read_whole_or_not_at_all() {
         ("keepInMind", json!(["a", 3])),
         ("keepInMind", Value::Null),
         ("model", Value::Null),
+        ("version", Value::Null),
         ("endsAt", json!("soon")),
         ("question", Value::Null),
     ] {
@@ -212,6 +216,16 @@ fn an_item_says_why_it_stands_where_it_does() {
     assert_eq!(
         (flat.why(Some(&most("CHF"))), flat.why(None)),
         (alone.clone(), alone)
+    );
+    // A page writes the sign that several currencies share.
+    let dollars = item(json!({"verdict": {"amount": {"amount": 780, "currency": "$"}}}));
+    let of = |most| dollars.why(Some(&most)).expect("why");
+    assert_eq!(of(most("US$")), "780\u{a0}$ of 900\u{a0}US$.");
+    assert_eq!(of(most("SEK")), "780\u{a0}$.");
+    let canadian = item(json!({"verdict": {"amount": {"amount": 780, "currency": "CA$"}}}));
+    assert_eq!(
+        canadian.why(Some(&most("US$"))).as_deref(),
+        Some("780\u{a0}CA$.")
     );
     let said = |more: Value| item(more).why(None);
     assert_eq!(
@@ -273,7 +287,7 @@ fn read_list(more: Value) -> ListRead {
     for (name, value) in more.as_object().expect("an object") {
         read[name] = value.clone();
     }
-    ListRead::read(&read).expect("what was read")
+    ListRead::read(&read, at(30, 10)).expect("what was read")
 }
 
 #[test]
@@ -291,6 +305,13 @@ fn what_was_read_is_said_before_the_yes() {
     let other = read_list(json!({"count": 0}));
     assert!(!other.is_a_list());
     assert_eq!(other.found(), "No list was found on this page.");
+}
+
+#[test]
+fn what_was_read_grows_old() {
+    let read = read_list(json!({}));
+    let after = |minutes| read.is_old(at(30, 10) + chrono::Duration::minutes(minutes));
+    assert!(!after(0) && !after(10) && after(11));
 }
 
 #[test]

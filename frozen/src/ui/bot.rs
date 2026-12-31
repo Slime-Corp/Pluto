@@ -108,6 +108,8 @@ pub(crate) struct Bot {
     mission: Option<Box<OpenMission>>,
     mission_form: Option<Box<MissionForm>>,
     readers: Readers,
+    /// The agent of the Bot's model when `readers` were asked for.
+    readers_for: Option<String>,
     meeting: Meeting,
     /// It is to smile for so long, in seconds, then until when, on egui's clock.
     smiles_for: Option<f64>,
@@ -493,7 +495,7 @@ impl App {
         }
         if ask.only_reads() {
             if let Some(open) = &mut self.bot.mission {
-                open.page.take(ask, result);
+                open.page.take(ask, result, self.now);
             }
             return;
         }

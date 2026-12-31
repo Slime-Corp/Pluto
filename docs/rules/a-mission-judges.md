@@ -18,7 +18,8 @@ How: `pluto-server`, *How a mission judges* and *The turns of a mission* of its 
   check: a range, a sum for a year, a week or a square metre, two currencies. Refused: to believe a card's amount, where "720 €"
   may leave out 95 € of charges; to take the number that a model writes.
 - **The amount has the currency chosen beside it**, the euro at first (owner, 2026-12-30). A price in another one is
-  neither compared nor converted: its item is to check. Refused by the owner: an amount without one, with which any
+  neither compared nor converted: its item is to check. A sign that several share, as "$", is that of the name written beside
+  it ("$800 CAD"), and the chosen one when none is. Refused by the owner: an amount without one, with which any
   currency was compared as it was.
 - **One call without a tool**, through [the gate](the-bot.md#what-wakes-a-model): the question, the sentences to keep
   in mind and some items in, a verdict for each out: suits, does not, or not known. It knows what the person looks
@@ -48,6 +49,9 @@ How: `pluto-server`, *How a mission judges* and *The turns of a mission* of its 
   An item alone that fails twice, or that two answers left out, is "not judged". In an outage nothing is counted
   against it, and the calls come less and less often, never more than three hours apart. One that failed alone goes
   after the others. A model always too slow for it is told from one that is away only once it answers about another.
+- **A change of what is asked names the version that it began from**, and is refused from an older one: the form then takes
+  what changed elsewhere for all that was not touched in it. Refused: the last to save wins, which erased the sentence just
+  written on another device.
 - **A changed question, or sentence to keep in mind, has judged again at once what is still there.** An answer to the
   earlier one is dropped, and counts.
 - **"Not this one" and "This one suits" win over the model**, for that item, whatever the question becomes.

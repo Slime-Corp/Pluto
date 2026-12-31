@@ -22,8 +22,10 @@ pub type When<'a> = &'a dyn Fn(DateTime<Utc>) -> String;
 
 /// How many words of an item a verdict shows.
 const QUOTES: usize = 3;
-/// How long before its end a mission offers to go on.
-const NEAR_ITS_END: i64 = 7;
+/// How many days before its end a mission offers to go on.
+const NEAR_ITS_END: i64 = 3;
+/// How long what a page showed can be said yes to, in minutes: a list changes, or moves.
+const OLD_AFTER: i64 = 10;
 /// How much longer that is.
 const MORE_MONTHS: u32 = 3;
 
@@ -89,7 +91,24 @@ pub struct Amount {
     pub currency: String,
 }
 
+/// The sign that the currency `name` is written with on a page, which others share: that of an item may be
+/// "$" where US dollars were chosen (`SIGNS` in the server's `amounts.ts`).
+fn sign(name: &str) -> &str {
+    match name {
+        "US$" | "CA$" | "A$" | "HK$" | "NZD" | "SGD" | "MXN" => "$",
+        "JPY" | "CNY" => "¥",
+        "SEK" | "NOK" | "DKK" => "kr",
+        _ => name,
+    }
+}
+
 impl Amount {
+    /// Whether the server compared the two: one of them may have only the sign that several share.
+    fn compares_with(&self, other: &Self) -> bool {
+        let (one, other) = (&*self.currency, &*other.currency);
+        one == other || one == sign(other) || other == sign(one)
+    }
+
     pub(super) fn read(value: &Value) -> Option<Self> {
         let amount = value["amount"].as_f64().filter(|sum| sum.is_finite())?;
         let currency = one_line(&filled(&value["currency"])?);
@@ -337,6 +356,14 @@ impl Mission {
             is_wrong: false,
         };
         if let Some(halt) = &self.halt {
+            if self.has_ended() && halt.kind == Stops::Paused {
+                // Its file was damaged once it had ended: it pauses nothing.
+                let why = halt.why.as_deref().map(sentence).unwrap_or_default();
+                return Stands {
+                    says: format!("Ended. {why}").trim_end().to_owned(),
+                    is_wrong: true,
+                };
+            }
             let waiting = self.counts.unwrap_or_default().waiting;
             return Stands {
                 says: halt.says(waiting, when),
@@ -396,6 +423,8 @@ impl Mission {
 /// `BotMissionAsked`: what was asked of a mission.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Asked {
+    /// Another one after each change of the question, the amount or the sentences.
+    pub version: u64,
     pub url: String,
     pub question: String,
     pub most: Option<Amount>,
@@ -414,6 +443,7 @@ impl Asked {
     pub(super) fn read(value: &Value) -> Option<Self> {
         let sentences = value["keepInMind"].as_array()?.iter();
         Some(Self {
+            version: value["version"].as_u64()?,
             url: filled(&value["url"])?,
             question: filled(&value["question"])?,
             most: match &value["most"] {
@@ -565,7 +595,7 @@ impl Item {
         let verdict = self.verdict.as_ref()?;
         let mut said = Vec::new();
         if let Some(amount) = &verdict.amount {
-            said.push(match most.filter(|most| most.currency == amount.currency) {
+            said.push(match most.filter(|most| most.compares_with(amount)) {
                 Some(most) => format!("{} of {}.", amount.said(), most.said()),
                 None => format!("{}.", amount.said()),
             });
@@ -689,10 +719,13 @@ pub struct ListRead {
     pub first: Vec<(String, String)>,
     pub needs: u64,
     pub left: u64,
+    /// When it came.
+    at: DateTime<Utc>,
 }
 
 impl ListRead {
-    pub fn read(value: &Value) -> Option<Self> {
+    /// The answer `value` that came at `now`.
+    pub fn read(value: &Value, now: DateTime<Utc>) -> Option<Self> {
         let first = value["first"].as_array().into_iter().flatten();
         let first = first.filter_map(|one| one["text"].as_str().map(parts));
         Some(Self {
@@ -705,7 +738,13 @@ impl ListRead {
             first: first.collect(),
             needs: value["needs"].as_u64().unwrap_or_default(),
             left: value["left"].as_u64().unwrap_or_default(),
+            at: now,
         })
+    }
+
+    /// Whether the page may show something else by now: it is then read again before the yes to it.
+    pub fn is_old(&self, now: DateTime<Utc>) -> bool {
+        (now - self.at).abs() > chrono::Duration::minutes(OLD_AFTER)
     }
 
     /// Whether it is a list, be it empty: nothing can be followed on another page.
@@ -754,8 +793,9 @@ impl ListRead {
 }
 
 /// What goes to the model that judges.
-pub const SENT: &str = "It gets your question, the sentences to keep in mind and what the list says of each item, \
-                        and nothing else of yours. It has no tool.";
+pub const SENT: &str = "It gets your question, the sentences to keep in mind, what the list says of each item and, \
+                        where that is not enough, what the item's own page says. It gets nothing else of \
+                        yours, and has no tool.";
 
 /// The Bot's model, as the person is told of it before it judges for a mission.
 #[derive(Clone, Debug, PartialEq)]

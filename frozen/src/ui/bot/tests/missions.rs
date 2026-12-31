@@ -107,7 +107,7 @@ fn answer_to(method: &str, input: &Value) -> Value {
         _ => Value::Null,
     };
     match method {
-        "bot.mission" => json!({"url": "https://flats.example/lyon?rooms=2",
+        "bot.mission" => json!({"version": 1, "url": "https://flats.example/lyon?rooms=2",
             "question": "Two rooms or more in Lyon, not on the ground floor",
             "most": {"amount": 900, "currency": "€"}, "keepInMind": ["A lift from the third floor up"],
             "everyMinutes": 60, "readings": 20, "read": 3,
@@ -309,7 +309,7 @@ fn each_state_is_drawn() {
         ),
         (
             "ends-soon",
-            line(json!({"endsAt": ago(-3 * 24 * 60)})),
+            line(json!({"endsAt": ago(-2 * 24 * 60)})),
             "It can go on until",
         ),
         (
@@ -388,7 +388,7 @@ fn a_mission_is_made_once_its_page_was_read_and_agreed_to() {
     let (key, input) = asked(&mut client, "bot.makeMission");
     assert_eq!(
         input,
-        json!({"url": "https://flats.example/lyon?rooms=2", "title": "Flats to rent in Lyon",
+        json!({"id": input["id"], "url": "https://flats.example/lyon?rooms=2", "title": "Flats to rent in Lyon",
             "question": "Two rooms", "most": most, "keepInMind": [], "everyMinutes": 60, "readings": 20,
             "model": {"instanceId": "claude", "model": "haiku"}})
     );
@@ -504,6 +504,92 @@ fn what_was_typed_stays_when_the_server_refuses_or_is_lost() {
     assert!(usable(&client, "Follow this list"));
 }
 
+/// The answer to the yes was lost: the mission that it made is there with the next state.
+#[test]
+fn a_mission_that_was_made_all_the_same_is_opened() {
+    let mut client = agreeing(WIDE, holding(json!([])), list(3));
+    client.click("Follow this list");
+    let (_, input) = asked(&mut client, "bot.makeMission");
+    client.lose_connection();
+    client.reconnect();
+    let made = line(json!({"id": input["id"]}));
+    client.answer(STREAM, Ok(holding(json!([made]))));
+    serve(&mut client);
+    client.steps(3);
+    assert!(!client.shows("Follow this list"), "it would make another");
+    assert!(client.shows("Suits (1)"), "{:?}", client.texts());
+}
+
+/// A list changes: the yes is to what was just read.
+#[test]
+fn what_was_read_long_ago_is_read_again_before_the_yes() {
+    let long_ago = |client: &mut Client| {
+        let form = client.app().bot.mission_form.as_mut().expect("the form");
+        let old = chrono::Utc::now() - chrono::Duration::minutes(11);
+        form.read = pluto_core::bot::mission::ListRead::read(&list(3), old);
+    };
+    let mut client = agreeing(WIDE, holding(json!([])), list(3));
+    long_ago(&mut client);
+    client.steps(2);
+    client.read();
+    client.click("Follow this list");
+    let (key, _) = asked(&mut client, "bot.readList");
+    client.answer(&key, Ok(list(5)));
+    assert!(client.mentions("5 items on it.") && client.mentions("It was read again"));
+    client.read();
+    client.picture("mission-read-again");
+    client.click("Follow this list");
+    asked(&mut client, "bot.makeMission");
+
+    let halted = line(json!({"halt": {"kind": "other"}}));
+    let mut client = page(WIDE, halted);
+    let old = chrono::Utc::now() - chrono::Duration::minutes(11);
+    let open = client.app().bot.mission.as_mut().expect("its page");
+    open.page.look_again();
+    open.page.take(
+        &pluto_core::bot::mission::Ask::Page("m1".into()),
+        &Ok(list(3)),
+        old,
+    );
+    client.steps(2);
+    client.read();
+    client.click("Yes, this is my list");
+    let (key, _) = asked(&mut client, "bot.missionPage");
+    assert!(client.mentions("It is read again"), "{:?}", client.texts());
+    client.answer(&key, Ok(list(3)));
+    client.read();
+    client.click("Yes, this is my list");
+    asked(&mut client, "bot.keepMissionPage");
+}
+
+/// Another device adds a sentence while the form is open: to save does not lose it.
+#[test]
+fn a_change_made_elsewhere_is_not_undone() {
+    let mut client = page(WIDE, line(json!({})));
+    client.click("Change");
+    serve(&mut client);
+    client.click_named("Amount at most");
+    client.press(Key::End);
+    client.type_text("0");
+    client.answer(STREAM, Ok(holding(json!([line(json!({"version": 2}))]))));
+    client.steps(3);
+    for (method, key, input) in requests(&mut client) {
+        let mut answer = answer_to(method, &input);
+        if method == "bot.mission" {
+            answer["version"] = json!(2);
+            answer["keepInMind"] = json!(["A lift from the third floor up", "Near a school"]);
+        }
+        client.answer(&key, Ok(answer));
+    }
+    client.steps(3);
+    assert!(client.mentions("changed elsewhere"), "{:?}", client.texts());
+    client.picture("mission-changed-elsewhere");
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeMission");
+    let most = json!({"amount": 9000, "currency": "€"});
+    assert_eq!(input, json!({"id": "m1", "from": 2, "most": most}));
+}
+
 /// A page that is long to come can be left.
 #[test]
 fn the_form_can_be_closed_while_the_page_is_read() {
@@ -580,7 +666,7 @@ fn a_mission_is_corrected_paused_changed_ended_and_erased() {
     let (key, input) = asked(&mut client, "bot.changeMission");
     assert_eq!(
         input,
-        json!({"id": "m1", "most": {"amount": 9000, "currency": "€"}})
+        json!({"id": "m1", "from": 1, "most": {"amount": 9000, "currency": "€"}})
     );
     client.answer(&key, Ok(Value::Null));
     assert!(!client.shows("Change the mission"));
@@ -679,9 +765,41 @@ fn the_model_is_chosen_again_on_the_page() {
     assert!(client.shows("Bot settings"), "{:?}", client.texts());
 }
 
+/// The Bot took a model of an agent that was not there when the models were last listed.
+#[test]
+fn the_models_are_listed_again_once_for_an_agent_that_is_new() {
+    let halted = line(json!({"halt": {"kind": "model"}}));
+    let mut client = page(WIDE, halted.clone());
+    let mut state = holding(json!([halted]));
+    state["settings"]["wakes"]["instanceId"] = json!("newcomer");
+    client.answer(STREAM, Ok(state.clone()));
+    client.steps(3);
+    let (key, _) = asked(&mut client, READERS);
+    let mut now = readers();
+    let mut newcomer = now["readers"][0].clone();
+    newcomer["instanceId"] = json!("newcomer");
+    newcomer["name"] = json!("Newcomer");
+    now["readers"]
+        .as_array_mut()
+        .expect("a list")
+        .push(newcomer);
+    client.answer(&key, Ok(now));
+    client.read();
+    assert!(usable(&client, "Have Haiku 5.5, Newcomer judge"));
+    // One that no list has is not asked about for ever.
+    state["settings"]["wakes"]["instanceId"] = json!("nobody");
+    client.answer(STREAM, Ok(state));
+    client.steps(3);
+    let (key, _) = asked(&mut client, READERS);
+    client.answer(&key, Ok(readers()));
+    client.steps(3);
+    assert_eq!(client.sent(), []);
+    assert!(client.mentions("This model is no longer there."));
+}
+
 #[test]
 fn the_end_is_put_off() {
-    let mut client = page(WIDE, line(json!({"endsAt": ago(-3 * 24 * 60)})));
+    let mut client = page(WIDE, line(json!({"endsAt": ago(-2 * 24 * 60)})));
     client.read();
     client.click("Three more months");
     let (_, input) = asked(&mut client, "bot.changeMission");

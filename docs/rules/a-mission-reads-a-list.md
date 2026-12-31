@@ -46,8 +46,8 @@ The server does it: how is in `pluto-server`, the sections *What a mission reads
   and no model called, before the person's yes. Of 17 real lists, 2 were read wrong, and a search without a result
   showed other towns' flats.
 - **After three looks at a page that is no longer that list** the mission's page shows what is read there now, be it
-  empty, beside [the question](a-mission-tells.md#what-it-says-of-itself) whether it still is. The yes is to what was
-  shown.
+  empty, beside [the question](a-mission-tells.md#what-it-says-of-itself) whether it still is. This yes and the
+  one that starts a mission are to what was read less than ten minutes before: an older page is read again first.
 
 ## Which item is which
 

@@ -44,6 +44,9 @@ const ABOUT: &str = "The Bot reads a public list for you, a model judges what is
                      what suits.";
 const NO_MODEL: &str = "The Bot has no model, and nothing would judge what is found. Choose one in its \
                         settings, with who pays for it.";
+const CHANGED: &str = "This mission was changed elsewhere meanwhile. What you wrote here replaces it, and the rest is \
+                       as it is now.";
+const READ_AGAIN: &str = "It was read again: what its page showed was more than ten minutes old.";
 const ANEW: &str = "What is still on the list will be judged again, which takes readings.";
 
 /// The models that can judge, as the server last said them.
@@ -80,7 +83,11 @@ pub(super) enum Judged {
 pub(super) struct MissionForm {
     draft: Draft,
     /// What the page shows, once it was read: the person is asked whether that is the list.
-    read: Option<ListRead>,
+    pub(super) read: Option<ListRead>,
+    /// It was read again since the person agreed to what it showed long ago.
+    was_old: bool,
+    /// Another client changed the mission since the form opened.
+    was_changed: bool,
     problem: Option<String>,
     /// The list of the currencies, while it is open: they are too many for a menu.
     currencies: Option<Choices>,
@@ -113,16 +120,32 @@ impl App {
         self.bot.mission_form = Some(Box::new(MissionForm {
             draft,
             read: None,
+            was_old: false,
+            was_changed: false,
             problem: None,
             currencies: None,
             sending: None,
         }));
     }
 
-    /// Asks once which models can judge.
+    /// The agent of the Bot's model.
+    fn bots_instance(&self) -> Option<String> {
+        let settings = self.bot.state.as_ref()?.settings.as_ref()?;
+        Some(settings.wakes.as_ref()?.instance.clone())
+    }
+
+    /// Asks once which models can judge, and once more when the Bot's is of an agent that was not there.
     pub(super) fn ask_for_judges(&mut self) {
+        let instance = self.bots_instance();
+        if let (Readers::Known(readers), Some(instance)) = (&self.bot.readers, &instance)
+            && !readers.iter().any(|reader| reader.instance == *instance)
+            && self.bot.readers_for.as_ref() != Some(instance)
+        {
+            self.bot.readers = Readers::Unasked;
+        }
         if matches!(self.bot.readers, Readers::Unasked) && self.bot_listens() {
             self.bot.readers = Readers::Asked;
+            self.bot.readers_for = instance;
             self.send_request(format!("{PREFIX}{READERS}"), wakes::READERS, json!({}));
         }
     }
@@ -147,7 +170,7 @@ impl App {
         };
         form.sending = None;
         match (ask, result) {
-            (Ask::ReadList { .. }, Ok(answer)) => match ListRead::read(answer) {
+            (Ask::ReadList { .. }, Ok(answer)) => match ListRead::read(answer, self.now) {
                 Some(read) => {
                     form.draft.take(&read);
                     form.read = Some(read);
@@ -174,6 +197,12 @@ impl App {
         let Some(mut form) = self.bot.mission_form.take() else {
             return;
         };
+        if form.draft.editing().is_none() && self.has_mission(form.draft.id()) {
+            // Its yes was heard, whatever became of the answer.
+            self.open_mission(form.draft.id());
+            return;
+        }
+        self.follow_mission(&mut form);
         if let Some(currencies) = &mut form.currencies {
             currencies.keys(ui);
         }
@@ -186,6 +215,7 @@ impl App {
         let going_on = missions.iter().filter(|one| !one.has_ended()).count();
         let full =
             format!("The Bot has {MOST_MISSIONS} missions at most. End one to make another.");
+        let both = format!("{CHANGED} {ANEW}");
         // The yes is to what is there to be read, the model and its price too.
         let asked = (form.read.is_some(), format!("{:?}{judge:?}", form.read));
         let ready = takes_presses(ui.ctx(), "bot-mission-read", asked) || form.read.is_none();
@@ -195,12 +225,17 @@ impl App {
         let notice = match () {
             _ if busy => None,
             _ if !listens => Some(away),
-            _ if editing => form.draft.asks_anew().then_some(ANEW),
+            _ if editing => match (form.was_changed, form.draft.asks_anew()) {
+                (true, true) => Some(both.as_str()),
+                (true, false) => Some(CHANGED),
+                (false, is_anew) => is_anew.then_some(ANEW),
+            },
             _ if judge == Judged::Nobody => Some(NO_MODEL),
             _ if going_on >= MOST_MISSIONS => Some(full.as_str()),
             _ if !is_a_list => {
                 Some("There is nothing to follow on this page. Give another address.")
             }
+            _ if form.read.is_some() && form.was_old => Some(READ_AGAIN),
             _ => None,
         };
         let may = listens && !busy;
@@ -278,7 +313,11 @@ impl App {
                 ("Choose a model", _) => self.open_bot_settings(),
                 ("Try again", _) => self.bot.readers = Readers::Unasked,
                 (_, judge) => {
-                    let now = chrono::Utc::now();
+                    let now = self.now;
+                    let is_old = form.read.as_ref().is_some_and(|read| read.is_old(now));
+                    if is_old {
+                        form.read = None;
+                    }
                     let draft = &form.draft;
                     let ask = match (editing, &form.read, judge) {
                         (true, ..) => draft.change(now, &Local),
@@ -295,6 +334,7 @@ impl App {
                             self.ask_bot(Call::Mission(ask));
                             form.sending = Some(self.bot.sent);
                             form.problem = None;
+                            form.was_old = is_old;
                         }
                         Err(problem) => form.problem = Some(problem),
                     }
@@ -303,6 +343,24 @@ impl App {
             None => {}
         }
         self.bot.mission_form = Some(form);
+    }
+
+    fn has_mission(&self, id: &str) -> bool {
+        let state = self.bot.state.as_ref();
+        state.is_some_and(|state| state.mission(id).is_some())
+    }
+
+    /// The form that changes a mission takes what is asked of it now for what was not touched there.
+    fn follow_mission(&self, form: &mut MissionForm) {
+        let Some(open) = &self.bot.mission else {
+            return;
+        };
+        let state = self.bot.state.as_ref();
+        let mission = state.and_then(|state| state.mission(&open.page.id));
+        let mission = mission.filter(|mission| form.draft.editing() == Some(&*mission.id));
+        if let Some((mission, asked)) = mission.zip(open.page.asked()) {
+            form.was_changed |= form.draft.follow(mission, asked, &Local);
+        }
     }
 
     /// The form that changes `mission`, once what was asked of it is known.

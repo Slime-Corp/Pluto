@@ -13,7 +13,7 @@ use pluto_core::bot::mission::{
 use pluto_core::bot::mission_page::{Page, Shelf, Shown};
 use pluto_core::bot::{Call, State};
 
-use super::mission_form::{Judged, flowing, shown, who_judges};
+use super::mission_form::{Judged, Readers, flowing, shown, who_judges};
 use super::parts::{Listing, moment, small, words};
 use crate::app::App;
 use crate::theme::{self, Weight, font};
@@ -36,6 +36,9 @@ const OTHER: &str = "The page may have moved its list, or shows another one. Unt
                      read. This is what it shows now:";
 const MODEL: &str =
     "The Bot has another model than the one that you agreed to. This one can take its place:";
+
+const TOO_MANY: &str = "Only the newest 1,000 are shown.";
+const READ_AGAIN: &str = "What its page showed was read more than ten minutes ago. It is read again: say yes to what it shows now.";
 
 /// The mission that is open.
 pub(super) struct OpenMission {
@@ -83,6 +86,7 @@ enum Act {
     Further(Option<Standing>),
     Retry,
     LookAgain,
+    Keep,
     Judges,
     Settings,
     Open(String),
@@ -96,6 +100,8 @@ impl App {
         self.close_mission();
         self.open_menu = None;
         self.bot.menu = None;
+        // An agent may have signed in or out since they were asked for.
+        self.bot.readers = Readers::Unasked;
         self.bot.mission = Some(Box::new(OpenMission {
             page: Page::new(id),
             known: false,
@@ -385,7 +391,11 @@ impl App {
             Act::Further(None) => open.page.go_further_in_the_journal(),
             Act::Retry => open.page.retry(),
             Act::LookAgain => open.page.look_again(),
-            Act::Judges => self.bot.readers = super::mission_form::Readers::Unasked,
+            Act::Keep => match open.page.keep(self.now) {
+                Some(ask) => self.ask_bot(Call::Mission(ask)),
+                None => self.notify(crate::ui::toasts::Kind::Info, READ_AGAIN),
+            },
+            Act::Judges => self.bot.readers = Readers::Unasked,
             Act::Settings => self.open_bot_settings(),
             Act::Open(url) => self.browse(&url),
             Act::Ask(ask) => self.ask_bot(Call::Mission(ask)),
@@ -559,6 +569,9 @@ fn fill<'a, T: Clone>(
     if shelf.has_more {
         rows.push(Row::More(part, shelf.goes_on()));
     }
+    if shelf.is_cut {
+        rows.push(Row::Says(id.with("cut"), TOO_MANY));
+    }
 }
 
 /// What the lines of the page are drawn from.
@@ -702,13 +715,9 @@ impl Drawing<'_> {
         });
         height += 12.0;
         let is_a_list = matches!(self.page.shown(), Shown::Read(read) if read.is_a_list());
-        let id = self.mission.id.clone();
         let keep = Button::new(KEEP, Look::Primary).enabled(self.may && is_a_list);
         let end = Button::new("End the mission", Look::Outline).enabled(self.may);
-        let mut buttons = vec![
-            (keep, Act::Ask(Ask::KeepPage(id))),
-            (end, Act::Confirm(Final::End)),
-        ];
+        let mut buttons = vec![(keep, Act::Keep), (end, Act::Confirm(Final::End))];
         if matches!(self.page.shown(), Shown::Read(_) | Shown::Failed(_)) {
             let again = Button::new("Read it again", Look::Outline).enabled(self.listens);
             buttons.push((again, Act::LookAgain));
