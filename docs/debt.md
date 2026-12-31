@@ -357,6 +357,13 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   "garage sold separately" can pass for an item that is gone. What a page says when it found nothing is known in seven
   languages. The person sees what was read
   before anything starts; they cannot yet say which list of the page is theirs.
+  A page that leaves out the end of its head, `</head>`, as HTML allows, is read as empty (found on 2026-12-31).
+- A page of terms ([session 3 of BT4](bot-bt4.md#in-sessions)), read and compared on made-up pages and on some twenty real ones out of an archive: what is not read
+  is on [its page of rules](rules/a-mission-follows-terms.md#what-it-reads), and the mission does not say it of a given page. In a table of a single row whose cells are the cards of the plans, a plan is read under
+  the one before it, and a card whose first line is a badge that no other has, "Most popular", is named by it: what changes is told, under a heading too many or a wrong one.
+  A drawing without a name counts as not known, an ornament as well as a tick. When several rows of one list have the same name, a change of one can be told of another; and a row that goes to the next
+  table while the rest of its own is drawn otherwise went without a word, once in some 47,000 pages made at random.
+  A price struck out in a box that is not shown is read without its marks. On a page written anew, the new rows alone are not shown.
 - A mission's file ([session 2 of BT3](bot-missions.md#bt3-in-sessions)): a letter changed inside a text by the disk is not seen,
   nor a journal that it cuts short: what was written since the last copy, a day at most, is then lost without a word, as it is,
   with a word, when the file is damaged. A number out of range in both the file and its copy, which no disk does alone, has each
@@ -494,7 +501,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
 - The shortlist of a mission ([session 2 of BT4](bot-bt4.md#in-sessions)), run on made-up adverts alone: how often two real ones are united, or wrongly, or marked as alike for nothing,
   is not known. The words that name a reference, a surface, rooms or a floor are read in seven languages at most, and a reference written with a space inside, "RM 45210", is not read: such a pair shows twice.
   Two flats of one building with one reference, on two lists that show one each, are taken for one until a list shows both; the quiet line is then all that says it. What a kept item asks is followed on its page only where
-  its verdict counted a sum of that page; one that is on no page that a look reads, past the fifth, is followed by its own page alone. Three lists that each gain sixteen items a day reach the 80 MB at which a mission
+  its verdict counted a sum that this page gave. Two adverts that one list showed at once, before any reference of theirs was read, may be one if it is read once both have left. A first look at a list of 300 adverts, in a mission that knows
+  thousands with the same sums, held the server for up to 0.9 s under a heavy load. Three lists that each gain sixteen items a day reach the 80 MB at which a mission
   warns after about ten months. A client of before BT4 says "Another one has the same words" of any likeness.
 
 ## The server
@@ -577,6 +585,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   A folder on a disk that is slow or away makes the call wait, and a disconnection waits for the call under way. A search holds the server's other work for a time that grows
   with the vault: 0.2 to 0.35 s with 10,000 notes. A second name that the disk itself gives a file (a hard link) cannot be told from a note. On a disk that does not tell capitals
   apart (exFAT, a share of Windows), a note whose name was opened with others may be missing. Never tried on a real vault of the owner's.
+- What [the owner's Zotero library](rules/connectors.md) does not give: a file that Zotero only links, until the owner can name the folders where such files may be; a `storage` folder
+  that is itself a link; the text of a file past the 100 pages, or the 500,000 signs, that Zotero draws out of it by default, which is said; the text of a file that Zotero drew nothing out of, such as a
+  scan, before a chat reads its PDF. A page number is told only where as many pages came as Zotero counted: it drops the blank ones at both ends. The pages of a scan are read again at each call. A picture of a note, a saved search and
+  what an item is related to are not told. An item is known by its first million signs, and says so when it is cut. A PDF asked for just after a large library changed may be put off to the next calls,
+  since some agents wait a minute at most; in one of over 200,000 items, notes and files, listed anew each time, perhaps always. While Zotero is writing without a pause, a call waits three seconds, then says so. The copy takes as much of the disk as the library's database for the time of a call, where the disk
+  cannot share it. A new version of Zotero that keeps its library otherwise is refused, not guessed.
 - What a page or a document gave a chat counts for the guard once its history shows the call, a moment later than the answer; what a note gave counts at once.
 - What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it
   is said unreadable, though the owner would read it; so is a scanned PDF. A sign that is no letter nor figure, dropped from a

@@ -25,16 +25,32 @@ pub struct Kind {
     pub about: &'static str,
     /// What is written to connect it.
     pub place: &'static str,
+    /// Such a place, shown where nothing is written yet.
+    pub hint: &'static str,
 }
 
-pub const KINDS: [Kind; 1] = [Kind {
-    id: "notes",
-    name: "Notes",
-    icon: "file-text",
-    about: "Your chats can search and read your notes: an Obsidian vault, or any folder of Markdown \
-            files. Nothing is changed there. What a chat reads goes to the maker of its model.",
-    place: "Path of the folder",
-}];
+pub const KINDS: [Kind; 2] = [
+    Kind {
+        id: "notes",
+        name: "Notes",
+        icon: "file-text",
+        about: "Your chats can search and read your notes: an Obsidian vault, or any folder of \
+                Markdown files. Nothing is changed there. What a chat reads goes to the maker of \
+                its model.",
+        place: "Path of the folder",
+        hint: "~/Notes",
+    },
+    Kind {
+        id: "zotero",
+        name: "Zotero",
+        icon: "book-open",
+        about: "Your chats can search and read your Zotero library: its items, your notes and \
+                highlights, the text of its files. Zotero may be open or closed, and nothing is \
+                changed there. What a chat reads goes to the maker of its model.",
+        place: "Path of Zotero's folder",
+        hint: "~/Zotero",
+    },
+];
 
 /// A connector as the server last told of it.
 #[derive(Clone, Debug, PartialEq, Eq)]

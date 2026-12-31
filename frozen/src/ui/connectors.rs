@@ -68,7 +68,7 @@ impl App {
         }));
         let write = Control::Field {
             value: String::new(),
-            placeholder: "~/Notes".into(),
+            placeholder: kind.hint.into(),
             width: 288.0,
         };
         let about = failure.unwrap_or("On the computer that runs the server. Enter connects it.");

@@ -72,7 +72,7 @@ fun ConnectorSheet(id: String) {
     if (place != null) {
         Group { SetRow(one.icon, one.says, detail = place) }
         one.failure?.let { SheetError(it) }
-        SheetNote("Disconnected, the server forgets what it had written down of them. Nothing changes in the folder.")
+        SheetNote("Disconnected, the server forgets what it had written down of what is there. Nothing changes in the folder.")
         SheetActions {
             Btn(
                 if (one.isChanging) "Waiting…" else "Disconnect",
@@ -101,7 +101,7 @@ fun ConnectorSheet(id: String) {
             written,
             { written = it },
             mono = true,
-            hint = "~/Notes",
+            hint = one.placeHint,
             keyboard = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,

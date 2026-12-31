@@ -58,8 +58,9 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 **CH6 through CH8 follow CH5 before uwui**, on desktop and phone together (owner, 2026-12-29),
 [framed](chat-beyond.md#milestones-after-ch5). CH6 is done: clean-up, guided setup, optional honest usage, the choice of a search
 engine, `Deep research`. CH7 is done: scanned PDFs, the search in documents, and sound and video as text with its times,
-one heavy job at a time. CH8 is under way: the bidirectional `ChatGuard` is done, and so is the first connector, the owner's notes
-([rules](rules/connectors.md)). Zotero, then RSS/Atom and read-only GitHub, are taken by its third session (2026-12-31).
+one heavy job at a time. CH8 is under way: the bidirectional `ChatGuard` is done, and so are the first two connectors, the owner's notes
+and their Zotero library ([rules](rules/connectors.md)). RSS/Atom, then read-only GitHub, are taken by its fourth session
+(2026-12-31).
 A one-day voice trial runs separately; rich Canvas editing, duplex voice and bulk history import stay deferred;
 multi-model compare and true at-rest encrypted locked chats stay unified in [C8](plan/c8-what-the-drawings-add.md).
 
@@ -71,8 +72,8 @@ calendar and mail, are [set aside](ideas.md) (owner, 2026-12-31).
 sources and chosen files, then discovery and reports. The project watch is one test of BT5.
 Approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
 BT3 is done, in [eight sessions](bot-missions.md#bt3-in-sessions) (2026-12-31). BT4 is framed, in [nine
-sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). Sessions 1 and 2, several lists and the
-shortlist, are done, on the server's branch `bot-bt4`; the third is taken. The owner's go covers BT4, then BT5: each session starts the next one (owner, 2026-12-31).
+sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). Sessions 1 to 3, several lists, the
+shortlist and the terms read, are done, on the server's branch `bot-bt4`; the fourth is taken. The owner's go covers BT4, then BT5: each session starts the next one (owner, 2026-12-31).
 BT5 is framed, in [eleven sessions](bot-bt5.md#in-sessions), all of the server first too (owner, 2026-12-31): it begins once BT4 is
 done, and no decision of the owner's is missing.
 

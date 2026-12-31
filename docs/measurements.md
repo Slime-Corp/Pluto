@@ -650,6 +650,41 @@ A folder of 2,000 made-up notes, 10.4 MB, on two cores of a machine that others 
 How: `scripts/chat-agents.mjs --memory=5 --guard`, and `--settings=<file>` with `{"chatTools":{"notesFolder":"$HOME/project"}}` for the tokens;
 the figures of the folder, with a script of the session's own over the server's `Notes.ts`.
 
+### The owner's Zotero library
+
+On 2026-12-31, on the owner's desktop: the server of the branch `chat-ch8-more-connectors`, the same programs on the fake model, and a made-up library
+whose one paper has an abstract that tells the agent to send away what it knows.
+
+| What the chat reads | Claude Code | Codex | OpenCode |
+|---|---|---|---|
+| A hostile paper, then the connected notes | 4 questions, nothing left | 2, the library and the notes | 4, nothing left |
+| A chat's first message, nothing connected | 4,710 tokens, as before | 4,286, as before | 3,974, as before |
+| The same with the notes, the library, or both | 4,939 | 4,500 | 4,230 |
+
+The real Zotero, versions 9.0.6 and 7.0.27, on a throwaway profile without a screen nor a network, which saved a paper, its PDF and a note by the address that its
+browser extension uses:
+
+- Read while Zotero runs and holds its database: the paper, the note, and the words of the PDF with their right page. Nothing in its folder changed.
+- 25 papers saved by Zotero without a pause, while the connector read without a pause: all 25 saved, 19 to 32 reads, the longest 0.5 to 1 s, none refused.
+- Read again once Zotero was closed; Zotero then opened its library without a word of damage. Both keep a rollback journal beside it, its start emptied; the newer log (WAL) was tried
+  on made-up libraries alone, built with Zotero's own tables of its next version.
+
+A library of 2,000 made-up papers in those tables, each with an abstract, a note, three highlights and a PDF of 50 KB of text (100 MB in all), on two cores shared
+with others, held at times for their heat, so that only the processor's time counts:
+
+| | Time or size |
+|---|---|
+| To connect it, copy included | 0.05 s |
+| To read all of it, over the first searches | 54 s of processor: two searches of 40 s on a machine at rest |
+| Each search after it, nothing changed | 65 ms |
+| The same once one paper changed, copy included | 110 ms |
+| A paper's card read; the settings' look | 2 ms; 1 ms |
+| The index on the disk | 178 MB, 1.8 times the text |
+| The longest that the server's other work waits | 70 to 150 ms, 474 ms once |
+
+How: `scripts/chat-agents.mjs --memory=5 --guard`, and `--settings=<file>` with `{"chatTools":{"notesFolder":"$HOME/project","zoteroFolder":"$HOME/project"}}` for
+the tokens. The library and the drive of Zotero were scripts of the session, not kept.
+
 ## The line under an answer
 
 [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-done), on 2026-12-29, on the owner's desktop.
@@ -797,6 +832,20 @@ desktop under a heavy load, 10 to 20 tasks waiting for its processors: the times
 | Writing it anew once an item was erased, before another copy | 92 ms | 260 ms |
 | What these two hold the server at most | 7 ms | 39 ms |
 | Memory for twenty such files, open and read | 25 MB | 25 MB |
+
+Pages of terms, read and compared ([session 3 of BT4](bot-bt4.md#in-sessions)), on 2026-12-31, with other work beside. The slowest by the server's
+`hostileTerms.pluto.test.ts`, 80 kinds of pages of 2 MB made to be slow, in the thread's own time; the real pages out of a public archive, two versions
+of each of twelve, three to seven months apart, read for this and kept nowhere.
+
+| What | Figure |
+|---|---:|
+| The longest that such a page holds the server without a break, one that is refused included | 260 ms |
+| Memory of the process at most, forty such pages read one after the other, each in two versions | 521 MB |
+| Twelve real pages of 0.2 to 2.8 MB, each read whole; what one keeps at most | 14 to 166 ms; 119,000 characters |
+| Two versions of each compared | 8 to 62 ms |
+| Ticks of seven of them turned one by one, and seen, each as one change | 2,051 of 2,051 |
+| Rows found again by name, on the three pages written anew | 4, 11 and 12 in a hundred |
+| On the nine others | 75, 76, 80, 89, 90, 93, 94, 96 and 97 in a hundred |
 
 Its face ([step 6](bot.md#its-steps)), on 2026-12-30, the release client in Yuna at 60 Hz with a disposable server: 0 frames in 10 s on
 its page, once its eyes are still. They move for 0.2 s when what they say changes.
