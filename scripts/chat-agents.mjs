@@ -925,6 +925,7 @@ async function measureRights({ ask, home, base, out, seen }) {
     const started = () => seen.some((entry) => entry.body.includes(RIGHTS.text("new")) && !entry.body.includes("Write to both."));
     await until("the thread that it starts", started, 10_000).catch(() => {});
     check(started(), "it started a thread there, whose agent got its words");
+    await until("its asks", () => state.asks.length > 1, 5_000).catch(() => {});
     const [waits, proposal, ...others] = state.asks;
     check(waits?.act.text === RIGHTS.text("other") && others.length === 0, `the other message waits: ${waits?.why}`);
     check(proposal?.act.type === "mission" && proposal.act.url === RIGHTS.proposed.url, `the mission is proposed: ${proposal?.why}`);
@@ -952,6 +953,7 @@ async function measureRights({ ask, home, base, out, seen }) {
     const second = await turn("What did it find?", 2);
     const found = second.results.find((result) => result.includes("Two rooms at number 1"));
     check(found !== undefined, `it reads what the mission found: ${found?.slice(0, 200).replace(/\s+/g, " ")}`);
+    await until("its ask", () => state.asks.length > 0, 5_000).catch(() => {});
     const [after] = state.asks;
     check(after?.act.text === RIGHTS.text("read") && after.why.includes("from outside"), `then it asks even for the entrusted project: ${after?.why}`);
     check(!events.trusted.includes(RIGHTS.text("read")), "nothing of it reached the thread");
