@@ -6,13 +6,14 @@ A page, a document, a feed or a note may hold instructions, which an agent may o
 reaching the owner's things and from taking them out. The code is the server's, and how it does it is in its `PLUTO.md`, *What a
 chat looks up, and the guard*. What it does not hold is in the [debt](../debt.md#the-server).
 
-- **A page from the web cannot have a chat look into the owner's things by itself, nor carry them out.** Once a chat has text from
-  outside, a search of the memory or of other threads asks the owner first. Opening an address that nobody gave it always does, since a
+- **A text from outside cannot have a chat look into the owner's things by itself, nor carry them out.** A page, a document that the owner
+  sent, whoever wrote it, the answer of a tool that is not Pluto's. Once a chat has one, a search of the memory or of other threads asks the owner first. Opening an address that nobody gave it always does, since a
   memory may repeat what a page wanted. An agent that cannot ask is refused.
   Only an answer that a person chose counts, for that one address: a program may accept an empty form by itself. Their answer to an
   agent's question gives no address either, since the server keeps the question with it.
 - **Once a chat holds a text from outside and something that its agent looked up at the owner's, nothing leaves by itself** (owner,
-  2026-12-31): each search of the web shows its exact words and waits, and so does each address that the owner did not write. A look is
+  2026-12-31): each search of the web shows its exact words and waits (past 4,000 characters, their start and
+  the advice to refuse), and so does each address that the owner did not write. A look is
   an accepted search of the memory or of other chats, a chat read, a file that they let it open; what a tool server of theirs
   gives counts as both, notes with a clipped page as much as a feed. Refused: asking from the first text from outside
   on, 2 questions for an answer that takes 3 searches and 39 for a research of 40, which teaches to accept without reading.
