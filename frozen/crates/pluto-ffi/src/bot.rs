@@ -1,7 +1,7 @@
 //! The Bot (`pluto_core::bot`, docs/bot.md) on the phone: what the server says of it, what is asked
 //! of it, and what came of that. `page` is its page and its journal, `talk` its conversation, `form`
-//! has it follow something, a page shared from another app too, and `settings` is what the owner
-//! sets of it. Its notebook is on the computer.
+//! has it follow something, a page shared from another app too, `mission` and `mission_form` are what it
+//! follows on public lists, and `settings` is what the owner sets of it. Its notebook is on the computer.
 //!
 //! The server sends the whole state again at each change, for as long as the phone is connected.
 //! Nothing of the Bot is there on a server that has none (`CAPABILITY`). When the connection drops,
@@ -10,6 +10,8 @@
 //! by itself. When the state alone stops coming, it is asked for again, less and less often.
 
 mod form;
+mod mission;
+mod mission_form;
 mod page;
 mod settings;
 mod talk;
@@ -17,6 +19,8 @@ mod talk;
 mod tests;
 
 pub use form::*;
+pub use mission::*;
+pub use mission_form::*;
 pub use page::*;
 pub use settings::*;
 pub use talk::*;
@@ -26,6 +30,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use pluto_core::bot::face::NAME;
+use pluto_core::bot::mission_form::Judges;
 use pluto_core::bot::{
     self, CAPABILITY, Call, ENDED, Follow, Kind, LOST, Notice, SUBSCRIBE, State, UNREADABLE,
     thread_to_open,
@@ -76,6 +81,15 @@ pub struct TheBot {
     forms: u64,
     form: Option<form::Form>,
     settings: Option<settings::Settings>,
+    /// The missions that a page or the form of one needs.
+    missions: Vec<mission::OpenMission>,
+    mission_form: Option<mission_form::OpenForm>,
+    judges: Judges,
+    /// The mission whose page is to open, once.
+    opens: Option<String>,
+    /// What a notification that was tapped tells of (`Notice::about`), whose mission is to open once the state
+    /// names it.
+    wanted: Option<String>,
     /// The page that another app shared, until the form opens on it.
     shared: Option<form::Shared>,
 }
@@ -193,6 +207,11 @@ pub fn lost(session: &mut Session) {
     for number in calls {
         came(session, number, &Err(LOST.into()));
     }
+    let bot = &mut session.bot;
+    bot.judges.forget();
+    for open in &mut bot.missions {
+        open.page.cut();
+    }
 }
 
 /// The stream ended, for the reason `why`: it is asked for again a while later.
@@ -261,9 +280,11 @@ pub fn answered(session: &mut Session, hub: &Arc<Hub>, key: &str, result: &Resul
         if let Some(settings) = &mut session.bot.settings {
             settings.form.take_readers(result);
         }
+        session.bot.judges.take(result);
     } else if let Some(Ok(number)) = key.strip_prefix(CALL).map(str::parse) {
         came(session, number, result);
     }
+    tend(session);
 }
 
 /// Sends a request, whose answer says what came of it. Returns its number.
@@ -295,6 +316,10 @@ fn came(session: &mut Session, number: u64, result: &Result<Value, String>) {
     let Some(Sent { call, about }) = session.bot.calls.remove(&number) else {
         return;
     };
+    if let Call::Mission(ask) = &call {
+        mission::came(session, number, ask, result);
+        return;
+    }
     let failure = result.as_ref().err();
     let form = session.bot.form.as_mut();
     if let Some(form) = form.filter(|form| form.sending == Some(number)) {
@@ -416,6 +441,9 @@ impl Core {
         bot.on_page = open;
         bot.left = None;
         bot.conversation = None;
+        if !open {
+            (bot.opens, bot.wanted) = (None, None);
+        }
     }
 
     /// All that its page shows is read. Nothing changes for the screens until the server says so.
@@ -505,6 +533,44 @@ impl Core {
         let thread = session.bot.conversation.as_ref()?;
         let is_known = session.thread(thread).is_some() || session.may_be_older(thread);
         is_known.then(|| session.bot.conversation.take())?
+    }
+
+    /// The notification of `place` (`AlertNotice::place`) was tapped: once the state says which mission it tells
+    /// of, `take_bot_mission` gives it.
+    pub fn bot_open_notice(&self, place: String) {
+        self.update(|app, _| {
+            let about = place.strip_prefix(PREFIX);
+            app.session.bot.wanted = about.map(str::to_owned);
+        });
+    }
+
+    /// The mission to open, once the state has it, and once only: the one that a notification tells of, or one that
+    /// was just made. While the Bot's page is not what the owner sees (`is_seen`), there is none; and that of a
+    /// notification does not come later, over what they went on to.
+    pub fn take_bot_mission(&self, is_seen: bool) -> Option<String> {
+        let bot = &mut self.hub.lock().session.bot;
+        if !is_seen {
+            bot.wanted = None;
+            return None;
+        }
+        let state = bot.state.clone().filter(|_| bot.fresh);
+        let notice = state.as_ref().zip(bot.wanted.as_ref());
+        let notice = notice.and_then(|(state, wanted)| {
+            let mut notices = state.notices.iter().rev();
+            let notice = notices.find(|notice| notice.about() == *wanted)?;
+            Some((state, notice))
+        });
+        // One that the state does not have yet comes with the next one.
+        if let Some((state, notice)) = notice {
+            bot.opens = state.mission_of(notice).map(|mission| mission.id.clone());
+            bot.wanted = None;
+        }
+        let is_there = |id: &String| {
+            state
+                .as_ref()
+                .is_some_and(|state| state.mission(id).is_some())
+        };
+        bot.opens.take_if(|id| is_there(id))
     }
 
     /// Asks for the state again at once.

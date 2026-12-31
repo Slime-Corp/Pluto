@@ -3,6 +3,7 @@
 mod asked;
 mod forms;
 mod heard;
+mod missions;
 mod shown;
 
 use std::sync::Arc;

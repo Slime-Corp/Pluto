@@ -147,7 +147,7 @@ the Library, Code's Needs you, Threads with project, branch and state,
 Settled, Chat's chats by day, live search, in Chat's messages too, Settings and New, the edge swipe
 and pull to refresh); the Library's kinds and the page that asks for one, what
 agents made with its versions and what it is saved as; [the Bot](docs/bot.md), on a server that has it (what it said, asks and
-follows, its journal, the form that adds or changes a follow, the conversation with it, its first meeting and its
+follows, its journal, the form that adds or changes a follow, its missions with their page and their form, the conversation with it, its first meeting and its
 settings, but for its notebook), and a page that another app shares, which opens that form;
 the thread view (the core timeline: user bubbles with their context
 chips and images, work folds and rows, markdown, plans, the changed-files
