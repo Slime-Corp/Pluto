@@ -8,7 +8,9 @@ The rules, not built yet: [searching](rules/a-mission-searches.md), [ideas](rule
 question](rules/a-mission-follows-a-question.md), [sites](rules/a-mission-finds-sites.md) and [projects](rules/the-bot-watches-projects.md). They hold what the
 owner chose and refused, and why.
 
-**It begins once BT4 is done, without another go** (owner, 2026-12-31). No decision of the owner's is missing.
+**Session 1 goes beside BT4; the others wait for what they stand on** (owner, 2026-12-31, in place of "once BT4 is done"). Sessions 2 to 7, on the server, begin once BT4's session 6 has
+frozen the missions' file and the contract; sessions 8 to 11, once BT4's session 9 has closed BT4. No other go is needed, and no decision of the owner's is missing. Where a session waits for two others,
+the one that ends last starts it. Refused: more beside BT4 now, which would be built on a file that still changes.
 
 **Out of scope**: scientific papers; sources of one field; feeds; a browser; offers told straight from a search; a scanner of flaws on the computer; what is deployed
 ([the ideas](ideas.md)).
@@ -16,7 +18,7 @@ owner chose and refused, and why.
 ## What the owner must do, and when
 
 - **A key for Brave's search**, in the settings of the chats, before session 1 measures real searches. It takes a bank card, even for the free part. Without it the session is built and
-  tried on a made-up engine, its live measure waits, and the chain goes on.
+  tried on a made-up engine, its live measure waits, and that holds back no other session.
 - **GitHub's alerts turned on** for the repositories to follow, malware included, before session 4 is tried for real. GitHub's own weekly mail comes at once.
 - **If they like, two Fridays by hand**: "Deep research" in a chat, for five ideas and for one question. What it lacks tells sessions 3 and 6 what matters, and whether the question is still
   wanted.
@@ -27,7 +29,7 @@ Eleven, an estimate; thirteen if the screens or the question resist. The owner c
 the server, so that it can be left out without undoing anything. Refused: each use down to the phone before the next; the question left out now; ideas and projects alone.
 Each session on the server is tried on a made-up engine, made-up sites, a made-up `gh` and the fake model.
 
-1. **Searching, and finding sites.** The call to the engine, what is kept of its answer and for how long, the counts, `robots.txt`, the three ends of an outing, the journal of what
+1. **Searching, and finding sites: taken** (2026-12-31), on the server's branch `bot-bt5`, begun from `bot-bt4`. The call to the engine, what is kept of its answer and for how long, the counts, `robots.txt`, the three ends of an outing, the journal of what
    was searched. The counts, and what "Find sites" searched, have a file of their own beside the Bot's, whose version does not move: there is no mission yet, and a server put back keeps its reminders. What a mission
    searches is in its own file, and is erased with it. With it, the server's half of "Find sites": the pages opened, the list recognised, the age of a name.
    *Done when* *The ordinary pages*, *The false shop* and *The key taken back* pass, each also with a restart after every step; no byte of a title or an excerpt that the
@@ -57,25 +59,26 @@ Each session on the server is tried on a made-up engine, made-up sites, a made-u
     *Done when* *The old client* passes on the desktop and the phone; the exhibition and project cases pass whole, and the thesis case without its papers, from an empty profile, with a restart and with the work picked up on the other
     device; `--rights` shows that no private word reaches the Bot's agent; a server put back, then forward again, keeps the missions.
 
-The work of sessions 1 to 7 stays on a branch of its own, and enters `pluto-next` once version 3 is frozen.
+The work of sessions 1 to 7 stays on `bot-bt5`. That branch takes in `bot-bt4` until BT4 enters `pluto-next`, and `pluto-next` after that. BT5 enters `pluto-next` once version 3 of the file is frozen.
 
 Then, by the owner, with a real model: six Fridays of ideas on one subject, a question for two months, their projects for a month. Each message marked useful, useless or late.
 
-### What session 1 must read again first
+### What sessions 1, 2 and 8 must read again first
 
-BT4 was not built when this was written. Before its first line of code, session 1 compares with what BT4 gave, corrects this page and the five of rules, and stops only if a decision of the
-owner's is then missing:
+BT4 was not built when this was written. Session 1 reads again the terms and the prices of the engine, what BT4 has by then made of the reader of lists, and how the server
+shows a list before the yes. Session 2, before its first line of code, compares all that follows with what BT4's sessions 1 to 6 gave, corrects this page and the five of rules, and stops only if a
+decision of the owner's is then missing. Session 8 does the same with what BT4's sessions 7 to 9 gave:
 
 - **The kind of a mission.** BT5 needs an open `kind` in the contract, so that a client of BT4 shows a kind that it does not know by its title and its line of state, with Pause and End. If it was
   frozen without, say how such a client is served.
 - **The file.** Lists and terms stay at version 2; the new kinds are written at version 3, with their own tables, beside those that all share (what was asked, journal, reports, remarks). Refused: to raise every file, by which a
   server put back would lose sight of all the missions. Check what version 2 became, and whether its reader takes a mission without a list for a damaged one.
-- **"Find sites" ends in BT4's form**: how a list is shown before the yes, and the three at most.
+- **"Find sites" ends in BT4's form** (session 8): how a list is shown before the yes, and the three at most.
 - **Private sentences** ([BT4's session 5](bot-bt4.md#in-sessions)): their yes, their numbers and their taking back serve the private field as they are, or this page says what differs.
 - **What one has.** [BT4's page](rules/a-mission-and-what-one-has.md) leaves the sure answer on versions to BT5. BT5 gives it for the projects that GitHub holds, not for a list that
   the person supplies: there both sides go on being shown, and the person concludes. Correct that page.
-- **What the owner's trials found** of BT3 and BT4: verdicts, costs, lists that break.
-- **Terms and prices** of the engine, and GitHub's alerts, read on 2026-12-31: read them again.
+- **What the owner's trials found** of BT3 and BT4, by each of these sessions: verdicts, costs, lists that break.
+- **Terms and prices** of the engine, and GitHub's alerts, read on 2026-12-31: read them again, the engine's in session 1, GitHub's before session 4.
 
 ### What the screens show
 

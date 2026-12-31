@@ -29,7 +29,7 @@ step of the roadmap; a *milestone* is a small, verifiable step of a stage, which
 
 - **Why now.** uwui is not ready, and the owner wants them before it. What decides is on the server and in `pluto-core`,
   which uwui keeps. The screens are drawn plainly, since they will be drawn again.
-- **Five sessions at once**, each on its own list, one milestone after the other, designed in its own document:
+- **Five sessions at once**, each on its own list, one milestone after the other (but BT5's first session, beside BT4), designed in its own document:
   - **The chat**: CH1 to CH5, done ([The chat](chat.md#milestones)). This list is finished; what follows is
     [below](#the-chat-beyond-ch5).
   - **The Bot**: BT2, done in [seven steps](bot.md#its-steps), on the desktop and the phone. What follows is
@@ -74,8 +74,8 @@ Approved deliveries, reusable methods and delegation follow, under [the mission 
 BT3 is done, in [eight sessions](bot-missions.md#bt3-in-sessions) (2026-12-31). BT4 is framed, in [nine
 sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). Session 1, several lists, is done, on the
 server's branch `bot-bt4`; the second and the third are taken. The owner's go covers BT4, then BT5: each session starts the next one (owner, 2026-12-31).
-BT5 is framed, in [eleven sessions](bot-bt5.md#in-sessions), all of the server first too (owner, 2026-12-31): it begins once BT4 is
-done, and no decision of the owner's is missing.
+BT5 is framed, in [eleven sessions](bot-bt5.md#in-sessions), all of the server first too (owner, 2026-12-31). Its first
+is taken, beside BT4, on the server's branch `bot-bt5`; the second waits for the first and for BT4's sixth, the eighth for the seventh and for BT4's ninth; whichever ends last starts it. No decision of the owner's is missing.
 
 ## Open milestones
 

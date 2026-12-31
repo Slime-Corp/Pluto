@@ -16,8 +16,9 @@ feeds; PDF and Word files; a table of chosen points; a model that compares two a
 
 Nine, an estimate. The owner chose all of the server first, then the screens; refused: the flat first, down to the phone. So nothing
 of BT4 is seen before session 7, and each session on the server is tried by hand on the made-up site and the fake model of
-BT3 (`mission-site.ts` in the server). The owner's go covers all of BT4, then BT5: each session starts the
-next one, and the fourth waits for the second and the third (owner, 2026-12-31). What is done is on the server's branch `bot-bt4`.
+BT3 (`mission-site.ts` in the server). The owner's go covers all of BT4 and BT5: each session starts the
+next one, and the fourth waits for the second and the third. BT5's first goes beside; its second waits for the sixth here, its eighth for the
+ninth, and [the one that ends last starts it](bot-bt5.md) (owner, 2026-12-31). What is done is on the server's branch `bot-bt4`.
 
 **What BT3 may still change.** It was tried on made-up lists and a fake model alone. The owner's two weeks on a list of theirs
 may show verdicts, costs or lists that move this order: read what they found before session 1, and again before session 5.
@@ -45,7 +46,7 @@ may show verdicts, costs or lists that move this order: read what they found bef
 6. **Other criteria, another model.** The cost said, the choice, the earlier verdicts in view, the amount settled by the server, the refused ones offered, "Let it
    decide".
    *Done when* *The change of criteria* and *The other model* pass. The version 2 of the file and the contract are then compared with the five pages of rules
-   before the clients are built on them.
+   before the clients are built on them. The contract leaves the `kind` of a mission open, [which BT5 needs](bot-bt5.md#what-sessions-1-2-and-8-must-read-again-first).
 7. **The core and the desktop.** The form and the page of each kind, [below](#what-the-screens-show).
    *Done when* the desktop's tests draw each state, on a server of BT3 too, a mission of each kind is made, corrected and taken back by hand on the fixture server, and a page at
    rest asks for no frame.
