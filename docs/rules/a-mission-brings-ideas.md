@@ -14,7 +14,7 @@ searches](a-mission-searches.md). Why, and in what order it is built: [BT5](../b
 - **The server chooses among the strong ones alone**, those that waited first: the verdict is strong, fair, or not. A strong one left out waits for the next report, four weeks at most. The fair ones are
   counted, and can be opened on the mission's page.
   The pages are given in an order drawn by lot: a model's choice moves with the order. Refused: to ask it for "the best five".
-- **Each has a title, a sentence that says why, a quotation and its address**, all given by the call that is [without the private field](a-mission-searches.md#the-private-field). The server looks for the
+- **Each has a title, a sentence that says why and a quotation**, given by the call that is [without the private field](a-mission-searches.md#the-private-field), and the address that the server holds. The server looks for the
   quotation on the page as for [a chat's research](research.md): an idea whose words are not there is left out, and counted.
 - **Two dates, never "new"**: the one that the page gives, as "the page says", and the day when the Bot first saw it. Pages put old things forward with today's date.
 - **The report comes at its date, whatever happened** (owner). A week without a strong idea has a short one: what was searched, how many pages were read, what

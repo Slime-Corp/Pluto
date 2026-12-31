@@ -17,7 +17,7 @@ built: [BT5](../bot-bt5.md).
 - **Brave's search, by the server's own call, with the person's key** (owner, 2026-12-31), the key of the chats' settings. The mission stays with it when the
   chats change engine. Refused by the owner: Exa, whose terms let it train on what is searched; no key at all. Refused: the
   search built into an agent, whose words are the model's and leave several at once.
-- **Without a key, or without a model, no mission searches**, and the form says so. The missions that follow lists need neither.
+- **Without a key or a model, no mission searches**, and the form says so.
 - **Nothing of the engine's answer is kept once the outing ends, or a day later when it was cut**: its terms forbid storing results, "in whole or
   in part". What stays is what Pluto read itself on the pages that it opened, their address included. A stop in between takes the same results up again and pays nothing twice.
 - **The person's words are searched as they are**: the engine's own spelling is off, the country and the languages are the mission's, and no window of dates is
@@ -48,15 +48,15 @@ built: [BT5](../bot-bt5.md).
 
 - **The person chooses the pace, once a day at most** (owner), a week at first. Refused by the owner: weekly alone; monthly.
 - **Eight searches of ten results at most, in two rounds**, then twenty pages opened, or ten read longer for a question. That is ten calls: two choose words, two sort forty titles, five
-  judge, one writes. The engine's extra extracts are not asked.
-- **An outing books its ten calls in the Bot's day before it starts**, or waits, a day at most. The form refuses missions whose outings alone exceed that day, and says what is left for the lists.
-- **An address is known once Pluto opened its page**, not when a search gave it: one left out is sorted again. One that refused or failed is left alone for thirty days, and counts
-  as known. One opened is read again when it is a source of something told.
+  judge, one writes, which alone may take 50,000 characters. An answer also read as a text takes one more. The engine's extra extracts are not asked.
+- **An outing books its ten calls in the Bot's day before it starts**, or waits a day at most, then goes before the lists. The form refuses missions whose outings alone exceed that day, and says what is left for the lists.
+- **An address is known once Pluto opened its page**, not when a search gave it: one left out is sorted again. One that refused, or failed on two days, is left alone for thirty days, as if
+  known. One opened is read again when it is a source of something told.
 - **Each search has its first unopened result opened, whatever the sort says**: a title may order the model to leave the others out.
 - **A page found so is opened only if the site's `robots.txt` allows it, and the engine does not label it as closed to AI use.** A page that a person names is theirs to
-  answer for; here Pluto chooses. No page is opened from a link in another. Refused: a browser, or to pass for one.
+  answer for; here Pluto chooses. No link in a page is followed.
 - **Five hundred searches in thirty days for the whole Bot, at first**, each counted before it leaves, which leaves the chats a part of the free plan. The
   person changes it. Past it, an outing could not search.
 - **An outing ends in one of three ways: something, nothing, or could not search.** The last is for a key refused, a plan used up, an answer that is not the engine's,
-  every search empty, or half of the pages unreadable. It is tried again the next day and said the second time. It is never told as "nothing new".
+  every search empty, or half of the pages unreadable. It is tried again the next day and said the second time. Never "nothing new".
 - **A mission whose searches give nothing unopened for four outings says that it runs dry**, and offers its description to be changed.

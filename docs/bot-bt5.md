@@ -28,14 +28,15 @@ the server, so that it can be left out without undoing anything. Refused: each u
 Each session on the server is tried on a made-up engine, made-up sites, a made-up `gh` and the fake model.
 
 1. **Searching, and finding sites.** The call to the engine, what is kept of its answer and for how long, the counts, `robots.txt`, the three ends of an outing, the journal of what
-   was searched. The counts and that journal have a file of their own beside the Bot's, whose version does not move: "Find sites" has no mission yet, and a server put back keeps its reminders. With it, the server's half of "Find sites": the pages opened, the list recognised, the age of a name.
+   was searched. The counts, and what "Find sites" searched, have a file of their own beside the Bot's, whose version does not move: there is no mission yet, and a server put back keeps its reminders. What a mission
+   searches is in its own file, and is erased with it. With it, the server's half of "Find sites": the pages opened, the list recognised, the age of a name.
    *Done when* *The ordinary pages*, *The false shop* and *The key taken back* pass, each also with a restart after every step; no byte of a title or an excerpt that the
-   engine gave is on the disk a day after the outing, searched for by a marked word; and, with the owner's key, twenty searches in French and English are measured: pages that refuse, time and cost. Session 3 makes them again, to count what is new.
+   engine gave is on the disk a day after the outing, searched for by a marked word; and, with the owner's key, twenty searches in French and English are measured: pages that refuse, time and cost. Session 3 makes them again.
 2. **An outing.** Version 3 of the file, for the new kinds alone. The four calls, the first yes, the two rounds, the private field, the running dry.
    *Done when* *The page that commands*, *The private marker* and *The dry well* pass, and `scripts/chat-agents.mjs` shows that Claude Code, Codex, OpenCode 2 and a service with a
    key answer each of the four forms without a tool, on the fake model.
 3. **Ideas at a date.** The verdicts, the lot, the choice, the quotations, the stories told before, the poor week, the refusals.
-   *Done when* *Eight Fridays*, *The same story*, *The poor week* and *The Friday asleep* pass, and *The private marker* again, on whole reports.
+   *Done when* *Eight Fridays*, *The same story*, *The poor week* and *The Friday asleep* pass, and *The private marker* again, on whole reports. The twenty searches of session 1 are made again, to count what is new.
 4. **Flaws.** The alerts read, grouped, told; "I know"; the list of exploited flaws; the locked versions read at a commit.
    *Done when* *The burst*, *The withdrawn notice*, *The repair* and *The silent gap* pass, on lists of Rust and of npm made up for them, one over 1 MB included, which a reader of the server's cuts today.
 5. **The week of the projects.** The libraries that a project names, the registries, the seven days, the summary and its quotations.
@@ -134,7 +135,7 @@ On a made-up engine and sites, a clock that is moved and the fake model, as [BT3
 - **The repair.** Two versions of one library, one repaired: not applied. Both: applied, with the commit.
 - **The silent gap.** Alerts turned off, rights lost, an unknown answer: "not checked", in the page and in the week.
 - **The quiet Monday**: a line for each project. **The booby-trapped version**, two days old, is not proposed; one that repairs a flaw is.
-- **The private library.** A marked name that comes from a private registry, a folder or a repository is in no request to a public one.
+- **The private library.** A marked name that comes from a private registry, a folder or a repository is in no request to a public one; nor is one of a new scope in pnpm's list before the person's yes.
 - **The contrary page.** One new site says the opposite of a point: contested, both sides dated. A second that copies the first changes nothing; a third of its own replaces it.
 - **The copied article** on five sites is one source. **The wrong point**, taken out by the person, does not come back in other words.
 - **The corrected source.** A quoted page changes its figure: the point is marked within a month, judged again, and the change told with both.

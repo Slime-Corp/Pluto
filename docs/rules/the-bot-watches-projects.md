@@ -27,7 +27,7 @@ project: [its tests and releases](the-bot.md#what-it-does). Why, and in what ord
 ### What "repaired" means
 
 - **Three states** (owner): "a version that repairs it is out"; "applied on your main branch at such a commit"; "no longer reported: its notice changed". Until the first, it is "no repair yet". One closed for
-  another cause says it when Pluto read it, closed by hand at GitHub or its list moved, and else "no longer reported, cause not known".
+  another cause says it when Pluto read it, closed at GitHub by hand or by a rule, or its list moved, and else "no longer reported, cause not known".
 - **"Applied" is said only when Pluto read the list of locked versions itself at that commit**, the one that the alert names, and every version there is out of the notice's range, or the
   library is gone. It reads the lists of Cargo, npm and pnpm; for another it is "not checked". An alert that closes proves nothing: a notice is withdrawn, a file moves. Refused by the owner: to believe GitHub's "fixed".
 - **What runs on a computer or a phone is "not known", always**, and so is a repair merged by the library's authors and not released.
@@ -39,7 +39,8 @@ project: [its tests and releases](the-bot.md#what-it-does). Why, and in what ord
   counted. A project where nothing moved has a line.
 - **A version of less than seven days is not proposed**, unless it repairs a flaw: a booby-trapped one is most often found within days.
 - **The public registries of Rust and npm are asked by name**, and only for a library that the list of locked versions says comes from them. One of a private registry, of a folder or of a
-  repository is never named there: it is "not followed", as those of another language.
+  repository is never named there: it is "not followed", as those of another language. pnpm's list does not name the registry: the person sees the names before the first request, takes
+  theirs out, and a new scope ("@name") waits for their yes. Refused: to read the settings of npm, which may hold a token.
 - **A model sums up the notes of the major versions** (owner): one call without a tool, ten libraries at most, each sentence with a quotation that the server found in the notes. Notes that are missing or empty are said so.
   It is given the names of the libraries, never the project's. Refused by the owner: the bare list; the flaws alone.
 

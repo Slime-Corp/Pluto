@@ -16,20 +16,21 @@ feeds; PDF and Word files; a table of chosen points; a model that compares two a
 
 Nine, an estimate. The owner chose all of the server first, then the screens; refused: the flat first, down to the phone. So nothing
 of BT4 is seen before session 7, and each session on the server is tried by hand on the made-up site and the fake model of
-BT3 (`mission-site.ts` in the server). The first one waits for the owner's go.
+BT3 (`mission-site.ts` in the server). The owner's go covers all of BT4, then BT5: each session starts the
+next one, and the fourth waits for the second and the third (owner, 2026-12-31). What is done is on the server's branch `bot-bt4`.
 
 **What BT3 may still change.** It was tried on made-up lists and a fake model alone. The owner's two weeks on a list of theirs
 may show verdicts, costs or lists that move this order: read what they found before session 1, and again before session 5.
 
-1. **Several lists.** The file's version 2, items that belong to the mission, a health for each list, turns in which each list has its
+1. **Several lists** (done, 2026-12-31). The file's version 2, items that belong to the mission, a health for each list, turns in which each list has its
    share, a list added, withdrawn and added again, one message that names what was not read. With it, the contract for several lists.
    *Done when* the trials *The busy and the quiet list*, *The blocked site* and *The old file and the old client* pass, each also with a restart after every step; BT3's trials pass
    unchanged on one list; files of version 1, whole, damaged, cut at each write and with only their copy, open in version 2 with the same items,
    verdicts, refusals and notices; the figures of [a mission's file](measurements.md#the-bot) are taken again with three lists.
-2. **The shortlist.** What the person keeps, followed; dated rows; what is unanswered; notes; the marks of likeness, the items united
+2. **The shortlist** (taken). What the person keeps, followed; dated rows; what is unanswered; notes; the marks of likeness, the items united
    and parted; the pages forgotten.
    *Done when* *Two sites*, *The kept flat*, *The twin* and *The new building* pass, and a year of three lists stays under the 100 MB of a mission, copy included.
-3. **Terms, read and compared.** Rows under their headings, ticks as words, two versions compared, a rewritten page known for one. No model, no turn.
+3. **Terms, read and compared** (taken). Rows under their headings, ticks as words, two versions compared, a rewritten page known for one. No model, no turn.
    *Done when*, on made-up pages of each shape met (a table, a grid of blocks, a list for each plan, hidden words, labels, icons without a
    name), each tick that its page gives words to is seen when it is turned, and the others are counted; sections and rows put in another order come to no change or to one that says that the row moved;
    and no page of 2 MB holds the server for more than the 377 ms of [a mission's list](measurements.md#the-bot). The six rows in ten are measured again.
