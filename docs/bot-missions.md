@@ -23,7 +23,7 @@ separate permissions and memory. Reconsider the part Pluto supplies if T3 gains 
 ## Milestones after BT2
 
 The owner planned eight, and on 2026-12-31 set two aside, the calendar (BT6) and mail (BT7), which they do not use for now: they are
-in [the ideas](ideas.md), and their numbers are not used again. The six others come before uwui, in order, on desktop and phone together. The server owns the work and enforces
+in [the ideas](ideas.md), and their numbers are not used again. The six others come before uwui, in order but for BT5's first session, beside BT4, on desktop and phone together. The server owns the work and enforces
 the limits. The shared core presents the same state on both clients. Keep the existing watches available
 throughout. Choose concrete providers, storage formats, limits and any dependencies with the owner before
 the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flows ship.
@@ -36,8 +36,8 @@ the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flow
    Keep a shortlist or brief current. Accept a change of criteria and carry decisions over a model change.
    Test the flat, the competing plans and the project with a supplied dependency list. A snapshot has a date.
    It cannot tell us what has changed on the person's machine since.
-3. **BT5 — Find what the person did not know to follow.** [Framed, in eleven sessions](bot-bt5.md) (2026-12-31); it begins once BT4
-   is done. Search within the agreed limits even if no known page changed. Bring ideas at a date, keep the answer to a question
+3. **BT5 — Find what the person did not know to follow.** [Framed, in eleven sessions](bot-bt5.md) (2026-12-31); its first is
+   taken, beside BT4. Search within the agreed limits even if no known page changed. Bring ideas at a date, keep the answer to a question
    current on the ordinary web, find sites that hold a list, and warn of flaws in the libraries that projects use, with a weekly
    review. Pass the exhibition and project cases below, and the thesis case without its scientific papers, which the owner set
    aside.
