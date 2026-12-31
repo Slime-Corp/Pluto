@@ -3,14 +3,14 @@
 Concerns: `frozen/crates/pluto-core/src/bot.rs`, `frozen/crates/pluto-core/src/bot`, `frozen/src/ui/bot`,
 `docs/bot-bt5.md`
 
-What BT5 adds to a mission that follows what it was given: it looks for pages that nobody named. What it makes of them:
+A mission that looks for pages that nobody named. What it makes of them:
 [ideas at a date](a-mission-brings-ideas.md), [the answer to a question](a-mission-follows-a-question.md), [sites that hold a
-list](a-mission-finds-sites.md). What holds for every mission: [the Bot's missions](bot-missions.md). Why, and in what order it is
-built: [BT5](../bot-bt5.md).
+list](a-mission-finds-sites.md). What holds for every mission: [the Bot's missions](bot-missions.md). Why, and in what order: [BT5](../bot-bt5.md).
 
 ## Not built yet
 
-[BT5's first two sessions](../bot-bt5.md#in-sessions) bring these. Until then a mission reads only what the person named.
+[BT5's session 2](../bot-bt5.md#in-sessions) brings these; the first has built, on the server's branch `bot-bt5`, what finding sites needs of them.
+Until then a mission reads only what the person named.
 
 ### With what
 
@@ -53,9 +53,9 @@ built: [BT5](../bot-bt5.md).
 - **An address is known once Pluto opened its page**, not when a search gave it: one left out is sorted again. One that refused, or failed on two days, is left alone for thirty days, as if
   known. One opened is read again when it is a source of something told.
 - **Each search has its first unopened result opened, whatever the sort says**: a title may order the model to leave the others out.
-- **A page found so is opened only if the site's `robots.txt` allows it, and the engine does not label it as closed to AI use.** A page that a person names is theirs to
-  answer for; here Pluto chooses. No link in a page is followed.
-- **Five hundred searches in thirty days for the whole Bot, at first**, each counted before it leaves, which leaves the chats a part of the free plan. The
+- **A page found so is opened only if the site's `robots.txt` allows it, and the engine does not label it as closed to AI use.** One that a person names is theirs to
+  answer for. That file failing refuses; absent or denied, it allows. No page's link is followed.
+- **Five hundred searches in thirty days for the whole Bot, at first**, each counted before it leaves: the chats keep a part of the free plan. The
   person changes it. Past it, an outing could not search.
 - **An outing ends in one of three ways: something, nothing, or could not search.** The last is for a key refused, a plan used up, an answer that is not the engine's,
   every search empty, or half of the pages unreadable. It is tried again the next day and said the second time. Never "nothing new".
