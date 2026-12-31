@@ -586,6 +586,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   what an item is related to are not told. An item is known by its first million signs, and says so when it is cut. A PDF asked for just after a large library changed may be put off to the next calls,
   since some agents wait a minute at most; in one of over 200,000 items, notes and files, listed anew each time, perhaps always. While Zotero is writing without a pause, a call waits three seconds, then says so. The copy takes as much of the disk as the library's database for the time of a call, where the disk
   cannot share it. A new version of Zotero that keeps its library otherwise is refused, not guessed.
+- What [the owner's feeds](rules/connectors.md) do not give: more than what each feed holds now, 200 entries at most and 500,000 signs of text in all, past which an entry
+  keeps its title and its address; the page that an entry leads to, which the agent opens as any other; the enclosures of a podcast, and the categories. An entry without a date comes after
+  all those that have one. An entry found more than ten minutes ago may have left its feed when it is read, which is said. A change of the list has the server read them all again at the next question.
+  Redirects are followed each time, and the first address kept. A feed that needs a password is refused; one whose address holds a key is kept with it in the server's settings, as readable as they are.
+  That the feeds were asked for, at most every ten minutes, is all that a site can learn of a chat.
 - What a page or a document gave a chat counts for the guard once its history shows the call, a moment later than the answer; what a note gave counts at once.
 - What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it
   is said unreadable, though the owner would read it; so is a scanned PDF. A sign that is no letter nor figure, dropped from a

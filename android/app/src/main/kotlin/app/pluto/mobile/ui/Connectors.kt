@@ -1,7 +1,7 @@
 package app.pluto.mobile.ui
 
 // Settings → Agents, search and tools: what the chats may read besides themselves. The list and its
-// words are the core's (`pluto_core::connectors`); the folders are the computer's.
+// words are the core's (`pluto_core::connectors`); the folders are the computer's, and the feeds the web's.
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -43,11 +43,11 @@ fun ConnectorsGroup() {
                     one.icon,
                     one.name,
                     when {
-                        one.place == null -> "Connect"
+                        !one.isConnected -> "Connect"
                         one.isInTrouble -> "Cannot be read"
                         else -> "Connected"
                     },
-                    detail = one.says.ifEmpty { null },
+                    detail = if (one.isMany) one.sources.joinToString { it.name }.ifEmpty { null } else one.says.ifEmpty { null },
                 ) { model.nav.openSheet(Sheet.Connector(one.id)) }
             }
         }
@@ -84,7 +84,27 @@ fun ConnectorSheet(id: String) {
         return
     }
     var written by rememberSaveable { mutableStateOf("") }
+    // One more was added: the next is written from nothing.
+    var count by rememberSaveable { mutableStateOf(one.sources.size) }
+    LaunchedEffect(one.sources.size) {
+        if (one.sources.size > count) written = ""
+        count = one.sources.size
+    }
     SheetNote(one.about)
+    if (one.sources.isNotEmpty()) {
+        Group {
+            for (source in one.sources) {
+                SetRow(
+                    one.icon,
+                    source.name,
+                    if (source.isLeaving) "Waiting…" else "Disconnect",
+                    detail = "${source.says} · ${source.place}",
+                    chevron = false,
+                    enabled = !one.isChanging,
+                ) { core.removeConnectorSource(id, source.place) }
+            }
+        }
+    }
     if (one.suggested.isNotEmpty()) {
         Group {
             for (path in one.suggested) {
@@ -111,7 +131,7 @@ fun ConnectorSheet(id: String) {
         )
     }
     one.failure?.let { SheetError(it) }
-    SheetNote("${one.placeLabel}, on the computer that runs the server.")
+    SheetNote("${one.placeLabel}. ${one.whereabouts}")
     SheetActions {
         Btn(
             if (one.isChanging) "Waiting…" else "Connect",

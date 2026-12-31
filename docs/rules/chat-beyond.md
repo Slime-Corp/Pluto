@@ -22,7 +22,7 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
   a page is not read when less than 600 MiB of memory is free: the agent says so rather than the computer swap. New work of that
   weight takes its turn in the same queue on the server, never in one of its own.
 - **What a connector gives is held in both directions** (owner, CH8) by [the guard](what-may-leave-a-chat.md): it is taken for a text from
-  outside and for something of the owner's, until a connector gives public texts only. The connectors have [their page](connectors.md).
+  outside and for something of the owner's; a feed that they follow is a public text, and counts as a page. The connectors have [their page](connectors.md).
 
 ## Not built yet
 

@@ -14,6 +14,8 @@ const DISCONNECT_ROW: &str = "connector-off:";
 const PLACE_ROW: &str = "connector-place:";
 /// Before the id and the number of the place among those suggested, such as `notes:0`.
 const SUGGESTED_ROW: &str = "connector-suggested:";
+/// Before the id and the number of one of several places, such as `feeds:0`.
+const SOURCE_ROW: &str = "connector-source:";
 
 /// What Settings knows of the connectors, asked of the server as the page opens.
 #[derive(Default)]
@@ -21,6 +23,17 @@ pub(crate) struct ConnectorSettings {
     all: connectors::Connectors,
     /// They were asked for since the page opened.
     asked: bool,
+}
+
+/// The place that the end of a row's id stands for, `feeds:0`, and its connector.
+fn numbered(
+    all: &connectors::Connectors,
+    row: &str,
+    place: impl Fn(&Connector, usize) -> Option<String>,
+) -> Option<(&'static str, String)> {
+    let (id, number) = row.split_once(':')?;
+    let connector = all.known()?.iter().find(|one| one.kind.id == id)?;
+    Some((connector.kind.id, place(connector, number.parse().ok()?)?))
 }
 
 impl App {
@@ -58,6 +71,14 @@ impl App {
             return vec![row(&id, kind.name, failure.unwrap_or(&about), off)];
         }
         let mut rows = vec![row(kind.id, kind.name, kind.about, Control::None)];
+        rows.extend(connector.sources.iter().enumerate().map(|(number, one)| {
+            let id = format!("{SOURCE_ROW}{}:{number}", kind.id);
+            let leaving = all.is_leaving(kind.id, &one.place);
+            let label = if leaving { "Waiting…" } else { "Disconnect" };
+            let about = format!("{} · {}", one.says, one.place);
+            let off = Control::OutlineXs { label, icon: "x" };
+            row(&id, &one.name, &about, off)
+        }));
         let label = if changing { "Waiting…" } else { "Connect" };
         rows.extend(connector.suggested.iter().enumerate().map(|(place, path)| {
             let id = format!("{SUGGESTED_ROW}{}:{place}", kind.id);
@@ -71,11 +92,16 @@ impl App {
             placeholder: kind.hint.into(),
             width: 288.0,
         };
-        let about = failure.unwrap_or("On the computer that runs the server. Enter connects it.");
+        let about = match failure {
+            Some(why) => why.to_owned(),
+            // What it calls may take a while to answer, and no button of its own says so.
+            None if changing && kind.is_many => "Waiting…".to_owned(),
+            None => format!("{} Enter connects it.", kind.whereabouts),
+        };
         rows.push(row(
             &format!("{PLACE_ROW}{}", kind.id),
             kind.place,
-            about,
+            &about,
             write,
         ));
         rows
@@ -89,13 +115,13 @@ impl App {
         } else if let (Some(id), RowAction::Text(place)) = (id.strip_prefix(PLACE_ROW), action) {
             all.connect(id, place)
         } else if let Some(suggested) = id.strip_prefix(SUGGESTED_ROW) {
-            let place = suggested.split_once(':').and_then(|(id, number)| {
-                let mut known = all.known()?.iter();
-                let connector = known.find(|one| one.kind.id == id)?;
-                let place = connector.suggested.get(number.parse::<usize>().ok()?)?;
-                Some((connector.kind.id, place.clone()))
-            });
+            let place = numbered(all, suggested, |one, number| one.suggested.get(number).cloned());
             place.and_then(|(id, place)| all.connect(id, &place))
+        } else if let Some(source) = id.strip_prefix(SOURCE_ROW) {
+            let place = numbered(all, source, |one, number| {
+                one.sources.get(number).map(|source| source.place.clone())
+            });
+            place.and_then(|(id, place)| all.remove(id, &place))
         } else {
             return false;
         };

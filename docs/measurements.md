@@ -685,6 +685,13 @@ with others, held at times for their heat, so that only the processor's time cou
 How: `scripts/chat-agents.mjs --memory=5 --guard`, and `--settings=<file>` with `{"chatTools":{"notesFolder":"$HOME/project","zoteroFolder":"$HOME/project"}}` for
 the tokens. The library and the drive of Zotero were scripts of the session, not kept.
 
+### The owner's feeds
+
+On 2026-12-31, on the owner's desktop, with the server of the branch `chat-ch8-last-connectors`.
+
+Sixteen public feeds and sites, read by the connector itself with nothing kept: fourteen were read, among them RSS, Atom, two feeds whose text is XHTML, and sites
+given by their own address. Of the two others, one names no feed and one refused with a 404, and both are said so.
+
 ## The line under an answer
 
 [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-done), on 2026-12-29, on the owner's desktop.
