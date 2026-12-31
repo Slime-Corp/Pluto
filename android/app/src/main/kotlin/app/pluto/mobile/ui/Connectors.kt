@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.pluto.core.ConnectorRow
+import app.pluto.core.ConnectorSource
 import app.pluto.mobile.LocalModel
 import app.pluto.mobile.Sheet
 
@@ -47,11 +48,17 @@ fun ConnectorsGroup() {
                         one.isInTrouble -> "Cannot be read"
                         else -> "Connected"
                     },
-                    detail = if (one.isMany) one.sources.joinToString { it.name }.ifEmpty { null } else one.says.ifEmpty { null },
+                    detail = (if (one.isMany) namesOf(one.sources) else one.says).ifEmpty { null },
                 ) { model.nav.openSheet(Sheet.Connector(one.id)) }
             }
         }
     }
+}
+
+/** The first of them, since there may be thirty. */
+private fun namesOf(sources: List<ConnectorSource>): String {
+    val more = sources.size - 3
+    return sources.take(3).joinToString { it.name } + if (more > 0) ", and $more more" else ""
 }
 
 @Composable
