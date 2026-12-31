@@ -79,10 +79,14 @@ fun BotPage() {
     LaunchedEffect(model.revision, seen) {
         // One that comes once something else covers the page does not open later.
         val conversation = core.takeBotConversation()
-        if (seen) core.botSeen()
-        if (seen && conversation != null) nav.openPage(Page.Thread(conversation))
         // The mission that an alert tells of, or that was just made.
-        else core.takeBotMission(seen)?.let(nav::openBotMission)
+        val mission = if (seen && conversation != null) null else core.takeBotMission(seen)
+        when {
+            seen && conversation != null -> nav.openPage(Page.Thread(conversation))
+            // It hides what else the Bot said, which was not seen.
+            mission != null -> nav.openBotMission(mission)
+            seen -> core.botSeen()
+        }
     }
     val touched = remember { MutableStateFlow(false) }
     val ready = requestsReady(view.asked.takeIf { seen && view.asks.isNotEmpty() }, touched)

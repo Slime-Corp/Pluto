@@ -258,7 +258,10 @@ impl App {
     pub(crate) fn open_bot(&mut self) {
         self.page = Some(Page::Bot);
         self.open_menu = None;
-        self.close_mission();
+        // A form that is open stays, over the mission that it changes.
+        if self.bot.mission_form.is_none() {
+            self.close_mission();
+        }
         // It opens at the last thing it said, wherever it was read before.
         if let Some((area, ctx)) = self.bot.said.take().zip(self.egui_ctx.as_ref()) {
             ctx.data_mut(|data| data.remove::<eframe::egui::scroll_area::State>(area));

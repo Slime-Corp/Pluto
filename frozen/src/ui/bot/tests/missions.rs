@@ -747,10 +747,9 @@ fn a_form_that_changes_a_mission_keeps_its_page() {
     client.press(Key::End);
     client.type_text(" 7");
     client.app().open_bot();
-    let next = client.frame(1.0 / 60.0);
+    client.steps(3);
     assert!(client.app().bot.mission.is_some());
-    assert!(next.is_zero(), "nothing else has its page asked for");
-    client.steps(2);
+    assert_eq!(client.sent(), [], "its page was not left");
     let state = |client: &mut Client, version: u64| {
         let line = line(json!({"version": version}));
         client.answer(STREAM, Ok(holding(json!([line]))));
@@ -1226,6 +1225,29 @@ fn an_alert_opens_its_mission_and_marks_what_is_of_it_alone() {
     client.app().open_alert(Opens::Mission("gone".into()));
     assert_eq!(marked(&mut client), [json!({"seq": 4})]);
     assert!(client.shows("Television"));
+}
+
+/// What is being typed stays on the screen, over the mission that it changes: what the alert told of
+/// was not seen.
+#[test]
+fn an_alert_leaves_a_form_that_is_open_where_it_is() {
+    for opens in [Opens::Mission("m2".into()), Opens::Bot] {
+        let mut state = holding(json!([line(json!({})), line(json!({"id": "m2"}))]));
+        state["notices"] = json!([]);
+        let mut client = opened(WIDE, state.clone());
+        client.app().open_mission("m1");
+        assert!(marked(&mut client).is_empty());
+        client.click("Change");
+        state["notices"] = json!([of_mission(1, "m2")]);
+        state["readThrough"] = json!(0);
+        client.answer(STREAM, Ok(state));
+        client.app().open_alert(opens);
+        assert!(marked(&mut client).is_empty());
+        assert!(client.shows("Change the mission"));
+        client.click("Cancel");
+        assert!(marked(&mut client).is_empty());
+        assert_eq!(client.app().bot.badge().as_deref(), Some("1 new"));
+    }
 }
 
 #[test]
