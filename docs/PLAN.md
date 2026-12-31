@@ -70,7 +70,7 @@ multi-model compare and true at-rest encrypted locked chats stay unified in [C8]
 sources and chosen files, then discovery and reports. The project watch is one test of BT5. Calendar, mail,
 approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
 BT3 is done, in [eight sessions](bot-missions.md#bt3-in-sessions) (2026-12-31). BT4 is framed, in [nine
-sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). Session 1, several lists, is taken.
+sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). Session 1, several lists, is done, on the server's branch `bot-bt4`.
 
 ## Open milestones
 
