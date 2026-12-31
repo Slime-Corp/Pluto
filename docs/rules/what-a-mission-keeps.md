@@ -27,7 +27,7 @@ How the server does it: *The file of a mission* in `pluto-server`'s `PLUTO.md`.
   two would answer "not changed" for ever over an item that nobody saw.
 - **A report is written untold, then the notice, then told.** After a stop, a report that a notice names already is
   marked; any other goes through a look again.
-- **A new mission has the id that its client drew**: a yes said again, its answer lost, does not make a second one.
+- **A new mission has the id that its client drew**: a yes said again, its answer lost, makes no second one. With other words it is refused, never taken for heard.
 - **The source is written beside each item and excerpt**: BT4 brings several.
 
 ## When something is wrong

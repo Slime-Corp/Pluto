@@ -31,7 +31,7 @@ the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flow
    on the first look, explain the choice, accept a correction and keep checking. Pass the busy list and
    interrupted reading trials below. A user can pause, resume or end it without a model.
    [Its sessions](#bt3-in-sessions).
-2. **BT4 — Follow a goal across sources.** Add a second source and a private text or file the person chooses.
+2. **BT4 — Follow a goal across sources.** Its framing is under way (taken, 2026-12-31). Add a second source and a private text or file the person chooses.
    Keep a shortlist or brief current. Accept a change of criteria and carry decisions over a model change.
    Test the flat, the competing plans and the project with a supplied dependency list. A snapshot has a date.
    It cannot tell us what has changed on the person's machine since.
@@ -68,8 +68,8 @@ never enrol the person in a new mission by itself.
 Framed on 2026-12-29 with the owner, who chose how far it reads, that doubts are told, one file for each mission,
 twenty readings a day and three months. The rules: [how a mission reads a list](rules/a-mission-reads-a-list.md),
 [judges](rules/a-mission-judges.md) and [tells](rules/a-mission-tells.md), and [what it keeps](rules/what-a-mission-keeps.md). The
-first six are done: five on the server alone, then the core and the desktop. The phone and the conversation are left. A session each, one after the other, on
-`pluto-next`. Before each, compare the rules with what BT2 left: since its step 5, the gate counts a wake that is of no
+first six are done: five on the server alone, then the core and the desktop. The phone and the conversation go on at the same time (owner, 2026-12-31), each
+in a worktree of its own, on `pluto-next`; the review that closes BT3 waits for both. Before each, compare the rules with what BT2 left: since its step 5, the gate counts a wake that is of no
 follow (`gate.work`).
 
 1. **A list read: done** (2026-12-30). The server tells the items of a page apart, finds its next page, opens an item's
@@ -105,10 +105,10 @@ follow (`gate.work`).
    *Done when* the desktop's tests draw each state below, a mission is made, corrected, paused and erased by hand on
    the fixture server, with session 4's list and model, a page at rest asks for no frame, and a client of BT2 shows a
    mission's notice.
-7. **The phone: under way.** The same, and an alert that opens the mission.
+7. **The phone: under way** (taken, 2026-12-31). The same, and an alert that opens the mission.
    *Done when* `scripts/check.sh --apk` passes, and a mission begun on one device is corrected and stopped on the
    other, offline included.
-8. **The conversation, and the end.** The Bot proposes a mission and tells of its finds. Then the review that closes
+8. **The conversation, and the end: under way** (taken, 2026-12-31). The Bot proposes a mission and tells of its finds. Then the review that closes
    BT3.
    *Done when* `scripts/chat-agents.mjs --rights` shows that a proposal starts nothing before the form's yes, and that
    an agent which read a mission's finds asks before it acts; a server put back then forward again keeps the missions,

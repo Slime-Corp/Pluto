@@ -107,6 +107,10 @@ impl App {
             known: false,
             confirming: None,
         }));
+        // What it lacks is asked for as it is drawn.
+        if let Some(ctx) = &self.egui_ctx {
+            ctx.request_repaint();
+        }
     }
 
     pub(super) fn close_mission(&mut self) {

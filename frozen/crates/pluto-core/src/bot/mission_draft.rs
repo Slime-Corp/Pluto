@@ -83,9 +83,11 @@ pub struct Draft {
     pub readings: u64,
     /// What to keep in mind, a sentence on each line.
     pub sentences: String,
-    /// The day that the form began with: the end is then left as it is, or for the server to say.
-    first_day: String,
     before: Option<Before>,
+}
+
+fn new_id() -> String {
+    Uuid::new_v4().simple().to_string()
 }
 
 fn day_of(at: NaiveDateTime) -> String {
@@ -93,22 +95,51 @@ fn day_of(at: NaiveDateTime) -> String {
 }
 
 /// `chosen` becomes `now`, unless it was made another than `before`. Returns whether it was changed
-/// elsewhere into something else than what is here.
-fn follow<T: PartialEq>(chosen: &mut T, before: &T, now: T) -> bool {
-    let differs = now != *before && now != *chosen;
-    if chosen == before {
+/// elsewhere into something else than what is here. `means` is what is sent of each: a space typed after
+/// a word is no other word.
+fn follow<T, M: PartialEq>(chosen: &mut T, before: &T, now: T, means: impl Fn(&T) -> M) -> bool {
+    let (is, was, will_be) = (means(chosen), means(before), means(&now));
+    if will_be == was {
+        return false;
+    }
+    let differs = will_be != is;
+    if is == was {
         *chosen = now;
     }
     differs
 }
 
+/// `typed` on one line, a space between two words, as the server keeps a name or a sentence.
+fn on_one_line(typed: &str) -> String {
+    typed.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The day that was typed, or what was typed when it is none.
+fn typed_day(typed: &str) -> Result<NaiveDate, String> {
+    let day = NaiveDate::parse_from_str(typed.trim(), "%Y-%m-%d");
+    day.map_err(|_| typed.to_owned())
+}
+
+/// The amount at most that was typed, with its currency.
+fn typed_most((figures, currency): &(String, String)) -> Result<Option<Amount>, String> {
+    let amount = price(figures)?.and_then(|amount| amount.as_f64());
+    Ok(amount.map(|amount| Amount {
+        amount,
+        currency: currency.clone(),
+    }))
+}
+
 /// The sentences `mine`, one on each line, with what was added and taken away elsewhere since `before`.
 fn merged(mine: &str, before: &[String], now: &[String]) -> String {
-    let has = |all: &[String], line: &str| all.iter().any(|one| one.trim() == line.trim());
+    let has =
+        |all: &[String], line: &str| all.iter().any(|one| on_one_line(one) == on_one_line(line));
     let kept = mine
         .lines()
         .filter(|line| !has(before, line) || has(now, line));
-    let is_mine = |one: &str| mine.lines().any(|line| line.trim() == one.trim());
+    let is_mine = |one: &str| {
+        mine.lines()
+            .any(|line| on_one_line(line) == on_one_line(one))
+    };
     let added = now.iter().map(String::as_str);
     let added = added.filter(|one| !has(before, one) && !is_mine(one));
     kept.chain(added).collect::<Vec<_>>().join("\n")
@@ -142,7 +173,7 @@ impl Draft {
     pub fn new(now: NaiveDateTime) -> Self {
         let end = now.checked_add_months(Months::new(MONTHS)).unwrap_or(now);
         Self {
-            id: Uuid::new_v4().simple().to_string(),
+            id: new_id(),
             address: String::new(),
             question: String::new(),
             amount: String::new(),
@@ -152,7 +183,6 @@ impl Draft {
             day: day_of(end),
             readings: FIRST_READINGS,
             sentences: String::new(),
-            first_day: day_of(end),
             before: None,
         }
     }
@@ -171,7 +201,6 @@ impl Draft {
             title: mission.title.clone(),
             readings: asked.readings,
             sentences: asked.keep_in_mind.join("\n"),
-            first_day: day.clone(),
             before: Some(Before {
                 title: mission.title.clone(),
                 asked: asked.clone(),
@@ -195,18 +224,37 @@ impl Draft {
             asked: asked.clone(),
         };
         let was = std::mem::replace(before, now);
-        let mut differs = follow(&mut self.title, &was.title, mission.title.clone());
+        let mut differs = follow(
+            &mut self.title,
+            &was.title,
+            mission.title.clone(),
+            |title| on_one_line(title),
+        );
         let was = was.asked;
-        differs |= follow(&mut self.question, &was.question, asked.question.clone());
+        differs |= follow(
+            &mut self.question,
+            &was.question,
+            asked.question.clone(),
+            |question| question.trim().to_owned(),
+        );
         // The figures say nothing without their currency.
         let mut most = (self.amount.clone(), self.currency.clone());
-        differs |= follow(&mut most, &most_of(&was), most_of(asked));
+        differs |= follow(&mut most, &most_of(&was), most_of(asked), typed_most);
         (self.amount, self.currency) = most;
-        differs |= follow(&mut self.minutes, &was.every_minutes, asked.every_minutes);
-        differs |= follow(&mut self.readings, &was.readings, asked.readings);
-        let day = last_day(asked, zone);
-        differs |= follow(&mut self.day, &self.first_day, day.clone());
-        self.first_day = day;
+        differs |= follow(
+            &mut self.minutes,
+            &was.every_minutes,
+            asked.every_minutes,
+            |minutes| *minutes,
+        );
+        differs |= follow(
+            &mut self.readings,
+            &was.readings,
+            asked.readings,
+            |readings| *readings,
+        );
+        let (was_day, day) = (last_day(&was, zone), last_day(asked, zone));
+        differs |= follow(&mut self.day, &was_day, day, |day| typed_day(day));
         if was.keep_in_mind != asked.keep_in_mind {
             differs |= self.in_mind().ok().as_ref() != Some(&asked.keep_in_mind);
             self.sentences = match self.sentences == was.keep_in_mind.join("\n") {
@@ -215,6 +263,26 @@ impl Draft {
             };
         }
         differs
+    }
+
+    /// The mission of this new form was made, and the answer to the yes was lost: it becomes the form that
+    /// changes that mission, with what was typed since. Under another address it stays a new one, of
+    /// another mission, and this returns false.
+    pub fn was_made(&mut self, mission: &Mission, asked: &Asked) -> bool {
+        let whole = |typed: &str| {
+            let mut url = Url::parse(&address(typed, "page").ok()?).ok()?;
+            url.set_fragment(None);
+            Some(url)
+        };
+        if whole(&self.address) != whole(&asked.url) {
+            self.id = new_id();
+            return false;
+        }
+        self.before = Some(Before {
+            title: mission.title.clone(),
+            asked: asked.clone(),
+        });
+        true
     }
 
     /// The id of the mission that it makes or changes.
@@ -245,11 +313,7 @@ impl Draft {
     }
 
     fn most(&self) -> Result<Option<Amount>, String> {
-        let amount = price(&self.amount)?.and_then(|amount| amount.as_f64());
-        Ok(amount.map(|amount| Amount {
-            amount,
-            currency: self.currency.clone(),
-        }))
+        typed_most(&(self.amount.clone(), self.currency.clone()))
     }
 
     fn asked(&self) -> Result<String, String> {
@@ -266,11 +330,8 @@ impl Draft {
     }
 
     fn in_mind(&self) -> Result<Vec<String>, String> {
-        let sentences = self.sentences.lines().map(str::trim);
-        let sentences: Vec<String> = sentences
-            .filter(|sentence| !sentence.is_empty())
-            .map(str::to_owned)
-            .collect();
+        let sentences = self.sentences.lines().map(on_one_line);
+        let sentences: Vec<String> = sentences.filter(|sentence| !sentence.is_empty()).collect();
         if sentences.len() > MOST_SENTENCES {
             return Err(format!("Keep {MOST_SENTENCES} sentences in mind at most."));
         }
@@ -283,25 +344,25 @@ impl Draft {
     }
 
     fn named(&self) -> Result<String, String> {
-        let title = self.title.trim();
+        let title = on_one_line(&self.title);
         if title.is_empty() {
             return Err("Give the mission a name.".into());
         }
-        if too_long(title, LONGEST_TITLE) {
+        if too_long(&title, LONGEST_TITLE) {
             return Err(format!("A name has {LONGEST_TITLE} characters at most."));
         }
-        Ok(title.to_owned())
+        Ok(title)
     }
 
-    /// The end, when another day was typed than the one that was there: the last second of that day, which
-    /// is then the day that a client says of it.
+    /// The end, that of a mission which is there only when another day was typed: the last second of that
+    /// day, which is then the day that a client says of it.
     fn end<Z: TimeZone>(&self, now: DateTime<Utc>, zone: &Z) -> Result<Option<Value>, String> {
-        let day = self.day.trim();
-        if day == self.first_day {
+        let typed = typed_day(&self.day);
+        let before = self.before.as_ref();
+        if before.is_some_and(|before| typed == typed_day(&last_day(&before.asked, zone))) {
             return Ok(None);
         }
-        let day = NaiveDate::parse_from_str(day, "%Y-%m-%d");
-        let day = day.map_err(|_| "Write the last day as 2027-03-30.")?;
+        let day = typed.map_err(|_| "Write the last day as 2027-03-30.")?;
         let next = day.succ_opt().ok_or("Write the last day as 2027-03-30.")?;
         // The first hour of the next day, or the one after it where the clocks skip that one.
         let hours = (0..3).filter_map(|hour| NaiveTime::from_hms_opt(hour, 0, 0));
@@ -377,7 +438,7 @@ impl Draft {
         let mut changes = Map::new();
         let mut put = |name: &str, value: Value| changes.insert(name.to_owned(), value);
         let named = self.named()?;
-        if named != title.trim() {
+        if named != on_one_line(title) {
             put("title", json!(named));
         }
         let question = self.asked()?;
@@ -474,9 +535,9 @@ mod tests {
             json!({"id": draft.id(), "url": "https://flats.example/lyon", "title": "Flats in Lyon",
                 "question": "Two rooms in Lyon", "most": {"amount": 900, "currency": "€"},
                 "keepInMind": ["No ground floor", "A lift"], "everyMinutes": 60, "readings": 20,
-                "model": {"instanceId": "claude", "model": "opus"}})
+                "model": {"instanceId": "claude", "model": "opus"}, "endsAt": "2027-03-30T22:59:59.000Z"})
         );
-        // Another end is sent, as the end of that day here.
+        // The end is that of the day here.
         draft.day = "2027-01-31".into();
         assert_eq!(sent(make(&draft))["endsAt"], "2027-01-31T22:59:59.000Z");
         draft.amount = String::new();
@@ -648,5 +709,79 @@ mod tests {
         now_asked.every_minutes = 60;
         assert!(!draft.follow(&mission, &now_asked, &zone()));
         assert_eq!(draft.change(now(), &zone()), Ok(None));
+    }
+
+    /// The server keeps a text without the spaces around it, and a figure as a figure.
+    #[test]
+    fn ones_own_change_is_known_however_it_was_typed() {
+        let (mut mission, asked) = known();
+        let mut draft = Draft::of(&mission, &asked, &zone());
+        draft.title = "My  flat ".into();
+        draft.question = " Three rooms ".into();
+        draft.amount = "1300.0".into();
+        draft.day = "2027-4-30".into();
+        let mut now_asked = asked.clone();
+        now_asked.version = 5;
+        mission.title = "My flat".into();
+        now_asked.question = "Three rooms".into();
+        now_asked.most.as_mut().unwrap().amount = 1300.0;
+        now_asked.ends_at = Utc.with_ymd_and_hms(2027, 4, 30, 22, 59, 59).unwrap();
+        assert!(!draft.follow(&mission, &now_asked, &zone()));
+        assert_eq!(draft.change(now(), &zone()), Ok(None));
+        // A space that is being typed stays when something else changes.
+        let mut later = now_asked.clone();
+        later.read += 1;
+        assert!(!draft.follow(&mission, &later, &zone()));
+        assert_eq!(draft.title, "My  flat ");
+    }
+
+    /// What the server made of the yes of `draft`.
+    fn made_of(draft: &Draft) -> (Mission, Asked) {
+        let mut made = sent(make(draft));
+        let (mut mission, _) = known();
+        mission.title = made["title"].as_str().unwrap().into();
+        made["version"] = json!(1);
+        (mission, Asked::read(&made).expect("what was asked"))
+    }
+
+    #[test]
+    fn a_yes_whose_answer_was_lost_leaves_a_form_that_changes_the_mission() {
+        let mut said = titled(&filled());
+        said.address = "HTTPS://Flats.Example/lyon#top".into();
+        said.day = "2027-01-31".into();
+        said.sentences = "A  lift\n".into();
+        let (mission, asked) = made_of(&said);
+        let after = |typed: fn(&mut Draft)| {
+            let mut draft = said.clone();
+            typed(&mut draft);
+            assert!(draft.was_made(&mission, &asked));
+            assert_eq!(draft.editing(), Some(said.id()));
+            let change = draft.change(now(), &zone()).expect("it can be sent");
+            change.map(|change| change.payload())
+        };
+        assert_eq!(after(|_| {}), None, "nothing was typed since");
+        assert_eq!(
+            after(|draft| draft.question = "Three rooms".into()),
+            Some(json!({"id": said.id(), "from": 1, "question": "Three rooms"}))
+        );
+        // The first day of all is another than the one of the yes.
+        assert_eq!(
+            after(|draft| draft.day = "2027-03-30".into()),
+            Some(json!({"id": said.id(), "endsAt": "2027-03-30T22:59:59.000Z"}))
+        );
+    }
+
+    #[test]
+    fn another_address_after_a_lost_answer_is_of_another_mission() {
+        let mut draft = titled(&filled());
+        let (mission, asked) = made_of(&draft);
+        draft.address = "flats.example/paris".into();
+        assert!(!draft.was_made(&mission, &asked));
+        assert_eq!(draft.editing(), None);
+        assert_ne!(
+            sent(make(&draft))["id"],
+            sent(make(&titled(&filled())))["id"]
+        );
+        assert!(draft.id() != mission.id && draft.address.ends_with("paris"));
     }
 }

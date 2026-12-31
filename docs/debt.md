@@ -387,6 +387,10 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   line of another out of an old notice, or leave there what an earlier one said. A mission whose file cannot be read says so again once two hundred notices came after.
   When more than ten missions speak at once, each names what stops it first, and what else it has to say of itself may only be counted.
   Past twenty lines a message counts the items without naming them, and an address of over five hundred characters is left out of it. A mission that the person stopped tells nothing of what it had found, which is in its file.
+- A mission as a client changes it ([session 6 of BT3](bot-missions.md#bt3-in-sessions)): when a damaged file gives its place to its copy, the
+  versions of what is asked are counted again from there. A form left open on another device since before may then name a version that is
+  that of another change, and undo it. The currency of an amount is sought around it in the same text: one that the item's page
+  alone names is not known of its card, whose bare "$" is then taken for the chosen one.
 - A chat of Codex on one of OpenAI's own models calls every tool, its own included, through one that runs small programs
   (`exec`), and can wait (`clock.sleep`): what Codex knows of the model says so. The sub-agents are off since CH4, which brings it
   under the 5,000 tokens. To call the tools straight takes a catalogue of our own (`model_catalog_json`, as the Bot's readings do),

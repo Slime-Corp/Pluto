@@ -390,7 +390,7 @@ fn a_mission_is_made_once_its_page_was_read_and_agreed_to() {
         input,
         json!({"id": input["id"], "url": "https://flats.example/lyon?rooms=2", "title": "Flats to rent in Lyon",
             "question": "Two rooms", "most": most, "keepInMind": [], "everyMinutes": 60, "readings": 20,
-            "model": {"instanceId": "claude", "model": "haiku"}})
+            "endsAt": input["endsAt"], "model": {"instanceId": "claude", "model": "haiku"}})
     );
     // Its page opens, whichever of the answer and the state comes first.
     client.answer(&key, Ok(json!({"id": "m1"})));
@@ -512,12 +512,149 @@ fn a_mission_that_was_made_all_the_same_is_opened() {
     let (_, input) = asked(&mut client, "bot.makeMission");
     client.lose_connection();
     client.reconnect();
-    let made = line(json!({"id": input["id"]}));
-    client.answer(STREAM, Ok(holding(json!([made]))));
-    serve(&mut client);
-    client.steps(3);
+    made_of(&mut client, &input, |_| ());
     assert!(!client.shows("Follow this list"), "it would make another");
+    assert!(!client.shows("Cancel"), "nothing was typed since");
     assert!(client.shows("Suits (1)"), "{:?}", client.texts());
+}
+
+/// The state has the mission that the yes `making` made, and says what was asked of it, which `other` alters.
+fn made_of(client: &mut Client, making: &Value, other: fn(&mut Value)) {
+    let made = line(json!({"id": making["id"], "title": making["title"]}));
+    client.answer(STREAM, Ok(holding(json!([made]))));
+    client.steps(2);
+    for (method, key, input) in requests(client) {
+        let mut answer = answer_to(method, &input);
+        if method == "bot.mission" {
+            answer = making.clone();
+            answer["version"] = json!(1);
+            other(&mut answer);
+        }
+        client.answer(&key, Ok(answer));
+    }
+    client.steps(3);
+}
+
+/// A yes whose answer is lost, then `typed` in the place of the question, or of the address.
+fn typed_after_a_lost_yes(field: &str, typed: &str) -> (Client, Value) {
+    let mut client = agreeing(WIDE, holding(json!([])), list(3));
+    client.click("Follow this list");
+    let (_, making) = asked(&mut client, "bot.makeMission");
+    client.lose_connection();
+    client.click("Back");
+    client.click_named(field);
+    client.press(Key::End);
+    client.type_text(typed);
+    client.reconnect();
+    (client, making)
+}
+
+/// What was typed after a yes whose answer was lost is of the mission that it made.
+#[test]
+fn what_was_typed_after_a_lost_yes_changes_the_mission_that_it_made() {
+    let (mut client, making) = typed_after_a_lost_yes("What you look for", " with a lift");
+    made_of(&mut client, &making, |_| ());
+    assert!(client.shows("Change the mission"), "{:?}", client.texts());
+    assert!(client.mentions("whose answer was lost") && client.mentions("judged again"));
+    client.picture("mission-made-all-the-same");
+    client.click("Save");
+    let (key, input) = asked(&mut client, "bot.changeMission");
+    let question = "Two rooms with a lift";
+    assert_eq!(
+        input,
+        json!({"id": making["id"], "from": 1, "question": question})
+    );
+    client.answer(&key, Ok(Value::Null));
+    assert!(client.shows("Suits (1)") && !client.shows("Save"));
+}
+
+/// Another address is of another mission.
+#[test]
+fn another_address_after_a_lost_yes_makes_another_mission() {
+    let (mut client, making) = typed_after_a_lost_yes("Address of the list", "-and-paris");
+    made_of(&mut client, &making, |_| ());
+    assert!(client.shows("New mission") && client.mentions("for another mission"));
+    client.click("Read the page");
+    let (key, input) = asked(&mut client, "bot.readList");
+    assert_eq!(input["url"], "https://flats.example/lyon-and-paris");
+    client.answer(&key, Ok(list(3)));
+    client.read();
+    client.click("Follow this list");
+    let (_, second) = asked(&mut client, "bot.makeMission");
+    assert_ne!(second["id"], making["id"]);
+}
+
+/// Until what was asked is known, what was typed waits; it does not hold whoever wants to leave.
+#[test]
+fn what_was_typed_waits_for_what_the_mission_asks() {
+    let (mut client, making) = typed_after_a_lost_yes("What you look for", " with a lift");
+    let made = line(json!({"id": making["id"]}));
+    client.answer(STREAM, Ok(holding(json!([made]))));
+    client.steps(2);
+    assert!(!usable(&client, "Loading\u{2026}"), "{:?}", client.texts());
+    for (method, key, input) in requests(&mut client) {
+        let answer = match method {
+            "bot.mission" => Err("The disk is slow."),
+            _ => Ok(answer_to(method, &input)),
+        };
+        client.answer(&key, answer);
+    }
+    client.steps(2);
+    assert!(client.mentions("The disk is slow."));
+    client.picture("mission-made-and-not-known");
+    client.click("Read it again");
+    let (key, _) = asked(&mut client, "bot.mission");
+    client.answer(&key, Err("The disk is slow."));
+    client.click("Cancel");
+    client.steps(3);
+    assert!(!client.shows("Cancel") && !client.shows("What you look for"));
+    assert!(client.shows("Suits (1)"));
+}
+
+/// The state that has the mission comes before the answer: the answer is waited for.
+#[test]
+fn the_state_that_comes_before_the_answer_changes_nothing() {
+    let mut client = agreeing(WIDE, holding(json!([])), list(3));
+    client.click("Follow this list");
+    let (key, making) = asked(&mut client, "bot.makeMission");
+    let made = line(json!({"id": making["id"]}));
+    client.answer(STREAM, Ok(holding(json!([made]))));
+    client.steps(2);
+    assert!(client.shows("Sending\u{2026}"));
+    client.answer(&key, Ok(json!({"id": making["id"]})));
+    serve(&mut client);
+    client.steps(2);
+    assert!(client.shows("Suits (1)") && !client.shows("Cancel"));
+}
+
+/// The Bot is opened anew, by a notice or a shortcut, while a mission is changed.
+#[test]
+fn a_form_that_changes_a_mission_keeps_its_page() {
+    let mut client = page(WIDE, line(json!({})));
+    client.click("Change");
+    serve(&mut client);
+    client.click_named("Name");
+    client.press(Key::End);
+    client.type_text(" 7");
+    client.app().open_bot();
+    let next = client.frame(1.0 / 60.0);
+    assert!(client.app().bot.mission.is_some());
+    assert!(next.is_zero(), "nothing else has its page asked for");
+    client.steps(2);
+    let state = |client: &mut Client, version: u64| {
+        let line = line(json!({"version": version}));
+        client.answer(STREAM, Ok(holding(json!([line]))));
+        client.steps(3);
+        serve(client)
+    };
+    assert!(state(&mut client, 2).contains(&"bot.mission"));
+    client.click("Save");
+    let (_, input) = asked(&mut client, "bot.changeMission");
+    assert_eq!(input, json!({"id": "m1", "title": "Flat in Lyon 7"}));
+    // One that is erased elsewhere opens no page.
+    client.answer(STREAM, Ok(holding(json!([]))));
+    client.steps(3);
+    assert!(client.app().bot.mission.is_none());
 }
 
 /// A list changes: the yes is to what was just read.

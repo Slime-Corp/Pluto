@@ -18,8 +18,8 @@ How: `pluto-server`, *How a mission judges* and *The turns of a mission* of its 
   check: a range, a sum for a year, a week or a square metre, two currencies. Refused: to believe a card's amount, where "720 €"
   may leave out 95 € of charges; to take the number that a model writes.
 - **The amount has the currency chosen beside it**, the euro at first (owner, 2026-12-30). A price in another one is
-  neither compared nor converted: its item is to check. A sign that several share, as "$", is that of the name written beside
-  it ("$800 CAD"), and the chosen one when none is. Refused by the owner: an amount without one, with which any
+  neither compared nor converted: its item is to check. A sign that several share, as "$", is that of the name written near
+  it ("$800/month CAD"), and the chosen one when none is; two names, or one that may be other money, leave the item to check. Refused by the owner: an amount without one, with which any
   currency was compared as it was.
 - **One call without a tool**, through [the gate](the-bot.md#what-wakes-a-model): the question, the sentences to keep
   in mind and some items in, a verdict for each out: suits, does not, or not known. It knows what the person looks
