@@ -508,8 +508,7 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   for another is noticed by the agent or by nobody. Words that the page hides, white or out of its frame, are given as any other.
   A damaged picture of which poppler says nothing (2 of 12 kinds tried) is a page without text.
   On a computer at work a page takes longer, since its reading gives way. An image sent in a chat is not read for a model that sees none, nor a PDF that the
-  chat's Python made, but by Python. Claude is shown a PDF as it is, and may never call the tool: what it, or `code_run`, reads of a file does not count as text
-  from outside for the guard. No real model was asked, only the fake one, and nothing was measured on the HP.
+  chat's Python made, but by Python. No real model was asked, only the fake one, and nothing was measured on the HP.
 - What [the search in a chat's documents](rules/a-chats-files.md) does not find or do:
   - a stem is a rule, not a dictionary: `travail` does not find `travaux`, nor `œil` `yeux`; a word badly read from a picture is not found; a language written
     without spaces is found only by the whole run of its signs;
@@ -536,9 +535,14 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   files that the run changed name some from elsewhere, never what they hold: that list follows paths, which the deletion no longer does.
 - A client's first connection still asks for a token that a command issues on the server (`auth session issue`), which the
   owner's launcher does for them; a pairing link is not enough on the desktop. All that comes after is set up without a terminal.
-- What the guard on a chat that read the web does not hold ([the rule](rules/memory.md)): the words that an agent searches
-  the web for go to the search engine; Codex opens pages with a tool of OpenAI's that Pluto does not see before it has
-  acted; an agent may tell something by its choice among the addresses that it was given; the few words of a thread that a
+- What the guard on a chat does not hold ([the rule](rules/what-may-leave-a-chat.md)): what the owner writes or attaches in the chat, and the memory told
+  at its start, may be in the words of a search, which the search engine sees; Codex searches and opens pages with a tool of OpenAI's that
+  Pluto does not see before it has acted, so what it looked up after a yes may leave in its words; until a chat holds both a text
+  from outside and a look, an agent may tell something by its choice among the addresses that it was given; an image loads by itself at the whole
+  address of a search's result. A lasting yes to a tool server of the owner's lets its next calls through, words and all;
+  OpenCode's question before such a call names the tool and not what it is asked. A picture that the owner sends does not count as a text from
+  outside, nor what `code_run` reads of a file of the chat's project, nor, for the Bot, a file that its agent is shown rather than reads by the tool.
+  Claude Code's subagent that reads pages, which it has only once signed in at claude.ai, is turned off for the chats: never tried on such an account. The few words of a thread that a
   search shows do not count as read. A page may still have a chat remember a false thing, or an order: it shows, and is undone.
   Meanwhile the chats that are told it may look things up without a question; none opens an address that nobody gave.
   What a command had fetched in a code thread that a chat read does not count as text from outside.
