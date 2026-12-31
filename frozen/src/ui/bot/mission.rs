@@ -100,7 +100,7 @@ impl App {
     }
 
     /// Opens the mission that an alert told of; the Bot's page, which has what was said, once it is gone.
-    /// Over a form that is open, nothing opens, and nothing is read.
+    /// Over a form that is open, nothing opens.
     pub(in crate::ui) fn open_told_mission(&mut self, id: &str) {
         self.open_bot();
         let state = self.bot.state.as_ref();
