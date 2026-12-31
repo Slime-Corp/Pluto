@@ -28,7 +28,7 @@ A mission on one public list is built: how it [reads](a-mission-reads-a-list.md)
 
 The [steps after BT3](../bot-missions.md#milestones-after-bt2) bring these; until then, [the Bot's rules](the-bot.md) apply.
 BT4 has its pages: [several lists](a-mission-follows-several-lists.md), [the shortlist](a-mission-keeps-a-shortlist.md),
-[adverts that are one](a-mission-unites-adverts.md), [terms](a-mission-follows-terms.md), [private texts](a-mission-and-private-texts.md),
+[adverts that are one](a-mission-unites-adverts.md), [terms](a-mission-follows-terms.md) and [how they are read](a-mission-reads-terms.md), [private texts](a-mission-and-private-texts.md),
 [what one has](a-mission-and-what-one-has.md). BT5
 has [searching](a-mission-searches.md), [ideas](a-mission-brings-ideas.md), [a question](a-mission-follows-a-question.md),
 [sites](a-mission-finds-sites.md), [projects](the-bot-watches-projects.md).

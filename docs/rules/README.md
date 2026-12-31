@@ -12,7 +12,7 @@ The pages so far: [the checks and CI](checks.md), [following T3 Code](following-
 [the Bot's missions](bot-missions.md), [how one reads a list](a-mission-reads-a-list.md),
 [judges](a-mission-judges.md), [tells](a-mission-tells.md) and [what it keeps](what-a-mission-keeps.md), how one is to
 [follow several lists](a-mission-follows-several-lists.md), [keep a shortlist](a-mission-keeps-a-shortlist.md), [unite adverts](a-mission-unites-adverts.md),
-[follow terms](a-mission-follows-terms.md) and [use a private text](a-mission-and-private-texts.md) or
+[follow terms](a-mission-follows-terms.md), [as it reads them](a-mission-reads-terms.md), and [use a private text](a-mission-and-private-texts.md) or
 [a list of what one has](a-mission-and-what-one-has.md), how one is to [search the web by itself](a-mission-searches.md), [bring ideas](a-mission-brings-ideas.md),
 [follow a question](a-mission-follows-a-question.md) and [find sites](a-mission-finds-sites.md), how the Bot is to [watch projects](the-bot-watches-projects.md),
 [the Library's kinds](the-librarys-kinds.md), [the Library's images](the-librarys-images.md),

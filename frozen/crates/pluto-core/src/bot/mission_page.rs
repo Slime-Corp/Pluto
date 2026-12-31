@@ -775,6 +775,59 @@ mod tests {
         assert_eq!(suits(&page).rows.len(), 3);
     }
 
+    /// A mission of terms is of a kind that is not known here: it is shown as one that found no item, and all else of it
+    /// is there, the page that asks for a yes too.
+    #[test]
+    fn a_mission_of_terms_is_shown_without_a_fault() {
+        let answers: Value =
+            serde_json::from_str(include_str!("mission/terms.json")).expect("the answers");
+        let line = |name: &str| {
+            let state = State::read(&json!({"missions": [answers[name].clone()]}));
+            let missions = state.expect("a state").missions.expect("missions");
+            missions.into_iter().next().expect("a mission")
+        };
+        for name in ["quiet", "told"] {
+            let mission = line(name);
+            assert_eq!(mission.title, "Plans of Rivermouth");
+            let stands = mission.stands(false, &|_| "then".into());
+            assert_eq!(stands.says, "Last look then, next then");
+            assert!(!stands.is_wrong);
+            assert_eq!(mission.found(), None);
+        }
+        let mission = line("other");
+        let mut page = Page::new(&mission.id);
+        page.toggle_journal();
+        for ask in page.asks(&mission) {
+            let answer = match &ask {
+                Ask::Asked(_) => answers["asked"].clone(),
+                Ask::Items { .. } => answers["items"].clone(),
+                Ask::Journal { .. } => answers["journal"].clone(),
+                _ => answers["news"].clone(),
+            };
+            page.take(&ask, &Ok(answer), now());
+        }
+        assert_eq!(page.failure(), None);
+        let asked = page.asked().expect("what was asked");
+        assert_eq!(asked.url, "https://homes.example/plans");
+        assert_eq!(asked.question, "Copies kept, By phone, 15 €");
+        let pace = asked.pace(mission.counts.expect("the counts"));
+        assert_eq!(pace, "Every day, 0 items read, 1 of 20 readings in 24 hours");
+        assert_eq!(suits(&page).rows, []);
+        assert!(!page.journal().rows.is_empty());
+        let Shown::Read(news) = page.shown() else {
+            panic!("the page is shown: {:?}", page.shown());
+        };
+        assert_eq!(news.title.as_deref(), Some("News of the town"));
+        assert!(news.is_a_list() && news.takes(asked.readings).is_none());
+        assert_eq!(page.keep(now()), Some(Ask::KeepPage(mission.id.clone())));
+        let terms = ListRead::read(&answers["page"], now()).expect("its rows");
+        assert_eq!(terms.found(), "10 items on it.");
+        assert_eq!(
+            terms.first[2].0,
+            "Storage › Copies kept: Seed: Not included, Grove: Not included, Forest: Included"
+        );
+    }
+
     /// The answer about a mission that was left is not another's.
     #[test]
     fn another_missions_answer_is_dropped() {

@@ -359,11 +359,17 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   before anything starts; they cannot yet say which list of the page is theirs.
   A page that leaves out the end of its head, `</head>`, as HTML allows, is read as empty (found on 2026-12-31).
 - A page of terms ([session 3 of BT4](bot-bt4.md#in-sessions)), read and compared on made-up pages and on some twenty real ones out of an archive: what is not read
-  is on [its page of rules](rules/a-mission-follows-terms.md#what-it-reads), and the mission does not say it of a given page. In a table of a single row whose cells are the cards of the plans, a plan is read under
+  is on [its page of rules](rules/a-mission-reads-terms.md), and the mission does not say it of a given page. In a table of a single row whose cells are the cards of the plans, a plan is read under
   the one before it, and a card whose first line is a badge that no other has, "Most popular", is named by it: what changes is told, under a heading too many or a wrong one.
   A drawing without a name counts as not known, an ornament as well as a tick. When several rows of one list have the same name, a change of one can be told of another; and a row that goes to the next
   table while the rest of its own is drawn otherwise went without a word, once in some 47,000 pages made at random.
-  A price struck out in a box that is not shown is read without its marks. On a page written anew, the new rows alone are not shown.
+  A price struck out in a box that is not shown is read without its marks.
+- A mission that follows pages of terms ([session 4 of BT4](bot-bt4.md#in-sessions)): days of it run on a moved clock, on made-up pages and with a fake model that weighs by a
+  rule; never on a real site, nor with a real model, whose choice of what touches the question is not known. On a page written anew, the rows that are new are not told, only counted in the
+  journal, and one whose old version was not yet confirmed may go without a word. A row that comes back after it was told as gone is told as new. Rows told on one line, as the
+  same head over several tables, are not counted apart once some are erased. Of a list that has the same line twice, such a line is told with the one before it, and that one of the two is gone may not be told.
+  A line that changes at each look keeps the page from being read as sure: what is seen new beside it waits up to a day more. A row that another heading takes while the page changes is told as lost, then new. A page cut at the same place at seven looks counts as whole. When a server that reads pages otherwise takes over, the numbers of a page's rows can shift:
+  a row that is no longer found under its number starts a history anew. The versions of the rows that changed are never cleared while the mission lasts.
 - A mission's file ([session 2 of BT3](bot-missions.md#bt3-in-sessions)): a letter changed inside a text by the disk is not seen,
   nor a journal that it cuts short: what was written since the last copy, a day at most, is then lost without a word, as it is,
   with a word, when the file is damaged. A number out of range in both the file and its copy, which no disk does alone, has each

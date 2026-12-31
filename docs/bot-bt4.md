@@ -6,7 +6,7 @@ current, and goes on when the person changes what they want or the model that ju
 cases](bot-missions.md#cases-to-pass): the flat, the competing plans, and the project, with a list of dependencies that the person supplies.
 
 The rules, not built yet: [several lists](rules/a-mission-follows-several-lists.md), [the
-shortlist](rules/a-mission-keeps-a-shortlist.md), [adverts that are one](rules/a-mission-unites-adverts.md), [pages of terms](rules/a-mission-follows-terms.md), [private
+shortlist](rules/a-mission-keeps-a-shortlist.md), [adverts that are one](rules/a-mission-unites-adverts.md), [pages of terms](rules/a-mission-follows-terms.md) and [how they are read](rules/a-mission-reads-terms.md), [private
 texts](rules/a-mission-and-private-texts.md) and [what one has](rules/a-mission-and-what-one-has.md). They hold what the owner chose and refused, and why.
 
 **Out of scope**: searching by itself, reports, checking an advisory against real versions ([BT5](bot-missions.md#milestones-after-bt2)); RSS and Atom
