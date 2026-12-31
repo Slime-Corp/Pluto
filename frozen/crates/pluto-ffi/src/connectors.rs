@@ -15,6 +15,8 @@ pub struct ConnectorRow {
     pub about: String,
     /// What is to be written to connect it.
     pub place_label: String,
+    /// Such a place, shown where nothing is written yet.
+    pub place_hint: String,
     /// Where it reads; none when it is not connected.
     pub place: Option<String>,
     /// "Obsidian vault, 312 notes", or why it cannot be read now.
@@ -46,6 +48,7 @@ fn row(all: &connectors::Connectors, connector: &Connector) -> ConnectorRow {
         icon: kind.icon.into(),
         about: kind.about.into(),
         place_label: kind.place.into(),
+        place_hint: kind.hint.into(),
         place: connector.place.clone(),
         says: connector.says.clone(),
         is_in_trouble: connector.is_in_trouble,
@@ -134,6 +137,7 @@ mod tests {
         says("connectors", Value::Null);
         let notes = || core.connectors().connectors.unwrap().remove(0);
         assert_eq!((notes().place, notes().suggested.len()), (None, 1));
+        assert_eq!(notes().place_hint, "~/Notes");
 
         core.connect_connector("notes".into(), "/home/me/Vault".into());
         assert!(notes().is_changing);
@@ -164,5 +168,12 @@ mod tests {
         core.look_at_connectors();
         core.connect_connector("notes".into(), "~/x".into());
         assert!(!core.has_connectors() && asked(&server).is_empty());
+    }
+
+    #[test]
+    fn the_phone_can_draw_the_icon_of_each() {
+        for kind in &pluto_core::connectors::KINDS {
+            assert!(!crate::icons::markup(kind.icon).is_empty(), "{}", kind.id);
+        }
     }
 }

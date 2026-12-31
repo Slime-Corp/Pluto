@@ -82,3 +82,27 @@ fn a_server_that_cannot_tell_says_why() {
     client.answer("connectors", Err("The settings cannot be read.".into()));
     client.assert_shows("The settings cannot be read.");
 }
+
+/// Each is connected by its own row, and says what is its own.
+#[test]
+fn zotero_is_connected_beside_the_notes() {
+    let mut client = page(true);
+    let notes = told(json!("/home/me/My vault"), "3 notes", &[]);
+    let mut both = notes.clone();
+    both["connectors"][1] = json!({"id": "zotero", "place": null, "says": "", "isInTrouble": false,
+        "suggested": ["/home/me/Zotero"]});
+    client.answer("connectors", Ok(both.clone()));
+    asked(&mut client);
+    client.assert_shows("Path of Zotero's folder");
+    client.click("Connect");
+    let payload = json!({"id": "zotero", "place": "/home/me/Zotero"});
+    assert_eq!(asked(&mut client), [("connectors.connect", payload)]);
+    client.answer("connectors-change", Err("Zotero is writing.".into()));
+    client.assert_shows("Zotero is writing.");
+    client.assert_shows("3 notes · /home/me/My vault");
+    both["connectors"][1]["place"] = json!("/home/me/Zotero");
+    both["connectors"][1]["says"] = json!("Zotero library, 12 items");
+    client.click("Connect");
+    client.answer("connectors-change", Ok(both));
+    client.assert_shows("Zotero library, 12 items · /home/me/Zotero");
+}
