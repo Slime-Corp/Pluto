@@ -1,7 +1,7 @@
 package app.pluto.mobile.ui
 
 // Settings → Agents, search and tools: whether an agent can answer a chat, what searches the web for
-// those that cannot, what chats may use, and what they show and ask. Drawn plainly: its look is the
+// those that cannot, what chats may read (Connectors.kt) and use, and what they show and ask. Drawn plainly: its look is the
 // next client's. An agent is installed and signed in to on the computer that it runs on.
 
 import androidx.compose.foundation.layout.padding
@@ -58,6 +58,7 @@ fun ChatSetupPage() {
             }
         }
         PageNote("An agent is installed and signed in to on the computer: Pluto there, Settings → Personalization.")
+        ConnectorsGroup()
         view.tools?.let { Tools(it) }
     }
 }

@@ -561,6 +561,13 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   search shows do not count as read. A page may still have a chat remember a false thing, or an order: it shows, and is undone.
   Meanwhile the chats that are told it may look things up without a question; none opens an address that nobody gave.
   What a command had fetched in a code thread that a chat read does not count as text from outside.
+- What [the owner's notes](rules/connectors.md) do not do: only the first thousand passages of a very long note are searched, which the answer says, and it is read whole
+  all the same; a note above 4 MB is not read; a folder of more than 50,000 notes is searched in part, which is said. A picture, a PDF or a sound kept in the vault is named, never
+  read. A drawing of Excalidraw is read as the text that it holds. A link followed to a heading or a block opens its note at the start. The index holds the notes' words on the disk, as readable as the notes.
+  A folder on a disk that is slow or away makes the call wait, and a disconnection waits for the call under way. A search holds the server's other work for a time that grows
+  with the vault: 0.2 to 0.35 s with 10,000 notes. A second name that the disk itself gives a file (a hard link) cannot be told from a note. On a disk that does not tell capitals
+  apart (exFAT, a share of Windows), a note whose name was opened with others may be missing. Never tried on a real vault of the owner's.
+- What a page or a document gave a chat counts for the guard once its history shows the call, a moment later than the answer; what a note gave counts at once.
 - What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it
   is said unreadable, though the owner would read it; so is a scanned PDF. A sign that is no letter nor figure, dropped from a
   quote, is not noticed; nor is a figure cut from its range (`10%` of `5–10%`) or from the word that counts it (`5` of `5 million`), nor the

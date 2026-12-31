@@ -79,6 +79,7 @@ private fun title(sheet: Sheet): String = when (sheet) {
     is Sheet.Setting -> settingTitle(sheet.key)
     Sheet.SearchKey -> "Search key"
     Sheet.MonthlySearches -> "Searches a month"
+    is Sheet.Connector -> connectorTitle(sheet.id)
     is Sheet.ProjectSetting -> projectSettingTitle(sheet.field)
     is Sheet.BotFollow -> botFollowTitle(sheet.id)
     Sheet.BotThread -> "Thread to follow"
@@ -184,6 +185,7 @@ private fun SheetBody(sheet: Sheet) {
         is Sheet.Setting -> SettingSheet(sheet.key)
         Sheet.SearchKey -> SearchKeySheet()
         Sheet.MonthlySearches -> MonthlySearchesSheet()
+        is Sheet.Connector -> ConnectorSheet(sheet.id)
         is Sheet.ProjectSetting -> ProjectSettingSheet(sheet.project, sheet.field)
         is Sheet.RemoveProject -> RemoveProjectSheet(sheet.project)
         is Sheet.DeleteThread -> DeleteThreadSheet(sheet.id)

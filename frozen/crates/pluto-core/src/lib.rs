@@ -23,6 +23,7 @@ pub mod chat_versions;
 pub mod clone_address;
 pub mod command_output;
 pub mod commands;
+pub mod connectors;
 pub mod context;
 pub mod deleted_chat_files;
 pub mod diagnostics;

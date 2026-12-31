@@ -182,6 +182,7 @@ pub struct Session {
     pub document_pages: crate::document_pages::DocumentPages,
     pub research: crate::research::Researches,
     pub setup: crate::chat_setup::ChatSetup,
+    pub connectors: pluto_core::connectors::Connectors,
     pub prefs: Prefs,
     /// Thread events for the phone's notifications (`notices.rs`).
     pub notices: crate::notices::Notices,
@@ -265,6 +266,7 @@ impl Session {
             document_pages: Default::default(),
             research: Default::default(),
             setup: Default::default(),
+            connectors: pluto_core::connectors::Connectors::default(),
             prefs,
             notices: crate::notices::Notices::load(None),
             alerts: crate::alerts::PhoneAlerts::load(None),
@@ -666,6 +668,7 @@ impl Session {
         crate::document_pages::lost(self);
         crate::research::lost(self);
         crate::chat_setup::lost(self);
+        self.connectors.lose();
         crate::sheets::files_lost(self);
         crate::chat_spaces::lost(self);
         // An image that the server had not given is asked for again by the screen that shows it. One
@@ -1468,6 +1471,7 @@ impl Session {
             || crate::remembered::answered(self, &key, &result)
             || crate::research::answered(self, &key, &result)
             || crate::chat_setup::answered(self, &key, &result)
+            || self.connectors.hear(&key, &result)
             || crate::sheets::files_counted(self, &key, &result)
             || crate::library::answered(self, &key, &result)
             || crate::plugins::answered(self, &key, &result)

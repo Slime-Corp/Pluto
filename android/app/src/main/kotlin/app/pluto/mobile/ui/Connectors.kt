@@ -1,0 +1,124 @@
+package app.pluto.mobile.ui
+
+// Settings → Agents, search and tools: what the chats may read besides themselves. The list and its
+// words are the core's (`pluto_core::connectors`); the folders are the computer's.
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import app.pluto.core.ConnectorRow
+import app.pluto.mobile.LocalModel
+import app.pluto.mobile.Sheet
+
+@Composable
+fun ConnectorsGroup() {
+    val model = LocalModel.current
+    val core = model.core
+    val hasConnectors = remember(model.revision) { core.hasConnectors() }
+    LaunchedEffect(hasConnectors) { core.lookAtConnectors() }
+    if (!hasConnectors) return
+    val view = remember(model.revision) { core.connectors() }
+    // A reconnection forgets them.
+    LaunchedEffect(view.isToAsk) { if (view.isToAsk) core.lookAtConnectors() }
+    GroupLabel("What chats may read")
+    Group {
+        val connectors = view.connectors
+        val unknown = view.unknown
+        when {
+            unknown != null -> SetRow("file-text", "Unknown", detail = unknown)
+            connectors == null -> SetRow("file-text", "Looking…")
+            else -> for (one in connectors) {
+                SetRow(
+                    one.icon,
+                    one.name,
+                    when {
+                        one.place == null -> "Connect"
+                        one.isInTrouble -> "Cannot be read"
+                        else -> "Connected"
+                    },
+                    detail = one.says.ifEmpty { null },
+                ) { model.nav.openSheet(Sheet.Connector(one.id)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun connector(id: String): ConnectorRow? {
+    val model = LocalModel.current
+    return remember(model.revision, id) { model.core.connectors().connectors?.find { it.id == id } }
+}
+
+@Composable
+fun connectorTitle(id: String): String = connector(id)?.name.orEmpty()
+
+@Composable
+fun ConnectorSheet(id: String) {
+    val model = LocalModel.current
+    val core = model.core
+    val one = connector(id) ?: return
+    val place = one.place
+    if (place != null) {
+        Group { SetRow(one.icon, one.says, detail = place) }
+        one.failure?.let { SheetError(it) }
+        SheetNote("Disconnected, the server forgets what it had written down of them. Nothing changes in the folder.")
+        SheetActions {
+            Btn(
+                if (one.isChanging) "Waiting…" else "Disconnect",
+                Modifier.weight(1f),
+                tone = Tone.Danger,
+                enabled = !one.isChanging,
+            ) { core.disconnectConnector(id) }
+        }
+        return
+    }
+    var written by rememberSaveable { mutableStateOf("") }
+    SheetNote(one.about)
+    if (one.suggested.isNotEmpty()) {
+        Group {
+            for (path in one.suggested) {
+                val name = path.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\')
+                SetRow("folder", name.ifEmpty { path }, detail = path, enabled = !one.isChanging) {
+                    core.connectConnector(id, path)
+                }
+            }
+        }
+    }
+    val connect = { if (written.isNotBlank()) core.connectConnector(id, written) }
+    Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Inbox(
+            written,
+            { written = it },
+            mono = true,
+            hint = "~/Notes",
+            keyboard = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Done,
+            ),
+            onDone = connect,
+        )
+    }
+    one.failure?.let { SheetError(it) }
+    SheetNote("${one.placeLabel}, on the computer that runs the server.")
+    SheetActions {
+        Btn(
+            if (one.isChanging) "Waiting…" else "Connect",
+            Modifier.weight(1f),
+            tone = Tone.Primary,
+            enabled = written.isNotBlank() && !one.isChanging,
+            onClick = connect,
+        )
+    }
+}

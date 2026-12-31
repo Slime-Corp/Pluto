@@ -792,7 +792,10 @@ impl App {
     }
 
     pub(crate) fn apply_memory(&mut self, ctx: &egui::Context, id: &str, action: RowAction) {
-        if self.apply_chat_agents(id, &action) || self.apply_chat_tools(id, &action) {
+        if self.apply_chat_agents(id, &action)
+            || self.apply_connectors(id, &action)
+            || self.apply_chat_tools(id, &action)
+        {
             return;
         }
         if self.keeps_memory() {
