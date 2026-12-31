@@ -34,10 +34,10 @@ pub(super) fn frames(count: usize) -> Vec<u8> {
 }
 
 /// An empty folder where the programs of a test write.
-pub(in crate::ui) struct Machine(PathBuf);
+pub(crate) struct Machine(PathBuf);
 
 impl Machine {
-    pub(in crate::ui) fn new(name: &str) -> Self {
+    pub(crate) fn new(name: &str) -> Self {
         static MADE: AtomicUsize = AtomicUsize::new(0);
         let (client, rank) = (std::process::id(), MADE.fetch_add(1, Ordering::Relaxed));
         let name = format!("pluto-read-aloud-{name}-{client}-{rank}");
@@ -89,16 +89,16 @@ impl Machine {
     }
 
     /// What was given to the loudspeaker so far.
-    pub(in crate::ui) fn heard(&self) -> Vec<u8> {
+    pub(crate) fn heard(&self) -> Vec<u8> {
         std::fs::read(self.0.join("heard")).unwrap_or_default()
     }
 
-    pub(in crate::ui) fn has(&self, file: &str) -> bool {
+    pub(crate) fn has(&self, file: &str) -> bool {
         self.0.join(file).exists()
     }
 
     /// The programs started so far, and how many of them still run.
-    pub(in crate::ui) fn programs(&self) -> (usize, usize) {
+    pub(crate) fn programs(&self) -> (usize, usize) {
         let pids = std::fs::read_to_string(self.0.join("pids")).unwrap_or_default();
         // A process that was killed and waited for is gone from there.
         let runs = |pid: &&str| Path::new("/proc").join(pid).exists();
@@ -120,7 +120,7 @@ fn script_in(folder: &Path, script: &str) -> Command {
     command
 }
 
-pub(in crate::ui) fn until(what: &str, mut done: impl FnMut() -> bool) {
+pub(crate) fn until(what: &str, mut done: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(20);
     while !done() {
         assert!(Instant::now() < deadline, "{what} never came");
@@ -147,7 +147,7 @@ pub(in crate::ui) fn says(server: &Server, text: &str, each: f64) {
 }
 
 /// What a service of the server offers.
-pub(in crate::ui) fn catalog() -> Value {
+pub(crate) fn catalog() -> Value {
     json!({"defaultModel": "eleven_flash_v2_5", "supportsModelSelection": true,
         "supportsVoiceSelection": true, "speedAppliedByProvider": false, "models": [
             {"id": "eleven_flash_v2_5", "name": "Flash", "description": "Fast",

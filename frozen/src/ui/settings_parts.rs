@@ -415,6 +415,19 @@ pub(super) fn dialog(
     go: &Go,
     content: impl FnOnce(&mut Ui) -> Option<Id>,
 ) -> Option<Said> {
+    dialog_with(ui, screen, width, heading, go, "Cancel", content)
+}
+
+/// The same, whose button that ends nothing says `leave`.
+pub(super) fn dialog_with(
+    ui: &mut Ui,
+    screen: Rect,
+    width: f32,
+    heading: &Heading,
+    go: &Go,
+    leave: &str,
+    content: impl FnOnce(&mut Ui) -> Option<Id>,
+) -> Option<Said> {
     let id = ui.id().with(("settings-dialog", heading.title));
     let mut said = None;
     let area = egui::Area::new(id)
@@ -434,9 +447,9 @@ pub(super) fn dialog(
         let title = widgets::galley(ui, heading.title, bold, color, 24.0, inner - 28.0);
         let about = widgets::galley(ui, heading.about, regular, muted, 20.0, inner);
         let header = DIALOG_PAD + title.size().y + 4.0 + about.size().y;
-        // "Cancel" goes under the other button where a narrow window has no room beside it.
+        // It goes under the other button where a narrow window has no room beside it.
         let wide = |label| footer_rect(ui, 0.0, 0.0, label).width();
-        let under = if wide(go.label) + 8.0 + wide("Cancel") > inner {
+        let under = if wide(go.label) + 8.0 + wide(leave) > inner {
             40.0
         } else {
             0.0
@@ -488,12 +501,12 @@ pub(super) fn dialog(
         } else {
             accept.left() - 8.0
         };
-        let cancel = footer_rect(ui, end, top + under, "Cancel");
+        let cancel = footer_rect(ui, end, top + under, leave);
         let mut faded = ui.new_child(UiBuilder::new().id_salt("cancel"));
         if !heading.closes {
             faded.disable();
         }
-        let (cancel, closes) = footer(&faded, cancel, "Cancel", Kind::Outline);
+        let (cancel, closes) = footer(&faded, cancel, leave, Kind::Outline);
         let kind = if go.danger {
             Kind::DestructiveFill
         } else {

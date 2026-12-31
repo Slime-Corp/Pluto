@@ -17,7 +17,7 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
 - **The ways to begin a chat are few, and in the open**: words put in the composer, which the owner reads, completes and sends.
   Refused: hidden instructions behind a mode, that nobody can correct.
 
-- **One heavy job at a time on the server** (owner, CH7): a page read from its picture, a file, a scene or a video being made. Whoever
+- **One heavy job at a time on the server** (owner, CH7): a page read from its picture, a recording heard, a file, a scene or a video being made. Whoever
   asks waits for its turn; a long scan gives its own back after each page. It gives way to the rest of the computer, and
   a page is not read when less than 600 MiB of memory is free: the agent says so rather than the computer swap. New work of that
   weight takes its turn in the same queue on the server, never in one of its own.
@@ -30,9 +30,8 @@ Rules for the chat milestones after CH5, framed on 2026-12-29. [CH1 to CH5](../c
 - **Rich Canvas editing waits for uwui; Typst and LB2 comments are built** (owner, LB6/uwui). Selection-targeted inline
   diffs wait for uwui rather than being built twice in egui; Typst is a sandboxed [local plugin](local-plugins.md)
   and LB2 comments cover interactive HTML pages.
-- **The rest of the local document pipeline, safe for 4 GB RAM** (owner, CH7), after [the reading of documents and the search in
-  them](a-chats-files.md): sound and video as text with its times, on this computer.
-  Local embeddings (`sqlite-vec`) stay opt-in until measured on the 4 GB HP laptop.
+- **A search by meaning in a chat's documents** (owner, CH7) stays an opt-in: local embeddings (`sqlite-vec`) wait until they are
+  measured on the 4 GB HP laptop.
 - **Bidirectional `ChatGuard` before any connector** (owner, CH8). Reading any external, connector, search or imported
   text taints the chat and requires explicit owner approval with the exact payload before private reads (memory, other
   threads, Obsidian) or outbound `web_search` / network calls, closing prompt-injection exfiltration.

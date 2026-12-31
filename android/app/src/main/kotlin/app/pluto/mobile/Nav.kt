@@ -91,6 +91,8 @@ sealed interface Sheet {
     data class Rename(val id: String) : Sheet
     /** What the answer of `run` did, in a chat. */
     data class AnswerTrace(val thread: String, val run: String) : Sheet
+    /** The moment of a recording that an answer cites. */
+    data class Moment(val moment: app.pluto.core.RecordingMoment) : Sheet
     /** The plan of a research, or the addresses that wait in it. */
     data class Research(val id: String, val pages: Boolean) : Sheet
     data object NewChatProject : Sheet

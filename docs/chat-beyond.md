@@ -49,46 +49,19 @@ own: that would have lost the chats already begun. *Sign in with ChatGPT* had no
 - **Done when.** Host file reads (`#read("/etc/passwd")`) and network package imports are refused inside the sandbox,
   and a synthetic CH5 report compiles cleanly to PDF.
 
-### CH7 — Heavy files, scanned PDFs, audio/video and local search (2 to 3 sessions, both clients)
+### CH7 — Heavy files, scanned PDFs, audio/video and local search (done)
 
-**Under way since 2026-12-30, cut into three sessions**, each reviewed and merged before the next:
+In three sessions, on 2026-12-30. What holds is in the rules: [a chat's files](rules/a-chats-files.md) (scanned PDFs, the search, a cited page),
+[its sounds and videos](rules/a-chats-recordings.md) and [one heavy job at a time](rules/chat-beyond.md). The figures are in the measurements
+([PDFs](measurements.md#a-chats-pdfs), [recordings](measurements.md#a-chats-recordings)), what falls short in the [debt](debt.md#the-server).
 
-1. **PDFs read whole, scans included** (done): one tool for the chats' three agents, OCR of the pages that have no text, one heavy job at a
-   time on the server ([rules](rules/a-chats-files.md), [figures](measurements.md#a-chats-pdfs)). What it keeps of a page read from its picture has the
-   place of each line, by which the second session marks a passage.
-2. **Search in a chat's and a project's documents** (done, 2026-12-30): [what holds](rules/a-chats-files.md). It differs from what
-   follows in four ways: the server draws the whole page with its passage marked, where a crop would lose what is around it; the
-   words are stemmed by Snowball's own rules, copied into the server (owner), before they are written; nothing is indexed ahead; and
-   each document has a database of its own, which leaves with it.
-3. **Sound and video as text with its times** (taken, 2026-12-30). T3 already has a recogniser of speech on this computer, for dictation, with its models
-   and their download (`apps/server/src/speech`): this session starts from it, and adds no other program unless it falls short.
-
-- **Delivers.**
-  - **Sandboxed document extraction**: reuse LB8's `poppler-utils` (`pdftotext -bbox-layout`, `pdftoppm`) inside
-    `bwrap --unshare-all` for born-digital PDFs with page and bounding-box coordinates (no second C++ PDF engine such
-    as PDFium without a benchmark proving `poppler-utils` fails).
-  - **Per-page OCR for scans only**: detect textless or garbled PDF pages and run **Tesseract 5** one page at a time
-    in a killable `bwrap` worker, cached atomically by `(sha256, page, engine_version)`. Optional PP-OCRv6 ONNX is
-    offered only on ≥ 8 GiB machines; Docling is never the base; remote vision fallback requires explicit consent.
-  - **Audio and video attachments**: sandboxed `ffmpeg` + local speech-to-text producing timestamped segments so
-    citations jump to the time offset.
-  - **Local document search in a Pluto-owned SQLite DB** (separate from T3's DB, rebuildable, lock-exclusion ready):
-    SQLite FTS5 with **Snowball French and English stemming** plus `unicode61 remove_diacritics 2` (0 MB idle RAM),
-    generic over chat project folders so connectors plug in at CH8.
-  - **Pre-uwui citation previews**: server-rendered PNG crops of the cited PDF page (since neither client holds a
-    native PDF viewer before uwui).
-  - **Server-wide Heavy-Job Coordinator**: at most one heavy worker (OCR, audio STT, Blender, indexing) at a time,
-    checking `/proc/meminfo` `MemAvailable`, `nice -n 19`, `ionice -c 3`, single-thread cap on < 6 GiB hosts,
-    cancellable with `--die-with-parent`.
-  - **Local embeddings (`sqlite-vec` 256-d int8 + quantized multilingual embedder)** remain an opt-in follow-up gated
-    on a real HP laptop measurement (unloaded when idle; reranker off by default on < 8 GiB hosts).
-- **T3 footprint & kill condition.** Zero T3 DB migrations; separate Pluto package and DB; drops any extraction step T3
-  ships natively.
-- **Done when.** Scanned FR/EN PDFs are readable by Codex and OpenCode; French plurals (`cathode`/`cathodes`) and
-  accents (`preavis reduit`/`préavis réduit`) both match; a synthetic 50-page scan + indexing run stays zero-swap on
-  a 4 GB-bounded check and survives mid-run cancellation with zero orphan processes.
+What differs from the framing: a cited page is drawn whole with its passage marked, where a crop would lose what is around it; nothing is
+indexed ahead, and each document has a database of its own, which leaves with it; Snowball's own rules are copied into the server; speech is
+read by the recogniser that T3 has for dictation. Local embeddings stay [an opt-in to come](rules/chat-beyond.md#not-built-yet).
 
 ### CH8 — Bidirectional `ChatGuard` and standalone read-only connectors (2 to 3 sessions, both clients)
+
+Taken: its first session, the guard in both directions, is under way.
 
 - **Delivers.**
   - **Bidirectional `ChatGuard` first**: reading any external content (web page, RSS item, Zotero PDF/note, Obsidian
