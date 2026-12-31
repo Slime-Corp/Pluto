@@ -31,7 +31,7 @@ the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flow
    on the first look, explain the choice, accept a correction and keep checking. Pass the busy list and
    interrupted reading trials below. A user can pause, resume or end it without a model.
    [Its sessions](#bt3-in-sessions).
-2. **BT4 — Follow a goal across sources.** Its framing is under way (taken, 2026-12-31). Add a second source and a private text or file the person chooses.
+2. **BT4 — Follow a goal across sources.** [Framed, in nine sessions](bot-bt4.md) (2026-12-31); not begun. Add a second source and a private text or file the person chooses.
    Keep a shortlist or brief current. Accept a change of criteria and carry decisions over a model change.
    Test the flat, the competing plans and the project with a supplied dependency list. A snapshot has a date.
    It cannot tell us what has changed on the person's machine since.

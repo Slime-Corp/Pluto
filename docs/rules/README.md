@@ -10,7 +10,10 @@ scripts/rules.py             # checks the pages; scripts/check.sh runs it
 
 The pages so far: [the checks and CI](checks.md), [following T3 Code](following-t3-code.md),
 [the Bot's missions](bot-missions.md), [how one reads a list](a-mission-reads-a-list.md),
-[judges](a-mission-judges.md), [tells](a-mission-tells.md) and [what it keeps](what-a-mission-keeps.md),
+[judges](a-mission-judges.md), [tells](a-mission-tells.md) and [what it keeps](what-a-mission-keeps.md), how one is to
+[follow several lists](a-mission-follows-several-lists.md), [keep a shortlist](a-mission-keeps-a-shortlist.md),
+[follow terms](a-mission-follows-terms.md) and [use a private text](a-mission-and-private-texts.md) or
+[a list of what one has](a-mission-and-what-one-has.md),
 [the Library's kinds](the-librarys-kinds.md), [the Library's images](the-librarys-images.md),
 [its sounds and videos](sounds-and-videos.md),
 [what agents made](what-agents-made.md), [looks, directions and "Build it"](looks-and-directions.md),
