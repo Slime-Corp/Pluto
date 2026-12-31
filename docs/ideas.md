@@ -10,7 +10,10 @@ issue or drops it. The current work is in [`PLAN.md`](PLAN.md).
   the editor's declared actions (its milestone M6d.9b2). Pluto connects to what the engine offers and builds no second way in.
 - Going public with packages for other systems: out of the plan since 2026-12-24
   ([ADR-0087](adr/0087-pluto-follows-t3-code-with-its-own-client.md)).
-- The Bot's mail and calendar, read by a program apart ([The Bot](bot.md#later)).
+- **The Bot's calendar and mail** (BT6 and BT7), set aside by the owner on 2026-12-31, who uses neither for now. Read by a program apart, under
+  a user of its own, which cannot send. The calendar first: find a conflict and suggest a time; try a moved appointment and an expired
+  connection; an invitation gives no access to mail. Then mail: in a mailbox that the person allows, find a promise, then a late reply,
+  and show a draft; try two similar threads, a forwarded message, a revoked account and a reply that settles nothing. It begins with a framing session.
 - For the Bot's missions, set aside as [BT4](bot-bt4.md) was framed: RSS and Atom feeds as sources, where an entry that drops off
   is not gone; a private text in PDF or Word; a few kept items compared by a model in a table, on a click; the shortlist
   exported as Markdown; a model that says whether two adverts are of one thing, if strict proofs unite too few.
