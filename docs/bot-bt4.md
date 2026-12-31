@@ -16,12 +16,12 @@ feeds; PDF and Word files; a table of chosen points; a model that compares two a
 
 Nine, an estimate. The owner chose all of the server first, then the screens; refused: the flat first, down to the phone. So nothing
 of BT4 is seen before session 7, and each session on the server is tried by hand on the made-up site and the fake model of
-BT3 (`mission-site.ts` in the server). The first one waits for the owner's go.
+BT3 (`mission-site.ts` in the server). Session 1 is taken (2026-12-31).
 
 **What BT3 may still change.** It was tried on made-up lists and a fake model alone. The owner's two weeks on a list of theirs
 may show verdicts, costs or lists that move this order: read what they found before session 1, and again before session 5.
 
-1. **Several lists.** The file's version 2, items that belong to the mission, a health for each list, turns in which each list has its
+1. **Several lists** (taken). The file's version 2, items that belong to the mission, a health for each list, turns in which each list has its
    share, a list added, withdrawn and added again, one message that names what was not read. With it, the contract for several lists.
    *Done when* the trials *The busy and the quiet list*, *The blocked site* and *The old file and the old client* pass, each also with a restart after every step; BT3's trials pass
    unchanged on one list; files of version 1, whole, damaged, cut at each write and with only their copy, open in version 2 with the same items,
