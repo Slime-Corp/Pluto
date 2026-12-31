@@ -38,6 +38,8 @@ its rights*, in its `PLUTO.md`. The rest about the Bot: [what it may do, and whe
 - **The mission has the id of its proposal**: a yes on two devices, or one whose answer was lost, comes to one
   mission, and the proposal goes with it. Refused: to have a client answer the proposal once its mission is made, which a
   lost connection leaves waiting beside it.
+  A form still open on the other device closes when nothing was typed in it; what was typed becomes a change of that
+  mission, to be saved, and an address of another list makes another one.
 - **Its agent has no tool that changes, corrects, pauses or ends a mission**, and does not propose sentences to keep in mind:
   that is [typed by the person](a-mission-judges.md#what-goes-to-be-judged-and-when), on the mission's page.
 - **What a mission found is a text from outside.** The Bot reads it when it is asked about it, and then asks for all that it

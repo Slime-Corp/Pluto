@@ -11,7 +11,7 @@ use crate::ui::settings_parts::testing::{Client, Sent};
 
 const ERASE: &str = "Erase the mission";
 
-fn line(more: Value) -> Value {
+pub(super) fn line(more: Value) -> Value {
     let mut line = json!({"id": "m1", "title": "Flat in Lyon", "state": "active", "version": 1,
         "counts": {"waiting": 2, "suits": 1, "check": 3, "others": 18, "unjudged": 1},
         "lookedAt": ago(20), "nextAt": ago(-40), "endsAt": ago(-90 * 24 * 60)});
@@ -22,7 +22,7 @@ fn line(more: Value) -> Value {
 }
 
 /// The Bot with `missions`, and a model that may judge.
-fn holding(missions: Value) -> Value {
+pub(super) fn holding(missions: Value) -> Value {
     let mut state = with(json!({"wakes": chosen(20)}));
     state["missions"] = missions;
     state
@@ -47,7 +47,7 @@ fn verdict(amount: Value, why: &str, quote: &str) -> Value {
 }
 
 /// What the server answers to `ask` about the mission.
-fn answer_to(method: &str, input: &Value) -> Value {
+pub(super) fn answer_to(method: &str, input: &Value) -> Value {
     let items = match input["standing"].as_str() {
         Some("suits") => json!([item(
             9,
@@ -125,14 +125,14 @@ fn answer_to(method: &str, input: &Value) -> Value {
 }
 
 /// What a page shows of its list.
-fn list(count: u64) -> Value {
+pub(super) fn list(count: u64) -> Value {
     json!({"url": "https://flats.example/lyon?rooms=2", "title": "Flats to rent in Lyon", "count": count,
         "first": [{"text": "2 rooms, 45 m² | 780 € with charges | Lyon 7"},
             {"text": "2 rooms, 41 m², 860 €"}, {"text": "3 rooms, 1 100 CHF"}],
         "needs": 4, "left": 18})
 }
 
-fn requests(client: &mut Client) -> Vec<(&'static str, String, Value)> {
+pub(super) fn requests(client: &mut Client) -> Vec<(&'static str, String, Value)> {
     let sent = client.sent().into_iter();
     sent.filter_map(|sent| match sent {
         Sent::Request(method, key, input) => Some((method, key, input)),
@@ -142,7 +142,7 @@ fn requests(client: &mut Client) -> Vec<(&'static str, String, Value)> {
 }
 
 /// Answers all that is asked, until nothing is.
-fn serve(client: &mut Client) -> Vec<&'static str> {
+pub(super) fn serve(client: &mut Client) -> Vec<&'static str> {
     let mut methods = Vec::new();
     loop {
         let asked = requests(client);
@@ -519,7 +519,7 @@ fn a_mission_that_was_made_all_the_same_is_opened() {
 }
 
 /// The state has the mission that the yes `making` made, and says what was asked of it, which `other` alters.
-fn made_of(client: &mut Client, making: &Value, other: fn(&mut Value)) {
+pub(super) fn made_of(client: &mut Client, making: &Value, other: fn(&mut Value)) {
     let made = line(json!({"id": making["id"], "title": making["title"]}));
     client.answer(STREAM, Ok(holding(json!([made]))));
     client.steps(2);

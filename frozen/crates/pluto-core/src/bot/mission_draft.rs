@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 use url::Url;
 use uuid::Uuid;
 
+use super::asks::Proposal;
 use super::draft::{LONGEST_TITLE, address, price, written};
 use super::mission::{Amount, Ask, Asked, ListRead, Mission, written as moment};
 use crate::forge::too_long;
@@ -194,6 +195,23 @@ impl Draft {
             sentences: String::new(),
             before: None,
         }
+    }
+
+    /// The form of a new one, opened at `now`, as the Bot proposes it.
+    pub fn proposed(proposal: &Proposal, now: NaiveDateTime) -> Self {
+        let mut draft = Self {
+            id: proposal.id.clone(),
+            address: proposal.address.clone(),
+            question: proposal.question.clone(),
+            minutes: proposal.minutes,
+            title: proposal.title.clone(),
+            ..Self::new(now)
+        };
+        if let Some((amount, currency)) = &proposal.most {
+            draft.amount.clone_from(amount);
+            draft.currency.clone_from(currency);
+        }
+        draft
     }
 
     /// The form that changes `mission`, its end told in `zone`.
