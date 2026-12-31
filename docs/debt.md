@@ -389,7 +389,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   Past twenty lines a message counts the items without naming them, and an address of over five hundred characters is left out of it. A mission that the person stopped tells nothing of what it had found, which is in its file.
 - A mission as a client changes it ([session 6 of BT3](bot-missions.md#bt3-in-sessions)): when a damaged file gives its place to its copy, the
   versions of what is asked are counted again from there. A form left open on another device since before may then name a version that is
-  that of another change, and undo it. The currency of an amount is sought around it in the same text: one that the item's page
+  that of another change, and undo it. When two yeses are lost, each with other words, and the second was heard, going back to the first
+  words closes the form without a word: the mission's page says what it follows. The currency of an amount is sought around it in the same text: one that the item's page
   alone names is not known of its card, whose bare "$" is then taken for the chosen one. So is one that only a word of slang says, or a
   country in another block, such as "$800 | $900 | Toronto, Canada". On the other side, a surface right after a code
   ("$800 USD 45 m²") and several prices under one "Prices in USD" are to check.
