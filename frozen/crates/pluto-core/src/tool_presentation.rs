@@ -114,6 +114,8 @@ pub const TOOLS: &[T3Tool] = &[
     T3Tool { name: "bot_overview", labels: ["Look at", "Looking at", "Looked at", "what it does for you"], summary: "bot-overview", icon: "t3-code" },
     T3Tool { name: "bot_follow", labels: ["Follow", "Following", "Followed", "something for you"], summary: "bot-follow", icon: "t3-code" },
     T3Tool { name: "bot_unfollow", labels: ["Stop", "Stopping", "Stopped", "following something"], summary: "bot-unfollow", icon: "t3-code" },
+    T3Tool { name: "bot_propose", labels: ["Propose", "Proposing", "Proposed", "a mission"], summary: "bot-propose", icon: "t3-code" },
+    T3Tool { name: "bot_finds", labels: ["Read", "Reading", "Read", "what a mission found"], summary: "bot-finds", icon: "t3-code" },
     T3Tool { name: "bot_notebook", labels: ["Read", "Reading", "Read", "its notebook"], summary: "bot-notebook", icon: "t3-code" },
     T3Tool { name: "bot_note", labels: ["Write", "Writing", "Wrote", "in its notebook"], summary: "bot-note", icon: "t3-code" },
     T3Tool { name: "bot_write", labels: ["Write", "Writing", "Wrote", "to a thread"], summary: "bot-write", icon: "t3-code" },
@@ -504,13 +506,14 @@ pub fn t3_outcome(tool: &T3Tool, input: &Value, output: &Value) -> Option<String
     })
 }
 
-/// Whether a call of `pull_request_merge` left its pull request waiting for its checks.
-/// Whether an act of the Bot's was not done, and waits for the owner instead.
+/// Whether an act of the Bot's was not done, and waits for the owner instead. A mission is only ever
+/// proposed, which was done.
 fn waits_for_a_yes(action: &str, output: &Map<String, Value>) -> bool {
     let is_the_bots = action.starts_with("bot-") || action.starts_with("memory-");
-    is_the_bots && output.get("done") == Some(&Value::Bool(false))
+    is_the_bots && action != "bot-propose" && output.get("done") == Some(&Value::Bool(false))
 }
 
+/// Whether a call of `pull_request_merge` left its pull request waiting for its checks.
 fn waits_to_merge(input: &Map<String, Value>, output: &Map<String, Value>) -> bool {
     match output.get("state") {
         Some(state) => state != "merged",
@@ -1341,6 +1344,8 @@ pub fn summarize_t3_calls(action: &str, calls: &[SummaryCall]) -> (String, usize
             "stop following",
             &quantity(selected.len(), "thing", None),
         ),
+        "bot-propose" => each("Proposed", "propose", "mission"),
+        "bot-finds" => again("Read", "read", "what a mission found"),
         "bot-notebook" => again("Read", "read", "its notebook"),
         "bot-note" => again("Wrote in", "write in", "its notebook"),
         "bot-write" => phrase("Wrote to", "write to", &counted("threadId", "thread", None)),
@@ -1411,7 +1416,7 @@ mod tests {
         }
         assert!(t3_tool("mcp__github__delegate_task").is_none());
         assert!(t3_tool("read_file").is_none());
-        assert_eq!(TOOLS.len(), 149);
+        assert_eq!(TOOLS.len(), 151);
     }
 
     #[test]
@@ -1585,6 +1590,12 @@ mod tests {
         assert_eq!(
             t3_outcome(save, &json!({}), &waits).as_deref(),
             Some("Waits for your yes: save to memory")
+        );
+        let propose = t3_tool("bot_propose").expect("a tool of the Bot's");
+        assert_eq!(t3_outcome(propose, &json!({}), &waits), None);
+        assert_eq!(
+            t3_label(propose, "completed", &json!({})),
+            "Proposed a mission"
         );
         let done = json!({"structuredContent": {"done": true, "message": "Followed."}});
         assert_eq!(t3_outcome(follow, &json!({}), &done), None);

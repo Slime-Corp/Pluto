@@ -66,6 +66,19 @@ fn a_pause_and_what_cannot_be_shown_take_a_refusal_alone() {
 }
 
 #[test]
+fn a_mission_is_not_agreed_to_without_its_form() {
+    let mission = json!({"id": "a1", "at": ago(1), "why": "It follows nothing before you say yes.",
+        "act": {"type": "mission", "title": "Flats", "url": "https://a.example/list",
+            "question": "Two rooms", "everyMinutes": 60}});
+    let (core, _) = hearing(with_ask(mission));
+    let ask = &core.bot_view().asks[0];
+    assert_eq!(ask.title, "Follow a list");
+    assert!(!ask.can_yes && ask.can_no && ask.unknown.is_none());
+    let stands = "Say yes on the computer, where its form opens.";
+    assert_eq!(ask.stands.as_deref(), Some(stands));
+}
+
+#[test]
 fn a_yes_that_was_cut_may_have_been_done() {
     let (core, server) = hearing(with_ask(write()));
     core.bot_answer("a1".into(), true);

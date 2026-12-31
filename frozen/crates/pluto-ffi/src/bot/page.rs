@@ -385,6 +385,7 @@ fn ask_view(session: &Session, state: &State, ask: &Ask) -> BotAsk {
         () if doing => Some("Being done\u{2026}"),
         () if !waits => Some("It is not heard now."),
         () if state.paused => Some("It is paused: resume it to say yes."),
+        () if ask.proposal.is_some() => Some("Say yes on the computer, where its form opens."),
         () => None,
     };
     let parts = ask.parts.iter().map(|part| Labeled {
@@ -401,7 +402,8 @@ fn ask_view(session: &Session, state: &State, ask: &Ask) -> BotAsk {
             "This version of Pluto cannot show all of this. Update it to say yes.".to_owned()
         }),
         // A refusal is taken in a pause, and of what cannot be shown whole.
-        can_yes: waits && !state.paused && ask.whole,
+        // A mission starts from its form alone.
+        can_yes: waits && !state.paused && ask.whole && ask.proposal.is_none(),
         can_no: waits,
         stands: stands.map(str::to_owned),
     }
