@@ -8,8 +8,8 @@ Why, and in what order it is built: [BT4](../bot-bt4.md).
 
 ## Not built yet
 
-[BT4's first two sessions](../bot-bt4.md#in-sessions) bring these. Until then a mission has one list. The first has built them on the server's
-branch `bot-bt4`, which `pluto-next` takes after session 6, but for terms, the pages that are forgotten, and the forms, which come with the screens. How: *The lists of a
+[BT4's first two sessions](../bot-bt4.md#in-sessions) have built these on the server's branch `bot-bt4`, which `pluto-next` takes after session 6,
+but for terms, and the forms, which come with the screens. Until then a mission has one list. How: *The lists of a
 mission* in its `PLUTO.md`.
 
 ### The lists
@@ -44,12 +44,12 @@ mission* in its `PLUTO.md`.
 
 ### Its file
 
-- **The page of an item that does not suit is forgotten a month after it left** (owner): its card, the reason and the words quoted
-  stay. A year of one list then takes 13 MB in place of 29, and
+- **The page of an item that does not suit is forgotten a month after it left** (owner): its last card, the reason and the words quoted
+  stay. A year of one list then takes 15 MB in place of 31, and
   its copy as much. Refused by the owner: to keep all, where three lists stop a mission, full, after seven months.
   So is the page of one that names nothing of [a list of what one has](a-mission-and-what-one-has.md). For one no longer followed, the month counts
   from the withdrawal. What the person kept or noted is never forgotten so. Of the others the reference, the
-  facts and a hash of the text stay, by which [the same one](a-mission-keeps-a-shortlist.md#the-same-thing-twice) is known when it comes back.
+  facts and a hash of the text stay, by which [the same one](a-mission-unites-adverts.md) is known when it comes back.
 - **Version 2 of the file is one for all of BT4**, and is frozen at the end of [its session 6](../bot-bt4.md#in-sessions). Until then each session may change
   it, so none of BT4 enters `pluto-next`, which the owner's server may run any day. Refused: a version for each session.
 - **A file of version 1 is opened as what it is, its copy too**, then brought to version 2 in one transaction. Items and reports keep their

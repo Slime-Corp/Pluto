@@ -817,6 +817,22 @@ The same of three such lists, in the version 2 of the file ([session 1 of BT4](b
 | Memory for twenty such files, open and read | 24 MB |
 | A year of one list brought from version 1 to version 2, its copy too; what it holds the server at most | 388 to 403 ms; 124 ms |
 
+The same script once the shortlist is kept and pages are forgotten after a month ([session 2 of BT4](bot-bt4.md#in-sessions)), on 2026-12-31, on the owner's
+desktop under a heavy load, 10 to 20 tasks waiting for its processors: the times are those of a bad hour, the sizes do not depend on it.
+
+| What | One list | Three lists |
+|---|---:|---:|
+| The file after a year; its copy as much | 14.8 MB | 44.3 MB |
+| Written in its journal at each look, and as much in the file once a day | 277 kB | 285 kB |
+| A look with two new items, their pages and verdicts: median, at most | 23 ms, 71 ms | 53 ms, 212 ms |
+| A look with none: median, at most | 11 ms, 17 ms | 19 ms, 103 ms |
+| Then sure to be on the disk, without holding the server: median, at most | 0.2 ms, 12 ms | 0.5 ms, 31 ms |
+| Opening it; a page of its items and of its journal | 6 ms; 24 ms | 16 ms; 46 ms |
+| The copy of the day and its check | 158 ms | 570 ms |
+| Writing it anew once an item was erased, before another copy | 92 ms | 260 ms |
+| What these two hold the server at most | 7 ms | 39 ms |
+| Memory for twenty such files, open and read | 25 MB | 25 MB |
+
 Pages of terms, read and compared ([session 3 of BT4](bot-bt4.md#in-sessions)), on 2026-12-31, with other work beside. The slowest by the server's
 `hostileTerms.pluto.test.ts`, 80 kinds of pages of 2 MB made to be slow, in the thread's own time; the real pages out of a public archive, two versions
 of each of twelve, three to seven months apart, read for this and kept nowhere.

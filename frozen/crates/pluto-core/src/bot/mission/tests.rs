@@ -254,6 +254,29 @@ fn an_item_says_when_it_was_seen() {
     );
 }
 
+/// A server that keeps a shortlist says more of an item, and a client that knows none shows what it showed.
+#[test]
+fn an_item_of_a_shortlist_is_read_by_what_is_known_of_it() {
+    let more = json!({"price": {"amount": 760, "currency": "€"}, "lists": [{"id": 1}],
+        "also": [{"id": 7, "lists": [{"id": 2}], "price": {"amount": 790, "currency": "€"}}],
+        "note": "Call on Monday", "cardAlone": true,
+        "moved": {"at": "2026-12-30T11:00:00.000Z", "was": "780 €", "now": "760 €"}});
+    assert_eq!(item(more), item(json!({})));
+    let mut verdict = json!({"at": "2026-12-30T11:01:00.000Z", "why": "it has two rooms",
+        "rests": [{"part": "card", "words": "780 €"}]});
+    let known = item(json!({"verdict": verdict.clone()}));
+    verdict["unanswered"] = json!(["Not on the ground floor"]);
+    verdict["rests"][0]["at"] = json!("2026-12-30T11:00:00.000Z");
+    assert_eq!(item(json!({"verdict": verdict})), known);
+    // What two that are one come to is said in the journal in whole words.
+    let line = json!({"id": 1, "at": "2026-12-30T11:00:00.000Z", "what": "united",
+        "detail": "Found to be the same as another: they have the same reference"});
+    assert_eq!(
+        Entry::read(&line).expect("a line").says,
+        "Found to be the same as another: they have the same reference"
+    );
+}
+
 /// What a page says is a text on one line, and opens nothing but the web.
 #[test]
 fn a_hostile_item_stays_a_text() {
