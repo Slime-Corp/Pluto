@@ -7,7 +7,7 @@ reaching the owner's things and from taking them out. The code is the server's, 
 chat looks up, and the guard*. What it does not hold is in the [debt](../debt.md#the-server).
 
 - **A text from outside cannot have a chat look into the owner's things by itself, nor carry them out.** A page, a document that the owner
-  sent, whoever wrote it, the answer of a tool that is not Pluto's. Once a chat has one, a search of the memory or of other threads asks the owner first. Opening an address that nobody gave it always does, since a
+  sent, whoever wrote it (a long text pasted, which becomes one, too), the answer of a tool that is not Pluto's. Once a chat has one, a search of the memory or of other threads asks the owner first. Opening an address that nobody gave it always does, since a
   memory may repeat what a page wanted. An agent that cannot ask is refused.
   Only an answer that a person chose counts, for that one address: a program may accept an empty form by itself. Their answer to an
   agent's question gives no address either, since the server keeps the question with it.
