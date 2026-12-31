@@ -33,7 +33,7 @@ mission* in its `PLUTO.md`.
 ### Its items
 
 - **An item is the mission's, and a table says which lists show it.** The same address on one site is one item, whichever search shows
-  it: judged, told and refused once, by the words of one list at a time; once that one fails, by those of another that shows it. What a site's addresses keep and move is learned for the site. An item left when every list still
+  it: judged, told and refused once, by the words of one list at a time; after three failures of it in a row, by those of another. What a site's addresses keep and move is learned for the site. An item left when every list still
   followed that showed it was read whole without it; while one of them cannot be read, it is "gone from A, B not read since Tuesday". It is told as
   there if one list shows it.
 - **What waits is taken from each list in turn**, the newest first in each. Refused: the newest of all first; of two lists of
