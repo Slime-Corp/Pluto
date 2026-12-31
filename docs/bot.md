@@ -9,7 +9,7 @@ respect: the rules of [what it may do](rules/the-bot.md), of [its rights](rules/
 ## The need
 
 Asked on 2026-12-26, in this order: follow their code threads; watch things (a page, a price, a release, tests); talk
-without end and know them; later, their mail and calendar. On the computer and the phone, in Pluto alone.
+without end and know them; later, their mail and calendar, since [set aside](#later). On the computer and the phone, in Pluto alone.
 
 What the field shows, read the same day: one endless thread is hard to search, so what it follows has a list of its own;
 trust is lost by stale messages, and by a stop that does not stop.
@@ -79,5 +79,5 @@ A session each, one after the other. On the server's branch `pluto-next` and in 
 
 ## Later
 
-Mail and calendar, read by a program apart, under a user of its own, which cannot send. Whether the assistant on the
+Mail and calendar are [set aside](ideas.md) (owner, 2026-12-31). Whether the assistant on the
 screen ([Stage D](on-screen.md)) is this same Bot, with a voice and eyes, is decided when that stage opens.
