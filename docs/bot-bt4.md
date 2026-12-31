@@ -6,7 +6,7 @@ current, and goes on when the person changes what they want or the model that ju
 cases](bot-missions.md#cases-to-pass): the flat, the competing plans, and the project, with a list of dependencies that the person supplies.
 
 The rules, not built yet: [several lists](rules/a-mission-follows-several-lists.md), [the
-shortlist](rules/a-mission-keeps-a-shortlist.md), [pages of terms](rules/a-mission-follows-terms.md), [private
+shortlist](rules/a-mission-keeps-a-shortlist.md), [adverts that are one](rules/a-mission-unites-adverts.md), [pages of terms](rules/a-mission-follows-terms.md), [private
 texts](rules/a-mission-and-private-texts.md) and [what one has](rules/a-mission-and-what-one-has.md). They hold what the owner chose and refused, and why.
 
 **Out of scope**: searching by itself, reports, checking an advisory against real versions ([BT5](bot-missions.md#milestones-after-bt2)); RSS and Atom
@@ -28,7 +28,7 @@ may show verdicts, costs or lists that move this order: read what they found bef
    *Done when* the trials *The busy and the quiet list*, *The blocked site* and *The old file and the old client* pass, each also with a restart after every step; BT3's trials pass
    unchanged on one list; files of version 1, whole, damaged, cut at each write and with only their copy, open in version 2 with the same items,
    verdicts, refusals and notices; the figures of [a mission's file](measurements.md#the-bot) are taken again with three lists.
-2. **The shortlist** (taken). What the person keeps, followed; dated rows; what is unanswered; notes; the marks of likeness, the items united
+2. **The shortlist** (done, 2026-12-31). What the person keeps, followed; dated rows; what is unanswered; notes; the marks of likeness, the items united
    and parted; the pages forgotten.
    *Done when* *Two sites*, *The kept flat*, *The twin* and *The new building* pass, and a year of three lists stays under the 100 MB of a mission, copy included.
 3. **Terms, read and compared** (done on 2026-12-31, on the branch of these sessions). Rows under their headings, ticks as words, two versions compared, a rewritten page known for one. No model, no turn.

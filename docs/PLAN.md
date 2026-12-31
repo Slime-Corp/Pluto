@@ -72,8 +72,8 @@ calendar and mail, are [set aside](ideas.md) (owner, 2026-12-31).
 sources and chosen files, then discovery and reports. The project watch is one test of BT5.
 Approved deliveries, reusable methods and delegation follow, under [the mission rules](rules/bot-missions.md).
 BT3 is done, in [eight sessions](bot-missions.md#bt3-in-sessions) (2026-12-31). BT4 is framed, in [nine
-sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). Session 1, several lists, is done, on the
-server's branch `bot-bt4`; the second and the third are taken. The owner's go covers BT4, then BT5: each session starts the next one (owner, 2026-12-31).
+sessions](bot-bt4.md#in-sessions), all of the server first (owner, 2026-12-31). Sessions 1 to 3, several lists, the
+shortlist and the terms read, are done, on the server's branch `bot-bt4`; the fourth is taken. The owner's go covers BT4 and BT5: each session starts the next one (owner, 2026-12-31).
 BT5 is framed, in [eleven sessions](bot-bt5.md#in-sessions), all of the server first too (owner, 2026-12-31). Its first
 is taken, beside BT4, on the server's branch `bot-bt5`; the second waits for the first and for BT4's sixth, the eighth for the seventh and for BT4's ninth; whichever ends last starts it. No decision of the owner's is missing.
 
