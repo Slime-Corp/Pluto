@@ -46,6 +46,7 @@ use std::sync::Arc;
 
 use eframe::egui::{self, Id};
 use pluto_core::bot::mission::{Ask, may_still_have_it};
+use pluto_core::bot::mission_form::Judges;
 use pluto_core::bot::teller::Teller;
 use pluto_core::bot::{
     self, CAPABILITY, Call, ENDED, Follow, Kind as News, LOST, Notice, SUBSCRIBE, State, UNREADABLE,
@@ -62,7 +63,7 @@ use crate::ui::widgets::draw_again_in;
 use form::Form;
 use meeting::Meeting;
 use mission::OpenMission;
-use mission_form::{MissionForm, Readers};
+use mission_form::OpenForm;
 use notebook::Notebook;
 use settings::Settings;
 
@@ -106,10 +107,8 @@ pub(crate) struct Bot {
     notebook: Option<Box<Notebook>>,
     /// The mission whose page shows in the place of the Bot's.
     mission: Option<Box<OpenMission>>,
-    mission_form: Option<Box<MissionForm>>,
-    readers: Readers,
-    /// The agent of the Bot's model when `readers` were asked for.
-    readers_for: Option<String>,
+    mission_form: Option<Box<OpenForm>>,
+    judges: Judges,
     meeting: Meeting,
     /// It is to smile for so long, in seconds, then until when, on egui's clock.
     smiles_for: Option<f64>,
@@ -259,7 +258,10 @@ impl App {
     pub(crate) fn open_bot(&mut self) {
         self.page = Some(Page::Bot);
         self.open_menu = None;
-        self.close_mission();
+        // A form that is open stays, over the mission that it changes.
+        if self.bot.mission_form.is_none() {
+            self.close_mission();
+        }
         // It opens at the last thing it said, wherever it was read before.
         if let Some((area, ctx)) = self.bot.said.take().zip(self.egui_ctx.as_ref()) {
             ctx.data_mut(|data| data.remove::<eframe::egui::scroll_area::State>(area));
@@ -275,6 +277,17 @@ impl App {
     fn bot_in_sight(&self) -> bool {
         let shows = self.page == Some(Page::Bot) && self.settings_page.is_none();
         self.screen == Screen::Main && shows
+    }
+
+    /// What it said shows, which the page of a mission hides.
+    fn news_in_sight(&self) -> bool {
+        self.bot_in_sight() && self.bot.mission.is_none()
+    }
+
+    /// The mission whose page is on the screen.
+    fn open_mission_in_sight(&self) -> Option<String> {
+        let open = self.bot.mission.as_ref().filter(|_| self.bot_in_sight());
+        open.map(|open| open.page.id.clone())
     }
 
     /// Whether something can be asked of the Bot now.
@@ -306,8 +319,10 @@ impl App {
         if !self.bot_in_sight() {
             self.bot.menu = None;
         }
-        if self.focused && self.bot_in_sight() {
+        if self.focused && self.news_in_sight() {
             self.mark_all_read();
+        } else if let Some(id) = self.open_mission_in_sight().filter(|_| self.focused) {
+            self.mark_read(|notice| notice.is_of_mission(&id));
         } else if self.focused {
             for thread in self.ids_in_sight() {
                 // An idea about a thread is not in that thread.
@@ -406,7 +421,7 @@ impl App {
             if let Some(settings) = self.bot.settings.as_mut() {
                 settings.take_readers(result);
             }
-            self.bot.readers.take(result);
+            self.bot.judges.take(result);
             return true;
         }
         match rest.strip_prefix("call:").map(str::parse) {
@@ -489,7 +504,7 @@ impl App {
     /// it, or for a gesture, whose failure is said wherever the owner is by now.
     fn mission_answered(&mut self, number: u64, ask: &Ask, result: &Result<Value, String>) {
         let form = self.bot.mission_form.as_ref();
-        if form.is_some_and(|form| form.waits_for(number)) {
+        if form.is_some_and(|open| open.form.sending == Some(number)) {
             self.mission_form_answered(ask, result);
             return;
         }
@@ -567,7 +582,7 @@ impl App {
         for number in calls {
             self.bot_answered(number, &Err(LOST.into()));
         }
-        self.bot.readers = Readers::Unasked;
+        self.bot.judges.forget();
         if let Some(open) = &mut self.bot.mission {
             open.page.cut();
         }

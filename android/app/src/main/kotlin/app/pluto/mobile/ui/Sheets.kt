@@ -85,6 +85,9 @@ private fun title(sheet: Sheet): String = when (sheet) {
     Sheet.BotThread -> "Thread to follow"
     Sheet.BotEvery -> "Look every"
     Sheet.BotModel -> "The model that it may wake"
+    is Sheet.BotMission -> "Mission"
+    is Sheet.BotMissionFinal -> botMissionFinalTitle(sheet.id, sheet.what)
+    is Sheet.BotMissionPick -> sheet.title
     is Sheet.TaskMenu -> taskMenuTitle(sheet.id)
     is Sheet.TaskField -> taskFieldTitle(sheet.field)
     is Sheet.License -> licenseTitle(sheet.key)
@@ -195,6 +198,9 @@ private fun SheetBody(sheet: Sheet) {
         Sheet.BotThread -> BotThreadSheet()
         Sheet.BotEvery -> BotEverySheet()
         Sheet.BotModel -> BotModelSheet()
+        is Sheet.BotMission -> BotMissionSheet(sheet.id)
+        is Sheet.BotMissionFinal -> BotMissionFinalSheet(sheet.id, sheet.what)
+        is Sheet.BotMissionPick -> BotMissionPickSheet(sheet.input)
         is Sheet.TaskMenu -> TaskMenuSheet(sheet.id)
         is Sheet.TaskField -> TaskFieldSheet(sheet.field)
         is Sheet.MemoryEdit -> MemoryEditSheet(sheet.id)

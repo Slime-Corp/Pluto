@@ -10,6 +10,7 @@ mod face;
 mod form;
 mod missions;
 mod notebook;
+mod proposals;
 mod reach;
 mod settings;
 mod wakes;

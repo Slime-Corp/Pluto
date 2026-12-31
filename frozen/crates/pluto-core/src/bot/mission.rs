@@ -7,7 +7,7 @@
 //!
 //! A client says a moment by its own clock: `When` is how.
 
-use chrono::{DateTime, Months, Utc};
+use chrono::{DateTime, Datelike, Months, TimeZone, Utc};
 use serde_json::{Value, json};
 use url::Url;
 
@@ -19,6 +19,31 @@ use crate::timeline::parse_time;
 
 /// How a client says a moment, by its clock and its language: "14:02", "Friday, 14:02".
 pub type When<'a> = &'a dyn Fn(DateTime<Utc>) -> String;
+
+/// The day of `at` in `zone`, and then `hour`, as the client writes it: "14:02", "Friday, 14:02".
+pub fn moment<Z: TimeZone>(at: DateTime<Utc>, now: DateTime<Utc>, zone: &Z, hour: &str) -> String {
+    let day_of = |time: DateTime<Utc>| zone.from_utc_datetime(&time.naive_utc()).date_naive();
+    let (day, today) = (day_of(at), day_of(now));
+    let day = match (day - today).num_days() {
+        0 => return hour.to_owned(),
+        -1 => "yesterday".into(),
+        1 => "tomorrow".into(),
+        -6..=6 => day.format("%A").to_string(),
+        _ if day.year() == today.year() => day.format("%-d %B").to_string(),
+        _ => day.format("%-d %B %Y").to_string(),
+    };
+    format!("{day}, {hour}")
+}
+
+/// "30 March 2027", in `zone`.
+fn day_said<Z: TimeZone>(at: DateTime<Utc>, zone: &Z) -> String {
+    let at = zone.from_utc_datetime(&at.naive_utc());
+    at.date_naive().format("%-d %B %Y").to_string()
+}
+
+/// What stands in the place of missions where there are none.
+pub const NO_MISSION: &str = "None yet. Give the Bot the address of a list, flats or used things for one, and what you \
+                              look for: it tells you what suits.";
 
 /// How many words of an item a verdict shows.
 const QUOTES: usize = 3;
@@ -424,6 +449,18 @@ impl Mission {
             .checked_add_months(Months::new(MORE_MONTHS))
             .filter(|_| is_near)
     }
+
+    /// What is said when it may go on until `end`: "This mission ends on 30 March 2027. It can go on until 30 June 2027."
+    pub fn ends_soon<Z: TimeZone>(&self, end: DateTime<Utc>, zone: &Z) -> String {
+        let ends = self
+            .ends_at
+            .map(|at| day_said(at, zone))
+            .unwrap_or_default();
+        format!(
+            "This mission ends on {ends}. It can go on until {}.",
+            day_said(end, zone)
+        )
+    }
 }
 
 /// `BotMissionAsked`: what was asked of a mission.
@@ -450,7 +487,7 @@ impl Asked {
         let sentences = value["keepInMind"].as_array()?.iter();
         Some(Self {
             version: value["version"].as_u64()?,
-            url: filled(&value["url"])?,
+            url: filled(&value["url"]).filter(|url| web(url).is_some())?,
             question: filled(&value["question"])?,
             most: match &value["most"] {
                 Value::Null => None,
@@ -481,6 +518,23 @@ impl Asked {
             "Every {every}, {read} read, {} of {} {readings} in 24 hours",
             self.read, self.readings
         )
+    }
+
+    /// "To keep in mind: a lift · no ground floor"; `None` when there is nothing.
+    pub fn in_mind(&self) -> Option<String> {
+        let sentences = self.keep_in_mind.join(" \u{b7} ");
+        (!sentences.is_empty()).then(|| format!("To keep in mind: {sentences}"))
+    }
+
+    /// "900 € at most · Ends on 30 March 2027 · Judged by haiku".
+    pub fn terms<Z: TimeZone>(&self, has_ended: bool, zone: &Z) -> String {
+        let verb = if has_ended { "Was to end" } else { "Ends" };
+        let most = match &self.most {
+            Some(most) => format!("{} at most \u{b7} ", most.said()),
+            None => String::new(),
+        };
+        let ends = day_said(self.ends_at, zone);
+        format!("{most}{verb} on {ends} \u{b7} Judged by {}", self.model)
     }
 }
 
@@ -548,9 +602,9 @@ pub struct Item {
 const BREAK: &str = " | ";
 
 /// A web address that may be opened.
-fn web(value: &Value) -> Option<String> {
-    let url = Url::parse(&filled(value)?).ok()?;
-    matches!(url.scheme(), "http" | "https").then(|| url.into())
+fn web(text: &str) -> Option<Url> {
+    let url = Url::parse(text).ok()?;
+    matches!(url.scheme(), "http" | "https").then_some(url)
 }
 
 /// The first line of an item's text, and the others on one.
@@ -575,7 +629,9 @@ impl Item {
         Some(Self {
             id: value["id"].as_u64()?,
             standing: Standing::of(value["standing"].as_str().unwrap_or_default()),
-            url: web(&value["url"]),
+            url: filled(&value["url"])
+                .and_then(|url| web(&url))
+                .map(Into::into),
             title,
             about,
             first_at: time(&value["firstAt"]),
@@ -630,9 +686,14 @@ impl Item {
         said.join(" ")
     }
 
-    /// Whether it stands among what suits, which the person may refuse; otherwise they may keep it.
-    pub fn suits(&self) -> bool {
-        self.standing == Standing::Suits
+    /// Whether the person can say that it suits.
+    pub fn can_be_kept(&self) -> bool {
+        self.standing != Standing::Suits && self.corrected != Some(true)
+    }
+
+    /// Whether the person can say that it does not suit.
+    pub fn can_be_refused(&self) -> bool {
+        self.standing != Standing::Others && self.corrected != Some(false)
     }
 }
 

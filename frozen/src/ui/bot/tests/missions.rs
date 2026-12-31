@@ -2,16 +2,17 @@
 //! changes one, and what is asked of the server.
 
 use eframe::egui::{Key, Vec2};
+use pluto_core::bot::teller::Opens;
 use pluto_core::bot::wakes::READERS;
 use serde_json::{Value, json};
 
 use super::wakes::{chosen, readers, with};
-use super::{NARROW, STREAM, WIDE, ago, asked, opened, stays_inside, told, usable};
+use super::{NARROW, STREAM, WIDE, ago, asked, opened, stays_inside, told, usable, waiting};
 use crate::ui::settings_parts::testing::{Client, Sent};
 
 const ERASE: &str = "Erase the mission";
 
-fn line(more: Value) -> Value {
+pub(super) fn line(more: Value) -> Value {
     let mut line = json!({"id": "m1", "title": "Flat in Lyon", "state": "active", "version": 1,
         "counts": {"waiting": 2, "suits": 1, "check": 3, "others": 18, "unjudged": 1},
         "lookedAt": ago(20), "nextAt": ago(-40), "endsAt": ago(-90 * 24 * 60)});
@@ -22,7 +23,7 @@ fn line(more: Value) -> Value {
 }
 
 /// The Bot with `missions`, and a model that may judge.
-fn holding(missions: Value) -> Value {
+pub(super) fn holding(missions: Value) -> Value {
     let mut state = with(json!({"wakes": chosen(20)}));
     state["missions"] = missions;
     state
@@ -47,7 +48,7 @@ fn verdict(amount: Value, why: &str, quote: &str) -> Value {
 }
 
 /// What the server answers to `ask` about the mission.
-fn answer_to(method: &str, input: &Value) -> Value {
+pub(super) fn answer_to(method: &str, input: &Value) -> Value {
     let items = match input["standing"].as_str() {
         Some("suits") => json!([item(
             9,
@@ -125,14 +126,14 @@ fn answer_to(method: &str, input: &Value) -> Value {
 }
 
 /// What a page shows of its list.
-fn list(count: u64) -> Value {
+pub(super) fn list(count: u64) -> Value {
     json!({"url": "https://flats.example/lyon?rooms=2", "title": "Flats to rent in Lyon", "count": count,
         "first": [{"text": "2 rooms, 45 m² | 780 € with charges | Lyon 7"},
             {"text": "2 rooms, 41 m², 860 €"}, {"text": "3 rooms, 1 100 CHF"}],
         "needs": 4, "left": 18})
 }
 
-fn requests(client: &mut Client) -> Vec<(&'static str, String, Value)> {
+pub(super) fn requests(client: &mut Client) -> Vec<(&'static str, String, Value)> {
     let sent = client.sent().into_iter();
     sent.filter_map(|sent| match sent {
         Sent::Request(method, key, input) => Some((method, key, input)),
@@ -142,7 +143,7 @@ fn requests(client: &mut Client) -> Vec<(&'static str, String, Value)> {
 }
 
 /// Answers all that is asked, until nothing is.
-fn serve(client: &mut Client) -> Vec<&'static str> {
+pub(super) fn serve(client: &mut Client) -> Vec<&'static str> {
     let mut methods = Vec::new();
     loop {
         let asked = requests(client);
@@ -519,7 +520,7 @@ fn a_mission_that_was_made_all_the_same_is_opened() {
 }
 
 /// The state has the mission that the yes `making` made, and says what was asked of it, which `other` alters.
-fn made_of(client: &mut Client, making: &Value, other: fn(&mut Value)) {
+pub(super) fn made_of(client: &mut Client, making: &Value, other: fn(&mut Value)) {
     let made = line(json!({"id": making["id"], "title": making["title"]}));
     client.answer(STREAM, Ok(holding(json!([made]))));
     client.steps(2);
@@ -746,10 +747,9 @@ fn a_form_that_changes_a_mission_keeps_its_page() {
     client.press(Key::End);
     client.type_text(" 7");
     client.app().open_bot();
-    let next = client.frame(1.0 / 60.0);
+    client.steps(3);
     assert!(client.app().bot.mission.is_some());
-    assert!(next.is_zero(), "nothing else has its page asked for");
-    client.steps(2);
+    assert_eq!(client.sent(), [], "its page was not left");
     let state = |client: &mut Client, version: u64| {
         let line = line(json!({"version": version}));
         client.answer(STREAM, Ok(holding(json!([line]))));
@@ -772,7 +772,7 @@ fn what_was_read_long_ago_is_read_again_before_the_yes() {
     let long_ago = |client: &mut Client| {
         let form = client.app().bot.mission_form.as_mut().expect("the form");
         let old = chrono::Utc::now() - chrono::Duration::minutes(11);
-        form.read = pluto_core::bot::mission::ListRead::read(&list(3), old);
+        form.form.read = pluto_core::bot::mission::ListRead::read(&list(3), old);
     };
     let mut client = agreeing(WIDE, holding(json!([])), list(3));
     long_ago(&mut client);
@@ -1094,7 +1094,9 @@ fn a_long_part_goes_on_when_it_is_asked_to() {
     );
     client.answer(&key, Ok(many(950)));
     let open = client.app().bot.mission.as_ref().expect("its page");
-    assert_eq!(open.page.sections()[0].1.rows.len(), 100);
+    let mut parts = open.page.parts(Default::default());
+    let (.., suits) = parts.next().expect("what suits");
+    assert_eq!(suits.rows.len(), 100);
 }
 
 /// Nothing moves on a page that says all that it knows, whichever stands.
@@ -1168,6 +1170,84 @@ fn a_notice_opens_the_mission_that_it_tells_of() {
     client.steps(3);
     serve(&mut client);
     assert!(client.shows("Suits (1)"));
+}
+
+/// What is told of `mission`, by its number.
+fn of_mission(seq: u64, mission: &str) -> Value {
+    json!({"id": format!("n{seq}"), "seq": seq, "at": ago(9), "kind": "page", "title": "Flat in Lyon",
+        "text": "1 suits.", "bad": false, "missions": [mission]})
+}
+
+/// Answers what a mission's page asks; returns what was marked as read meanwhile.
+fn marked(client: &mut Client) -> Vec<Value> {
+    let mut marked = Vec::new();
+    client.steps(3);
+    loop {
+        let asked = requests(client);
+        if asked.is_empty() {
+            return marked;
+        }
+        for (method, key, input) in asked {
+            let marks = method == "bot.markRead";
+            let answer = if marks {
+                json!({})
+            } else {
+                answer_to(method, &input)
+            };
+            client.answer(&key, Ok(answer));
+            marked.extend(marks.then_some(input));
+        }
+    }
+}
+
+/// An alert leads to its mission, whose page hides what else the Bot said: that stays to be read.
+#[test]
+fn an_alert_opens_its_mission_and_marks_what_is_of_it_alone() {
+    let mut state = holding(json!([line(json!({})), line(json!({"id": "m2"}))]));
+    let price = json!({"id": "n1", "seq": 1, "at": ago(10), "kind": "price", "title": "Television",
+        "text": "549", "bad": false});
+    state["notices"] = json!([price, of_mission(2, "m1"), of_mission(3, "m2")]);
+    state["readThrough"] = json!(0);
+    let mut client = waiting(WIDE);
+    client.answer(STREAM, Ok(state.clone()));
+    client.app().open_alert(Opens::Mission("m1".into()));
+    assert_eq!(marked(&mut client), [json!({"id": "n2"})]);
+    assert!(client.shows("Suits (1)"));
+
+    // What it tells while its page shows is read there.
+    let notices = state["notices"].as_array_mut().expect("a list");
+    notices[1]["read"] = json!(true);
+    notices.push(of_mission(4, "m1"));
+    client.answer(STREAM, Ok(state));
+    assert_eq!(marked(&mut client), [json!({"id": "n4"})]);
+
+    // Erased since, it would open on nothing: the Bot's page has what was said.
+    client.app().open_alert(Opens::Mission("gone".into()));
+    assert_eq!(marked(&mut client), [json!({"seq": 4})]);
+    assert!(client.shows("Television"));
+}
+
+/// What is being typed stays on the screen, over the mission that it changes: what the alert told of
+/// was not seen.
+#[test]
+fn an_alert_leaves_a_form_that_is_open_where_it_is() {
+    for opens in [Opens::Mission("m2".into()), Opens::Bot] {
+        let mut state = holding(json!([line(json!({})), line(json!({"id": "m2"}))]));
+        state["notices"] = json!([]);
+        let mut client = opened(WIDE, state.clone());
+        client.app().open_mission("m1");
+        assert!(marked(&mut client).is_empty());
+        client.click("Change");
+        state["notices"] = json!([of_mission(1, "m2")]);
+        state["readThrough"] = json!(0);
+        client.answer(STREAM, Ok(state));
+        client.app().open_alert(opens);
+        assert!(marked(&mut client).is_empty());
+        assert!(client.shows("Change the mission"));
+        client.click("Cancel");
+        assert!(marked(&mut client).is_empty());
+        assert_eq!(client.app().bot.badge().as_deref(), Some("1 new"));
+    }
 }
 
 #[test]

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use chrono::Local;
 use eframe::egui::{Id, Pos2, Rect, Ui, UiBuilder, Vec2};
+use pluto_core::bot::mission_form::MissionForm;
 use pluto_core::bot::{Call, Notice as Said, State};
 
 use super::asks::{self, Stands};
@@ -330,7 +331,7 @@ impl App {
         };
         match blank.show(ui, area) {
             Some(0) => self.open_bot_form(None),
-            Some(_) => self.open_mission_form(None),
+            Some(_) => self.open_new_mission(),
             None => {}
         }
     }
@@ -385,6 +386,7 @@ impl App {
             },
         };
         let mut answered = None;
+        let mut proposed = None;
         let keys: Vec<Id> = lines.iter().map(key).collect();
         let now = self.now;
         let mut go = None;
@@ -432,9 +434,13 @@ impl App {
                     let stands = stands(&ask.id, ask.doing);
                     let mut answer = None;
                     let height = asks::card(ui, at, width, ask, stands, &mut answer, &mut go);
-                    if let Some(yes) = answer {
-                        let id = ask.id.clone();
-                        answered = Some(Call::Answer { id, yes });
+                    match (answer, &ask.proposal) {
+                        (Some(true), Some(proposal)) => proposed = Some(proposal.clone()),
+                        (Some(yes), _) => {
+                            let id = ask.id.clone();
+                            answered = Some(Call::Answer { id, yes });
+                        }
+                        (None, _) => {}
                     }
                     height
                 }
@@ -443,6 +449,10 @@ impl App {
         self.bot.said = Some(drawn);
         if let Some(answer) = answered {
             self.ask_bot(answer);
+        }
+        if let Some(proposal) = proposed {
+            let now = self.now.with_timezone(&Local).naive_local();
+            self.open_mission_form(MissionForm::proposed(&proposal, now));
         }
         let Some((id, go)) = go else {
             return;

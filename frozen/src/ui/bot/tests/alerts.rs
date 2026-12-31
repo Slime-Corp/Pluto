@@ -271,6 +271,27 @@ fn what_is_unread_at_the_start_makes_one_alert() {
     assert_eq!(desk.told(BEHIND, 2.0), [""; 0]);
 }
 
+/// The page of a mission shows its own news alone: the rest is told.
+#[test]
+fn a_mission_in_sight_hides_the_other_news() {
+    let mut desk = notifications();
+    desk.says("price");
+    desk.says("page");
+    desk.notices[1]["missions"] = json!(["m1"]);
+    let mission = super::missions::line(json!({}));
+    let state = json!({"notices": [], "readThrough": 0, "missions": [mission]});
+    desk.app().bot_result(STREAM, &Ok(state.clone()));
+    desk.app().open_bot();
+    desk.app().open_mission("m1");
+    for (notices, told) in [(1..2, &[][..]), (0..2, &["Title 1"])] {
+        let mut state = state.clone();
+        state["notices"] = json!(desk.notices[notices]);
+        desk.app().bot.teller = Default::default();
+        desk.app().bot_result(STREAM, &Ok(state));
+        assert_eq!(desk.told(FRONT, 1.0), told);
+    }
+}
+
 #[test]
 fn several_that_come_together_make_one_alert() {
     let mut desk = notifications();

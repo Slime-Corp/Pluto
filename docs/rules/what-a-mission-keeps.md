@@ -74,5 +74,5 @@ reminders go on.
   own](the-bot.md#what-wakes-a-model). Each counts before its call, a dropped answer too. The form says how many the
   first look needs, and how many the whole Bot has left.
 - **Items that wait for a page's turn say so.**
-- **Three months at first** (owner), another date being the person's to choose. Refused by the owner: no end, where a
-  forgotten one goes on spending.
+- **Three months at first** (owner), another date being the person's to choose; one paused past it needs another. Refused
+  by the owner: no end, where a forgotten one goes on spending.

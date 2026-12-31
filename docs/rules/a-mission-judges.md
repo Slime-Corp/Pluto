@@ -57,10 +57,3 @@ How: `pluto-server`, *How a mission judges* and *The turns of a mission* of its 
 - **"Not this one" and "This one suits" win over the model**, for that item, whatever the question becomes.
 - **A sentence to keep in mind is typed by the person.** The model's reason is never offered as one: a listing may
   have written it. It stays in the mission, and out of [the memory](memory.md).
-
-## Not built yet
-
-With [BT3's last session](../bot-missions.md#bt3-in-sessions):
-
-- **The conversation proposes a mission, and never starts it**: its yes opens the filled form, then what was read.
-  What the Bot's agent reads of a mission's finds counts as [a text from outside](the-bots-rights.md#the-rights).

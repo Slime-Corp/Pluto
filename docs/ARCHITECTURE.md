@@ -302,7 +302,7 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
   during a cut, makes one alert, and what was told is not told again at the next start. When the
   server starts its numbers again (its data was put back, its Bot is off, its list could not be read),
   what is new is known by the server's time. While the window has the focus, what the page shows is
-  marked as read all together, and what was said of a thread on the screen one by one; an alert that is
+  marked as read all together, and what was said of a thread or of a mission on the screen one by one; an alert that is
   opened, and the button of a notice, mark theirs too. Nothing is marked twice on one connection. When
   the state stops coming, the row says "Not heard" and the client asks for it again after a second or two,
   then less and less often, up to every five minutes; at once on a new connection, and only then of a
@@ -312,6 +312,19 @@ silent server. Two short-lived threads make the HTTP calls: `t3-auth-session` an
 - **The conversation with the Bot is a thread like another** in a project that the server makes (`bot.openConversation`), and that
   both clients leave out of their lists by its folder (`pluto-core`'s `spaces.rs`). Its page alone opens it, and on the
   phone its alerts and what waits there for the owner ([the rules](rules/the-bots-conversation.md)).
+- **A mission's work is the server's**, whatever client is open ([its rules](rules/bot-missions.md)):
+  - *A turn*: the Bot's one clock wakes it, it [reads the list](rules/a-mission-reads-a-list.md) through the guard of
+    the web tools, writes what is new or changed in [the mission's own file](rules/what-a-mission-keeps.md), compares the amounts itself, then
+    has [the model that the person allowed](rules/a-mission-judges.md), without a tool, judge the rest. [A report](rules/a-mission-tells.md) is written there first,
+    then the notice that names it goes the way of the Bot's others, down to the alerts.
+  - *A client* has one line for each mission in the Bot's state. The page of one asks for the rest, some items and journal lines
+    at a time, each time that its `version` moves (`pluto-core`'s `bot/mission_page.rs`). Both clients share the
+    sentences, the limits and the form (`bot/mission.rs`, `bot/mission_draft.rs`).
+  - *To begin one*: the form is typed, or filled by what the Bot proposes in its conversation; `bot.readList` shows what the page
+    has; the person's yes to that is `bot.makeMission`, and nothing else is. The client draws the mission's id, a proposal has its own, so
+    a yes that is sent again finds the mission that it made.
+  - *What it found* reaches the Bot's conversation by a tool alone, as [a text from outside](rules/the-bots-rights.md#the-missions):
+    from then on, all that its agent does waits for a yes.
 - **On the phone, the Bot is `pluto-ffi`'s `bot.rs`** ([the rules](rules/the-bot-on-the-phone.md)): it follows the same state while
   the phone is connected. Its alerts do not come from it but from the server's pushes, as those of the threads
   (`phoneAlerts/phoneBot.ts` there). `ShareActivity` hands a page that another application shares to the core, which opens
@@ -397,7 +410,7 @@ The screens of `frozen/src/ui/`, by group:
 | `pasted_secrets.rs` | Finds the keys in a pasted text, and writes and reads the references to their files |
 | `spaces.rs` | The split between code projects and the chat space |
 | `workflows.rs` (and `workflows/`) | The workflow files, their runs, step by step, and the questions they ask |
-| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); a mission and what is asked of it (`mission.rs`), what its page keeps of the items and the journal (`mission_page.rs`), its form (`mission_draft.rs`); its quiet hours and the projects entrusted to it (`settings.rs`); its settings as both clients change them (`settings_form.rs`); what waits for a yes (`asks.rs`); its notebook (`notebook.rs`); the model that it wakes and when it writes first (`wakes.rs`); why it wrote (`wrote.rs`); its name, its colour and how its eyes are (`face.rs`); what is still to tell the desktop (`teller.rs`) |
+| `bot.rs` (and `bot/`) | The Bot's state as the server says it and what is asked of it; the form that has it follow something (`draft.rs`); a mission and what is asked of it (`mission.rs`), what its page keeps of the items and the journal (`mission_page.rs`), its form, as it is open (`mission_form.rs`) and as it is typed (`mission_draft.rs`); its quiet hours and the projects entrusted to it (`settings.rs`); its settings as both clients change them (`settings_form.rs`); what waits for a yes (`asks.rs`); its notebook (`notebook.rs`); the model that it wakes and when it writes first (`wakes.rs`); why it wrote (`wrote.rs`); its name, its colour and how its eyes are (`face.rs`); what is still to tell the desktop (`teller.rs`) |
 | `memory.rs` (and `memory/`) | What the chats remember of the owner as the server says it, and what is asked of it: what the form writes (`written.rs`), what another assistant said (`brought.rs`), the files it is taken away in (`taken.rs`) |
 | `library_kinds.rs` (and `library_kinds/`) | The Library's kinds as the server says them and what is asked of it; the sentence that asks for a design (`sheet.rs`); who draws an image (`drawers.rs`); a kind of the owner's own (`draft.rs`) |
 | `library_drawn.rs` | What came of an image: its file, who drew it, or why there is none |

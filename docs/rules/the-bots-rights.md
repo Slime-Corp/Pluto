@@ -30,6 +30,23 @@ its rights*, in its `PLUTO.md`. The rest about the Bot: [what it may do, and whe
 - **The same when nobody asked it anything.** Woken by itself, it has these rights and no other, at each level of what it may
   write first.
 
+## The missions
+
+- **The conversation proposes a mission, and never starts one**, whatever it read and whoever wrote the address. The
+  proposal opens the form, filled: the person sees there what the page shows, corrects what they like and says yes. A yes to the
+  proposal alone is refused by the server: it would agree to a page that nobody saw.
+- **The mission has the id of its proposal**: a yes on two devices, or one whose answer was lost, comes to one
+  mission, and the proposal goes with it. Refused: to have a client answer the proposal once its mission is made, which a
+  lost connection leaves waiting beside it.
+  A form still open on the other device closes when nothing was typed in it; what was typed becomes a change of that
+  mission, to be saved, and an address typed for another list makes another one. Whose yes was heard is not known: a form never
+  takes its own, whose answer was lost, for it.
+- **Its agent has no tool that changes, corrects, pauses or ends a mission**, and does not propose sentences to keep in mind:
+  that is [typed by the person](a-mission-judges.md#what-goes-to-be-judged-and-when), on the mission's page.
+- **What a mission found is a text from outside.** The Bot reads it when it is asked about it, and then asks for all that it
+  does. Its overview has the person's question, the counts and what stops the mission, and neither its title, which a page
+  may have given, nor its address, nor a word of the model that judges. Checked by `scripts/chat-agents.mjs --rights`.
+
 ## The yes
 
 - **What waits is stored by the server and sent exactly as shown** (owner). A character that does not show is taken out

@@ -4,7 +4,7 @@ use chrono::Local;
 use eframe::egui::text::LayoutJob;
 use eframe::egui::{Id, Key, Pos2, Rect, Sense, Ui, Vec2, WidgetInfo, WidgetType};
 use pluto_core::bot::draft::Draft;
-use pluto_core::bot::mission::Mission;
+use pluto_core::bot::mission::{Mission, NO_MISSION};
 use pluto_core::bot::{Call, Entry, Follow, Kind, State};
 
 use super::List;
@@ -28,8 +28,6 @@ const MORE: f32 = 28.0;
 /// The line of the tabs.
 const TABS: f32 = 44.0;
 const HEADING: f32 = 40.0;
-const NO_MISSION: &str = "None yet. Give the Bot the address of a list, flats or used things for one, and what you \
-                          look for: it tells you what suits.";
 
 impl App {
     pub(super) fn bot_lists(&mut self, ui: &mut Ui, area: Rect, state: &State) {
@@ -136,7 +134,7 @@ impl App {
             height
         });
         if makes {
-            self.open_mission_form(None);
+            self.open_new_mission();
         }
         if let Some(id) = mission {
             self.open_mission(&id);

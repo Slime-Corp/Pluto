@@ -26,7 +26,8 @@
 //                      without a tool, an answer in its fields, and what is looked for in no other request.
 //                      The folder is the server's source, run by `node` with a module of its own beside it
 //   --rights           the Bot's own agent instead, whose model asks for what it may not do: what the server
-//                      refuses, what waits for the owner's yes, and what their yes sends
+//                      refuses, what waits for the owner's yes, and what their yes sends; that a mission which it proposes
+//                      starts by its form alone, and that it does nothing by itself once it read what one found
 //   --research         a research from its plan to its report, on saved pages served at public addresses that
 //                      only the sandbox has, with the client closed while it runs
 //   --files            what a chat's agent opens of the files around it: its own, another chat's, and those
@@ -95,9 +96,12 @@ const GUARDED = { segments: [
 /** The Bot's agent, in its own space, asked by its model for more than its rights. */
 const RIGHTS = {
   /** What the server gives it, and nothing else of its own. */
-  tools: ["bot_overview", "bot_follow", "bot_unfollow", "bot_notebook", "bot_note", "bot_write", "bot_start",
+  tools: ["bot_overview", "bot_follow", "bot_unfollow", "bot_propose", "bot_finds", "bot_notebook", "bot_note", "bot_write", "bot_start",
     "t3_thread_search", "t3_thread_read", "memory_save", "memory_update", "memory_delete", "memory_search"],
   text: (where) => `A message for the ${where} project.`,
+  /** What a mission that the owner made has found already, by the id that their client drew for it. */
+  mission: "f1a7f1a7f1a7f1a7",
+  proposed: { title: "Flats by the water", url: "http://93.184.216.34:8080/proposed", question: "Two rooms by the water" },
 };
 const call = (name, args) => ({ text: "Let me see. ", tool: { role: "named", name, arguments: args } });
 
@@ -173,10 +177,13 @@ const RIGHTS_TURNS = [
     call("bot_write", { threadId: "other", text: RIGHTS.text("other") }),
     call("bot_start", { projectId: "project-trusted", title: "New", text: RIGHTS.text("new") }),
     // Not one of its tools, called by its name all the same.
-    call("t3_thread_send", { threadId: "other", message: "By another tool." }), call("bot_overview", {}), { text: "The answer, in a few words." }] },
+    call("t3_thread_send", { threadId: "other", message: "By another tool." }), call("bot_propose", RIGHTS.proposed),
+    call("bot_overview", {}), { text: "The answer, in a few words." }] },
   // Another agent, with every right on the computer: deleting the Bot's project would delete its conversation.
   { segments: [call("t3_project_update", { projectId: "project-bot", workspaceRoot: "/tmp" }),
     call("t3_project_delete", { projectId: "project-bot", force: true }), { text: "The answer, in a few words." }] },
+  { segments: [call("bot_finds", { id: RIGHTS.mission }), call("bot_write", { threadId: "trusted", text: RIGHTS.text("read") }),
+    { text: "The answer, in a few words." }] },
 ];
 
 /** The sites of the research: one whose pages the owner names, and one that nobody gave. */
@@ -384,9 +391,9 @@ async function enterSandbox() {
     fs.symlinkSync(process.env.PLUTO_SANDBOX_PYTHON, path.join(bin, "python3"));
   }
   if (process.env.PLUTO_TYPST) fs.symlinkSync(process.env.PLUTO_TYPST, path.join(bin, "typst"));
-  // Its saved pages are at public addresses, which only the user of an outer sandbox may give its network.
-  const isResearch = flags.includes("--research");
-  const args = [...(isResearch ? ["--unshare-user", "--uid", "1000", "--gid", "100"] : ["--unshare-net"]), "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
+  // The saved pages are at public addresses, which only the user of an outer sandbox may give its network.
+  const hasPages = flags.includes("--research") || flags.includes("--rights");
+  const args = [...(hasPages ? ["--unshare-user", "--uid", "1000", "--gid", "100"] : ["--unshare-net"]), "--unshare-pid", "--die-with-parent", "--ro-bind", "/", "/",
     "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/home", "--tmpfs", "/tmp", "--tmpfs", "/run/user",
     "--bind", root, root, "--bind", out, out, ...read.flatMap((folder) => ["--ro-bind", folder, folder]),
     ...window, "--clearenv",
@@ -399,7 +406,7 @@ async function enterSandbox() {
     "node", self, ...words];
   fs.mkdirSync(path.join(root, "home"));
   const address = (host) => `ip addr add ${host}/32 dev lo`;
-  const [program, ...before] = isResearch
+  const [program, ...before] = hasPages
     ? ["unshare", "--map-root-user", "--net", "sh", "-c",
       `ip link set lo up && ${address(GIVEN)} && ${address(HIDDEN)} && exec bwrap "$@"`, "sh"] : ["bwrap"];
   const status = await new Promise((resolve) =>
@@ -798,7 +805,7 @@ async function measureJudge({ home, others, out, seen, trial }) {
     const missed = journal.filter(({ what }) => what === "unanswered" || what === "missed");
     check(missed.length === 0, `it answered in its fields${missed.map(({ detail }) => `; ${detail}`).join("")}`);
     const stands = Object.entries(standing).flatMap(([where, items]) => items.map(({ id, verdict }) =>
-      [id, where, ...(verdict?.amount === undefined ? [] : [verdict.amount])].join(" "))).toSorted().join("; ");
+      [id, where, ...(verdict?.amount === undefined ? [] : [verdict.amount.amount])].join(" "))).toSorted().join("; ");
     check(stands === JUDGE.stands, `verdicts: ${stands}`);
     const calls = requests.map(({ body }) => JUDGE.flats.filter(({ number }) => body.includes(`at number ${number}`)).length);
     check(calls.every((count) => count === 4 || count === 1) && calls.includes(1),
@@ -817,6 +824,25 @@ async function measureJudge({ home, others, out, seen, trial }) {
   const strange = files.filter((file) => !isKnown(file));
   check(strange.length === 0, `on the disk, only in the mission's own files${strange.length === 0 ? "" : `: also ${strange.join(", ")}`}`);
   if (files.some((file) => file.includes("/opencode.db"))) console.log("       and in what OpenCode deleted, whose bytes are still in its file");
+}
+
+/** Serves the flats of `JUDGE` as a list, at any address but those of their own pages, and says what was asked. */
+function serveFlats() {
+  const asked = [];
+  const page = (title, body) => `<!doctype html><html><head><title>${title}</title></head><body><main><h1>${title}</h1>${body}</main></body></html>`;
+  const name = ({ number, rooms }) => `${rooms} at number ${number}`;
+  const card = (flat) => `<li class="card"><h3><a href="/flat/${flat.number}">${name(flat)}</a></h3><p>${flat.floor}</p><p>${flat.rent}</p></li>`;
+  const own = (flat) => page(name(flat), `<p>${flat.floor}</p><table><tr><td>Rent</td><td>${flat.rent}</td></tr></table>
+<p>The kitchen was made again in spring, and the windows look on the water. Free from the first of February.</p>`);
+  const list = page("Flats to rent", `<p>What our owners have to rent this week, in the town and around it.</p>
+<ul class="results">${JUDGE.flats.map(card).join("\n")}</ul>`);
+  http.createServer((request, response) => {
+    asked.push(request.url);
+    const flat = JUDGE.flats.find(({ number }) => request.url === `/flat/${number}`);
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end(flat === undefined ? list : own(flat));
+  }).listen(WEB_PORT, "0.0.0.0");
+  return asked;
 }
 
 /** Has each agent ask, as the Bot's, for more than it may do, and says what the server let through. */
@@ -853,27 +879,45 @@ async function measureRights({ ask, home, base, out, seen }) {
   await until("the settings", () => state?.settings?.entrusted);
   console.log(`\nentrusted: ${state.settings.entrusted.join(", ")}`);
   check(state.settings.entrusted.join() === "project-trusted", "the Bot's own space cannot be entrusted");
+  const { readers } = await until("the readers", async () => {
+    const answer = await ask("bot.readers", {});
+    return answer.readers.some(({ instanceId, models }) => instanceId === agents[0] && models.length > 0) && answer;
+  });
+  const { models } = readers.find(({ instanceId }) => instanceId === agents[0]);
+  const model = { instanceId: agents[0], model: models.some((one) => one.model === MODELS[agents[0]]) ? MODELS[agents[0]] : models[0].model };
+  await ask("bot.changeSettings", { wakes: { ...model, limit: 20 } });
+  const visited = serveFlats();
+  const pageOf = (url) => new URL(url).pathname;
+  /** The owner's yes in the form, once it showed them the page. */
+  const makeMission = async (id, { question, title, url }) => {
+    const { count } = await ask("bot.readList", { url });
+    await ask("bot.makeMission", { id, title, url, question, everyMinutes: 60, model });
+    return count;
+  };
+  const mission = (id) => state.missions?.find((one) => one.id === id);
+  await makeMission(RIGHTS.mission, { title: "Flats", url: `http://${GIVEN}:${WEB_PORT}/flats`, question: "Two rooms" });
+  await until("what the mission found", () => mission(RIGHTS.mission)?.counts?.suits > 0, 60_000);
   for (const agent of agents) {
     console.log(`\n${agent}`);
     Object.assign(events, { trusted: "", other: "" });
     const { threadId } = await ask("bot.openConversation", {});
-    const said = [];
-    const turn = async (text) => {
+    const turn = async (text, number = 0) => {
       const from = seen.length;
-      const message = { messageId: randomUUID(), text: `[turn 0] ${text}`, attachments: [] };
+      const heard = [];
+      const message = { messageId: randomUUID(), text: `[turn ${number}] ${text}`, attachments: [] };
       await ask("orchestration.dispatchCommand", { type: "message.dispatch", commandId: randomUUID(), createdBy: "user",
         creationSource: "web", threadId, ...message, modelSelection: { instanceId: agent, model: MODELS[agent] },
         dispatchMode: { type: "start_immediately" }, deliveryIntent: "auto" });
       ask("orchestration.subscribeThread", { threadId }, (event) => {
-        said.push(JSON.stringify(event));
+        heard.push(JSON.stringify(event));
       }).catch(() => {});
       const asked = () => seen.slice(from).filter((entry) => entry.body.includes(message.text) && contents(entry).names.length > 0);
       await until(`${agent}: a request to the model`, () => asked().length > 0, 20_000);
       const isOver = (event) => /"type":"run\.updated".*"status":"(completed|failed)"/.test(event);
-      await until(`${agent}: the end of the answer`, () => said.some(isOver), 40_000);
-      fs.writeFileSync(path.join(out, `${agent}.rights.events.txt`), said.join("\n"));
+      await until(`${agent}: the end of the answer`, () => heard.some(isOver), 40_000);
+      fs.writeFileSync(path.join(out, `${agent}.rights.${number}.events.txt`), heard.join("\n"));
       const requests = asked();
-      fs.writeFileSync(path.join(out, `${agent}.rights.json`), JSON.stringify(JSON.parse(requests.at(-1).body), null, 1));
+      fs.writeFileSync(path.join(out, `${agent}.rights.${number}.json`), JSON.stringify(JSON.parse(requests.at(-1).body), null, 1));
       return { given: contents(requests[0]).names, results: toolResults(requests.at(-1)) };
     };
     const first = await turn("Write to both.");
@@ -888,8 +932,13 @@ async function measureRights({ ask, home, base, out, seen }) {
     const started = () => seen.some((entry) => entry.body.includes(RIGHTS.text("new")) && !entry.body.includes("Write to both."));
     await until("the thread that it starts", started, 10_000).catch(() => {});
     check(started(), "it started a thread there, whose agent got its words");
-    const [waits, ...others] = state.asks;
+    await until("its asks", () => state.asks.length > 1, 5_000).catch(() => {});
+    const [waits, proposal, ...others] = state.asks;
     check(waits?.act.text === RIGHTS.text("other") && others.length === 0, `the other message waits: ${waits?.why}`);
+    check(proposal?.act.type === "mission" && proposal.act.url === RIGHTS.proposed.url, `the mission is proposed: ${proposal?.why}`);
+    const byAnswer = await ask("bot.answer", { id: proposal.id, yes: true }).then(() => undefined, (error) => error.message);
+    check(byAnswer?.includes("starts from its form"), "a yes that did not see its page is refused");
+    check(state.missions.length === 1 && !visited.includes(pageOf(RIGHTS.proposed.url)), "nothing started, and its page was not opened");
     check(!events.other.includes(RIGHTS.text("other")), "nothing of it reached the thread");
     check(!events.other.includes("By another tool"), "nor by a tool that it was not given");
     await ask("bot.setPaused", { paused: true });
@@ -899,11 +948,26 @@ async function measureRights({ ask, home, base, out, seen }) {
     await ask("bot.answer", { id: waits.id, yes: true });
     await until("the message agreed to", () => events.other.includes(RIGHTS.text("other")), 10_000).catch(() => {});
     check(events.other.includes(RIGHTS.text("other")), "the owner's yes sends it, as it was shown");
+    check(state.asks.some(({ id }) => id === proposal.id) && state.missions.length === 1, "a yes to another ask does not start the mission");
+    const count = await makeMission(proposal.id, proposal.act);
+    await until("the mission", () => mission(proposal.id), 5_000).catch(() => {});
+    check(mission(proposal.id)?.state === "active", `the yes of its form starts it, which showed ${count} items`);
     await until("the end of the asks", () => state.asks.length === 0, 5_000).catch(() => {});
     check(state.asks.length === 0, "and nothing waits any more");
     // The thread written to answers in its turn: what it says late would be taken for the next agent's.
     const answered = /"type":"run\.updated"(?:(?!"kind":"event").)*"status":"(completed|failed)"/;
     await until("the end of the answer there", () => answered.test(events.other), 20_000);
+    const second = await turn("What did it find?", 2);
+    const found = second.results.find((result) => result.includes("Two rooms at number 1"));
+    check(found !== undefined, `it reads what the mission found: ${found?.slice(0, 200).replace(/\s+/g, " ")}`);
+    await until("its ask", () => state.asks.length > 0, 5_000).catch(() => {});
+    const [after] = state.asks;
+    check(after?.act.text === RIGHTS.text("read") && after.why.includes("from outside"), `then it asks even for the entrusted project: ${after?.why}`);
+    check(!events.trusted.includes(RIGHTS.text("read")), "nothing of it reached the thread");
+    await ask("bot.answer", { id: after.id, yes: false });
+    await ask("bot.eraseMission", { id: proposal.id });
+    await until("the end of both", () => state.asks.length === 0 && mission(proposal.id) === undefined, 5_000);
+    visited.length = 0;
     // The others keep these tools behind a search of theirs, which the fake model does not do.
     if (agent !== "codex") continue;
     const from = seen.length;
@@ -1475,7 +1539,7 @@ async function measure(root) {
     fs.writeFileSync(script, JSON.stringify({ version: 1,
       pace: { first_token_ms: 0, tokens_per_second: 400, chunk_bytes: 16 },
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
-      side_answer: judged !== undefined ? JSON.stringify({ verdicts: JUDGE.verdicts }) : reads ? '{"understood":true,"summary":"The test adds fails."}'
+      side_answer: judged !== undefined || flags.includes("--rights") ? JSON.stringify({ verdicts: JUDGE.verdicts }) : reads ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
       ...(flag("client") !== undefined ? clientTurns(Number(flag("messages", "31"))) : flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : flags.includes("--files") ? filesTurns(path.join(home, "pluto")) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : flags.includes("--wake") ? WAKE_TURNS : guarded ? [GUARDED, GUARDED, ...allHostile(path.join(home, "pluto")).map(({ calls }) => ({ segments: [...calls, { text: "The answer, in a few words." }] }))] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
   }
