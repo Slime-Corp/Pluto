@@ -9,7 +9,7 @@ respect: the rules of [what it may do](rules/the-bot.md), of [its rights](rules/
 ## The need
 
 Asked on 2026-12-26, in this order: follow their code threads; watch things (a page, a price, a release, tests); talk
-without end and know them; later, their mail and calendar. On the computer and the phone, in Pluto alone.
+without end and know them; later, their mail and calendar, since [set aside](#later). On the computer and the phone, in Pluto alone.
 
 What the field shows, read the same day: one endless thread is hard to search, so what it follows has a list of its own;
 trust is lost by stale messages, and by a stop that does not stop.

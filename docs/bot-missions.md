@@ -41,8 +41,8 @@ the step that needs them. Update the [architecture](ARCHITECTURE.md) as the flow
    and [versions](rules/what-agents-made.md) for a report. Pass the thesis and exhibition cases. For projects,
    pass the weekly review and more frequent advisory check below. Verify a fix against an authorised
    revision before claiming it applies. Check fresh inputs even if the upstream advisory has not changed.
-4. **BT8 — Carry out an approved action.** Which action, and by which service, is the owner's to choose before it is framed: its first trial
-   was to be an entry in a calendar. Verify the change and its reversal. Send one reviewed report. Then test a limited series.
+4. **BT8 — Carry out an approved action.** Its first trial, an entry in a calendar, is set aside with BT6: the owner chooses another
+   authorised change that can be undone, and its service, before this step is built. Verify the change and its reversal. Send one reviewed report. Then test a limited series.
    Block an extra recipient suggested by an outside source. Test a changed attachment, a lost receipt and
    permission withdrawn while work waits. Check the recipient's copy with a fake service.
    An integration unable to enforce the limits stops at a draft.
