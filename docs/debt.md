@@ -518,6 +518,11 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   its verdict counted a sum that this page gave. Two adverts that one list showed at once, before any reference of theirs was read, may be one if it is read once both have left. A first look at a list of 300 adverts, in a mission that knows
   thousands with the same sums, held the server for up to 0.9 s under a heavy load. Three lists that each gain sixteen items a day reach the 80 MB at which a mission
   warns after about ten months. A client of before BT4 says "Another one has the same words" of any likeness.
+- The private text and the list of what one has ([session 5 of BT4](bot-bt4.md#in-sessions)), run on made-up lists, texts and the fake model alone: which sentences a real model draws, whether it gives no name
+  of a person as it is asked, and how often it takes an everyday word for a package, are not known. The real programs were shown the call that draws, not yet the one that judges with numbers and names. A name of several words on a line without a
+  sign between, "WAN28 versionmark", is found as a whole only; one that is an everyday word costs a reading for each item that says it. A sum is known by its currency: "800 at most", drawn into a sentence, goes to the model.
+  In Korean, a name with a particle stuck to it is not found, and "C", "C++" and "C#" are one name. A list of `rpm` or `conda` is read in part: `dpkg -l` gives the state of each line for its name, which over twenty lines are said not to be read by.
+  A list given while the clock was a year ahead is asked for anew that much later.
 
 ## The server
 

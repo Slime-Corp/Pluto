@@ -25,6 +25,8 @@
 //   --judge=<folder>   what they are given to judge the items of a mission instead, with a service that has a key:
 //                      without a tool, an answer in its fields, and what is looked for in no other request.
 //                      The folder is the server's source, run by `node` with a module of its own beside it
+//   --draw=<folder>    the same of a text that a person gives a mission, from which they draw sentences: the one
+//                      call that has it, whole
 //   --rights           the Bot's own agent instead, whose model asks for what it may not do: what the server
 //                      refuses, what waits for the owner's yes, and what their yes sends; that a mission which it proposes
 //                      starts by its form alone, and that it does nothing by itself once it read what one found
@@ -58,6 +60,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const self = fileURLToPath(import.meta.url);
 const repo = path.dirname(path.dirname(self));
@@ -67,7 +70,8 @@ const all = (name) =>
   flags.filter((f) => f.startsWith(`--${name}=`)).map((f) => f.slice(name.length + 3));
 const flag = (name, fallback) => all(name).at(-1) ?? fallback;
 /** The Bot reads the log of tests that fail: `gh` is a stand-in, and Codex is called with none of its settings. */
-const judged = flag("judge") && path.resolve(flag("judge"));
+const draws = flag("draw") !== undefined;
+const judged = (flag("judge") ?? flag("draw")) && path.resolve(flag("judge") ?? flag("draw"));
 const reads = flags.includes("--bot") || flags.includes("--wake") || judged !== undefined;
 const chosen = words.filter((word) => !word.startsWith("--"));
 const agents = chosen.length > 0 ? chosen : ["claudeAgent", "codex", "opencode"];
@@ -366,6 +370,25 @@ const JUDGE = {
     { item: 3, verdict: "suits", words: "Two rooms at number 3", amounts: ["720 €", "95 €"], why: "It has two rooms.", unanswered: [] },
     { item: 9, verdict: "suits", words: "Two rooms", amounts: [], why: "It has two rooms.", unanswered: [] }],
   stands: "1 suits 780; 2 check 640; 3 others 815; 4 check; 5 others 1450",
+};
+
+/** A text that a person would give a mission. The model answers with two sentences, one that has a sum and one whose words the text
+ *  does not have: the first alone is kept, and the sum goes apart. */
+const DRAW = {
+  text: `We look for a quiet home, MARKED-TEXT-72, near the canal.
+Not on the ground floor. 812 € at most, charges included.
+My doctor is two streets away.`,
+  reply: {
+    sentences: [{ sentence: "Not on the ground floor", passage: "Not on the ground floor" },
+      { sentence: "At 812 € at most", passage: "812 € at most" },
+      { sentence: "With a balcony", passage: "a balcony" }],
+    amount: "812 € at most",
+  },
+  drawn: {
+    sentences: [{ says: "Not on the ground floor", passage: "Not on the ground floor" }],
+    most: { amount: 812, currency: "€", passage: "812 € at most" },
+    left: ["We look for a quiet home, MARKED-TEXT-72, near the canal.", "My doctor is two streets away."],
+  },
 };
 
 /** Written by the program that the owner's Codex runs at the end of a turn. */
@@ -776,13 +799,8 @@ function rowsOf(file) {
   return text;
 }
 
-/** Has each agent, and a service with a key, judge the same list for a mission, and says where its question went. */
-async function measureJudge({ home, others, out, seen, trial }) {
-  const check = (holds, what) => {
-    console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
-    if (!holds) process.exitCode = 1;
-  };
-  // Whoever uses this computer sees how a program was started.
+/** Waits for what the trial came to, and says how each program was started meanwhile: whoever uses this computer sees it. */
+async function resultsOf(trial) {
   const started = new Set();
   const look = setInterval(() => {
     for (const pid of fs.readdirSync("/proc").filter((name) => /^\d+$/.test(name))) {
@@ -793,55 +811,103 @@ async function measureJudge({ home, others, out, seen, trial }) {
       }
     }
   }, 20);
-  await until("the verdicts", () => fs.existsSync(`${trial}.done`), 240_000);
+  await until("what the models answer", () => fs.existsSync(`${trial}.done`), 240_000);
   clearInterval(look);
+  return { started, ...JSON.parse(fs.readFileSync(`${trial}.done`, "utf8")) };
+}
+function checkOf(holds, what) {
+  console.log(`  ${holds ? "ok  " : "FAIL"} ${what}`);
+  if (!holds) process.exitCode = 1;
+}
+/** That a model was asked as an outside reading is: without a tool, nor anything of the owner's. */
+function checkAlone(requests) {
+  // Claude Code answers in its fields by a call of the first, and offers the second beside it, which is none.
+  const tools = requests.flatMap((entry) => contents(entry).names)
+    .filter((name) => !["StructuredOutput", "DeferredToolPlaceholder"].includes(name));
+  checkOf(requests.length > 0 && tools.length === 0, `asked ${requests.length} time(s), without a tool${tools.length === 0 ? "" : `: ${tools.join(", ")}`}`);
+  // What OpenCode's plugins of the owner's add is known (docs/debt.md).
+  const found = requests.flatMap((entry) => contents(entry).found);
+  checkOf(found.every((name) => name === "the owner's OpenCode plugins") && !requests.some(({ body }) => /tester|\/rent|\/flat\//.test(body)),
+    `with ${found.join(", ") || "nothing"} of the owner's, nor the items' addresses`);
+}
+/** That `mark` is in no request but those `known`, nor in how a program was started, nor on the disk but in the files `isIts`. */
+function checkNowhereElse(mark, { asked, home, isIts, known, others, out, seen, started, where }) {
+  console.log("\nwhat is looked for");
+  checkOf(!asked.some((line) => line.includes(mark)), `is in none of the ${asked.length} requests to the site`);
+  const all = [...seen, ...others].filter((entry) => !known.includes(entry));
+  checkOf(!all.some((entry) => JSON.stringify(entry).includes(mark)), `is in none of the ${all.length} other requests`);
+  checkOf(![...started].some((line) => line.includes(mark)), `nor in how ${started.size} programs were started`);
+  const files = [home, os.tmpdir(), out].flatMap((folder) => filesWith(folder, mark));
+  // OpenCode answers in a session, which is then deleted: its bytes stay in the file until others take their place.
+  const isLeft = (file) => /\/opencode\.db(?:-wal)?$/.test(file) && !rowsOf(file.replace(/-wal$/, "")).includes(mark);
+  const strange = files.filter((file) => !isIts(file) && !isLeft(file));
+  checkOf(strange.length === 0, `on the disk, ${where}${strange.length === 0 ? "" : `: also ${strange.join(", ")}`}`);
+  if (files.some((file) => file.includes("/opencode.db"))) console.log("       and in what OpenCode deleted, whose bytes are still in its file");
+}
+function fileOf(out, name, value) {
+  fs.writeFileSync(path.join(out, name), JSON.stringify(value, null, 1));
+}
+
+/** Has each agent, and a service with a key, judge the same list for a mission, and says where its question went. */
+async function measureJudge({ home, others, out, seen, trial }) {
+  const { asked, results, started } = await resultsOf(trial);
   const asks = seen.filter(({ body }) => body.includes(JUDGE.mark));
   const at = (url) => asks.filter((entry) => entry.url.split("?")[0].endsWith(url));
   // The service comes last, and is asked twice.
   const theirs = { claudeAgent: at("/messages"), codex: at("/responses"), opencode: at("/chat/completions").slice(0, -2),
     [SERVICE]: at("/chat/completions").slice(-2) };
-  const { asked, results } = JSON.parse(fs.readFileSync(`${trial}.done`, "utf8"));
   for (const { failed, instanceId, journal, model, standing } of results) {
     console.log(`\n${instanceId}${model === undefined ? "" : `, ${model}`}`);
     if (failed !== undefined) {
-      check(false, failed);
+      checkOf(false, failed);
       continue;
     }
     const requests = theirs[instanceId];
-    requests.forEach((entry, index) => fs.writeFileSync(path.join(out, `${instanceId}.judge.${index}.json`),
-      JSON.stringify(JSON.parse(entry.body), null, 1)));
-    fs.writeFileSync(path.join(out, `${instanceId}.judge.verdicts.json`), JSON.stringify({ journal, standing }, null, 1));
-    // Claude Code answers in its fields by a call of the first, and offers the second beside it, which is none.
-    const tools = requests.flatMap((entry) => contents(entry).names)
-      .filter((name) => !["StructuredOutput", "DeferredToolPlaceholder"].includes(name));
-    check(requests.length > 0 && tools.length === 0, `asked ${requests.length} time(s), without a tool${tools.length === 0 ? "" : `: ${tools.join(", ")}`}`);
-    // What OpenCode's plugins of the owner's add is known (docs/debt.md).
-    const found = requests.flatMap((entry) => contents(entry).found);
-    check(found.every((name) => name === "the owner's OpenCode plugins") && !requests.some(({ body }) => /tester|\/rent|\/flat\//.test(body)),
-      `with ${found.join(", ") || "nothing"} of the owner's, nor the items' addresses`);
-    check(!requests.some(({ body }) => /812[.,]34/.test(body)), "nor the most that suits");
+    requests.forEach((entry, index) => fileOf(out, `${instanceId}.judge.${index}.json`, JSON.parse(entry.body)));
+    fileOf(out, `${instanceId}.judge.verdicts.json`, { journal, standing });
+    checkAlone(requests);
+    checkOf(!requests.some(({ body }) => /812[.,]34/.test(body)), "nor the most that suits");
     const missed = journal.filter(({ what }) => what === "unanswered" || what === "missed");
-    check(missed.length === 0, `it answered in its fields${missed.map(({ detail }) => `; ${detail}`).join("")}`);
+    checkOf(missed.length === 0, `it answered in its fields${missed.map(({ detail }) => `; ${detail}`).join("")}`);
     const stands = Object.entries(standing).flatMap(([where, items]) => items.map(({ id, verdict }) =>
       [id, where, ...(verdict?.amount === undefined ? [] : [verdict.amount.amount])].join(" "))).toSorted().join("; ");
-    check(stands === JUDGE.stands, `verdicts: ${stands}`);
+    checkOf(stands === JUDGE.stands, `verdicts: ${stands}`);
     const calls = requests.map(({ body }) => JUDGE.flats.filter(({ number }) => body.includes(`at number ${number}`)).length);
-    check(calls.every((count) => count === 4 || count === 1) && calls.includes(1),
+    checkOf(calls.every((count) => count === 4 || count === 1) && calls.includes(1),
       "it was asked again of the one that it said nothing of, and never of the one that its card puts out");
   }
-  console.log("\nwhat is looked for");
-  check(asked.length > 0 && !asked.some((line) => line.includes(JUDGE.mark)), `is in none of the ${asked.length} requests to the site`);
-  const elsewhere = [...seen, ...others].filter((entry) => !Object.values(theirs).flat().includes(entry) &&
-    JSON.stringify(entry).includes(JUDGE.mark));
-  check(elsewhere.length === 0, `is in none of the ${seen.length + others.length - asks.length} other requests`);
-  check(![...started].some((line) => line.includes(JUDGE.mark)), `nor in how ${started.size} programs were started`);
-  const files = [home, os.tmpdir(), out].flatMap((folder) => filesWith(folder, JUDGE.mark));
-  const isKnown = (file) => /\/bot\/missions\/[0-9a-f]+\.(?:sqlite(?:-wal)?|copy)$|\.judge\.\d+\.json$/.test(file) ||
-    // OpenCode answers in a session, which is then deleted: its bytes stay in the file until others take their place.
-    (/\/opencode\.db(?:-wal)?$/.test(file) && !rowsOf(file.replace(/-wal$/, "")).includes(JUDGE.mark));
-  const strange = files.filter((file) => !isKnown(file));
-  check(strange.length === 0, `on the disk, only in the mission's own files${strange.length === 0 ? "" : `: also ${strange.join(", ")}`}`);
-  if (files.some((file) => file.includes("/opencode.db"))) console.log("       and in what OpenCode deleted, whose bytes are still in its file");
+  checkOf(asked.length > 0, "the site was asked");
+  checkNowhereElse(JUDGE.mark, { asked, home, known: Object.values(theirs).flat(), others, out, seen, started,
+    where: "only in the mission's own files",
+    isIts: (file) => /\/bot\/missions\/[0-9a-f]+\.(?:sqlite(?:-wal)?|copy)$|\.judge\.\d+\.json$/.test(file) });
+}
+
+/** Has each of them draw sentences from the text of `DRAW`, for a mission that is not made, and says where that text went. */
+async function measureDraw({ home, others, out, seen, trial }) {
+  const mark = /MARKED-TEXT-\d+/.exec(DRAW.text)[0];
+  const { asked, results, started } = await resultsOf(trial);
+  const asks = seen.filter(({ body }) => body.includes(mark));
+  const at = (url) => asks.filter((entry) => entry.url.split("?")[0].endsWith(url));
+  // The service comes last, and each is asked once.
+  const theirs = { claudeAgent: at("/messages"), codex: at("/responses"), opencode: at("/chat/completions").slice(0, -1),
+    [SERVICE]: at("/chat/completions").slice(-1) };
+  for (const { drawn, failed, instanceId, model } of results) {
+    console.log(`\n${instanceId}${model === undefined ? "" : `, ${model}`}`);
+    if (failed !== undefined) {
+      checkOf(false, failed);
+      continue;
+    }
+    const requests = theirs[instanceId];
+    requests.forEach((entry, index) => fileOf(out, `${instanceId}.draw.${index}.json`, JSON.parse(entry.body)));
+    checkAlone(requests);
+    checkOf(requests.length === 1, "asked once");
+    checkOf(requests.every(({ body }) => DRAW.text.split("\n").every((line) => body.includes(line))), "it was given the whole text");
+    checkOf(isDeepStrictEqual(drawn, DRAW.drawn), `drawn: ${JSON.stringify(drawn)}`);
+  }
+  checkNowhereElse(mark, { asked, home, known: Object.values(theirs).flat(), others, out, seen, started,
+    // No mission was made: it is in none of the server's files.
+    where: "only in what this script was given and wrote",
+    isIts: (file) => file === trial || file === `${trial}.done` || file.endsWith("/script.json") || /\.draw\.\d+\.json$/.test(file) });
 }
 
 /** Serves the flats of `JUDGE` as a list, at any address but those of their own pages, and says what was asked. */
@@ -1598,7 +1664,7 @@ async function measure(root) {
     fs.writeFileSync(script, JSON.stringify({ version: 1,
       pace: { first_token_ms: 0, tokens_per_second: 400, chunk_bytes: 16 },
       // OpenCode takes what a reading of the memory gives as plain text: here, that nothing changes.
-      side_answer: judged !== undefined || flags.includes("--rights") ? JSON.stringify({ verdicts: JUDGE.verdicts }) : reads ? '{"understood":true,"summary":"The test adds fails."}'
+      side_answer: draws ? JSON.stringify(DRAW.reply) : judged !== undefined || flags.includes("--rights") ? JSON.stringify({ verdicts: JUDGE.verdicts }) : reads ? '{"understood":true,"summary":"The test adds fails."}'
         : flags.includes("--learn") ? '{"add":[],"update":[],"remove":[]}' : "The answer, aside.",
       ...(flag("client") !== undefined ? clientTurns(Number(flag("messages", "31"))) : flags.includes("--talk") ? talkTurns(Number(flag("messages", "23"))) : flags.includes("--files") ? filesTurns(path.join(home, "pluto")) : { turns: flags.includes("--rights") ? RIGHTS_TURNS : flags.includes("--research") ? RESEARCH_TURNS : flags.includes("--wake") ? WAKE_TURNS : guarded ? [GUARDED, GUARDED, ...allHostile(path.join(home, "pluto")).map(({ calls }) => ({ segments: [...calls, { text: "The answer, in a few words." }] }))] : [{ segments: [{ text: "The answer, in a few words." }] }] }) }));
   }
@@ -1614,7 +1680,7 @@ async function measure(root) {
   if (judged !== undefined) {
     fs.writeFileSync(trial, JSON.stringify({ instanceIds: [...agents, SERVICE], model: "fake-model",
       question: `Two rooms near the station, ${JUDGE.mark}`, keepInMind: [`Not on the ground floor, ${JUDGE.mark}`],
-      most: JUDGE.most, flats: JUDGE.flats }));
+      most: JUDGE.most, flats: JUDGE.flats, ...(draws ? { text: DRAW.text } : {}) }));
   }
   const around = judged === undefined ? [] : ["--import", path.join(judged, "apps/server/scripts/judge-trial.ts")];
   const base = path.join(home, "pluto");
@@ -1624,7 +1690,7 @@ async function measure(root) {
   spawn(command, [...around, ...rest, "serve", "--base-dir", base, "--port", String(PORT), "--host", "127.0.0.1"],
     { cwd: home, env: { ...process.env, ...(judged === undefined ? {} : { JUDGE_TRIAL: trial }) }, stdio: ["ignore", serverLog, serverLog] });
   await until("the server", () => fs.readFileSync(path.join(out, "server.log"), "utf8").includes("server is ready"), 180_000);
-  if (judged !== undefined) return measureJudge({ home, others, out, seen, trial });
+  if (judged !== undefined) return (draws ? measureDraw : measureJudge)({ home, others, out, seen, trial });
   const issued = spawnSync(command, [...rest, "auth", "session", "issue", "--base-dir", base, "--ttl", "1d",
     "--label", "chat-agents", "--token-only"], { encoding: "utf8" });
   const open = () => connect(issued.stdout.trim().split("\n").at(-1));
