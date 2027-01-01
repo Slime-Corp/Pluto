@@ -1,0 +1,287 @@
+{
+ "from": "What the server answers of a mission with a list of what the person has, then a text, then without the list. Made by its own code on an invented site.",
+ "listed": {
+  "id": "859241866e594611",
+  "title": "Flat in Rivermouth",
+  "state": "active",
+  "version": 29,
+  "counts": {
+   "waiting": 0,
+   "suits": 0,
+   "check": 1,
+   "others": 1,
+   "unjudged": 0,
+   "unnamed": 1
+  },
+  "lookedAt": "2026-12-26T14:00:00.000Z",
+  "nextAt": "2026-12-26T15:00:00.000Z",
+  "endsAt": "2027-03-26T12:00:00.000Z"
+ },
+ "asked": {
+  "question": "A weakness in what I have",
+  "keepInMind": [
+   "Nothing that runs in a browser"
+  ],
+  "drawn": [
+   1
+  ],
+  "version": 4,
+  "isPrivate": true,
+  "url": "https://homes.example/advisories",
+  "lists": [
+   {
+    "id": 1,
+    "url": "https://homes.example/advisories",
+    "name": "homes.example",
+    "title": "Security advisories",
+    "state": "read",
+    "lookedAt": "2026-12-26T16:00:00.000Z",
+    "nextAt": "2026-12-26T17:00:00.000Z",
+    "addedAt": "2026-12-26T12:00:00.000Z"
+   }
+  ],
+  "everyMinutes": 60,
+  "readings": 20,
+  "read": 2,
+  "model": {
+   "instanceId": "claudeAgent",
+   "model": "a-model"
+  },
+  "madeAt": "2026-12-26T12:00:00.000Z",
+  "endsAt": "2027-03-26T12:00:00.000Z"
+ },
+ "items": {
+  "suits": {
+   "items": []
+  },
+  "check": {
+   "items": [
+    {
+     "id": 3,
+     "standing": "check",
+     "url": "https://homes.example/advisory/1",
+     "text": "Denial of service in the ws package | Moderate",
+     "textAt": "2026-12-26T12:00:00.000Z",
+     "firstAt": "2026-12-26T12:00:00.000Z",
+     "seenAt": "2026-12-26T16:00:00.000Z",
+     "lists": [
+      {
+       "id": 1
+      }
+     ],
+     "has": [
+      {
+       "words": "ws",
+       "lines": [
+        "ws 7.5.9"
+       ],
+       "isIt": true
+      }
+     ],
+     "verdict": {
+      "at": "2026-12-26T14:00:00.000Z",
+      "model": "a-model",
+      "rests": [],
+      "decided": {
+       "number": 0,
+       "says": "A weakness in what I have"
+      }
+     }
+    }
+   ]
+  },
+  "others": {
+   "items": [
+    {
+     "id": 2,
+     "standing": "others",
+     "url": "https://homes.example/advisory/2",
+     "text": "An index is read past its end | Moderate",
+     "textAt": "2026-12-26T12:00:00.000Z",
+     "firstAt": "2026-12-26T12:00:00.000Z",
+     "seenAt": "2026-12-26T16:00:00.000Z",
+     "lists": [
+      {
+       "id": 1
+      }
+     ],
+     "has": [
+      {
+       "words": "read",
+       "lines": [
+        "read 1"
+       ],
+       "isIt": false
+      }
+     ],
+     "verdict": {
+      "at": "2026-12-26T14:00:00.000Z",
+      "model": "a-model",
+      "rests": [
+       {
+        "part": "card",
+        "words": "read",
+        "at": "2026-12-26T12:00:00.000Z"
+       }
+      ],
+      "decided": {
+       "number": 0,
+       "says": "A weakness in what I have"
+      }
+     }
+    }
+   ]
+  },
+  "unnamed": {
+   "items": [
+    {
+     "id": 1,
+     "standing": "unnamed",
+     "url": "https://homes.example/advisory/3",
+     "text": "Path traversal in the undici package | Moderate",
+     "textAt": "2026-12-26T12:00:00.000Z",
+     "firstAt": "2026-12-26T12:00:00.000Z",
+     "seenAt": "2026-12-26T16:00:00.000Z",
+     "lists": [
+      {
+       "id": 1
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "private": {
+  "text": {
+   "at": "2026-12-26T14:00:00.000Z",
+   "text": "Nothing that runs in a browser. We pay 900 € a month.",
+   "judged": 2,
+   "there": 2,
+   "needs": 1
+  },
+  "sentences": [
+   {
+    "says": "Nothing that runs in a browser",
+    "judged": 2,
+    "there": 2,
+    "needs": 1,
+    "isDrawn": true
+   }
+  ],
+  "owned": {
+   "at": "2026-12-26T12:00:00.000Z",
+   "text": "ws 7.5.9\nread 1",
+   "count": 2,
+   "unread": 0,
+   "asksAt": "2027-01-25T12:00:00.000Z",
+   "toCompare": 0,
+   "byCard": 0,
+   "unnamed": 1,
+   "judged": 2,
+   "there": 3,
+   "needs": 1
+  }
+ },
+ "journal": {
+  "lines": [
+   {
+    "id": 13,
+    "what": "looked",
+    "detail": "3 read, 0 new",
+    "at": "2026-12-26T16:00:00.000Z"
+   },
+   {
+    "id": 12,
+    "what": "looked",
+    "detail": "3 read, 0 new",
+    "at": "2026-12-26T15:00:00.000Z"
+   },
+   {
+    "id": 11,
+    "what": "judged",
+    "detail": "2 items judged",
+    "at": "2026-12-26T14:00:00.000Z"
+   },
+   {
+    "id": 10,
+    "what": "changed",
+    "detail": "What you look for changed",
+    "at": "2026-12-26T14:00:00.000Z"
+   },
+   {
+    "id": 9,
+    "what": "looked",
+    "detail": "3 read, 0 new",
+    "at": "2026-12-26T14:00:00.000Z"
+   },
+   {
+    "id": 8,
+    "what": "looked",
+    "detail": "3 read, 0 new",
+    "at": "2026-12-26T13:00:00.000Z"
+   },
+   {
+    "id": 7,
+    "what": "told",
+    "detail": "1 item told",
+    "at": "2026-12-26T12:00:00.000Z"
+   },
+   {
+    "id": 6,
+    "what": "judged",
+    "detail": "2 items judged",
+    "at": "2026-12-26T12:00:00.000Z"
+   },
+   {
+    "id": 5,
+    "what": "opened",
+    "detail": "Its page was opened",
+    "item": 3,
+    "at": "2026-12-26T12:00:00.000Z"
+   },
+   {
+    "id": 4,
+    "what": "opened",
+    "detail": "Its page was opened",
+    "item": 2,
+    "at": "2026-12-26T12:00:00.000Z"
+   },
+   {
+    "id": 3,
+    "what": "opened",
+    "detail": "Its page was opened",
+    "item": 1,
+    "at": "2026-12-26T12:00:00.000Z"
+   },
+   {
+    "id": 2,
+    "what": "looked",
+    "detail": "3 read, 3 new",
+    "at": "2026-12-26T12:00:00.000Z"
+   },
+   {
+    "id": 1,
+    "what": "made",
+    "detail": "The mission was made",
+    "at": "2026-12-26T12:00:00.000Z"
+   }
+  ]
+ },
+ "taken": {
+  "id": "859241866e594611",
+  "title": "Flat in Rivermouth",
+  "state": "active",
+  "version": 45,
+  "counts": {
+   "waiting": 0,
+   "suits": 0,
+   "check": 0,
+   "others": 0,
+   "unjudged": 0,
+   "unasked": 3
+  },
+  "lookedAt": "2026-12-26T16:00:00.000Z",
+  "nextAt": "2026-12-26T17:00:00.000Z",
+  "endsAt": "2027-03-26T12:00:00.000Z"
+ }
+}

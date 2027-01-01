@@ -831,6 +831,42 @@ mod tests {
         );
     }
 
+    /// A mission with a list of what the person has, and a private text: what it put apart stands nowhere here, and no more is
+    /// said of it than is known. All else is shown.
+    #[test]
+    fn a_mission_with_something_private_is_shown_without_a_fault() {
+        let answers: Value =
+            serde_json::from_str(include_str!("mission/private.json")).expect("the answers");
+        let line = |name: &str| {
+            let state = State::read(&json!({"missions": [answers[name].clone()]}));
+            let missions = state.expect("a state").missions.expect("missions");
+            missions.into_iter().next().expect("a mission")
+        };
+        for (name, found) in [("listed", Some("1 to check")), ("taken", None)] {
+            let mission = line(name);
+            assert!(!mission.stands(false, &|_| "then".into()).is_wrong);
+            assert_eq!(mission.found().as_deref(), found);
+        }
+        let mission = line("listed");
+        let mut page = Page::new(&mission.id);
+        page.toggle_journal();
+        for ask in page.asks(&mission) {
+            let answer = match &ask {
+                Ask::Asked(_) => answers["asked"].clone(),
+                Ask::Items { standing, .. } => answers["items"][standing.word()].clone(),
+                _ => answers["journal"].clone(),
+            };
+            page.take(&ask, &Ok(answer), now());
+        }
+        assert_eq!(page.failure(), None);
+        let asked = page.asked().expect("what was asked");
+        assert_eq!(asked.keep_in_mind, ["Nothing that runs in a browser"]);
+        assert_eq!(page.journal().rows.len(), 13);
+        let (_, check) = &page.sections[1];
+        let ids: Vec<u64> = check.rows.iter().map(|item| item.id).collect();
+        assert_eq!(ids, [3]);
+    }
+
     /// The answer about a mission that was left is not another's.
     #[test]
     fn another_missions_answer_is_dropped() {
