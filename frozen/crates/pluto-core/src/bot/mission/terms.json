@@ -1,0 +1,331 @@
+{
+ "from": "What the server answers of a mission that follows a page of terms, whose lines change, then which shows another page. Made by its own code on an invented site.",
+ "quiet": {
+  "id": "eba87859443e4528",
+  "title": "Plans of Rivermouth",
+  "kind": "terms",
+  "state": "active",
+  "version": 8,
+  "counts": {
+   "waiting": 0,
+   "suits": 0,
+   "check": 0,
+   "others": 0,
+   "unjudged": 0
+  },
+  "changes": {
+   "waiting": 0,
+   "touches": 0,
+   "check": 0,
+   "others": 0
+  },
+  "lookedAt": "2026-12-27T12:00:00.000Z",
+  "nextAt": "2026-12-28T12:00:00.000Z",
+  "endsAt": "2028-11-25T12:00:00.000Z"
+ },
+ "told": {
+  "id": "eba87859443e4528",
+  "title": "Plans of Rivermouth",
+  "kind": "terms",
+  "state": "active",
+  "version": 19,
+  "counts": {
+   "waiting": 0,
+   "suits": 0,
+   "check": 0,
+   "others": 0,
+   "unjudged": 0
+  },
+  "changes": {
+   "waiting": 0,
+   "touches": 2,
+   "check": 0,
+   "others": 0
+  },
+  "lookedAt": "2026-12-28T13:00:00.000Z",
+  "nextAt": "2026-12-29T13:00:00.000Z",
+  "endsAt": "2028-11-25T12:00:00.000Z"
+ },
+ "other": {
+  "id": "eba87859443e4528",
+  "title": "Plans of Rivermouth",
+  "kind": "terms",
+  "state": "active",
+  "version": 32,
+  "halt": {
+   "kind": "other"
+  },
+  "counts": {
+   "waiting": 0,
+   "suits": 0,
+   "check": 0,
+   "others": 0,
+   "unjudged": 0
+  },
+  "changes": {
+   "waiting": 0,
+   "touches": 2,
+   "check": 0,
+   "others": 0
+  },
+  "lookedAt": "2026-12-28T13:00:00.000Z",
+  "nextAt": "2027-01-01T13:00:00.000Z",
+  "endsAt": "2028-11-25T12:00:00.000Z"
+ },
+ "asked": {
+  "kind": "terms",
+  "question": "Copies kept, By phone, 15 €",
+  "keepInMind": [],
+  "version": 1,
+  "url": "https://homes.example/plans",
+  "lists": [
+   {
+    "id": 1,
+    "url": "https://homes.example/plans",
+    "name": "homes.example",
+    "title": "Plans",
+    "state": "read",
+    "lookedAt": "2026-12-28T13:00:00.000Z",
+    "nextAt": "2026-12-29T13:00:00.000Z",
+    "addedAt": "2026-12-26T12:00:00.000Z"
+   }
+  ],
+  "everyMinutes": 1440,
+  "readings": 20,
+  "read": 1,
+  "model": {
+   "instanceId": "claudeAgent",
+   "model": "a-model"
+  },
+  "madeAt": "2026-12-26T12:00:00.000Z",
+  "endsAt": "2028-11-25T12:00:00.000Z"
+ },
+ "items": {
+  "items": []
+ },
+ "terms": {
+  "pages": [
+   {
+    "list": 1,
+    "rows": 10,
+    "unknown": 1,
+    "unsure": 0
+   }
+  ],
+  "changes": [
+   {
+    "id": 2,
+    "list": 1,
+    "says": "touches",
+    "why": "The question is about it.",
+    "told": true,
+    "was": {
+     "heading": [
+      "Plans and prices",
+      "Help"
+     ],
+     "name": "By phone",
+     "cells": [
+      {
+       "of": "Seed",
+       "says": "Not included"
+      },
+      {
+       "of": "Grove",
+       "says": "Included"
+      },
+      {
+       "of": "Forest",
+       "says": "Not included"
+      }
+     ]
+    },
+    "now": {
+     "heading": [
+      "Plans and prices",
+      "Help"
+     ],
+     "name": "By phone",
+     "cells": [
+      {
+       "of": "Seed",
+       "says": "Not included"
+      },
+      {
+       "of": "Grove",
+       "says": "?"
+      },
+      {
+       "of": "Forest",
+       "says": "Not included"
+      }
+     ]
+    },
+    "wasAt": "2026-12-27T12:00:00.000Z",
+    "nowAt": "2026-12-28T12:00:00.000Z"
+   },
+   {
+    "id": 1,
+    "list": 1,
+    "says": "touches",
+    "why": "The question is about it.",
+    "told": true,
+    "was": {
+     "heading": [
+      "Plans and prices",
+      "Storage"
+     ],
+     "name": "Copies kept",
+     "cells": [
+      {
+       "of": "Seed",
+       "says": "Not included"
+      },
+      {
+       "of": "Grove",
+       "says": "Included"
+      },
+      {
+       "of": "Forest",
+       "says": "Included"
+      }
+     ]
+    },
+    "now": {
+     "heading": [
+      "Plans and prices",
+      "Storage"
+     ],
+     "name": "Copies kept",
+     "cells": [
+      {
+       "of": "Seed",
+       "says": "Not included"
+      },
+      {
+       "of": "Grove",
+       "says": "Not included"
+      },
+      {
+       "of": "Forest",
+       "says": "Included"
+      }
+     ]
+    },
+    "wasAt": "2026-12-27T12:00:00.000Z",
+    "nowAt": "2026-12-28T12:00:00.000Z"
+   }
+  ]
+ },
+ "page": {
+  "url": "https://homes.example/plans",
+  "title": "Plans",
+  "count": 10,
+  "first": [
+   {
+    "text": "Plans and prices › Choose what your team needs, and change it when you like."
+   },
+   {
+    "text": "Storage › Space for files: Seed: 5 GB, Grove: 200 GB, Forest: 2 TB"
+   },
+   {
+    "text": "Storage › Copies kept: Seed: Not included, Grove: Not included, Forest: Included"
+   },
+   {
+    "text": "Storage › Files of others: Seed: Included, Grove: Included, Forest: Included"
+   },
+   {
+    "text": "People › Guests: Seed: 1 guest, Grove: 10 guests, Forest: No limit"
+   }
+  ],
+  "needs": 0,
+  "opens": 0,
+  "left": 99
+ },
+ "news": {
+  "url": "https://homes.example/plans",
+  "title": "News of the town",
+  "count": 2,
+  "first": [
+   {
+    "text": "News of the town › The mayor opened the new bridge on Sunday."
+   },
+   {
+    "text": "News of the town › This is the rest of the page, which never changes. This is the rest of the page, which never changes. This is the rest of the page, which never changes. This is the rest of the page, which never changes. This is the rest of the page, which never changes. This is the rest of the page, which never cha…"
+   }
+  ],
+  "needs": 0,
+  "opens": 0,
+  "left": 100
+ },
+ "journal": {
+  "lines": [
+   {
+    "id": 11,
+    "what": "told",
+    "detail": "You were told how it stands",
+    "at": "2026-12-31T13:00:00.000Z"
+   },
+   {
+    "id": 10,
+    "what": "missed",
+    "detail": "the page no longer shows its terms",
+    "at": "2026-12-31T13:00:00.000Z"
+   },
+   {
+    "id": 9,
+    "what": "missed",
+    "detail": "the page no longer shows its terms",
+    "at": "2026-12-30T13:00:00.000Z"
+   },
+   {
+    "id": 8,
+    "what": "missed",
+    "detail": "the page no longer shows its terms",
+    "at": "2026-12-29T13:00:00.000Z"
+   },
+   {
+    "id": 7,
+    "what": "told",
+    "detail": "2 changes told",
+    "at": "2026-12-28T13:00:00.000Z"
+   },
+   {
+    "id": 6,
+    "what": "judged",
+    "detail": "2 changes judged",
+    "at": "2026-12-28T13:00:00.000Z"
+   },
+   {
+    "id": 5,
+    "what": "looked",
+    "detail": "10 rows read, 1 cell without a word, 2 changes found again",
+    "at": "2026-12-28T13:00:00.000Z"
+   },
+   {
+    "id": 4,
+    "what": "looked",
+    "detail": "10 rows read, 1 cell without a word, 2 changes to be found again",
+    "at": "2026-12-28T12:00:00.000Z"
+   },
+   {
+    "id": 3,
+    "what": "looked",
+    "detail": "10 rows read",
+    "at": "2026-12-27T12:00:00.000Z"
+   },
+   {
+    "id": 2,
+    "what": "looked",
+    "detail": "10 rows read",
+    "at": "2026-12-26T12:00:00.000Z"
+   },
+   {
+    "id": 1,
+    "what": "made",
+    "detail": "The mission was made",
+    "at": "2026-12-26T12:00:00.000Z"
+   }
+  ]
+ }
+}

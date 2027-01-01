@@ -880,6 +880,14 @@ of each of twelve, three to seven months apart, read for this and kept nowhere.
 | Rows found again by name, on the three pages written anew | 4, 11 and 12 in a hundred |
 | On the nine others | 75, 76, 80, 89, 90, 93, 94, 96 and 97 in a hundred |
 
+The same pages followed by a mission ([session 4 of BT4](bot-bt4.md#in-sessions)), on 2026-12-31, with other work beside: the server's `hostileFollowed.pluto.test.ts`, the largest pages of
+2 MB with 300 changes at once.
+
+| What | Figure |
+|---|---:|
+| What the longest write of a look holds the server | 170 ms |
+| The file at most, one such page, its copy apart | 12.4 MB |
+
 Its face ([step 6](bot.md#its-steps)), on 2026-12-30, the release client in Yuna at 60 Hz with a disposable server: 0 frames in 10 s on
 its page, once its eyes are still. They move for 0.2 s when what they say changes.
 
