@@ -133,3 +133,31 @@ fn feeds_are_added_to_a_list_and_leave_it_alone() {
     let payload = json!({"id": "feeds", "place": "https://blog.example/feed"});
     assert_eq!(asked(&mut client), [("connectors.disconnect", payload)]);
 }
+
+#[test]
+fn github_is_connected_by_one_press_with_nothing_to_write() {
+    let github = |place: Value, says: &str, suggested: Value| {
+        json!({"connectors": [{"id": "github", "place": place, "says": says, "isInTrouble": false,
+            "suggested": suggested}]})
+    };
+    let mut client = page(true);
+    let off = github(Value::Null, "", json!(["github.com"]));
+    client.answer("connectors", Ok(off));
+    asked(&mut client);
+    client.assert_shows("GitHub");
+    client.assert_hides("Enter connects it.");
+    client.click("Connect");
+    let payload = json!({"id": "github", "place": "github.com"});
+    assert_eq!(asked(&mut client), [("connectors.connect", payload)]);
+    client.assert_shows("Waiting…");
+    client.answer("connectors-change", Err("The settings are locked.".into()));
+    client.assert_shows("The settings are locked.");
+    client.click("Connect");
+    let on = github(json!("github.com"), "What is public", json!([]));
+    client.answer("connectors-change", Ok(on));
+    client.assert_shows("What is public · github.com");
+    asked(&mut client);
+    client.click("Disconnect");
+    let payload = json!({"id": "github"});
+    assert_eq!(asked(&mut client), [("connectors.disconnect", payload)]);
+}

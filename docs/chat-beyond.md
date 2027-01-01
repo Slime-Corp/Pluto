@@ -59,49 +59,18 @@ What differs from the framing: a cited page is drawn whole with its passage mark
 indexed ahead, and each document has a database of its own, which leaves with it; Snowball's own rules are copied into the server; speech is
 read by the recogniser that T3 has for dictation. Local embeddings stay [an opt-in to come](rules/chat-beyond.md#not-built-yet).
 
-### CH8 — Bidirectional `ChatGuard` and standalone read-only connectors (2 to 3 sessions, both clients)
+### CH8 — The guard in both directions, and the connectors that only read (one session left)
 
-The guard is built ([the rule](rules/what-may-leave-a-chat.md), [the figures](measurements.md#the-guard-in-both-directions)). The first three connectors, the owner's notes, their Zotero library and the feeds that they follow, are built too ([the rules](rules/connectors.md),
-the figures of [the notes](measurements.md#the-owners-notes), of [Zotero](measurements.md#the-owners-zotero-library) and of [the feeds](measurements.md#the-owners-feeds)). GitHub is left.
-It differs from what follows by the owner's decisions of 2026-12-31: a search waits only once the chat also holds something looked up at the
-owner's, and an agent whose searches Pluto does not see, Codex first, asks before each look.
-The connectors differ too: they are part of the server and ask only where there is a risk (owner), where the framing had programs of their own and a question
-before each call; the properties of a note are read by a small reader of Pluto's own, not a YAML library; a link is not followed at all, where the framing
-confined it. They are connected once for every chat, as the other tools are. Zotero is read from a copy alone,
-never by its local address, which is off by default and gone when Zotero is closed; and one pair of tools serves every connector, since a pair for each would grow each chat's first message.
-The feeds are asked for all at once, whatever a chat looks for, so nothing of it leaves; they give public texts, never ask, and count as pages (owner).
-What the guard leaves to GitHub: a search there is itself a way out, so its words must be shown whole, and wait, once the chat holds both; and what a private repository
-gives is the owner's, where a public one gives a page.
+Five sessions are done; the sixth adds [a token for GitHub](rules/connectors-on-the-web.md#not-built-yet) (owner, 2027-01-01). What holds is in the rules: [what may leave a chat](rules/what-may-leave-a-chat.md),
+[what the chats may read of the owner's](rules/connectors.md), their notes and their Zotero library, and
+[of the web](rules/connectors-on-the-web.md), their feeds and GitHub. The figures are in the measurements ([the guard](measurements.md#the-guard-in-both-directions),
+[the notes](measurements.md#the-owners-notes), [Zotero](measurements.md#the-owners-zotero-library), [the feeds](measurements.md#the-owners-feeds), [GitHub](measurements.md#github)), what falls short in the
+[debt](debt.md#the-server).
 
-- **Delivers.**
-  - **Bidirectional `ChatGuard` first**: reading any external content (web page, RSS item, Zotero PDF/note, Obsidian
-    note, GitHub issue/release, search snippet or imported thread) taints the chat and requires explicit owner approval
-    with exact payload before private reads (memory, other threads, Obsidian) **or outbound `web_search` / network
-    egress**, closing the prompt-injection exfiltration path. Extend `scripts/chat-agents.mjs --guard` with hostile
-    RSS, PDF and Obsidian fixtures.
-  - **Standalone local MCP server(s)** outside T3's files ([following T3 Code](rules/following-t3-code.md)),
-    **read-only in v1** (no writes), ticked per chat with per-call approval unless explicitly relaxed by the owner:
-    - **Obsidian**: vault-aware (`[[wikilinks]]`, YAML frontmatter with size/anchor caps, `#tags`, `.canvas` without
-      fetching remote URLs), canonical `realpath` confinement rejecting symlink escapes, hard-blocking `.obsidian/`,
-      `.git/` and `.trash/` for **both reads/indexing and writes** (so plugin API keys in `.obsidian/plugins/*/data.json`
-      never enter the index), with clean fallback to a plain Markdown folder when `.obsidian/` is absent.
-    - **Zotero**: reads via Zotero's local HTTP API (`127.0.0.1:23119`) when running or an atomic read-only snapshot
-      copy — never opening live `zotero.sqlite` directly; linked PDFs restricted to explicitly registered roots.
-    - **RSS / Atom** (including arXiv/academic feeds): HTTP(S) only, DNS resolved once with private/loopback/link-local/
-      CGNAT/ULA IPs rejected and the validated IP pinned on the socket across every redirect (max 5), DTD/entity-disabled
-      XML parser, 5 MiB / 15 s caps, HTML stripped to plain text, zero idle polling wake-ups.
-    - **GitHub read-only**: external repos, releases, advisories, issues and discussions via public unauthenticated
-      reads or a dedicated fine-grained read-only token — never the owner's full coding token. T3 stays the sole owner
-      of Code mode PRs, issues and CI.
-  - **One list of these connectors** (owner, 2026-12-29), in `pluto-core`, on the computer and the phone: each with
-    "Connect", its state and "Disconnect". Online services (Notion, Slack, Google Drive, Stripe, SumUp) are not in it:
-    the owner set them aside ([ideas](ideas.md)).
-  - **Bot boundary**: Bot use of these connectors waits for the Bot's own framing so `the-bot.md`'s no-owner-context
-    rule is never weakened.
-- **T3 footprint & kill condition.** Zero patches to T3 core; standard MCP registration + `ChatGuard` hook.
-- **Done when.** Hostile-fixture tests prove an injected RSS item or PDF cannot read Obsidian notes or exfiltrate
-  them through `web_search`; symlink escape, `.obsidian/` read, Zotero live lock and RSS loopback/redirect SSRF are
-  all blocked by tests; idle wake-ups stay at 0.
+What differs from the framing, by the owner's decisions of 2026-12-31: a search waits only once the chat also holds something looked up at the owner's; an agent whose
+searches Pluto does not see, Codex first, asks before each look; the connectors are part of the server, connected once for every chat, and ask only where there is a risk, where the framing had programs of
+their own, ticked in each chat, and a question before each call. One pair of tools serves them all, since a pair for each would grow each chat's first message. The properties of a note are read by a small
+reader of Pluto's own; Zotero is read from a copy alone, never by its local address. GitHub is read without an account until that session.
 
 ### Standalone 1-day Voice Latency Trial (no pre-uwui voice milestone)
 

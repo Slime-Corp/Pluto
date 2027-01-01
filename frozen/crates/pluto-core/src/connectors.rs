@@ -23,7 +23,7 @@ pub struct Kind {
     pub icon: &'static str,
     /// What it gives the chats, for who has not connected it.
     pub about: &'static str,
-    /// What is written to connect it.
+    /// What is written to connect it; empty for one that has a single place, which the server suggests.
     pub place: &'static str,
     /// Such a place, shown where nothing is written yet.
     pub hint: &'static str,
@@ -35,7 +35,7 @@ pub struct Kind {
 
 const ON_THE_COMPUTER: &str = "On the computer that runs the server.";
 
-pub const KINDS: [Kind; 3] = [
+pub const KINDS: [Kind; 4] = [
     Kind {
         id: "notes",
         name: "Notes",
@@ -72,6 +72,18 @@ pub const KINDS: [Kind; 3] = [
         whereabouts: "Or of a site that has one.",
         is_many: true,
     },
+    Kind {
+        id: "github",
+        name: "GitHub",
+        icon: "github",
+        about: "Your chats can search and read what is public on GitHub: projects, releases, \
+                issues, discussions, security advisories. No account is used, and nothing is \
+                changed there. What a chat looks for goes to GitHub.",
+        place: "",
+        hint: "",
+        whereabouts: "",
+        is_many: false,
+    },
 ];
 
 /// One of those that a connector of several places reads.
@@ -101,6 +113,12 @@ pub struct Connector {
 }
 
 impl Connector {
+    /// The place to connect of one that has no other: nothing is written for it.
+    pub fn only_place(&self) -> Option<&str> {
+        let is_only = self.kind.place.is_empty() && !self.is_connected();
+        is_only.then(|| self.suggested.first())?.map(String::as_str)
+    }
+
     pub fn is_connected(&self) -> bool {
         self.place.is_some() || !self.sources.is_empty()
     }
@@ -336,6 +354,34 @@ mod tests {
             asked,
             Some((CHANGE_KEY, DISCONNECT, json!({"id": "notes"})))
         );
+    }
+
+    #[test]
+    fn one_without_a_place_to_write_is_connected_to_what_the_server_says() {
+        let mut connectors = Connectors::default();
+        let told = |place: Value, suggested: Value| {
+            json!({"connectors": [
+                {"id": "github", "place": place, "says": "", "suggested": suggested},
+                {"id": "notes", "place": null, "says": "", "suggested": ["/home/me/Vault"]},
+            ]})
+        };
+        connectors.look();
+        connectors.hear(LOOK_KEY, &Ok(told(Value::Null, json!(["github.com"]))));
+        let places = |connectors: &Connectors| -> Vec<Option<String>> {
+            let known = connectors.known().unwrap().iter();
+            known
+                .map(|one| one.only_place().map(str::to_owned))
+                .collect()
+        };
+        assert_eq!(places(&connectors), [Some("github.com".to_owned()), None]);
+        let payload = json!({"id": "github", "place": "github.com"});
+        assert_eq!(
+            connectors.connect("github", "github.com"),
+            Some((CHANGE_KEY, CONNECT, payload))
+        );
+        connectors.hear(CHANGE_KEY, &Ok(told(json!("github.com"), json!([]))));
+        assert_eq!(places(&connectors), [None, None]);
+        assert!(connectors.known().unwrap()[0].is_connected());
     }
 
     #[test]
