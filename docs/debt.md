@@ -523,6 +523,9 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   sign between, "WAN28 versionmark", is found as a whole only; one that is an everyday word costs a reading for each item that says it. A sum is known by its currency: "800 at most", drawn into a sentence, goes to the model.
   In Korean, a name with a particle stuck to it is not found, and "C", "C++" and "C#" are one name. A list of `rpm` or `conda` is read in part: `dpkg -l` gives the state of each line for its name, which over twenty lines are said not to be read by.
   A list given while the clock was a year ahead is asked for anew that much later.
+  Another question, in a mission that has a list, is judged on the pages as they were read, without opening them again. An item whose page never answers, and whose card names nothing, waits for it for as long as it is there.
+  A look or a page that comes due while the model answers waits for the end of that call: a site that measured minutes over weeks could tell that something of its list is judged.
+  A copy of `bot.json` that a later format would leave beside it is neither cleaned when something is taken back nor named: the format that makes one has to see to it.
 
 ## The server
 

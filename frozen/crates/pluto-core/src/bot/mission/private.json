@@ -152,6 +152,7 @@
   }
  },
  "private": {
+  "version": 4,
   "text": {
    "at": "2026-12-26T14:00:00.000Z",
    "text": "Nothing that runs in a browser. We pay 900 € a month.",
