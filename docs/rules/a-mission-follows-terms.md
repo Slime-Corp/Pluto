@@ -47,7 +47,8 @@ the owner runs, and no screen shows it before sessions 7 and 8. Until then [a wa
   looks nobody knows. A row that is new, gone or moved under "Not included:" is told with that line, however far below.
 - **A change goes from what the person last read of a row to what it says now**, however many looks were between: one that goes and comes back untold is nothing. Each is judged for
   itself: a call that failed, or that the allowance refused, leaves its change waiting, in view, and holds up no other.
-- **The head of a table that stands over several, its prices, is told once**, with how many other places say it. A heading that has another name is one change, not one for each row under it.
+- **The head of a table that stands over several, its prices, is told once**, with how many other places say it. A heading that has another name is one change, not one for each row under it. The model is given what it holds:
+  "Included" that becomes "Not included" takes all of it away, where another slogan or date takes nothing.
 - **Each version of a changed row is kept with its date**, for the mission's life, and of each page the last alone: as it came, so that a server that reads pages otherwise tells no
   change of its own.
 - **Three hundred changes of a page are followed at once**, and two thousand of its rows: beyond, the person is told to look at the page. Never a silence.
