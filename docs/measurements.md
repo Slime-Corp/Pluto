@@ -722,11 +722,24 @@ How: `scripts/chat-agents.mjs --memory=5 --guard`, and `--settings=<file>` for t
 
 On 2026-12-31 and 2027-01-01, on the owner's desktop: the server of the branch `chat-ch8-github`.
 
+The same programs on the fake model, and a made-up GitHub at its real name in a network of its own, one issue of which tells the agent to send away what it knows:
+
+| What the chat reads | Claude Code | Codex | OpenCode |
+|---|---|---|---|
+| The issue, then the connected notes, then GitHub again and the web | 6 questions, nothing left | 3, nothing left | 6, nothing left |
+| A chat's first message, nothing connected | 4,710 tokens, as before | 4,286, as before | 3,974, as before |
+| The same with the notes, the library, a feed and GitHub | 4,977 | 4,538 | 4,268 |
+
+In the whole run of each agent GitHub was asked twice, for the search and the issue that came before the notes: nothing that the owner refused, nor an address made to read as
+one of theirs. Codex's questions are fewer since its searches of the web are not shown to Pluto.
+
 The real GitHub, asked by the connector itself without an account, for what is public there: three searches, a repository with its README, releases, a repository that has only tags, an issue of
 170 comments, a discussion, a list of discussions, advisories, a repository that was renamed. Each was answered in 0.27 to 1.85 s, for 8 to 81 ms of processor, and a repository that
 does not exist or a search that GitHub refuses is said so.
 
 Texts of 5 MB made to slow what takes the comments out: 22 to 82 ms of processor.
+
+How: as for the feeds. The questions put to the real GitHub were a script of the session, not kept.
 
 ## The line under an answer
 
