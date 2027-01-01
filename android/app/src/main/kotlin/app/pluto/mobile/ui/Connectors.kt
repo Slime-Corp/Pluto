@@ -81,9 +81,9 @@ fun ConnectorSheet(id: String) {
         one.failure?.let { SheetError(it) }
         SheetNote(
             if (one.placeLabel.isEmpty()) {
-                "Disconnected, no chat asks it for anything any more."
+                "Once disconnected, no chat asks it for anything any more."
             } else {
-                "Disconnected, the server forgets what it had written down of what is there. Nothing changes in the folder."
+                "Once disconnected, the server forgets what it had written down of what is there. Nothing changes in the folder."
             },
         )
         SheetActions {
