@@ -599,6 +599,12 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   as in the whole address of an entry. What was read for a call that was stopped stays in memory until the next one.
   On the desktop, the field of a connector forgets an address that was refused.
   That the feeds were asked for, at most every ten minutes but for those two cases, is all that a site can learn of a chat.
+- What [GitHub](rules/connectors-on-the-web.md) does not give: anything private; a file of a repository but its README; a search of the discussions or of the code, which it keeps for who has
+  an account; more than 60 readings an hour for the whole computer, shared with what the Bot follows there, and 10 searches a minute, past which it is said when to ask again. An issue takes one reading, two with comments,
+  three past a hundred comments, of which the first hundred and the last ones are given; a text is cut at 500,000 signs, or before, at a thousand passages. The discussions of a repository are read at an address that GitHub answers but
+  does not document: should it go, they are said unreadable. Its last releases are ten, its other lists thirty. A search finds the advisories of a package by its exact name alone.
+  What the site hides of a text, its comments (`<!-- -->`), is left out with a sign in its place, but not every other way to hide a word; so is a comment shown in a block of code, since a
+  stranger could have one taken for the other. What was read stays in memory until the next reading, past its ten minutes.
 - What a page or a document gave a chat counts for the guard once its history shows the call, a moment later than the answer; what a note gave counts at once.
 - What the check of [a research's quotes](rules/research.md) does not hold: a page that shows its text only once a browser ran it
   is said unreadable, though the owner would read it; so is a scanned PDF. A sign that is no letter nor figure, dropped from a

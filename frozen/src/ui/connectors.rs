@@ -70,6 +70,16 @@ impl App {
             let id = format!("{DISCONNECT_ROW}{}", kind.id);
             return vec![row(&id, kind.name, failure.unwrap_or(&about), off)];
         }
+        let label = if changing { "Waiting…" } else { "Connect" };
+        if kind.place.is_empty() {
+            let id = format!("{SUGGESTED_ROW}{}:0", kind.id);
+            let icon = "link-2";
+            let on = match connector.only_place() {
+                Some(_) => Control::OutlineXs { label, icon },
+                None => Control::None,
+            };
+            return vec![row(&id, kind.name, failure.unwrap_or(kind.about), on)];
+        }
         let mut rows = vec![row(kind.id, kind.name, kind.about, Control::None)];
         rows.extend(connector.sources.iter().enumerate().map(|(number, one)| {
             let id = format!("{SOURCE_ROW}{}:{number}", kind.id);
@@ -79,7 +89,6 @@ impl App {
             let off = Control::OutlineXs { label, icon: "x" };
             row(&id, &one.name, &about, off)
         }));
-        let label = if changing { "Waiting…" } else { "Connect" };
         rows.extend(connector.suggested.iter().enumerate().map(|(place, path)| {
             let id = format!("{SUGGESTED_ROW}{}:{place}", kind.id);
             let name = path.trim_end_matches(['/', '\\']);

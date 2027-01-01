@@ -23,7 +23,7 @@ pub struct ConnectorRow {
     pub icon: String,
     /// What it gives the chats.
     pub about: String,
-    /// What is to be written to connect it.
+    /// What is to be written to connect it; empty where there is nothing to write.
     pub place_label: String,
     /// Such a place, shown where nothing is written yet.
     pub place_hint: String,
@@ -31,6 +31,8 @@ pub struct ConnectorRow {
     pub whereabouts: String,
     /// It reads several, added one by one.
     pub is_many: bool,
+    /// Its place to connect, where it has no other and nothing is to be written.
+    pub only_place: Option<String>,
     /// Where it reads; none when it is not connected.
     pub place: Option<String>,
     /// "Obsidian vault, 312 notes", or why it cannot be read now.
@@ -74,6 +76,7 @@ fn row(all: &connectors::Connectors, connector: &Connector) -> ConnectorRow {
         place_hint: kind.hint.into(),
         whereabouts: kind.whereabouts.into(),
         is_many: kind.is_many,
+        only_place: connector.only_place().map(str::to_owned),
         place: connector.place.clone(),
         says: connector.says.clone(),
         is_in_trouble: connector.is_in_trouble,
@@ -216,6 +219,20 @@ mod tests {
         );
         let leaving: Vec<_> = feeds().sources.iter().map(|one| one.is_leaving).collect();
         assert_eq!(leaving, [false, true]);
+    }
+
+    #[test]
+    fn github_is_connected_from_the_phone_without_a_word_to_write() {
+        let core = core();
+        let capabilities = json!({"capabilities": {"connectors": true}});
+        let server = online_with(&core, json!({"environment": capabilities}));
+        core.look_at_connectors();
+        let told = json!({"connectors": [{"id": "github", "place": null, "says": "",
+            "isInTrouble": false, "suggested": ["github.com"]}]});
+        server.says(&core, Event::Data(Route::Rpc("connectors".into()), told));
+        let github = core.connectors().connectors.unwrap().remove(0);
+        assert!(github.place_label.is_empty() && !github.is_connected);
+        assert_eq!(github.only_place.as_deref(), Some("github.com"));
     }
 
     #[test]

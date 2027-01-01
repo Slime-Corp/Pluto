@@ -1,7 +1,7 @@
 package app.pluto.mobile.ui
 
 // Settings → Agents, search and tools: what the chats may read besides themselves. The list and its
-// words are the core's (`pluto_core::connectors`); the folders are the computer's, and the feeds the web's.
+// words are the core's (`pluto_core::connectors`); the folders are the computer's, the feeds the web's.
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -79,7 +79,13 @@ fun ConnectorSheet(id: String) {
     if (place != null) {
         Group { SetRow(one.icon, one.says, detail = place) }
         one.failure?.let { SheetError(it) }
-        SheetNote("Disconnected, the server forgets what it had written down of what is there. Nothing changes in the folder.")
+        SheetNote(
+            if (one.placeLabel.isEmpty()) {
+                "Disconnected, no chat asks it for anything any more."
+            } else {
+                "Disconnected, the server forgets what it had written down of what is there. Nothing changes in the folder."
+            },
+        )
         SheetActions {
             Btn(
                 if (one.isChanging) "Waiting…" else "Disconnect",
@@ -87,6 +93,19 @@ fun ConnectorSheet(id: String) {
                 tone = Tone.Danger,
                 enabled = !one.isChanging,
             ) { core.disconnectConnector(id) }
+        }
+        return
+    }
+    if (one.placeLabel.isEmpty()) {
+        SheetNote(one.about)
+        one.failure?.let { SheetError(it) }
+        SheetActions {
+            Btn(
+                if (one.isChanging) "Waiting…" else "Connect",
+                Modifier.weight(1f),
+                tone = Tone.Primary,
+                enabled = one.onlyPlace != null && !one.isChanging,
+            ) { one.onlyPlace?.let { core.connectConnector(id, it) } }
         }
         return
     }

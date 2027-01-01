@@ -718,6 +718,16 @@ given by their own address. Of the two others, one names no feed and one refused
 
 How: `scripts/chat-agents.mjs --memory=5 --guard`, and `--settings=<file>` for the tokens. The thirty feeds were a script of the session, not kept.
 
+### GitHub
+
+On 2026-12-31 and 2027-01-01, on the owner's desktop: the server of the branch `chat-ch8-github`.
+
+The real GitHub, asked by the connector itself without an account, for what is public there: three searches, a repository with its README, releases, a repository that has only tags, an issue of
+170 comments, a discussion, a list of discussions, advisories, a repository that was renamed. Each was answered in 0.27 to 1.85 s, for 8 to 81 ms of processor, and a repository that
+does not exist or a search that GitHub refuses is said so.
+
+Texts of 5 MB made to slow what takes the comments out: 22 to 82 ms of processor.
+
 ## The line under an answer
 
 [CH4](chat.md#ch4--an-answer-that-shows-what-it-did-done), on 2026-12-29, on the owner's desktop.
