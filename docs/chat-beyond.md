@@ -59,9 +59,9 @@ What differs from the framing: a cited page is drawn whole with its passage mark
 indexed ahead, and each document has a database of its own, which leaves with it; Snowball's own rules are copied into the server; speech is
 read by the recogniser that T3 has for dictation. Local embeddings stay [an opt-in to come](rules/chat-beyond.md#not-built-yet).
 
-### CH8 — The guard in both directions, and the connectors that only read (done)
+### CH8 — The guard in both directions, and the connectors that only read (one session left)
 
-In five sessions, ended on 2027-01-01. What holds is in the rules: [what may leave a chat](rules/what-may-leave-a-chat.md),
+Five sessions are done; the sixth adds [a token for GitHub](rules/connectors-on-the-web.md#not-built-yet) (owner, 2027-01-01). What holds is in the rules: [what may leave a chat](rules/what-may-leave-a-chat.md),
 [what the chats may read of the owner's](rules/connectors.md), their notes and their Zotero library, and
 [of the web](rules/connectors-on-the-web.md), their feeds and GitHub. The figures are in the measurements ([the guard](measurements.md#the-guard-in-both-directions),
 [the notes](measurements.md#the-owners-notes), [Zotero](measurements.md#the-owners-zotero-library), [the feeds](measurements.md#the-owners-feeds), [GitHub](measurements.md#github)), what falls short in the
@@ -70,7 +70,7 @@ In five sessions, ended on 2027-01-01. What holds is in the rules: [what may lea
 What differs from the framing, by the owner's decisions of 2026-12-31: a search waits only once the chat also holds something looked up at the owner's; an agent whose
 searches Pluto does not see, Codex first, asks before each look; the connectors are part of the server, connected once for every chat, and ask only where there is a risk, where the framing had programs of
 their own, ticked in each chat, and a question before each call. One pair of tools serves them all, since a pair for each would grow each chat's first message. The properties of a note are read by a small
-reader of Pluto's own; Zotero is read from a copy alone, never by its local address. GitHub is read without an account.
+reader of Pluto's own; Zotero is read from a copy alone, never by its local address. GitHub is read without an account until that session.
 
 ### Standalone 1-day Voice Latency Trial (no pre-uwui voice milestone)
 

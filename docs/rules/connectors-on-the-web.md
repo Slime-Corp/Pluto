@@ -26,5 +26,6 @@ is the server's (`PLUTO.md`, *The connectors*); what does not hold is in the [de
 
 ## Not built yet
 
-- **A token for GitHub**, if the owner wants one: made for this, able only to read, never the one that they code with. Until then there is no account. What it gave of a private
-  repository would be the owner's, not a page's.
+- **A token for GitHub, made for this** (owner, 2027-01-01), with CH8's last session: the owner makes it on GitHub, able only to read, for private repositories that they choose, and types it in Pluto;
+  never the one that they code with. It is kept as the key of the chats' search engine is. What a private repository gives is the owner's, as a note is, and what GitHub does not say to be public counts
+  as private. One that can write is refused, as far as GitHub lets it be known. Until then there is no account, and it stays possible to go without.
