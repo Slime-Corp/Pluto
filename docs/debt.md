@@ -525,6 +525,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   A list given while the clock was a year ahead is asked for anew that much later.
   Another question, in a mission that has a list, is judged on the pages as they were read, without opening them again. An item whose page never answers, and whose card names nothing, waits for it for as long as it is there.
   A look or a page that comes due while the model answers waits for the end of that call: a site that measured minutes over weeks could tell that something of its list is judged.
+  Once a list is taken back, the pages asked for may still tell for some days which items waited, if the model or the site was away at that moment. Where a version has no point, "before 8" that becomes "before 9", the page is not read again; a rating, "4.5/5", counts as one.
+  An item whose page says that it is gone while its list still shows it is asked for each day. Where over 80 new items come a day, those whose card names nothing may never be read: the mission counts them as waiting.
   A copy of `bot.json` that a later format would leave beside it is neither cleaned when something is taken back nor named: the format that makes one has to see to it.
 
 ## The server
