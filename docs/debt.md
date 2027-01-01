@@ -371,6 +371,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   A line names those below it in its list when it ends with a colon and has no value of its own. Not seen: "What you do not get" without a colon, for the rows under it and for one that goes there with its neighbour; a
   paragraph over cards that have headings, but for the one right after it. A label with a colon beside a drawing without a name counts as such a line: its rows can be told as moved. When such a line says another thing, then moves or is back before a message, a row that
   it names can be told, or shown, under the words that it had. "After" can name a neighbour that was gone by the date of that side.
+  Among paragraphs, what follows a sentence of 80 characters or more is not known to be under such a line. On a page written anew, two plans that have no row of the same kind are not known as two: a benefit found
+  again under the other one may go without a word, if the model says that it is the same.
   A line that changes at each look keeps the page from being read as sure: what is seen new beside it waits up to a day more. A row that another heading takes while the page changes is told as lost, then new. A page cut at the same place at seven looks counts as whole. When a server that reads pages otherwise takes over, the numbers of a page's rows can shift:
   a row that is no longer found under its number starts a history anew. The versions of the rows that changed are never cleared while the mission lasts.
 - A mission's file ([session 2 of BT3](bot-missions.md#bt3-in-sessions)): a letter changed inside a text by the disk is not seen,
