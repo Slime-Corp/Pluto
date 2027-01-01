@@ -373,6 +373,8 @@ only by a replay through the server, on that machine (`scripts/check.sh --fork`)
   it names can be told, or shown, under the words that it had. "After" can name a neighbour that was gone by the date of that side.
   Among paragraphs, what follows a sentence of 80 characters or more is not known to be under such a line. On a page written anew, two plans that have no row of the same kind are not known as two: a benefit found
   again under the other one may go without a word, if the model says that it is the same.
+  On a page that never reads twice the same, a row that goes after the heading over it changed, then the one over that, is told under the old name of the second. A row that is missing at the one look that confirms the new words of the line over it is never
+  said to be under them. A line with a colon that goes to another plan with its list is given to the model as one that is gone and one that is new, each with what it holds: whether a real one sees it was not tried.
   Of a heading, or a line with a colon, that means the opposite of what it did, a model is given the first twenty lines under it, and told that there are more: that it then answers "to check" was not tried with a real one.
   A line that changes at each look keeps the page from being read as sure: what is seen new beside it waits up to a day more. A row that another heading takes while the page changes is told as lost, then new. A page cut at the same place at seven looks counts as whole. When a server that reads pages otherwise takes over, the numbers of a page's rows can shift:
   a row that is no longer found under its number starts a history anew. The versions of the rows that changed are never cleared while the mission lasts.
